@@ -18,6 +18,9 @@ are recorded here when they change (V6).
 - colino's parity sign finds the crossings of each line through a leaf once for the eight
   voxels on it, the bytes written unchanged: a conversion by parity in two thirds of its
   time and its Hermite data in half (issue 23).
+- brodo's `label` finds each leaf's components first, every leaf in parallel, and joins
+  those, the labels and their numbering unchanged: labelling in a little over half its
+  time, and with a sixth less memory while it runs (issue 25).
 - brodo's archive finds an 8-bit grid's ranges in parallel and binary16 codes by bit
   arithmetic, the bytes it writes unchanged; `archive::read` at a path reads one entry at
   a time, holding the cache file and one entry's compressed bytes rather than the whole

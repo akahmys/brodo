@@ -143,6 +143,18 @@ proptest! {
             let (_, o) = t.tile(n).unwrap();
             prop_assert_eq!(labels.tile(&t, n).unwrap(), labels.label_at(&t, o).unwrap());
         }
+        // Components are numbered in the order of their first unit (`Label::Component`):
+        // the outside, each leaf's voxels by leaf number, x fastest, then the tiles.
+        let mut seen = 0;
+        let firsts = std::iter::once(labels.outside())
+            .chain(t.leaf_numbers().flat_map(|n| labels.leaf(&t, n).unwrap()))
+            .chain(t.tile_numbers().map(|n| labels.tile(&t, n).unwrap()));
+        for got in firsts {
+            if let Label::Component(c) = got {
+                prop_assert!(c <= seen, "component {} before {}", c, seen);
+                seen += u32::from(c == seen);
+            }
+        }
         let far = labels.label_at(&t, [1 << 20, 0, 0]).unwrap();
         prop_assert_eq!(labels.outside(), far);
         prop_assert_eq!(far, if background { Label::Component(0) } else { Label::Excluded });

@@ -16,6 +16,7 @@
 use std::path::PathBuf;
 
 use brodo::accessor::ValueAccessor;
+use brodo::analysis::{Connectivity, label};
 #[cfg(feature = "archive")]
 use brodo::archive::{self, Encoding};
 use brodo::cache::{self, CacheEntry, CacheFile};
@@ -206,7 +207,11 @@ impl Data {
                 }),
             ),
         ];
-        let items = items.into_iter().chain(self.gather_items()).chain(self.file_items());
+        let items = items
+            .into_iter()
+            .chain(self.gather_items())
+            .chain(self.label_items())
+            .chain(self.file_items());
         #[cfg(feature = "archive")]
         let items = items.chain(self.archive_items());
         items.collect()
@@ -241,6 +246,26 @@ impl Data {
                     }
                     Ok(sum)
                 }),
+            ),
+        ]
+    }
+
+    /// Labelling (ADR-0013): the solid, its leaves' inner voxels and the tiles, under
+    /// 26-connectivity, and the band's outer voxels and the background under 6.
+    fn label_items(&self) -> Vec<Item<'_>> {
+        let (t, f) = (&self.t, &self.f);
+        vec![
+            repeated(
+                "label",
+                1,
+                Box::new(|| {
+                    Ok(f64::from(label(t, f, |v| v < 0.0, Connectivity::TwentySix)?.count()))
+                }),
+            ),
+            repeated(
+                "label_6",
+                1,
+                Box::new(|| Ok(f64::from(label(t, f, |v| v > 0.0, Connectivity::Six)?.count()))),
             ),
         ]
     }

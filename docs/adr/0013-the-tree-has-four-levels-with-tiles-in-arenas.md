@@ -103,3 +103,27 @@ against 1.61 to 1.63 ms; every other item within its baseline. The tiles' mask, 
 ranked, kept no table.
 
 The owner accepted it on 2026-11-21.
+
+## Amendment: a leaf's components as units
+
+- **Date**: 2026-12-02
+
+Labelling made a union-find unit for every voxel of every leaf, a `u32` parent and a flag,
+2560 bytes a leaf, and joined each voxel to its forward neighbours, 13 under
+26-connectivity, two finds each, one thread for the whole tree (issue 25). Each leaf's
+voxels meeting the condition were made a mask of 64 bytes, read through the condition on
+one thread since it need not be `Sync`, and each leaf's components found from its mask on
+`rayon`'s threads, numbered in the order of their first voxels, x fastest; the units are
+those components, made in leaf order, and one unit for every voxel not meeting the
+condition, so that a component's first unit is that of its first voxel and the labels and
+their numbering are those of before. Labelling holds a leaf's voxels' components, 2048
+bytes, and its mask while it runs, and five bytes a component. Over 120 random topologies,
+both connectivities, the labels read by leaf, tile, outside and voxel were byte for byte
+those of 7019770 (2026-12-02). On `cargo bench -p brodo --bench brodo --all-features`
+(A, B, B, A in one session, 2026-12-01 UTC, Apple M5, 4 threads), the items added for it,
+`label`, the sphere's solid under 26-connectivity, ran 56.2 to 57.8 ms against 103.1 to
+104.5 ms before, and `label_6`, its outside under 6, 19.5 to 20.0 ms against 34.3 to 34.7
+ms; a leaf all or none of whose voxels met the condition, taken apart, gained under 3 %,
+and was not.
+
+The owner accepted it on 2026-12-02.

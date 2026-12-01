@@ -211,16 +211,17 @@ fastest, and an `Offset` is made from its number or its step as from what gives 
   is the component of a seed, built on the labelling. Each component says whether it
   reaches the unbounded background outside the tree, and the outside's label is named.
   Labels are read a voxel, a leaf's 512 or a tile at a time.
-- The units joined are leaf voxels, tiles, the empty places of lower and upper nodes and
-  of the root (each a region of its own size), and the outside. Empty regions at the root
-  are runs within the root's keys' bounding box, grown by one region: of keyless z, of
-  keyless y within a keyed z, and of x between a keyed row's keys, each one unit, so
-  enclosed background stays apart from the outside and no spread of keys is refused
-  (ADR-0013). Adjacency between regions of different sizes
-  is found by descending the levels with an explicit stack, never voxel by voxel over a
-  large region. Components are numbered in the order of their first unit, the outside
-  first, so labels do not depend on anything but the input, and a component holding the
-  outside is component 0.
+- The units joined are the components of each leaf's voxels, found first for every leaf
+  in parallel on a mask of the voxels meeting the condition, tiles, the empty places of
+  lower and upper nodes and of the root (each a region of its own size), and the outside
+  (ADR-0013). Empty regions at the root are runs within the root's keys' bounding box,
+  grown by one region: of keyless z, of keyless y within a keyed z, and of x between a
+  keyed row's keys, each one unit, so enclosed background stays apart from the outside and
+  no spread of keys is refused. Adjacency between regions of different sizes is found by
+  descending the levels with an explicit stack, never voxel by voxel over a large region.
+  Components are numbered in the order of their first unit, the outside first, a leaf's
+  components in the order of their first voxels, x fastest, so labels do not depend on
+  anything but the input, and a component holding the outside is component 0.
 - The Euler characteristic χ of the voxels meeting a condition (ADR-0024): of the closed
   unit cubes under 26-connectivity, of the open ones under 6. Each lattice vertex owns
   the cells on its positive side, so χ sums a table of its 2×2×2 pattern; a vertex

@@ -2,17 +2,20 @@
 //! whose value meets a condition, tiles and the background included, flood fill, and the
 //! Euler characteristic (`euler`, ADR-0024).
 //!
-//! The units joined are leaf voxels, tiles, the empty places of lower nodes (8³) and upper
+//! The units joined are the components of each leaf's voxels, tiles, the empty places of lower nodes (8³) and upper
 //! nodes (128³), the empty regions at the root, as runs between the root's keys within
 //! their bounding box, and the unbounded outside. Two units are joined when both meet
 //! the condition and they touch: across a face (6-connectivity), or across a face, an edge
 //! or a corner (26-connectivity). Touching regions are found by descending the levels with
 //! an explicit stack: a pair of regions of one size, or a region against a uniform unit.
+//! A leaf's components are found first, every leaf in parallel on a mask of its voxels.
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use rayon::prelude::*;
+
 use crate::error::{AnalysisError, FieldError};
-use crate::field::{Field, Value, leaf_place};
+use crate::field::{Field, LEAF_VOXELS, Value, leaf_place};
 use crate::topology::{LeafNumber, Location, TileNumber, Topology};
 use crate::tree::{Coord, Place, TileLevel, align, child_place};
 use crate::tree::{LEAF_LOG2, LOWER_SPAN_LOG2, UPPER_SPAN_LOG2};
@@ -341,7 +344,7 @@ fn on_side(c: [i32; 3], e: [i32; 3], n: i32) -> bool {
 struct Walk<'a> {
     t: &'a Topology,
     units: Units,
-    voxel_base: u32,
+    leaves: &'a Leaves,
     tile_base: u32,
     empty: BTreeMap<(usize, Coord), u32>,
     background: bool,
@@ -379,17 +382,16 @@ impl Walk<'_> {
         u
     }
 
-    /// The unit of the voxel at child `c` of the leaf at `r`, whose first voxel's unit is
-    /// `base`: a leaf's voxels are found from its number once, not each from the root.
-    fn voxel(base: u32, r: Coord, c: [i32; 3]) -> u32 {
-        base + leaf_place(child(r, 2, c))
+    /// The unit of the voxel at child `c` of the leaf numbered `n` at `r`: a leaf's
+    /// voxels are found from its number once, not each from the root.
+    fn voxel(&self, n: usize, r: Coord, c: [i32; 3]) -> u32 {
+        self.leaves.unit(n, leaf_place(child(r, 2, c)))
     }
 
-    /// The unit of the first voxel of the leaf at `r`, which classifying it at level 2
-    /// found split.
-    fn leaf_base(&self, r: Coord) -> u32 {
+    /// The number of the leaf at `r`, which classifying it at level 2 found split.
+    fn leaf_number(&self, r: Coord) -> usize {
         match self.t.locate(r) {
-            Location::Leaf(n) => self.voxel_base + n.get() * 512,
+            Location::Leaf(n) => n.get() as usize,
             Location::Tile(..) | Location::Background => 0,
         }
     }
@@ -416,9 +418,9 @@ impl Walk<'_> {
                 Work::Mixed(r, l, u, e) => match self.classify(r, l) {
                     Kind::Uniform(x) => self.units.join(x, u),
                     Kind::Split if l == 2 => {
-                        let base = self.leaf_base(r);
+                        let n = self.leaf_number(r);
                         for c in children(l).filter(|c| on_side(*c, e, per_axis(l))) {
-                            self.units.join(Self::voxel(base, r, c), u);
+                            self.units.join(self.voxel(n, r, c), u);
                         }
                     }
                     Kind::Split => {
@@ -432,13 +434,10 @@ impl Walk<'_> {
         }
     }
 
-    /// Every child's kind, x fastest. An upper node's are read from its masks, looking up
-    /// only its tiles, since most of its places are usually empty.
+    /// Every child's kind, x fastest, of a region above a leaf. An upper node's are read
+    /// from its masks, looking up only its tiles, since most of its places are usually
+    /// empty.
     fn kinds(&mut self, r: Coord, l: usize) -> Vec<Kind> {
-        if l == 2 {
-            let base = self.leaf_base(r);
-            return children(l).map(|c| Kind::Uniform(Self::voxel(base, r, c))).collect();
-        }
         if l > 0 {
             return children(l).map(|c| self.classify(child(r, l, c), l + 1)).collect();
         }
@@ -455,9 +454,9 @@ impl Walk<'_> {
 
     /// Joins the touching children of a split region, classifying each child once: most
     /// pairs are two uniform units, joined at once, and only pairs with a split child go on
-    /// the stack.
+    /// the stack. A leaf's voxels were joined as its components were found.
     fn inside(&mut self, r: Coord, l: usize) {
-        if matches!(self.classify(r, l), Kind::Uniform(_)) {
+        if l == 2 || matches!(self.classify(r, l), Kind::Uniform(_)) {
             return;
         }
         let n = per_axis(l);
@@ -499,12 +498,14 @@ impl Walk<'_> {
             (Kind::Split, Kind::Uniform(y)) => self.stack.push(Work::Mixed(a, l, y, e)),
             (Kind::Uniform(x), Kind::Split) => self.stack.push(Work::Mixed(b, l, x, e.map(|c| -c))),
             (Kind::Split, Kind::Split) if l == 2 => {
-                let (ba, bb, n) = (self.leaf_base(a), self.leaf_base(b), per_axis(l));
+                let (na, nb, n) = (self.leaf_number(a), self.leaf_number(b), per_axis(l));
                 for c in children(l).filter(|c| on_side(*c, e, n)) {
+                    let x = self.voxel(na, a, c);
                     for f in &self.offsets {
                         let t = across(c, *f, e, n);
                         if t.iter().all(|x| (0..n).contains(x)) {
-                            self.units.join(Self::voxel(ba, a, c), Self::voxel(bb, b, t));
+                            let y = self.voxel(nb, b, t);
+                            self.units.join(x, y);
                         }
                     }
                 }
@@ -528,9 +529,11 @@ impl Walk<'_> {
 #[derive(Debug, Clone)]
 pub struct Labels {
     stamp: u64,
-    /// Each unit's label, `EXCLUDED` or its component's number: 4 bytes a voxel.
+    /// Each leaf voxel's label, `EXCLUDED` or its component's number, by leaf number and
+    /// then x fastest: 4 bytes a voxel.
+    voxels: Vec<u32>,
+    /// Each unit's label.
     labels: Vec<u32>,
-    voxel_base: u32,
     tile_base: u32,
     empty: BTreeMap<(usize, Coord), u32>,
     root: RootRegions,
@@ -593,9 +596,129 @@ impl Walk<'_> {
     }
 }
 
+/// The voxels of a leaf that meet the condition: bit `p % 64` of word `p / 64` for the voxel
+/// at place `p`, x fastest.
+type Mask = [u64; 8];
+
+fn mask<T: Value>(leaf: &[T; LEAF_VOXELS], meets: &impl Fn(T) -> bool) -> Mask {
+    let mut m = [0_u64; 8];
+    for (p, v) in leaf.iter().enumerate() {
+        m[p >> 6] |= u64::from(meets(*v)) << (p & 63);
+    }
+    m
+}
+
+/// The place of the voxel at `[x, y, z]` in a leaf, if it lies in it.
+fn in_leaf(c: [i32; 3]) -> Option<usize> {
+    let [x, y, z] = c.map(|k| usize::try_from(k).ok().filter(|k| *k < 8));
+    Some(x? + 8 * y? + 64 * z?)
+}
+
+/// Finds the components of a leaf's voxels in `m`, joining each voxel meeting the condition
+/// to its neighbours by `offsets` that do too, and writes each voxel's component to `out`,
+/// numbered in the order of its first voxel, x fastest, or leaves `EXCLUDED` there; returns
+/// how many there are. A join links the larger root under the smaller, so a component's
+/// root is its first voxel, numbered before the voxels after it.
+fn components(m: &Mask, offsets: &[[i32; 3]], out: &mut [u32]) -> u32 {
+    let has = |p: usize| (m[p >> 6] >> (p & 63)) & 1 == 1;
+    let mut parent: [u16; LEAF_VOXELS] = std::array::from_fn(|p| u16::try_from(p).unwrap_or(0));
+    let find = |parent: &mut [u16; LEAF_VOXELS], mut x: usize| loop {
+        let p = usize::from(parent[x]);
+        if p == x {
+            return x;
+        }
+        let grand = parent[p];
+        parent[x] = grand;
+        x = usize::from(grand);
+    };
+    for p in (0..LEAF_VOXELS).filter(|p| has(*p)) {
+        let c = [p & 7, (p >> 3) & 7, p >> 6].map(|k| i32::try_from(k).unwrap_or(0));
+        for e in offsets {
+            let Some(q) = in_leaf([0, 1, 2].map(|k| c[k] + e[k])) else { continue };
+            if has(q) {
+                let (ra, rb) = (find(&mut parent, p), find(&mut parent, q));
+                // The smaller root is its own parent.
+                parent[ra.max(rb)] = parent[ra.min(rb)];
+            }
+        }
+    }
+    let mut count = 0;
+    for p in (0..LEAF_VOXELS).filter(|p| has(*p)) {
+        let r = find(&mut parent, p);
+        out[p] = if r == p {
+            count += 1;
+            count - 1
+        } else {
+            out[r]
+        };
+    }
+    count
+}
+
+/// Each leaf's components (`components`), found for every leaf in parallel, and each
+/// leaf's first unit: a leaf's components are units in leaf order, so that a component's
+/// first unit is that of its first voxel, as if each voxel were a unit.
+struct Leaves {
+    /// Each voxel's component within its leaf, or `EXCLUDED`, by leaf number.
+    local: Vec<u32>,
+    first: Vec<u32>,
+    /// The one unit of every voxel not meeting the condition.
+    excluded: u32,
+}
+
+impl Leaves {
+    fn new<T: Value>(
+        values: &[[T; LEAF_VOXELS]],
+        meets: &impl Fn(T) -> bool,
+        offsets: &[[i32; 3]],
+        units: &mut Units,
+    ) -> Self {
+        let masks: Vec<Mask> = values.iter().map(|leaf| mask(leaf, meets)).collect();
+        let forward: Vec<[i32; 3]> = forward(offsets).copied().collect();
+        let mut local = vec![EXCLUDED; values.len() * LEAF_VOXELS];
+        let counts: Vec<u32> = local
+            .par_chunks_mut(LEAF_VOXELS)
+            .zip(masks.par_iter())
+            .map(|(out, m)| components(m, &forward, out))
+            .collect();
+        let excluded = units.add(false);
+        let first = counts
+            .iter()
+            .map(|c| {
+                let b = units.len();
+                for _ in 0..*c {
+                    units.add(true);
+                }
+                b
+            })
+            .collect();
+        Self { local, first, excluded }
+    }
+
+    /// The unit of the voxel at `place` of the leaf numbered `n`.
+    fn unit(&self, n: usize, place: u32) -> u32 {
+        match self.local[n * LEAF_VOXELS + place as usize] {
+            EXCLUDED => self.excluded,
+            c => self.first[n] + c,
+        }
+    }
+
+    /// Each voxel's label, from each unit's.
+    fn labels(self, units: &[u32]) -> Vec<u32> {
+        let Self { mut local, first, .. } = self;
+        local.par_chunks_mut(LEAF_VOXELS).zip(first.par_iter()).for_each(|(out, b)| {
+            for x in out.iter_mut().filter(|x| **x != EXCLUDED) {
+                *x = units[(b + *x) as usize];
+            }
+        });
+        local
+    }
+}
+
 /// Refuses a topology whose units, the outside, each leaf voxel and each tile, a `u32` does
-/// not number, before any is made: the walk finds a voxel's unit as a leaf's first plus
-/// 512 times its number.
+/// not number, before any is made. The units made are fewer: a leaf's components, no two
+/// of them touching, are at most half its voxels, and one unit stands for every voxel not
+/// meeting the condition.
 fn fits_units(leaves: usize, tiles: usize) -> Result<(), AnalysisError> {
     let wide = |n: usize| u64::try_from(n).unwrap_or(u64::MAX);
     let units = wide(leaves).saturating_mul(512).saturating_add(wide(tiles)).saturating_add(1);
@@ -617,14 +740,10 @@ pub fn label<T: Value>(
     f.belongs_to(t)?;
     fits_units(t.leaf_count(), t.tile_count())?;
     let background = meets(f.background());
+    let offsets = conn.offsets();
     let mut units = Units::default();
     let outside = units.add(background);
-    let voxel_base = units.len();
-    for n in t.leaf_numbers() {
-        for v in f.leaf(t, n)? {
-            units.add(meets(*v));
-        }
-    }
+    let leaves = Leaves::new(f.leaves(t)?, &meets, &offsets, &mut units);
     let tile_base = units.len();
     for n in t.tile_numbers() {
         units.add(meets(f.tile(t, n)?));
@@ -632,11 +751,11 @@ pub fn label<T: Value>(
     let mut walk = Walk {
         t,
         units,
-        voxel_base,
+        leaves: &leaves,
         tile_base,
         empty: BTreeMap::new(),
         background,
-        offsets: conn.offsets(),
+        offsets,
         stack: Vec::new(),
     };
     let root = RootRegions::new(t, &mut walk.units, background, outside, conn.reach());
@@ -645,13 +764,14 @@ pub fn label<T: Value>(
     if walk.units.overflow {
         return Err(AnalysisError::TooLarge);
     }
-    let (labels, count) = number(walk.units)?;
+    let Walk { units, empty, .. } = walk;
+    let (labels, count) = number(units)?;
     Ok(Labels {
         stamp: t.stamp(),
+        voxels: leaves.labels(&labels),
         labels,
-        voxel_base,
         tile_base,
-        empty: walk.empty,
+        empty,
         root,
         outside,
         count,
@@ -696,9 +816,10 @@ impl Labels {
         self.count
     }
 
+    /// The unit of a voxel outside every leaf.
     fn unit_at(&self, t: &Topology, v: Coord) -> Option<u32> {
         match t.locate(v) {
-            Location::Leaf(n) => Some(self.voxel_base + n.get() * 512 + leaf_place(v)),
+            Location::Leaf(_) => None,
             Location::Tile(n, _) => Some(self.tile_base + n.get()),
             Location::Background if t.has_lower_node(v) => self
                 .empty
@@ -724,8 +845,13 @@ impl Labels {
     /// The label of a voxel; `t` must be the topology labelled.
     pub fn label_at(&self, t: &Topology, v: Coord) -> Result<Label, AnalysisError> {
         self.check(t)?;
-        let u = self.unit_at(t, v).ok_or(AnalysisError::Unlabelled(v))?;
-        self.labels.get(u as usize).map(|x| decode(*x)).ok_or(AnalysisError::Unlabelled(v))
+        let stored = match t.locate(v) {
+            Location::Leaf(n) => self.voxels.get(n.get() as usize * 512 + leaf_place(v) as usize),
+            Location::Tile(..) | Location::Background => {
+                self.unit_at(t, v).and_then(|u| self.labels.get(u as usize))
+            }
+        };
+        stored.map(|x| decode(*x)).ok_or(AnalysisError::Unlabelled(v))
     }
 
     /// A leaf's 512 labels, x fastest, in the order of [`Field::leaf`]'s values; `t` must
@@ -739,8 +865,8 @@ impl Labels {
         if n.get() as usize >= t.leaf_count() {
             return Err(unknown());
         }
-        let s = self.voxel_base as usize + n.get() as usize * 512;
-        let stored = self.labels.get(s..s + 512).ok_or_else(unknown)?;
+        let s = n.get() as usize * 512;
+        let stored = self.voxels.get(s..s + 512).ok_or_else(unknown)?;
         Ok(std::array::from_fn(|i| decode(stored[i])))
     }
 

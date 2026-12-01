@@ -8,7 +8,10 @@ the design is in [ARCHITECTURE.md](ARCHITECTURE.md); versions are in
 
 Overwritten at the end of every unit of work (PLANNING.md §1). History is in git.
 
-- **Done**: P14's issues 18, 19, 21, 22, 23 and 24, and issue 20 declined. An archive's
+- **Done**: P14's issues 18, 19, 21, 22, 23, 24 and 25, and issue 20 declined. `label`
+  finds each leaf's components in parallel on a mask and joins those, the labels and their
+  numbering unchanged: `label` 45 % faster and `label_6` 43 %, items added for it
+  (2026-12-01, Apple M5). An archive's
   quantised ranges are found in parallel, the same ties won, and binary16 by bit
   arithmetic, held to the division before it on every `f32`, the bytes unchanged:
   `archive_write_8bit` 7 % faster; a whole read at a path takes one entry at a time,
@@ -37,7 +40,7 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   5, 9, 10, 11, 12, 16 and 17 closed. Before it, 1.3.1 (2026-11-18): an archive's read,
   quadratic in its entries, fixed from v1.3.0 as SECURITY.md states, advisory
   GHSA-rh8f-f6hf-2c95 published and its CVE requested.
-- **Next**: P14's next item (§2), issue 25.
+- **Next**: P14's next item (§2), issue 26.
 - **Unresolved**: none. `leaf_parallel_update_x32`'s drift between sessions is measured:
   other processes' work on the performance cores moves it either way, and the item and its
   baseline are kept (B-026, ADR-0019's amendment of 2026-11-12).
@@ -94,7 +97,8 @@ and each spike after the item it is measured against.
       (label checked again 2026-11-26)
 - [x] [Issue 24](https://github.com/akahmys/brodo/issues/24): an archive's ranges, binary16 and whole read
       (label checked again 2026-11-27)
-- [ ] [Issue 25](https://github.com/akahmys/brodo/issues/25): labelling by each leaf's components
+- [x] [Issue 25](https://github.com/akahmys/brodo/issues/25): labelling by each leaf's components
+      (label checked again 2026-12-02)
 - [ ] [Issue 26](https://github.com/akahmys/brodo/issues/26): benchmarks for the Euler characteristic, dilation and `.vdb`, and what
       they show
 - [ ] B-028, B-029 and B-030 (§3, issues 27 to 29) answered by their spikes and ADRs, before
