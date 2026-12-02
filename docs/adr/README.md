@@ -97,3 +97,4 @@ A record is `Proposed` until the human accepts it.
 | [0060](0060-an-entry-read-is-written-again-as-it-was.md) | An entry read is written again as it was, and names need not be unique |
 | [0061](0061-brodo-colino-and-mestolo-are-released-as-1-0-0.md) | brodo, colino and mestolo are released as 1.0.0 |
 | [0062](0062-what-rounds-off-1-0-is-added.md) | What rounds off 1.0 is added |
+| [0063](0063-topology-analysis-and-morphology-move-to-pentola.md) | Topology analysis and morphology move to a fourth crate, `pentola`, in 2.0 |

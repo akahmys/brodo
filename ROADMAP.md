@@ -48,7 +48,8 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   5, 9, 10, 11, 12, 16 and 17 closed. Before it, 1.3.1 (2026-11-18): an archive's read,
   quadratic in its entries, fixed from v1.3.0 as SECURITY.md states, advisory
   GHSA-rh8f-f6hf-2c95 published and its CVE requested.
-- **Next**: P14's next item (§2), B-028, B-029 and B-030.
+- **Next**: P14's next item (§2), B-028, B-029 and B-030. After P14, `pentola`'s move as
+  2.0.0 (§2), ADR-0063 proposed.
 - **Unresolved**: none. `leaf_parallel_update_x32`'s drift between sessions is measured:
   other processes' work on the performance cores moves it either way (B-026, ADR-0019's
   amendment of 2026-11-12). Its baseline was recorded again, at 3.88 ms, as the owner
@@ -140,6 +141,24 @@ and each spike after the item it is measured against.
       put to the owner; each taken lands with its ADR (AGENTS.md, "Changing the rules")
 - [ ] The closing checks, chosen by the owner
 - [ ] Version 1.5.0 (TESTING.md V2–V4)
+
+### Planned — `pentola`, as 2.0.0
+
+Set by the owner on 2026-12-02, after P14, its milestone named when it opens: topology
+analysis and morphology moved from brodo to a fourth crate, `pentola`, as ADR-0063 states.
+Operations on level sets stay outside the repository (B-003, kept by the owner on
+2026-12-02).
+
+- [ ] ADR-0063 accepted by the owner, ADR-0012 amended to name it
+- [ ] brodo's internals that `pentola` needs given as public items under `#[doc(hidden)]`
+- [ ] `analysis` and `morphology` moved whole, with their tests, PROVENANCE.md rows,
+      mutant exclusions and benchmark items; every reference test passing unchanged but
+      for the crate it calls, and each moved item held to its brodo baseline
+- [ ] colino depending on `pentola`; ARCHITECTURE.md §1, §2 and §4.5 naming it
+- [ ] The retrospective and refactoring (PLANNING.md §7), and the closing checks, chosen
+      by the owner
+- [ ] Version 2.0.0 of every crate, CHANGELOG.md telling a user each moved path
+      (TESTING.md V2–V4)
 
 ### Held — `piatto`
 
