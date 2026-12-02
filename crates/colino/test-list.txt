@@ -37,6 +37,8 @@ lib colino thin::tests::points_within_reach_across_a_cell_boundary_are_one_place
 lib colino winding::tests::an_expansion_is_about_the_area_weighted_centroid
 lib colino winding::tests::approximating_a_small_soup_ends_in_time
 lib colino winding::tests::far_away_the_approximation_takes_nodes_whole
+lib colino winding::tests::the_approximation_holds_over_the_stated_sizes
+lib colino winding::tests::the_contracted_expansion_is_the_second_order_sum
 test any_format a_device_longer_than_the_limit_is_refused_by_the_bytes_read
 test any_format each_format_is_told_from_its_bytes
 test any_format each_format_reads_as_its_own_reader_reads_it

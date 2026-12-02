@@ -82,9 +82,45 @@ The human decided, on 2026-10-20 unless dated otherwise.
   whose corners disagree, which would add leaves and time to every conversion, was set
   aside (2026-10-27). Within the sag of a missing cap, a point whose axis lines pass through
   the hole is outside by parity.
-- The winding number holds for a mesh between 10⁻⁴⁵ and 10⁶⁰ in size by the approximation,
-  10⁻¹⁰⁰ and 10¹⁰⁰ by the exact sum (2026-10-27, a sphere at every fifth power of ten).
+- The winding number holds for a mesh between 10⁻⁷⁵ and 10⁷⁵ in size by the approximation
+  (2026-12-03, the amendment below; 10⁻⁴⁵ and 10⁶⁰ before it), 10⁻¹⁰⁰ and 10¹⁰⁰ by the exact
+  sum (2026-10-27, a sphere at every fifth power of ten).
   The range is stated, not enforced nor widened by scaling, which would change the bits of
   every result.
 - A distance is within the rounding of the coordinates over the sine of the triangle's
   sharpest angle, below √ε of its size near the threshold.
+
+## Amendment: the far-field term contracted once per node
+
+- **Date**: 2026-12-03
+
+`spikes/farfield/` (B-028, issue 27, `spikes/farfield/REPORT.md`) contracted each node's
+first and second moments once, when the tree is built, into a trace, a quadratic form of
+six coefficients, a vector and a cubic form of ten, so that a far node's expansion at a
+point is a few products rather than 27 terms with their Kronecker deltas rebuilt; the sum
+is Barill et al.'s, term by term, rounded otherwise. Against colino at 6605e68, A, B, B, A
+in one process: conversions of spheres of 8 192 and 131 072 triangles 47 % and 41 % faster
+and the holed sphere 42 %, a slab of twelve triangles 6 % and a cylinder of slivers 3 %;
+the winding numbers within 1.1e-15 of each other over 41 million points; on eight cases,
+closed, open, turned in and of slivers, every leaf, tile and voxel the same by bits, and
+the same between one thread and ten. A sign flips only where a voxel's centre lies within
+rounding of the surface w = 1/2: on an open hemisphere's axis, a band of 127 `f64` 7.0e-15
+wide, met by no voxel of any case.
+
+A first form along the offset itself, with the distance's seventh power, was 38 to 45 %
+faster with no byte changed, but gave NaN from a mesh of 10⁴⁵, inside the range of sizes
+this ADR states; it was not taken.
+
+The owner decided, on 2026-12-03, to take the contracted term, a sign that may flip within
+rounding of 1/2 accepted:
+
+- **The expansion** holds the contracted forms only, and is taken along the unit direction
+  to the node's centre, so that no power of the distance above the fourth is formed. The
+  approximation then holds for a mesh between 10⁻⁷⁵ and 10⁷⁵ in size, measured as before
+  (`spikes/farfield/`, `range`), where it held between 10⁻⁴⁵ and 10⁶⁰.
+- **The bytes** a conversion by the approximate winding number writes stay the same for a
+  given binary whatever the thread count; between colino before and after this amendment,
+  they may differ where a voxel's centre lies within rounding of w = 1/2, as the order of
+  any sum in `f64` would make them.
+- **A test** holds the contracted expansion to the 27-term sum within the rounding of its
+  largest term, and the approximation to its range of sizes.

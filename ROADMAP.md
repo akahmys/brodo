@@ -8,8 +8,13 @@ the design is in [ARCHITECTURE.md](ARCHITECTURE.md); versions are in
 
 Overwritten at the end of every unit of work (PLANNING.md §1). History is in git.
 
-- **Done**: P14's issues 18, 19, 21, 22, 23, 24, 25 and 26, and issue 20 declined.
-  `euler` counts a leaf's inner vertices without asking which leaf holds them, `euler`,
+- **Done**: P14's issues 18, 19, 21, 22, 23, 24, 25 and 26, issue 20 declined, and B-028
+  answered by `spikes/farfield/` and taken (issue 27, ADR-0027's amendment of 2026-12-03):
+  colino's far-field term contracted once per node and taken along the unit direction,
+  `convert_sphere_r50` 238 ms against its baseline of 419 (2026-12-03, Apple M5), no byte
+  differing on the spike's eight cases, and the approximation holding for meshes of
+  10⁻⁷⁵ to 10⁷⁵ where it held 10⁻⁴⁵ to 10⁶⁰; a first form with the distance's seventh
+  power, NaN from 10⁴⁵, was not taken. `euler` counts a leaf's inner vertices without asking which leaf holds them, `euler`,
   `dilate` and `erode` find voxels and cells from the regions of the last, and
   `vdb::read` reads a leaf's values into its field without copying them on the way, the
   results unchanged: `euler` 15 % faster, `vdb_read` 14 %, `dilate` and `erode` 4 %,
@@ -48,7 +53,7 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   5, 9, 10, 11, 12, 16 and 17 closed. Before it, 1.3.1 (2026-11-18): an archive's read,
   quadratic in its entries, fixed from v1.3.0 as SECURITY.md states, advisory
   GHSA-rh8f-f6hf-2c95 published and its CVE requested.
-- **Next**: P14's next item (§2), B-028, B-029 and B-030. After P14, `pentola`'s move as
+- **Next**: P14's next item (§2), B-029 and B-030. After P14, `pentola`'s move as
   2.0.0 (§2), ADR-0063 proposed.
 - **Unresolved**: none. `leaf_parallel_update_x32`'s drift between sessions is measured:
   other processes' work on the performance cores moves it either way (B-026, ADR-0019's
@@ -121,7 +126,8 @@ and each spike after the item it is measured against.
       been, while the code before it ran as fast without the `vdb_write` item (A, B, B, A
       in one session, Apple M5); the cause is not established
 - [ ] B-028, B-029 and B-030 (§3, issues 27 to 29) answered by their spikes and ADRs, before
-      anything is written
+      anything is written. B-028 answered and taken (ADR-0027's amendment of 2026-12-03,
+      [Issue 27](https://github.com/akahmys/brodo/issues/27)'s label checked again 2026-12-03)
 - [ ] A refactoring of the whole workspace, set by the owner on 2026-11-18: what is
       repeated, named or shaped unevenly across brodo, colino and mestolo, outputs and API
       unchanged, its scope put to the owner before it starts
@@ -178,7 +184,6 @@ implementation (PLANNING.md §2).
 
 | # | Question | Proposal so far |
 | :--- | :--- | :--- |
-| B-028 | Does contracting the winding number's far-field term once per node pay, and how many voxels' bytes does it change, a sign flipping where the number is within rounding of 1/2 ([Issue 27](https://github.com/akahmys/brodo/issues/27))? | A spike, P14 (owner, 2026-11-18): the time of `convert_*` and the bytes that differ, on closed and open meshes |
 | B-029 | Does a 16-bit encoding over a grid's range, or codes by difference along a leaf's rows, store an archive smaller than binary16 or 8 bits within its error ([Issue 28](https://github.com/akahmys/brodo/issues/28))? | A spike, P14 (owner, 2026-11-18): sizes, errors and speeds on `spikes/quantise/`'s grids; a new encoding is a new code of the archive's format |
 | B-030 | Does colino's hierarchy split by surface area query faster on meshes of thin triangles, and which bytes near an open mesh's surface does it change ([Issue 29](https://github.com/akahmys/brodo/issues/29))? | A spike, P14 (owner, 2026-11-18): query times and bytes on real meshes |
 
@@ -206,6 +211,8 @@ Questions answered, each by its spike and ADR:
   (ADR-0016's amendment of 2026-11-16)
 - `spikes/entryread/`: B-032, a whole read at a path one entry at a time (ADR-0016's
   amendment of 2026-11-28)
+- `spikes/farfield/`: B-028, the winding number's far-field term contracted once per node
+  (ADR-0027's amendment of 2026-12-03)
 - `spikes/vtk/`: B-012 (ADR-0018)
 - `spikes/bench/`: B-007 (ADR-0019)
 - `spikes/parvar/`: B-024, a benchmark on the performance cores (ADR-0019)

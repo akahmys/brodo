@@ -1,0 +1,299 @@
+--- a/winding.rs
++++ b/winding.rs
+@@ -10,10 +10,11 @@
+ //! area-weighted centre (equations 18 to 20, coefficients by appendix B, derivatives by
+ //! appendix A); a nearer one is opened, and a leaf's triangles summed exactly.
+ //!
+-//! Both are worked in `f64`: they hold for a mesh whose size lies between 10⁻⁴⁵ and 10⁶⁰,
+-//! and the exact sum alone between 10⁻¹⁰⁰ and 10¹⁰⁰, measured on a sphere at the powers of ten in steps of five (2026-10-27). Beyond,
+-//! the approximation gives NaN or a wrong value, and the exact sum 0 or NaN; a conversion
+-//! takes its signs from them, whatever its voxel size.
++//! Both are worked in `f64`: they hold for a mesh whose size lies between 10⁻⁷⁵ and 10⁷⁵,
++//! and the exact sum alone between 10⁻¹⁰⁰ and 10¹⁰⁰, measured on a sphere at the powers of
++//! ten in steps of five (2026-10-27; the approximation's again on 2026-12-03, B-028).
++//! Beyond, the approximation gives NaN or a wrong value, and the exact sum 0 or NaN; a
++//! conversion takes its signs from them, whatever its voxel size.
+ 
+ use std::f64::consts::PI;
+ 
+@@ -32,16 +33,38 @@
+ }
+ 
+ /// A node's far-field expansion: about `centre`, holding every triangle within `radius`;
+-/// the area-weighted normals' sum, and their first and second moments about the centre.
++/// the area-weighted normals' sum, and their first and second moments about the centre
++/// contracted once, so that `at` takes a few products a point (B-028, ADR-0027): the first
++/// moment's trace and its quadratic form's six coefficients, the second moment's sum over
++/// each pair of equal indices, and its cubic form's ten coefficients.
+ #[derive(Debug, Clone, Copy)]
+ struct Expansion {
+     centre: Point,
+     radius: f64,
+     normal: Point,
+-    first: [[f64; 3]; 3],
+-    second: [[[f64; 3]; 3]; 3],
++    trace: f64,
++    quadratic: [f64; 6],
++    linear: Point,
++    cubic: [f64; 10],
+ }
+ 
++/// The index pairs of a symmetric quadratic form, in the order of `Expansion::quadratic`.
++const PAIRS: [[usize; 2]; 6] = [[0, 0], [1, 1], [2, 2], [0, 1], [1, 2], [2, 0]];
++
++/// The sorted index triples of a symmetric cubic form, in the order of `Expansion::cubic`.
++const TRIPLES: [[usize; 3]; 10] = [
++    [0, 0, 0],
++    [1, 1, 1],
++    [2, 2, 2],
++    [0, 0, 1],
++    [0, 0, 2],
++    [0, 1, 1],
++    [1, 1, 2],
++    [0, 2, 2],
++    [1, 2, 2],
++    [0, 1, 2],
++];
++
+ /// Sums a triangle's corners, or the midpoints of its edges, less `c`, in fixed order.
+ fn shifted(points: [Point; 3], c: Point) -> [Point; 3] {
+     points.map(|p| sub(p, c))
+@@ -64,16 +87,12 @@
+                 centre[k] += w * m[k];
+             }
+         }
+-        let mut e = Expansion {
+-            centre,
+-            radius: 0.0,
+-            normal: [0.0; 3],
+-            first: [[0.0; 3]; 3],
+-            second: [[[0.0; 3]; 3]; 3],
+-        };
++        let (mut radius, mut normal) = (0.0_f64, [0.0; 3]);
++        let mut first = [[0.0; 3]; 3];
++        let mut second = [[[0.0; 3]; 3]; 3];
+         for t in triangles {
+             for v in t {
+-                e.radius = e.radius.max(norm(sub(*v, centre)));
++                radius = radius.max(norm(sub(*v, centre)));
+             }
+             // The area-weighted normal, half the edges' cross product.
+             let an = cross(sub(t[1], t[0]), sub(t[2], t[0])).map(|x| x / 2.0);
+@@ -82,45 +101,71 @@
+                 .map(|[u, v]| [0, 1, 2].map(|k| (u[k] + v[k]) / 2.0));
+             let m = shifted(edges, centre);
+             for i in 0..3 {
+-                e.normal[i] += an[i];
++                normal[i] += an[i];
+                 for j in 0..3 {
+-                    e.first[i][j] += d[i] * an[j];
++                    first[i][j] += d[i] * an[j];
+                     let c_ij = (m[0][i] * m[0][j] + m[1][i] * m[1][j] + m[2][i] * m[2][j]) / 3.0;
+                     for (k, a) in an.iter().enumerate() {
+-                        e.second[i][j][k] += c_ij * a;
++                        second[i][j][k] += c_ij * a;
+                     }
+                 }
+             }
+         }
+-        e
++        Expansion::contracted(centre, radius, normal, &first, &second)
+     }
+ 
+-    /// The expansion's winding number at `q`.
+-    fn at(&self, q: Point) -> f64 {
+-        let r = sub(self.centre, q);
+-        let d2 = dot(r, r);
+-        let d = d2.sqrt();
+-        let (g1, g3, g5, g7) = (
+-            4.0 * PI * d * d2,
+-            4.0 * PI * d * d2,
+-            4.0 * PI * d * d2 * d2,
+-            4.0 * PI * d * d2 * d2 * d2,
+-        );
+-        let mut w = dot(self.normal, r) / g1;
+-        for i in 0..3 {
+-            for j in 0..3 {
+-                let delta = if i == j { 1.0 } else { 0.0 };
+-                w += self.first[i][j] * (delta / g3 - 3.0 * r[i] * r[j] / g5);
+-                for k in 0..3 {
+-                    let (dij, djk, dik) =
+-                        (delta, if j == k { 1.0 } else { 0.0 }, if i == k { 1.0 } else { 0.0 });
+-                    let third = -3.0 * (r[i] * djk + r[j] * dik + r[k] * dij) / g5
+-                        + 15.0 * r[i] * r[j] * r[k] / g7;
+-                    w += 0.5 * self.second[i][j][k] * third;
++    /// The expansion of moments `first` and `second` about `centre`, contracted once.
++    fn contracted(
++        centre: Point,
++        radius: f64,
++        normal: Point,
++        first: &[[f64; 3]; 3],
++        second: &[[[f64; 3]; 3]; 3],
++    ) -> Expansion {
++        let s = |[i, j, k]: [usize; 3]| second[i][j][k];
++        Expansion {
++            centre,
++            radius,
++            normal,
++            trace: first[0][0] + first[1][1] + first[2][2],
++            // Off the diagonal, both orders of a pair.
++            quadratic: PAIRS
++                .map(|[i, j]| if i == j { first[i][j] } else { first[i][j] + first[j][i] }),
++            linear: [0, 1, 2]
++                .map(|m| (0..3).map(|j| s([m, j, j]) + s([j, m, j]) + s([j, j, m])).sum()),
++            // Each triple's distinct orders: one, three or six.
++            cubic: TRIPLES.map(|[i, j, k]| {
++                let mut orders = [[i, j, k], [i, k, j], [j, i, k], [j, k, i], [k, i, j], [k, j, i]];
++                orders.sort_unstable();
++                let mut sum = 0.0;
++                for (n, o) in orders.iter().enumerate() {
++                    if n == 0 || orders.get(n - 1) != Some(o) {
++                        sum += s(*o);
++                    }
+                 }
+-            }
++                sum
++            }),
+         }
+-        w
++    }
++
++    /// The expansion's winding number at `q`: Barill et al.'s equations 18 to 20 with the
++    /// Kronecker deltas of their derivatives (appendix A) summed out, the dipole term, the
++    /// first moment's and the second's.
++    fn at(&self, q: Point) -> f64 {
++        // Taken along the unit direction u, so that no power of the distance above the
++        // fourth is formed: d⁷ overflows for a mesh of 10⁴⁵ where d⁴ does not.
++        let r = sub(self.centre, q);
++        let d = dot(r, r).sqrt();
++        let u = r.map(|x| x / d);
++        let g2 = 4.0 * PI * d * d;
++        let (g3, g4) = (g2 * d, g2 * d * d);
++        let quadratic: f64 =
++            self.quadratic.iter().zip(PAIRS).map(|(c, [i, j])| c * (u[i] * u[j])).sum();
++        let cubic: f64 =
++            self.cubic.iter().zip(TRIPLES).map(|(c, [i, j, k])| c * (u[i] * u[j] * u[k])).sum();
++        dot(self.normal, u) / g2
++            + (self.trace - 3.0 * quadratic) / g3
++            + 0.5 * (15.0 * cubic - 3.0 * dot(self.linear, u)) / g4
+     }
+ }
+ 
+@@ -250,6 +295,117 @@
+         assert!(near(Expansion::of(&[flat(1.0), flat(4.0)]).centre, [2.5, 0.0, 0.0]));
+     }
+ 
++    /// Barill et al.'s second-order sum at `q` as written (equations 18 to 20, appendix A), its
++    /// 27 terms rebuilt from the moments of `triangles` about their expansion's centre; and
++    /// the largest term's magnitude, for the rounding a sum of them may carry.
++    fn reference(triangles: &[[Point; 3]], q: Point) -> (f64, f64) {
++        let c = Expansion::of(triangles).centre;
++        let (mut n, mut f, mut s) = ([0.0; 3], [[0.0; 3]; 3], [[[0.0; 3]; 3]; 3]);
++        for t in triangles {
++            let an = cross(sub(t[1], t[0]), sub(t[2], t[0])).map(|x| x / 2.0);
++            let d = sub(centroid(*t), c);
++            let m = [[t[0], t[1]], [t[1], t[2]], [t[2], t[0]]]
++                .map(|[u, v]| sub([0, 1, 2].map(|k| (u[k] + v[k]) / 2.0), c));
++            for i in 0..3 {
++                n[i] += an[i];
++                for j in 0..3 {
++                    f[i][j] += d[i] * an[j];
++                    let cij = (0..3).map(|e| m[e][i] * m[e][j]).sum::<f64>() / 3.0;
++                    for k in 0..3 {
++                        s[i][j][k] += cij * an[k];
++                    }
++                }
++            }
++        }
++        let r = sub(c, q);
++        let d = dot(r, r).sqrt();
++        let g = |p: i32| 4.0 * PI * d.powi(p);
++        let delta = |a: usize, b: usize| if a == b { 1.0 } else { 0.0 };
++        let mut terms = vec![dot(n, r) / g(3)];
++        for i in 0..3 {
++            for j in 0..3 {
++                terms.push(f[i][j] * (delta(i, j) / g(3) - 3.0 * r[i] * r[j] / g(5)));
++                for k in 0..3 {
++                    let third = -3.0
++                        * (r[i] * delta(j, k) + r[j] * delta(i, k) + r[k] * delta(i, j))
++                        / g(5)
++                        + 15.0 * r[i] * r[j] * r[k] / g(7);
++                    terms.push(0.5 * s[i][j][k] * third);
++                }
++            }
++        }
++        (terms.iter().sum(), terms.iter().map(|x| x.abs()).fold(0.0, f64::max))
++    }
++
++    /// The contracted expansion is Barill et al.'s, which `Accuracy::Approximate` promises:
++    /// held to their second-order sum as written, its 27 terms rebuilt at each point from the
++    /// moments (equations 18 to 20, appendix A), within the rounding of the largest term, at
++    /// points about nodes of an open box and of a soup with no symmetry to hide a term.
++    #[test]
++    fn the_contracted_expansion_is_the_second_order_sum() {
++        let corner = |i: u32| [0, 1, 2].map(|k| if i >> k & 1 == 1 { 1.3 } else { -0.7 });
++        let open_box: Vec<[Point; 3]> = [
++            [0, 2, 3],
++            [0, 3, 1],
++            [0, 1, 5],
++            [0, 5, 4],
++            [2, 6, 7],
++            [2, 7, 3],
++            [0, 4, 6],
++            [1, 3, 7],
++        ]
++        .iter()
++        .map(|t: &[u32; 3]| t.map(corner))
++        .collect();
++        let soup: Vec<[Point; 3]> = (0..40_u32)
++            .map(|i| {
++                [0, 1, 2].map(|v| {
++                    let x = f64::from(3 * i + v);
++                    [(x * 0.731).sin() * 2.0, (x * 1.37).cos() * 1.5, (x * 0.29).sin() + 0.1 * x]
++                })
++            })
++            .collect();
++        for triangles in [&open_box[..], &soup[..]] {
++            for q in [[9.0, -4.0, 2.5], [-6.0, 7.5, -11.0], [0.5, 0.2, 30.0], [-20.0, 3.0, 1.0]] {
++                let (want, largest) = reference(triangles, q);
++                let got = Expansion::of(triangles).at(q);
++                assert!(
++                    (got - want).abs() <= 256.0 * f64::EPSILON * largest,
++                    "{got} {want} {largest}"
++                );
++            }
++        }
++    }
++
++    /// The approximation holds over the sizes the module's documentation states, 10⁻⁷⁵ to
++    /// 10⁷⁵: an octahedron's number is 1 inside and 0 outside at every fifth power of ten
++    /// between, its far nodes taken whole outside. Forming the seventh power of the distance
++    /// gave NaN from 10⁴⁵ (B-028).
++    #[test]
++    fn the_approximation_holds_over_the_stated_sizes() {
++        let axes = [[1.0, 0.0, 0.0], [-1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, -1.0, 0.0]];
++        let faces = vec![
++            [0, 2, 4],
++            [2, 1, 4],
++            [1, 3, 4],
++            [3, 0, 4],
++            [2, 0, 5],
++            [1, 2, 5],
++            [3, 1, 5],
++            [0, 3, 5],
++        ];
++        for p in (-75..=75).step_by(5) {
++            let r = 10f64.powi(p);
++            let mut vertices: Vec<Point> = axes.iter().map(|a| a.map(|x| x * r)).collect();
++            vertices.extend([[0.0, 0.0, r], [0.0, 0.0, -r]]);
++            let w = Winding::new(&Mesh::new(vertices, faces.clone())).unwrap();
++            let beta = Accuracy::Approximate { beta: 2.0 };
++            let (inside, outside) =
++                (w.number([0.1 * r, 0.0, 0.0], beta), w.number([3.0 * r, 0.5 * r, 0.2 * r], beta));
++            assert!((inside - 1.0).abs() < 1e-3 && outside.abs() < 1e-3, "{p}: {inside} {outside}");
++        }
++    }
++
+     /// Far from an open box, a cube without its top, the approximation takes nodes whole:
+     /// its value differs from the exact sum's by the expansion's truncation, far more than
+     /// summing every triangle in another order would.

@@ -33,6 +33,12 @@ are recorded here when they change (V6).
   on the way, the results unchanged: the Euler characteristic and a `.vdb` read each in
   about seven eighths of their time (issue 26). A damaged `.vdb` file whose leaves or
   tiles brodo's tree refuses may now be refused for them rather than for its leaf buffers.
+- colino's approximate winding number takes a far node's expansion from moments contracted
+  once per node: a conversion by the winding number in a little over half its time on
+  meshes of many triangles, and the approximation holding for meshes between 10⁻⁷⁵ and
+  10⁷⁵ in size rather than 10⁻⁴⁵ and 10⁶⁰. The sum is rounded otherwise, so a voxel whose
+  centre lies within rounding of a winding number of 1/2 may take the other sign than
+  1.4.0 gave it; none did on the cases measured (B-028, issue 27).
 
 ## 1.4.0 (2026-11-18)
 

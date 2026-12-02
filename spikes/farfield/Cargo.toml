@@ -1,0 +1,22 @@
+# Throwaway spike for B-028 (ROADMAP.md §3, issue 27): the winding number's far-field term
+# contracted once per node. Never imported by `crates/` (PLANNING.md §3); its own
+# workspace. `colino-original` is colino's source at 6605e68 and `colino-contracted` the same with
+# `contracted.patch` applied, both made by `run.sh` under `target/`.
+[package]
+name = "farfield-spike"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+brodo = { path = "../../crates/brodo" }
+colino-original = { path = "target/original" }
+colino-contracted = { path = "target/contracted" }
+rayon = "=1.12.0"
+
+[profile.release]
+debug = false
+
+[workspace]
+members = ["."]
+exclude = ["target/original", "target/contracted"]
