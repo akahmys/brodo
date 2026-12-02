@@ -27,6 +27,12 @@ are recorded here when they change (V6).
   archive, about half the memory on archives of many grids (issue 24). A damaged archive
   breaking a rule of structure and stating a cache file beyond the limit may now be
   refused for its size rather than its structure.
+- brodo's `euler` counts a leaf's inner vertices without asking which leaf holds them and
+  finds a tile's edge voxels from the regions of the last, `dilate` and `erode` find each
+  cell so too, and `vdb::read` reads a leaf's values into its field without copying them
+  on the way, the results unchanged: the Euler characteristic and a `.vdb` read each in
+  about seven eighths of their time (issue 26). A damaged `.vdb` file whose leaves or
+  tiles brodo's tree refuses may now be refused for them rather than for its leaf buffers.
 
 ## 1.4.0 (2026-11-18)
 

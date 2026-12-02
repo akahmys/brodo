@@ -22,7 +22,7 @@ use crate::error::{FieldError, NodeKind, TreeError};
 use crate::field::{Field, Value};
 use crate::gather::{GATHER_EDGE, GATHER_VOXELS, gather};
 use crate::parallel::par_update;
-use crate::topology::{Location, Remap, Topology};
+use crate::topology::{Location, Path, Remap, Topology};
 use crate::tree::Coord;
 
 /// Voxels along a cell's edge: a leaf's.
@@ -175,12 +175,16 @@ fn within_count(regions: &[([i64; 3], i64)], k: u32) -> Result<(), TreeError> {
     Ok(())
 }
 
-/// The origins of the background cells dilating by k makes leaves.
+/// The origins of the background cells dilating by k makes leaves. The cells are looked up
+/// in order, each from the regions of the last (ARCHITECTURE.md §4.4).
 fn grown(t: &Topology, conn: Connectivity, k: u32) -> Result<BTreeSet<Coord>, TreeError> {
     let mut cells = BTreeSet::new();
+    let mut path = Path::default();
     for (lo, side) in regions(t)? {
         around(lo, side, k, conn, |c| {
-            if let Some(o) = origin(c).filter(|o| t.locate(*o) == Location::Background) {
+            if let Some(o) =
+                origin(c).filter(|o| t.locate_on(&mut path, *o) == Location::Background)
+            {
                 cells.insert(o);
             }
         });
@@ -189,10 +193,17 @@ fn grown(t: &Topology, conn: Connectivity, k: u32) -> Result<BTreeSet<Coord>, Tr
 }
 
 /// Whether a background cell, or the space beyond the `i32` range, lies within k steps;
-/// the nearest are looked at first, so a cell by the background is found at once.
-fn near_background(t: &Topology, cell: [i64; 3], k: u32, conn: Connectivity) -> bool {
+/// the nearest are looked at first, so a cell by the background is found at once, each from
+/// the regions `path` last visited.
+fn near_background(
+    t: &Topology,
+    path: &mut Path,
+    cell: [i64; 3],
+    k: u32,
+    conn: Connectivity,
+) -> bool {
     any_within(k, conn, |d| {
-        origin(add(cell, d)).is_none_or(|o| t.locate(o) == Location::Background)
+        origin(add(cell, d)).is_none_or(|o| t.locate_on(path, o) == Location::Background)
     })
 }
 
@@ -224,9 +235,10 @@ fn removed(
     k: u32,
 ) -> Result<(Vec<Coord>, BTreeSet<Coord>), TreeError> {
     let mut leaves = Vec::new();
+    let mut path = Path::default();
     for n in t.leaf_numbers() {
         let o = t.leaf_origin(n)?;
-        if near_background(t, index(o), k, conn) {
+        if near_background(t, &mut path, index(o), k, conn) {
             leaves.push(o);
         }
     }
@@ -247,7 +259,7 @@ fn removed(
                 };
                 for x in xs {
                     let cell = add(lo, [x, y, z]);
-                    if near_background(t, cell, k, conn) {
+                    if near_background(t, &mut path, cell, k, conn) {
                         split.extend(origin(cell));
                     }
                 }

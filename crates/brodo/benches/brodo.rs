@@ -5,8 +5,8 @@
 //! The workload is a narrow-band sphere SDF of radius 80, the textbook |p| − r clamped to a
 //! band of ±3: a leaf where the band passes, an inside tile where all of a leaf's region
 //! lies below it. The file items read and write through the operating system's page cache,
-//! which the harness's eviction buffer does not empty. The archive's items need its
-//! feature, so the benchmark runs with every feature (TESTING.md T10).
+//! which the harness's eviction buffer does not empty. The archive's and the `.vdb` items
+//! need their features, so the benchmark runs with every feature (TESTING.md T10).
 
 #![expect(
     unsafe_code,
@@ -16,7 +16,7 @@
 use std::path::PathBuf;
 
 use brodo::accessor::ValueAccessor;
-use brodo::analysis::{Connectivity, label};
+use brodo::analysis::{Connectivity, euler, label};
 #[cfg(feature = "archive")]
 use brodo::archive::{self, Encoding};
 use brodo::cache::{self, CacheEntry, CacheFile};
@@ -26,9 +26,12 @@ use brodo::gather::{GATHER_VOXELS, GhostWidth, gather, gather_wide};
 #[cfg(feature = "archive")]
 use brodo::meta::Bounds;
 use brodo::meta::GridMeta;
+use brodo::morphology::{dilate, erode};
 use brodo::parallel::par_update;
 use brodo::topology::Topology;
 use brodo::tree::{Coord, TileLevel};
+#[cfg(feature = "vdb")]
+use brodo::vdb::{self, VdbEntry};
 
 mod harness;
 use harness::{Failure, Item, repeated};
@@ -36,6 +39,8 @@ use harness::{Failure, Item, repeated};
 /// The sphere's radius, and the band its SDF is clamped to.
 const RADIUS: i32 = 80;
 const BAND: f32 = 3.0;
+/// The steps the morphology items dilate and erode by: two leaves' reach.
+const STEPS: u32 = 9;
 /// Voxels read by the random-access items.
 const LOOKUPS: usize = 100_000;
 /// The box the region item reads: a fifth of the sphere's leaf bounds along each axis,
@@ -130,6 +135,9 @@ struct Data {
     /// The archive, exact and in 8 bits.
     #[cfg(feature = "archive")]
     archives: [PathBuf; 2],
+    /// The `.vdb` file.
+    #[cfg(feature = "vdb")]
+    vdb: PathBuf,
 }
 
 impl Data {
@@ -142,6 +150,10 @@ impl Data {
         cache::write(&file, std::slice::from_ref(&entry))?;
         #[cfg(feature = "archive")]
         let archives = Self::archives(&entry)?;
+        #[cfg(feature = "vdb")]
+        let vdb = out_dir().join("sphere.vdb");
+        #[cfg(feature = "vdb")]
+        vdb::write(&vdb, &[VdbEntry::new(&GridMeta::new("sdf", [1.0; 3], "voxel")?, &t, &f)?])?;
         Ok(Self {
             leaves,
             tiles,
@@ -152,6 +164,8 @@ impl Data {
             file,
             #[cfg(feature = "archive")]
             archives,
+            #[cfg(feature = "vdb")]
+            vdb,
         })
     }
 
@@ -211,9 +225,12 @@ impl Data {
             .into_iter()
             .chain(self.gather_items())
             .chain(self.label_items())
+            .chain(self.morphology_items())
             .chain(self.file_items());
         #[cfg(feature = "archive")]
         let items = items.chain(self.archive_items());
+        #[cfg(feature = "vdb")]
+        let items = items.chain(self.vdb_items());
         items.collect()
     }
 
@@ -266,6 +283,33 @@ impl Data {
                 "label_6",
                 1,
                 Box::new(|| Ok(f64::from(label(t, f, |v| v > 0.0, Connectivity::Six)?.count()))),
+            ),
+        ]
+    }
+
+    /// The Euler characteristic of the solid, its leaves and tiles, under 26-connectivity
+    /// (ADR-0024), and the topology dilated and eroded by `STEPS` (ADR-0025): the dilation
+    /// grows the band outwards, and the erosion removes it and splits the tiles beside it.
+    fn morphology_items(&self) -> Vec<Item<'_>> {
+        let (t, f) = (&self.t, &self.f);
+        vec![
+            repeated(
+                "euler",
+                1,
+                Box::new(|| {
+                    let chi = euler(t, f, |v| v < 0.0, Connectivity::TwentySix)?;
+                    Ok(f64::from(i32::try_from(chi)?))
+                }),
+            ),
+            repeated(
+                "dilate",
+                1,
+                Box::new(|| Ok(dilate(t, Connectivity::TwentySix, STEPS)?.0.leaf_count() as f64)),
+            ),
+            repeated(
+                "erode",
+                1,
+                Box::new(|| Ok(erode(t, Connectivity::TwentySix, STEPS)?.0.leaf_count() as f64)),
             ),
         ]
     }
@@ -359,6 +403,30 @@ impl Data {
                     let region = archive::read_region(exact, 0, REGION, u64::MAX)?;
                     Ok(region.view::<f32>()?.leaves().count() as f64)
                 }),
+            ),
+        ]
+    }
+
+    /// OpenVDB's file I/O (ADR-0045, ADR-0047): a grid's entry made and written, and the
+    /// file read whole.
+    #[cfg(feature = "vdb")]
+    fn vdb_items(&self) -> Vec<Item<'_>> {
+        let (t, f) = (&self.t, &self.f);
+        let written = out_dir().join("sphere-written.vdb");
+        vec![
+            repeated(
+                "vdb_write",
+                1,
+                Box::new(move || {
+                    let meta = GridMeta::new("sdf", [1.0; 3], "voxel")?;
+                    vdb::write(&written, &[VdbEntry::new(&meta, t, f)?])?;
+                    Ok(0.0)
+                }),
+            ),
+            repeated(
+                "vdb_read",
+                1,
+                Box::new(|| Ok(vdb::read(&self.vdb, "voxel", u64::MAX)?.grids.len() as f64)),
             ),
         ]
     }

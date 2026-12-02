@@ -8,7 +8,15 @@ the design is in [ARCHITECTURE.md](ARCHITECTURE.md); versions are in
 
 Overwritten at the end of every unit of work (PLANNING.md §1). History is in git.
 
-- **Done**: P14's issues 18, 19, 21, 22, 23, 24 and 25, and issue 20 declined. `label`
+- **Done**: P14's issues 18, 19, 21, 22, 23, 24, 25 and 26, and issue 20 declined.
+  `euler` counts a leaf's inner vertices without asking which leaf holds them, `euler`,
+  `dilate` and `erode` find voxels and cells from the regions of the last, and
+  `vdb::read` reads a leaf's values into its field without copying them on the way, the
+  results unchanged: `euler` 15 % faster, `vdb_read` 14 %, `dilate` and `erode` 4 %,
+  items added for them, with `vdb_write` (A, B, B, A, 2026-12-02, Apple M5). The read's
+  change makes `label` 22 % slower and `label_6` 8 % in the default build, still well
+  within their baselines; with one codegen unit neither moves, so it is taken as code
+  layout. A `.vdb` write streamed to the file was declined (owner, 2026-12-02), §2. `label`
   finds each leaf's components in parallel on a mask and joins those, the labels and their
   numbering unchanged: `label` 45 % faster and `label_6` 43 %, items added for it
   (2026-12-01, Apple M5). An archive's
@@ -40,10 +48,14 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   5, 9, 10, 11, 12, 16 and 17 closed. Before it, 1.3.1 (2026-11-18): an archive's read,
   quadratic in its entries, fixed from v1.3.0 as SECURITY.md states, advisory
   GHSA-rh8f-f6hf-2c95 published and its CVE requested.
-- **Next**: P14's next item (§2), issue 26.
+- **Next**: P14's next item (§2), B-028, B-029 and B-030.
 - **Unresolved**: none. `leaf_parallel_update_x32`'s drift between sessions is measured:
-  other processes' work on the performance cores moves it either way, and the item and its
-  baseline are kept (B-026, ADR-0019's amendment of 2026-11-12).
+  other processes' work on the performance cores moves it either way (B-026, ADR-0019's
+  amendment of 2026-11-12). Its baseline was recorded again, at 3.88 ms, as the owner
+  judged the drift (2026-12-03): 460efe2, which recorded 3.40 ms, ran 3.57 to 3.73 ms and 1ccf1e0 3.42 to
+  3.91 in one session, at rest, and every run of two days failed the old baseline.
+  `cache_map_x256` ran 4.3 ms on 460efe2 against 7.7 on 1ccf1e0 in that session, the gap
+  issue 20 saw, its cause not sought.
 
 ## 2. Milestones
 
@@ -99,8 +111,14 @@ and each spike after the item it is measured against.
       (label checked again 2026-11-27)
 - [x] [Issue 25](https://github.com/akahmys/brodo/issues/25): labelling by each leaf's components
       (label checked again 2026-12-02)
-- [ ] [Issue 26](https://github.com/akahmys/brodo/issues/26): benchmarks for the Euler characteristic, dilation and `.vdb`, and what
-      they show
+- [x] [Issue 26](https://github.com/akahmys/brodo/issues/26): benchmarks for the Euler characteristic, dilation and `.vdb`, and what
+      they show (label checked again 2026-12-02). A `.vdb` write streamed to the file
+      rather than built whole was declined (owner, 2026-12-02): it saved the file's bytes,
+      5.8 MB here, and no time, and made `leaf_parallel_update_x32`, whose path holds none
+      of it, 13 to 16 % slower, again with one codegen unit, with every function and block
+      aligned to 64 bytes, and with 5.8 MB allocated and freed where the whole file had
+      been, while the code before it ran as fast without the `vdb_write` item (A, B, B, A
+      in one session, Apple M5); the cause is not established
 - [ ] B-028, B-029 and B-030 (§3, issues 27 to 29) answered by their spikes and ADRs, before
       anything is written
 - [ ] A refactoring of the whole workspace, set by the owner on 2026-11-18: what is

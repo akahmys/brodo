@@ -7,15 +7,16 @@
 //! reader takes beyond what brodo writes. What it makes is counted against its limit before
 //! it is made, each leaf, tile and node at what it holds at most (ARCHITECTURE.md §4.7).
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use crate::cache::read_within;
 use crate::error::VdbError;
 use crate::field::local_index;
-use crate::field::{AnyField, Field, LEAF_VOXELS};
+use crate::field::{AnyField, Field};
 use crate::meta::{GridMeta, SDF_KEY, SDF_VERSION};
-use crate::topology::Topology;
+use crate::topology::{self, Location, Topology};
 use crate::tree::{Coord, TileLevel};
 use crate::tree::{LEAF_LOG2, LOWER_DIM_LOG2, LOWER_SPAN_LOG2, UPPER_DIM_LOG2, UPPER_SPAN_LOG2};
 use crate::vdb::{ACTIVE_MASK, MAGIC, VdbValue};
@@ -374,10 +375,9 @@ fn descriptor(c: &mut Cursor<'_>) -> Result<Descriptor, VdbError> {
     Ok(Descriptor { name, kind, instance, start, buffers, end })
 }
 
-/// A grid's leaves and tiles as read: each leaf's values by origin, in brodo's order, and
-/// each tile kept, by level and origin.
+/// A grid's tiles as read: each tile kept, by level and origin. Its leaves' values are read
+/// into its field.
 struct Tree<T> {
-    leaves: BTreeMap<Coord, Box<[T; LEAF_VOXELS]>>,
     tiles: BTreeMap<(TileLevel, Coord), T>,
 }
 
@@ -416,64 +416,75 @@ fn grid<T: Value>(
     meta.transform = transform;
     meta.extra = extra;
     meta.check()?;
-    let (background, mut tree, leaves) = topology::<T>(&mut c, flags, budget)?;
+    let (background, tree, leaves) = topology::<T>(&mut c, flags, budget)?;
     if c.at != d.buffers {
         return Err(VdbError::Malformed("topology's end"));
     }
+    let (t, mut f) = build(&leaves, &tree, background)?;
+    // The leaves come in place order, so each is found from the regions of the last.
+    let mut path = topology::Path::default();
     for (origin, mask) in leaves {
         if c.mask(512, "leaf mask")? != mask {
             return Err(VdbError::Malformed("leaf mask"));
         }
-        let values = values::<T>(&mut c, 512, &mask, flags, background)?;
-        tree.leaves.insert(origin, brodo_order(&values)?);
+        let Location::Leaf(n) = t.locate_on(&mut path, origin) else {
+            return Err(VdbError::Malformed("leaf"));
+        };
+        let out = f.leaf_mut(&t, n)?;
+        values::<T>(&mut c, 512, &mask, flags, background, |p, v| {
+            // From OpenVDB's place order, z fastest, to brodo's, x fastest. Each of `p`'s
+            // three octal digits is below 8, so in `i32`.
+            let [x, y, z] = [p >> 6, (p >> 3) & 7, p & 7].map(|c| i32::try_from(c).unwrap_or(0));
+            *out.get_mut(local_index([x, y, z])).ok_or(VdbError::Malformed("leaf"))? = v;
+            Ok(())
+        })?;
     }
     if c.at != d.end {
         return Err(VdbError::Malformed("leaf buffers' end"));
     }
     if meta.extra.get(CLASS).is_some_and(|c| c == LEVEL_SET)
-        && is_sdf(meta.voxel_size, &tree, background)
+        && is_sdf(meta.voxel_size, &t, &f, &tree, background)?
     {
         meta.extra.remove(CLASS);
         meta.extra.insert(SDF_KEY.to_owned(), SDF_VERSION.to_owned());
     }
-    let (t, f) = build(&tree, background)?;
     Ok((meta, t, f))
 }
 
 /// Whether a level set meets the conditions under which it is read as stating the SDF
 /// convention (ARCHITECTURE.md §4.7): voxel sizes within `SPREAD` of each other, a positive
 /// finite background, every leaf value within ±background, and every tile kept ±background.
-fn is_sdf<T: Value>(size: [f64; 3], tree: &Tree<T>, background: T) -> bool {
-    let Some(b) = background.distance() else { return false };
+fn is_sdf<T: Value>(
+    size: [f64; 3],
+    t: &Topology,
+    f: &Field<T>,
+    tree: &Tree<T>,
+    background: T,
+) -> Result<bool, VdbError> {
+    let Some(b) = background.distance() else { return Ok(false) };
     let [x, y, z] = size;
     let (least, most) = (x.min(y).min(z), x.max(y).max(z));
-    most - least <= SPREAD * least
-        && b > 0.0
-        && b.is_finite()
-        && tree
-            .leaves
-            .values()
-            .all(|l| l.iter().all(|v| v.distance().is_some_and(|d| d.abs() <= b)))
-        && tree.tiles.values().all(|v| v.same(background) || v.same(background.neg()))
-}
-
-/// A leaf's values from OpenVDB's place order, z fastest, to brodo's, x fastest.
-fn brodo_order<T: Value>(values: &[T]) -> Result<Box<[T; LEAF_VOXELS]>, VdbError> {
-    let mut out =
-        Box::new([values.first().copied().ok_or(VdbError::Malformed("leaf"))?; LEAF_VOXELS]);
-    for (p, v) in values.iter().enumerate() {
-        // Each of `p`'s three octal digits is below 8, so in `i32`.
-        let [x, y, z] = [p >> 6, (p >> 3) & 7, p & 7].map(|c| i32::try_from(c).unwrap_or(0));
-        *out.get_mut(local_index([x, y, z])).ok_or(VdbError::Malformed("leaf"))? = *v;
+    if !(most - least <= SPREAD * least && b > 0.0 && b.is_finite()) {
+        return Ok(false);
     }
-    Ok(out)
+    for n in t.leaf_numbers() {
+        if !f.leaf(t, n)?.iter().all(|v| v.distance().is_some_and(|d| d.abs() <= b)) {
+            return Ok(false);
+        }
+    }
+    Ok(tree.tiles.values().all(|v| v.same(background) || v.same(background.neg())))
 }
 
-/// The topology and field of the leaves and tiles read.
-fn build<T: Value>(tree: &Tree<T>, background: T) -> Result<(Topology, Field<T>), VdbError> {
+/// The topology of the leaves and tiles read, and a field on it holding the tiles' values,
+/// its leaves' values the background until read.
+fn build<T: Value>(
+    leaves: &[LeafMask],
+    tree: &Tree<T>,
+    background: T,
+) -> Result<(Topology, Field<T>), VdbError> {
     let empty = Topology::new();
     let mut e = empty.edit();
-    for origin in tree.leaves.keys() {
+    for (origin, _) in leaves {
         e.activate(*origin)?;
     }
     for (level, origin) in tree.tiles.keys() {
@@ -481,10 +492,6 @@ fn build<T: Value>(tree: &Tree<T>, background: T) -> Result<(Topology, Field<T>)
     }
     let (t, _) = e.commit()?;
     let mut f = Field::new(&t, background);
-    for n in t.leaf_numbers() {
-        let values = tree.leaves.get(&t.leaf_origin(n)?).ok_or(VdbError::Malformed("leaf"))?;
-        f.leaf_mut(&t, n)?.copy_from_slice(values.as_slice());
-    }
     for n in t.tile_numbers() {
         let value = tree.tiles.get(&t.tile(n)?).ok_or(VdbError::Malformed("tile"))?;
         f.set_tile(&t, n, *value)?;
@@ -582,7 +589,7 @@ fn topology<T: Value>(
         return Err(VdbError::Malformed("buffer count"));
     }
     let background = c.value::<T>("background")?;
-    let mut tree = Tree { leaves: BTreeMap::new(), tiles: BTreeMap::new() };
+    let mut tree = Tree { tiles: BTreeMap::new() };
     let mut leaves = Vec::new();
     let (tiles, uppers) = (c.u32("root's tile count")?, c.u32("root's node count")?);
     let mut origins = BTreeSet::new();
@@ -666,7 +673,7 @@ impl<T: Value> Node<T> {
         let n = 1_usize << (3 * log);
         let children = c.mask(n, "child mask")?;
         let active = c.mask(n, "value mask")?;
-        let values = values::<T>(c, n, &active, self.flags, self.background)?;
+        let values = node_values::<T>(c, n, &active, self.flags, self.background)?;
         let mut out = Vec::new();
         for (p, v) in values.into_iter().enumerate() {
             let o = place_origin(origin, p, log, child)?;
@@ -694,14 +701,32 @@ fn place_origin(origin: Coord, p: usize, log: u32, child: u32) -> Result<Coord, 
     Ok(out)
 }
 
-/// A node's `places` values (docs/formats.md §9.8), `mask` its active places.
-fn values<T: Value>(
+/// A node's `places` values, as `values` reads them, in place order.
+fn node_values<T: Value>(
     c: &mut Cursor<'_>,
     places: usize,
     mask: &[u64],
     flags: u32,
     background: T,
 ) -> Result<Vec<T>, VdbError> {
+    let mut out = Vec::with_capacity(places);
+    values(c, places, mask, flags, background, |_, v| {
+        out.push(v);
+        Ok(())
+    })?;
+    Ok(out)
+}
+
+/// A node's `places` values (docs/formats.md §9.8), `mask` its active places, each given
+/// to `put` with its place, in place order.
+fn values<T: Value>(
+    c: &mut Cursor<'_>,
+    places: usize,
+    mask: &[u64],
+    flags: u32,
+    background: T,
+    mut put: impl FnMut(usize, T) -> Result<(), VdbError>,
+) -> Result<(), VdbError> {
     let indicator = c.u8("indicator")?;
     let inactive = match indicator {
         0 | 1 | 3 | 6 => 0,
@@ -726,7 +751,6 @@ fn values<T: Value>(
     let mut stored = (0..count).map(|k| data.get(k * T::SIZE..(k + 1) * T::SIZE).and_then(T::get));
     let first = stored_inactive.first().copied().unwrap_or(background);
     let second = stored_inactive.get(1).copied().unwrap_or(background);
-    let mut out = Vec::with_capacity(places);
     for p in 0..places {
         let v = if all || bit(mask, p) {
             stored.next().flatten().ok_or(VdbError::Malformed("values"))?
@@ -744,26 +768,26 @@ fn values<T: Value>(
                 _ => first,
             }
         };
-        out.push(v);
+        put(p, v)?;
     }
-    Ok(out)
+    Ok(())
 }
 
 /// The `raw` bytes of a node's values stored (docs/formats.md §9.8): as they are, or with
 /// Blosc, after their `i64` count, a chunk or as they are.
-fn stored(c: &mut Cursor<'_>, raw: usize, flags: u32) -> Result<Vec<u8>, VdbError> {
+fn stored<'a>(c: &mut Cursor<'a>, raw: usize, flags: u32) -> Result<Cow<'a, [u8]>, VdbError> {
     if flags & BLOSC == 0 {
-        return Ok(c.take(raw, "values")?.to_vec());
+        return Ok(Cow::Borrowed(c.take(raw, "values")?));
     }
     let n = c.i64("values' byte count")?;
     if n > 0 {
         let len = usize::try_from(n).map_err(|_| VdbError::Malformed("values' byte count"))?;
-        return blosc(c.take(len, "Blosc chunk")?, raw);
+        return blosc(c.take(len, "Blosc chunk")?, raw).map(Cow::Owned);
     }
     if n.checked_neg().and_then(|m| usize::try_from(m).ok()) != Some(raw) {
         return Err(VdbError::Malformed("values' byte count"));
     }
-    Ok(c.take(raw, "values")?.to_vec())
+    Ok(Cow::Borrowed(c.take(raw, "values")?))
 }
 
 /// A Blosc chunk of `raw` bytes decoded (docs/formats.md §9.8).

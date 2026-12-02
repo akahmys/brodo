@@ -9,11 +9,16 @@ archive_write_binary16	5814792	2026-11-27	Apple M5
 cache_map_x256	7724166	2026-11-03	Apple M5
 cache_read_x16	2850416	2026-10-30	Apple M5
 cache_write_x8	43486750	2026-10-28	Apple M5
+dilate	18525375	2026-12-01	Apple M5
+erode	11107875	2026-12-01	Apple M5
+euler	11440292	2026-12-01	Apple M5
 freeze_x8	1666250	2026-10-25	Apple M5
 gather	3468083	2026-10-28	Apple M5
 gather_w3	4358416	2026-10-20	Apple M5
 label	103729041	2026-12-01	Apple M5
 label_6	34663084	2026-12-01	Apple M5
-leaf_parallel_update_x32	3398084	2026-11-01	Apple M5
+leaf_parallel_update_x32	3879417	2026-12-02	Apple M5
 random_access_accessor	5345125	2026-10-17	Apple M5
 random_access_value_at	5319250	2026-10-17	Apple M5
+vdb_read	4315375	2026-12-01	Apple M5
+vdb_write	12818542	2026-12-01	Apple M5
