@@ -125,7 +125,7 @@ rounding of 1/2 accepted:
 - **A test** holds the contracted expansion to the 27-term sum within the rounding of its
   largest term, and the approximation to its range of sizes.
 
-## Amendment: the tree cut by surface area, after P14
+## Amendment: the tree cut by surface area, in 2.0.0
 
 - **Date**: 2026-12-03
 
@@ -142,13 +142,14 @@ same. Closed meshes and one open mesh wrote the same bytes; on the two open mesh
 winding number comes near 1/2, 26 and 168 signs changed, and on one 27 % of its Hermite
 bytes.
 
-The owner decided, on 2026-12-03, to take the cut by surface area in a MINOR version after
-P14, not in P14:
+The owner decided, on 2026-12-03, to take the cut by surface area in 2.0.0, not in P14:
 
 - **No promise moves**: ARCHITECTURE.md §5.1 states the sign by the far-field
   approximation's winding number, not the tree it sums over; a sign that changes lies where
   that approximation's error, up to 1.6e-2 on the spike's cases, already reaches 1/2. P14
-  alone promises that no written byte change, so the cut waits for it to close, and the
-  version's CHANGELOG.md section names the bytes that may change.
+  alone promises that no written byte change, so the cut waits for it to close. It lands
+  in 2.0.0, the version after P14, so that the bytes that may change are named in one
+  CHANGELOG.md section with that version's other changes, rather than in a release of its
+  own.
 - **Building the tree** is part of each conversion, which is faster on every mesh of thin
   triangles; the spike's condition on building alone is not met and stays as written.

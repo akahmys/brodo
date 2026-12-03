@@ -12,7 +12,7 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   (2026-12-03, Apple M5): no encoding by range in 16 bits nor by differences along rows,
   both failing their conditions (ADR-0016's amendment of 2026-12-03), and colino's tree
   cut by surface area, conversions by winding number 10 to 51 % faster on meshes of thin
-  triangles and signs changing only near w = 1/2 on open meshes, taken after P14 (§2,
+  triangles and signs changing only near w = 1/2 on open meshes, taken in 2.0.0 (§2,
   ADR-0027's amendment of 2026-12-03). Before them, P14's issues 18, 19, 21, 22, 23, 24, 25 and 26, issue 20 declined, and B-028
   answered by `spikes/farfield/` and taken (issue 27, ADR-0027's amendment of 2026-12-03):
   colino's far-field term contracted once per node and taken along the unit direction,
@@ -136,7 +136,7 @@ and each spike after the item it is measured against.
       [Issue 27](https://github.com/akahmys/brodo/issues/27)'s label checked again 2026-12-03);
       B-029 answered, neither encoding added (ADR-0016's amendment of 2026-12-03,
       [Issue 28](https://github.com/akahmys/brodo/issues/28)); B-030 answered, the cut by
-      surface area taken after P14 (ADR-0027's amendment of 2026-12-03,
+      surface area taken in 2.0.0 (ADR-0027's amendment of 2026-12-03,
       [Issue 29](https://github.com/akahmys/brodo/issues/29))
 - [ ] A refactoring of the whole workspace, set by the owner on 2026-11-18: what is
       repeated, named or shaped unevenly across brodo, colino and mestolo, outputs and API
@@ -158,24 +158,13 @@ and each spike after the item it is measured against.
 - [ ] The closing checks, chosen by the owner
 - [ ] Version 1.5.0 (TESTING.md V2–V4)
 
-### Planned — colino's tree cut by surface area, as a MINOR version
-
-Set by the owner on 2026-12-03, after P14, its milestone named when it opens, from
-B-030's answer (ADR-0027's amendment of 2026-12-03, `spikes/sah/`).
-
-- [ ] `Bvh::new` cuts each node by the surface area heuristic, binned by 16, as
-      `spikes/sah/sah.patch`, with a test holding the cut to its least cost on known cases
-- [ ] colino's benchmark items held to their baselines, an item on a mesh of thin
-      triangles added first
-- [ ] CHANGELOG.md's section naming the bytes that may change: signs and Hermite data by
-      winding number near w = 1/2 on open meshes
-
 ### Planned — `pentola`, as 2.0.0
 
 Set by the owner on 2026-12-02, after P14, its milestone named when it opens: topology
 analysis and morphology moved from brodo to a fourth crate, `pentola`, as ADR-0063 states.
 Operations on level sets stay outside the repository (B-003, kept by the owner on
-2026-12-02).
+2026-12-02). colino's tree cut by surface area lands in it too (owner, 2026-12-03, B-030,
+ADR-0027's amendment of 2026-12-03, [Issue 29](https://github.com/akahmys/brodo/issues/29)).
 
 - [ ] ADR-0063 accepted by the owner, ADR-0012 amended to name it
 - [ ] brodo's internals that `pentola` needs given as public items under `#[doc(hidden)]`
@@ -183,10 +172,15 @@ Operations on level sets stay outside the repository (B-003, kept by the owner o
       mutant exclusions and benchmark items; every reference test passing unchanged but
       for the crate it calls, and each moved item held to its brodo baseline
 - [ ] colino depending on `pentola`; ARCHITECTURE.md §1, §2 and §4.5 naming it
+- [ ] colino's `Bvh::new` cutting each node by the surface area heuristic, binned by 16,
+      as `spikes/sah/sah.patch`, with a test holding the cut to its least cost on known
+      cases, and colino's benchmark items held to their baselines, an item on a mesh of
+      thin triangles added first
 - [ ] The retrospective and refactoring (PLANNING.md §7), and the closing checks, chosen
       by the owner
-- [ ] Version 2.0.0 of every crate, CHANGELOG.md telling a user each moved path
-      (TESTING.md V2–V4)
+- [ ] Version 2.0.0 of every crate, CHANGELOG.md telling a user each moved path and the
+      bytes the cut by surface area may change, signs and Hermite data by winding number
+      near w = 1/2 on open meshes (TESTING.md V2–V4)
 
 ### Held — `piatto`
 
@@ -232,7 +226,7 @@ Questions answered, each by its spike and ADR:
   (ADR-0027's amendment of 2026-12-03)
 - `spikes/rangecode/`: B-029, no encoding by range in 16 bits nor by differences along
   rows (ADR-0016's amendment of 2026-12-03)
-- `spikes/sah/`: B-030, colino's tree cut by surface area, after P14 (ADR-0027's
+- `spikes/sah/`: B-030, colino's tree cut by surface area, in 2.0.0 (ADR-0027's
   amendment of 2026-12-03)
 - `spikes/vtk/`: B-012 (ADR-0018)
 - `spikes/bench/`: B-007 (ADR-0019)

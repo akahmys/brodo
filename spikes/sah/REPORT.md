@@ -123,7 +123,7 @@ The largest |w_A − w_B| at a leaf's lattice point was 1.6e-2 (shell_41909); on
 ## Decision
 
 The owner decided, on 2026-12-03, to take the cut by surface area, not in P14, whose rule
-is that no written byte change, but in a MINOR version after it (ADR-0027's amendment of
+is that no written byte change, but in 2.0.0, the version after it (ADR-0027's amendment of
 2026-12-03). ARCHITECTURE.md §5.1 promises the sign where the far-field approximation's
 winding number is 1/2 or more, not the tree it is summed over, so the signs that move, where
 the approximation's error already reaches 1/2, break no promise; and the tree is built
