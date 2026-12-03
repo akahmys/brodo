@@ -1,0 +1,23 @@
+# Throwaway spike for B-030 (ROADMAP.md §3, issue 29): colino's tree of boxes split by the
+# surface area heuristic. Never imported by `crates/` (PLANNING.md §3); its own workspace.
+# `colino-original` is colino's source at a936908 and `colino-sah` the same with `sah.patch`
+# applied, both made by `run.sh` under `target/`.
+[package]
+name = "sah-spike"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+brodo = { path = "../../crates/brodo" }
+colino = { path = "../../crates/colino", default-features = false, features = ["stl"] }
+colino-original = { path = "target/original" }
+colino-sah = { path = "target/sah" }
+rayon = "=1.12.0"
+
+[profile.release]
+debug = false
+
+[workspace]
+members = ["."]
+exclude = ["target/original", "target/sah"]

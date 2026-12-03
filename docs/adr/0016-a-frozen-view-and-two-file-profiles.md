@@ -164,3 +164,27 @@ The owner decided, on 2026-11-28, to take entry by entry, the slower case accept
   size the format does not state, for a case measured in milliseconds.
 - **A file changed while read**: nothing is added, as for a region (the amendment of
   2026-11-16); the file is read to the length it states.
+
+## Amendment: no encoding by range in 16 bits, nor by differences along rows
+
+- **Date**: 2026-12-03
+
+`spikes/rangecode/` (B-029, issue 28, `spikes/rangecode/REPORT.md`) stored the five grids
+of `spikes/quantise/` in chunks as the archive does, with two more ways of coding a leaf's
+values: 16 bits over the grid's range of each component, byte-shuffled, and any code
+replaced by its difference from the one before along a leaf's row of eight, zigzagged.
+Differences shrank 8 bits by 6 to 19 % and 16 bits by 7 to 23 %, but decoding them took
+up to 2.72 times a cache read with the caches flushed, beyond the twice this ADR's
+encodings were held to, and they made binary16 larger on a sphere's distance field. 16 bits
+over the range bounded every error by the range over 131 070, 21 times finer than binary16
+on the distance fields, and was 22 to 24 % smaller than binary16 on two slabs and 21 %
+larger on the sphere.
+
+The owner decided, on 2026-12-03, to add neither:
+
+- **Both failed** the conditions the spike wrote before measuring, as this ADR's encodings
+  were held to theirs.
+- **A new code** is read by every later reader (TESTING.md V6), so one is added only for
+  a need: binary16's error is smallest near zero, where a distance field's surface is, and
+  a bound uniform over the grid and free of its unit, which 16 bits over the range alone
+  gives, is asked for by no user. It is measured again when one asks.

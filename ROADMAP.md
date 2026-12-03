@@ -8,7 +8,12 @@ the design is in [ARCHITECTURE.md](ARCHITECTURE.md); versions are in
 
 Overwritten at the end of every unit of work (PLANNING.md §1). History is in git.
 
-- **Done**: P14's issues 18, 19, 21, 22, 23, 24, 25 and 26, issue 20 declined, and B-028
+- **Done**: B-029 and B-030 answered by `spikes/rangecode/` and `spikes/sah/`
+  (2026-12-03, Apple M5): no encoding by range in 16 bits nor by differences along rows,
+  both failing their conditions (ADR-0016's amendment of 2026-12-03), and colino's tree
+  cut by surface area, conversions by winding number 10 to 51 % faster on meshes of thin
+  triangles and signs changing only near w = 1/2 on open meshes, taken after P14 (§2,
+  ADR-0027's amendment of 2026-12-03). Before them, P14's issues 18, 19, 21, 22, 23, 24, 25 and 26, issue 20 declined, and B-028
   answered by `spikes/farfield/` and taken (issue 27, ADR-0027's amendment of 2026-12-03):
   colino's far-field term contracted once per node and taken along the unit direction,
   `convert_sphere_r50` 238 ms against its baseline of 419 (2026-12-03, Apple M5), no byte
@@ -53,8 +58,9 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   5, 9, 10, 11, 12, 16 and 17 closed. Before it, 1.3.1 (2026-11-18): an archive's read,
   quadratic in its entries, fixed from v1.3.0 as SECURITY.md states, advisory
   GHSA-rh8f-f6hf-2c95 published and its CVE requested.
-- **Next**: P14's next item (§2), B-029 and B-030. After P14, `pentola`'s move as
-  2.0.0 (§2), ADR-0063 proposed.
+- **Next**: P14's next item (§2), the refactoring of the workspace, its scope put to the
+  owner. After P14, colino's tree cut by surface area and `pentola`'s move as 2.0.0 (§2),
+  ADR-0063 proposed.
 - **Unresolved**: none. `leaf_parallel_update_x32`'s drift between sessions is measured:
   other processes' work on the performance cores moves it either way (B-026, ADR-0019's
   amendment of 2026-11-12). Its baseline was recorded again, at 3.88 ms, as the owner
@@ -125,9 +131,13 @@ and each spike after the item it is measured against.
       aligned to 64 bytes, and with 5.8 MB allocated and freed where the whole file had
       been, while the code before it ran as fast without the `vdb_write` item (A, B, B, A
       in one session, Apple M5); the cause is not established
-- [ ] B-028, B-029 and B-030 (§3, issues 27 to 29) answered by their spikes and ADRs, before
+- [x] B-028, B-029 and B-030 (§3, issues 27 to 29) answered by their spikes and ADRs, before
       anything is written. B-028 answered and taken (ADR-0027's amendment of 2026-12-03,
-      [Issue 27](https://github.com/akahmys/brodo/issues/27)'s label checked again 2026-12-03)
+      [Issue 27](https://github.com/akahmys/brodo/issues/27)'s label checked again 2026-12-03);
+      B-029 answered, neither encoding added (ADR-0016's amendment of 2026-12-03,
+      [Issue 28](https://github.com/akahmys/brodo/issues/28)); B-030 answered, the cut by
+      surface area taken after P14 (ADR-0027's amendment of 2026-12-03,
+      [Issue 29](https://github.com/akahmys/brodo/issues/29))
 - [ ] A refactoring of the whole workspace, set by the owner on 2026-11-18: what is
       repeated, named or shaped unevenly across brodo, colino and mestolo, outputs and API
       unchanged, its scope put to the owner before it starts
@@ -147,6 +157,18 @@ and each spike after the item it is measured against.
       put to the owner; each taken lands with its ADR (AGENTS.md, "Changing the rules")
 - [ ] The closing checks, chosen by the owner
 - [ ] Version 1.5.0 (TESTING.md V2–V4)
+
+### Planned — colino's tree cut by surface area, as a MINOR version
+
+Set by the owner on 2026-12-03, after P14, its milestone named when it opens, from
+B-030's answer (ADR-0027's amendment of 2026-12-03, `spikes/sah/`).
+
+- [ ] `Bvh::new` cuts each node by the surface area heuristic, binned by 16, as
+      `spikes/sah/sah.patch`, with a test holding the cut to its least cost on known cases
+- [ ] colino's benchmark items held to their baselines, an item on a mesh of thin
+      triangles added first
+- [ ] CHANGELOG.md's section naming the bytes that may change: signs and Hermite data by
+      winding number near w = 1/2 on open meshes
 
 ### Planned — `pentola`, as 2.0.0
 
@@ -180,12 +202,7 @@ Not built for now (owner, 2026-10-24; ADR-0018; §3, B-021). If it is, then:
 ## 3. Open questions and spikes
 
 Each question is answered by a spike's measurement and an ADR, never in passing by an
-implementation (PLANNING.md §2).
-
-| # | Question | Proposal so far |
-| :--- | :--- | :--- |
-| B-029 | Does a 16-bit encoding over a grid's range, or codes by difference along a leaf's rows, store an archive smaller than binary16 or 8 bits within its error ([Issue 28](https://github.com/akahmys/brodo/issues/28))? | A spike, P14 (owner, 2026-11-18): sizes, errors and speeds on `spikes/quantise/`'s grids; a new encoding is a new code of the archive's format |
-| B-030 | Does colino's hierarchy split by surface area query faster on meshes of thin triangles, and which bytes near an open mesh's surface does it change ([Issue 29](https://github.com/akahmys/brodo/issues/29))? | A spike, P14 (owner, 2026-11-18): query times and bytes on real meshes |
+implementation (PLANNING.md §2). None is open.
 
 Questions decided "not now", each revisited only when what it names happens:
 
@@ -213,6 +230,10 @@ Questions answered, each by its spike and ADR:
   amendment of 2026-11-28)
 - `spikes/farfield/`: B-028, the winding number's far-field term contracted once per node
   (ADR-0027's amendment of 2026-12-03)
+- `spikes/rangecode/`: B-029, no encoding by range in 16 bits nor by differences along
+  rows (ADR-0016's amendment of 2026-12-03)
+- `spikes/sah/`: B-030, colino's tree cut by surface area, after P14 (ADR-0027's
+  amendment of 2026-12-03)
 - `spikes/vtk/`: B-012 (ADR-0018)
 - `spikes/bench/`: B-007 (ADR-0019)
 - `spikes/parvar/`: B-024, a benchmark on the performance cores (ADR-0019)

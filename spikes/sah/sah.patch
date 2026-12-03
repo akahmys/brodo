@@ -1,0 +1,81 @@
+--- a/bvh.rs
++++ b/bvh.rs
+@@ -165,6 +165,65 @@
+     }
+ }
+ 
++/// Bins a side of a node's centres is cut into, for the surface area heuristic.
++const BINS: usize = 16;
++
++/// Half a box's surface area; 0 for an empty one.
++fn half_area(b: &Aabb) -> f64 {
++    let d = [0, 1, 2].map(|k| (b.hi[k] - b.lo[k]).max(0.0));
++    d[0] * d[1] + d[1] * d[2] + d[2] * d[0]
++}
++
++/// The split of triangles `ids` by the surface area heuristic, binned (B-030): along each
++/// axis their centres are put in `BINS` equal bins over the centres' extent, and of the cuts
++/// between bins leaving triangles each side, the one of least area(left) × left's count +
++/// area(right) × right's count is taken, the first of equal costs by axis, then cut. Gives
++/// the axis and how many go left, those of the least centres along it, ties by number; or
++/// nothing where every axis has its centres in one bin, for the median split.
++fn surface_split(ids: &[u32], corners: &[[Point; 3]]) -> Option<(usize, usize)> {
++    let tri = |i: &u32| corners.get(usize::try_from(*i).unwrap_or(usize::MAX)).copied();
++    let mut best: Option<(f64, usize, usize)> = None;
++    for axis in 0..3 {
++        let (lo, hi) = ids.iter().filter_map(tri).fold((f64::INFINITY, f64::NEG_INFINITY), |(l, h), t| {
++            let c = centre(&t)[axis];
++            (l.min(c), h.max(c))
++        });
++        if !(hi > lo) {
++            continue;
++        }
++        let bin = |c: f64| (((c - lo) / (hi - lo) * BINS as f64) as usize).min(BINS - 1);
++        let mut boxes = [Aabb::EMPTY; BINS];
++        let mut counts = [0_usize; BINS];
++        for t in ids.iter().filter_map(tri) {
++            let b = bin(centre(&t)[axis]);
++            boxes[b] = t.iter().fold(boxes[b], |x, p| x.grow(*p));
++            counts[b] += 1;
++        }
++        // The area and count right of each cut, cut c lying before bin c.
++        let mut right = [(0.0, 0_usize); BINS];
++        let (mut acc, mut n) = (Aabb::EMPTY, 0);
++        for c in (1..BINS).rev() {
++            acc = Aabb { lo: [0, 1, 2].map(|k| acc.lo[k].min(boxes[c].lo[k])), hi: [0, 1, 2].map(|k| acc.hi[k].max(boxes[c].hi[k])) };
++            n += counts[c];
++            right[c] = (half_area(&acc), n);
++        }
++        let (mut acc, mut n) = (Aabb::EMPTY, 0);
++        for c in 1..BINS {
++            acc = Aabb { lo: [0, 1, 2].map(|k| acc.lo[k].min(boxes[c - 1].lo[k])), hi: [0, 1, 2].map(|k| acc.hi[k].max(boxes[c - 1].hi[k])) };
++            n += counts[c - 1];
++            let (area, m) = right[c];
++            if n == 0 || m == 0 {
++                continue;
++            }
++            let cost = half_area(&acc) * n as f64 + area * m as f64;
++            if best.is_none_or(|(b, _, _)| cost < b) {
++                best = Some((cost, axis, n));
++            }
++        }
++    }
++    best.map(|(_, axis, n)| (axis, n))
++}
++
+ /// Where the segment from `a` to `b` enters box `x` widened by `margin`, as a fraction, if
+ /// it meets it within [0, 1].
+ fn entry(x: &Aabb, a: Point, b: Point, margin: f64) -> Option<f64> {
+@@ -214,8 +273,10 @@
+             if leaf {
+                 continue;
+             }
+-            let axis = longest(&bounds);
+-            let half = count / 2;
++            let (axis, half) = order
++                .get(range.clone())
++                .and_then(|mine| surface_split(mine, &corners))
++                .unwrap_or((longest(&bounds), count / 2));
+             if let Some(mine) = order.get_mut(range) {
+                 mine.select_nth_unstable_by(half, |x, y| {
+                     let (cx, cy) = (centre(&tri(x)), centre(&tri(y)));

@@ -124,3 +124,31 @@ rounding of 1/2 accepted:
   any sum in `f64` would make them.
 - **A test** holds the contracted expansion to the 27-term sum within the rounding of its
   largest term, and the approximation to its range of sizes.
+
+## Amendment: the tree cut by surface area, after P14
+
+- **Date**: 2026-12-03
+
+`spikes/sah/` (B-030, issue 29, `spikes/sah/REPORT.md`) cut the tree's nodes where the
+surface area heuristic puts them (Goldsmith and Salmon, 1987; MacDonald and Booth, 1990),
+binned by 16 along each axis (Wald, 2007), against the median along the longest side, on
+five meshes of Thingi10K (Zhou and Jacobson, 2016), two cylinders of slivers and a sphere
+of well-shaped triangles, A, B, B, A in one process. Conversions by winding number were
+36 to 51 % faster on the real meshes and 10 to 18 % on the cylinders, every run of B
+faster than every run of A, and the same on the sphere; nearest triangles were found up to
+86 % faster; building the tree was 50 to 73 % slower, at most 77 ms more. Nearest
+triangles, conversions by parity and each conversion between one thread and ten were the
+same. Closed meshes and one open mesh wrote the same bytes; on the two open meshes whose
+winding number comes near 1/2, 26 and 168 signs changed, and on one 27 % of its Hermite
+bytes.
+
+The owner decided, on 2026-12-03, to take the cut by surface area in a MINOR version after
+P14, not in P14:
+
+- **No promise moves**: ARCHITECTURE.md §5.1 states the sign by the far-field
+  approximation's winding number, not the tree it sums over; a sign that changes lies where
+  that approximation's error, up to 1.6e-2 on the spike's cases, already reaches 1/2. P14
+  alone promises that no written byte change, so the cut waits for it to close, and the
+  version's CHANGELOG.md section names the bytes that may change.
+- **Building the tree** is part of each conversion, which is faster on every mesh of thin
+  triangles; the spike's condition on building alone is not met and stays as written.
