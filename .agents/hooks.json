@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ../scripts/hooks/claude_guard.py --antigravity"
+            "command": "python3 ../scripts/hooks/git_guard.py --antigravity"
           },
           {
             "type": "command",

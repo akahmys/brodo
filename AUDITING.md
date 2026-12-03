@@ -78,13 +78,14 @@ not depend on the platform, is not run.
 **Getting round the hooks.** The audit fails while `core.hooksPath` is not `scripts/hooks`.
 In Claude Code, [`.claude/settings.json`](.claude/settings.json), and in Antigravity,
 [`.agents/hooks.json`](.agents/hooks.json) (with `--antigravity`), run
-`scripts/hooks/claude_guard.py` before every tool's call, reading the shell command any
+`scripts/hooks/git_guard.py` before every tool's call, reading the shell command any
 names, which blocks, as a convenience, skipping the hooks, `--no-verify` abbreviated
 included, a change to `core.hooksPath`, git's configuration changed by `-c`,
 `GIT_CONFIG_*`, `HOME` or `XDG_CONFIG_HOME`, an alias, an include or a remote's URL set,
 plumbing that makes a commit or a ref, and every push but `git push origin` of `main` and
 version tags `vX.Y.Z`, with no option but `-C` (ADR-0003). It splits the command into words
-as the shell does and finds `git` wherever it stands in a command. A command written another
+as the shell does, a redirection and its target set aside, and finds `git` wherever it
+stands in a command. A command written another
 way can pass the guard. The backstop is the audit: each commit not yet pushed, and on
 GitHub each commit a push brought (`COMMIT_RANGE`), is held to `commit_msg_check.py
 --commits`, and every commit message to the project's rules.

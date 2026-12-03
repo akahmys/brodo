@@ -86,3 +86,14 @@ Antigravity does not read `.claude/settings.json`; its workspace lifecycle hooks
 and without duplicating logic; `.agents/hooks.json` is listed in `RULE_FILES` and
 `AGENTS.md` alongside `.claude/settings.json`.
 
+
+## Amendment: the guard named for what it guards, and a push followed by a pipe
+
+Dated 2026-12-03. `scripts/hooks/claude_guard.py` became `scripts/hooks/git_guard.py`: it
+serves Claude Code and Antigravity alike, through `.claude/settings.json` and
+`.agents/hooks.json`, and what it guards is git. A push of `main` to `origin` followed by
+a redirection or a pipe, as in `git push origin main 2>&1 | tail -3`, is no longer
+refused: a duplication of a descriptor and a redirection to a file are read past before
+the push's own arguments are judged, so that what is pushed, and where, is judged as
+before; a push with `-q`, `--force`, a `+` refspec or another branch is still refused. The
+owner applied the change, since it is to the agents' own guard.

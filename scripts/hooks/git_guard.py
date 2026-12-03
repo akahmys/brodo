@@ -14,7 +14,8 @@ which runs no hook; and every `git push` but one with no option, before or after
 
 The command is split into words as the shell splits them (`shlex`), quotes and escapes
 removed, and into commands at `;`, `&`, `|`, parentheses, braces, backticks and line ends,
-heredoc bodies aside. In each command, a word `git`, or a path ending in it, starts a git
+heredoc bodies aside; a redirection, which changes nothing git does, is set aside with its
+target. In each command, a word `git`, or a path ending in it, starts a git
 invocation wherever it stands, after keywords, assignments or any command that runs
 another; a quoted string holding one is a word of its own and is not. A command written
 another way (`sh -c`, a variable) can pass: the backstop is the audit, which holds every
@@ -50,6 +51,10 @@ PUSHABLE = re.compile(r"^(main|v\d+\.\d+\.\d+)$")
 # A heredoc's body, from the line after its operator to its delimiter; the rest of the
 # operator's line is a command's and is kept (group 3).
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1([^\n]*)\n(?:.*?\n)?\s*\2\s*(?=\n|$)", re.DOTALL)
+# A redirection: a descriptor duplicated (`2>&1`, `>&2`), or one opened on the word after it
+# or on the rest of its own word.
+DUPLICATED = re.compile(r"\d*[<>]&(\d+|-)")
+REDIRECT = re.compile(r"^\d*(<|>>?|<>)(\S*)$")
 # The words that end one command and start another.
 SEPARATORS = {";", "&", "&&", "|", "||", "(", ")", "{", "}", "\n", ";;", "|&", "`"}
 
@@ -57,6 +62,7 @@ SEPARATORS = {";", "&", "&&", "|", "||", "(", ")", "{", "}", "\n", ";;", "|&", "
 def commands(command: str) -> list[list[str]]:
     """The command's commands, each its words, quotes and escapes removed."""
     text = HEREDOC.sub(r"\3", command).replace("`", " ` ").replace("$(", " ( ")
+    text = DUPLICATED.sub(" ", text)
     lexer = shlex.shlex(text, posix=True, punctuation_chars=";&|(){}")
     lexer.whitespace = " \t\r"
     lexer.whitespace_split = True
@@ -94,9 +100,24 @@ def split_options(words: list[str]) -> tuple[list[list[str]], list[str]]:
     return options, words[i:]
 
 
+def unredirected(words: list[str]) -> list[str]:
+    """The words with each redirection and its target set aside."""
+    out, skip = [], False
+    for w in words:
+        m = REDIRECT.match(w)
+        if skip:
+            skip = False
+        elif m:
+            skip = not m.group(2)
+        else:
+            out.append(w)
+    return out
+
+
 def push_allowed(words: list[str]) -> bool:
-    """Whether the words after `push` are `origin` and one or more pushable refs, with no
-    option, no `+` forcing a ref and no `:` naming another."""
+    """Whether the words after `push`, redirections aside, are `origin` and one or more
+    pushable refs, with no option, no `+` forcing a ref and no `:` naming another."""
+    words = unredirected(words)
     return len(words) >= 2 and words[0] == "origin" and all(PUSHABLE.match(w) for w in words[1:])
 
 
@@ -183,7 +204,7 @@ def main() -> int:
             for reason in blocked(cmd)
         ]
         if found:
-            reason = f"Blocked by scripts/hooks/claude_guard.py: {found[0]}. Ask the human."
+            reason = f"Blocked by scripts/hooks/git_guard.py: {found[0]}. Ask the human."
             print(json.dumps({"decision": "deny", "reason": reason}))
         else:
             print(json.dumps({"decision": "allow"}))
@@ -193,7 +214,7 @@ def main() -> int:
         return 0
     found = blocked(command)
     if found:
-        print(f"Blocked by scripts/hooks/claude_guard.py: {found[0]}. Ask the human.",
+        print(f"Blocked by scripts/hooks/git_guard.py: {found[0]}. Ask the human.",
               file=sys.stderr)
         return 2
     return 0
