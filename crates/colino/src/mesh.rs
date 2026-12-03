@@ -86,13 +86,10 @@ impl Limits {
         &self,
         path: &std::path::Path,
     ) -> Result<Vec<u8>, crate::error::ReadError> {
-        use std::io::Read;
-        let file = std::fs::File::open(path)?;
-        self.check_bytes(file.metadata()?.len())?;
-        let mut bytes = Vec::new();
-        file.take(self.bytes.saturating_add(1)).read_to_end(&mut bytes)?;
-        self.check_bytes(u64::try_from(bytes.len()).unwrap_or(u64::MAX))?;
-        Ok(bytes)
+        brodo::cache::read_within(path, self.bytes, |_, limit| crate::error::ReadError::TooLarge {
+            what: "bytes",
+            limit,
+        })
     }
 }
 

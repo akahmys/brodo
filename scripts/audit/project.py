@@ -11,11 +11,7 @@ LAYERS = [
     "mestolo",
 ]
 
-# Tooling may depend on anything, and nothing may depend on it (Rule 11).
-TOOLS = ["xtask"]
-
 # Application crates: they may print (Rule 18) and use `anyhow` or `String` errors (Rule 8).
-# `xtask` is always one.
 APPLICATIONS = ["mestolo"]
 
 # Modules that parse untrusted bytes (a file, a mesh), as directories or files under
@@ -23,6 +19,7 @@ APPLICATIONS = ["mestolo"]
 # is fuzzed (TESTING.md T6). A module is listed in the commit that creates it (ADR-0009).
 UNTRUSTED_INPUT = [
     "crates/brodo/src/archive.rs",
+    "crates/brodo/src/archive",
     "crates/brodo/src/quantise.rs",
     "crates/brodo/src/cache.rs",
     "crates/brodo/src/hermite.rs",

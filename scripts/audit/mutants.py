@@ -161,6 +161,14 @@ def documented(path: str) -> Optional[str]:
         return None
     lines = (src / f"{parts[1]}.rs").read_text().splitlines()
     at = next((i for i, l in enumerate(lines) if re.match(DEFINES.format(parts[2]), l)), None)
+    if at is None:
+        # Defined in a private child, the module's directory, and re-exported by name.
+        exported = re.compile(rf"^pub use (\w+)::.*\b{re.escape(parts[2])}\b")
+        child = next((m.group(1) for l in lines if (m := exported.match(l))), None)
+        if child is None or not (src / parts[1] / f"{child}.rs").exists():
+            return None
+        lines = (src / parts[1] / f"{child}.rs").read_text().splitlines()
+        at = next((i for i, l in enumerate(lines) if re.match(DEFINES.format(parts[2]), l)), None)
     if at is None or "pub(crate)" in lines[at]:
         return None
     if len(parts) == 4:

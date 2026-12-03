@@ -1,5 +1,5 @@
 //! Fuzzes `archive::from_bytes`, `archive::region_from_bytes` and `archive::list_from_bytes`,
-//! the readers of archives (`crates/brodo/src/archive.rs`), and the reads of any file or
+//! the readers of archives (`crates/brodo/src/archive/`), and the reads of any file or
 //! region they accept, every grid as every value type: no input may panic (TESTING.md T6),
 //! and a file read whole is listed as it was read. The limit keeps what an archive may
 //! decompress into within the fuzzer's memory.

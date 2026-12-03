@@ -61,10 +61,6 @@ def text_files() -> list[Path]:
     return [p for p in committable() if is_text(p)]
 
 
-def files() -> list[Path]:
-    return text_files()
-
-
 def output_dirs() -> list[str]:
     """Each output directory missing from `.gitignore` or betterleaks' allow-list (L2)."""
     ignored = (ROOT / ".gitignore").read_text().split("\n")
@@ -82,7 +78,7 @@ def output_dirs() -> list[str]:
 
 def main() -> int:
     failures = output_dirs()
-    for path in files():
+    for path in text_files():
         for number, line in enumerate(path.read_text(errors="replace").split("\n"), 1):
             for match in RELATIVE.finditer(line):
                 target = Path(os.path.normpath(path.parent / match.group(1)))

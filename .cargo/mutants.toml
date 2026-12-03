@@ -57,21 +57,21 @@ exclude_re = [
     # A region is classified at the root level only where an upper node or a root tile is, so
     # the guard always holds there.
     # [same]
-    'analysis\.rs:.*: replace match guard self\.t\.has_upper_node\(r\) with true in Walk<._>::classify$',
+    'analysis/walk\.rs:.*: replace match guard self\.t\.has_upper_node\(r\) with true in Walk<._>::classify$',
     # A child classified at a wrong level is split, and classified again at its own level when
     # its pairs are joined: the same units are joined.
     # [same]
-    'analysis\.rs:.*: replace > with >= in Walk<._>::kinds$',
+    'analysis/walk\.rs:.*: replace > with >= in Walk<._>::kinds$',
     # As above.
-    'analysis\.rs:.*: replace \+ with \* in Walk<._>::kinds$',
+    'analysis/walk\.rs:.*: replace \+ with \* in Walk<._>::kinds$',
     # As above.
-    'analysis\.rs:\d+:72: replace \+ with \- in Walk<._>::kinds$',
+    'analysis/walk\.rs:\d+:72: replace \+ with \- in Walk<._>::kinds$',
     # A touching pair is joined once whichever way it is walked; and a first non-zero step is
     # never zero, so `>` and `>=` agree on it.
     # [same]
-    'analysis\.rs:.*: replace > with < in Walk<._>::inside$',
+    'analysis/walk\.rs:.*: replace > with < in Walk<._>::inside$',
     # As above.
-    'analysis\.rs:.*: replace > with >= in Walk<._>::inside$',
+    'analysis/walk\.rs:.*: replace > with >= in Walk<._>::inside$',
     # As above.
     'analysis\.rs:.*: replace > with < in forward$',
     # As above.
@@ -80,14 +80,14 @@ exclude_re = [
     # joined to the outside: a region on the rim, or beyond a low face, located as the
     # outside or as a rim run is in one component either way.
     # [same]
-    'analysis\.rs:\d+:57: replace < with (==|<=) in RootRegions::locate$',
+    'analysis/root\.rs:\d+:57: replace < with (==|<=) in RootRegions::locate$',
     # As above.
-    'analysis\.rs:\d+:78: replace > with >= in RootRegions::locate$',
+    'analysis/root\.rs:\d+:78: replace > with >= in RootRegions::locate$',
     # The rim is all empty and connected, and the lowest slab spans the box along y and x,
     # so it is joined to the outside when only runs spanning an axis are, and the rest of
     # the rim through it: only slower.
     # [same]
-    'analysis\.rs:\d+:66: replace \|\| with && in RootRegions::join$',
+    'analysis/root\.rs:\d+:66: replace \|\| with && in RootRegions::join$',
     # 3 − d and 3 + d have the same parity.
     # [same]
     'euler\.rs:.*: replace \- with \+ in table$',
@@ -316,15 +316,15 @@ exclude_re = [
     # Compiled on Windows alone: on Linux, where the run is made, the mutant is the code
     # unchanged, and audit.yml's Windows job runs the tests through it.
     # [same]
-    'archive\.rs:.*: replace seek_read -> .*$',
+    'archive/source\.rs:.*: replace seek_read -> .*$',
     # As above.
-    'archive\.rs:.* in seek_read$',
+    'archive/source\.rs:.* in seek_read$',
     # Compiled on a platform neither Unix nor Windows alone, which the run is not made on.
     # [same]
-    'archive\.rs:.*: replace cursor_read -> .*$',
+    'archive/source\.rs:.*: replace cursor_read -> .*$',
     # An entry of bytes has value type 0 and encoding 0, which give no ranges, so its span is
     # the same; one that breaks that is refused, and a path's read may then fetch more and
     # name its limit instead: of several broken rules, which is named is not promised.
     # [open: `brodo::archive::list_from_bytes`]
-    'archive\.rs:.*: replace match guard k == KIND_GRID as usize with true in span$',
+    'archive/check\.rs:.*: replace match guard k == KIND_GRID as usize with true in span$',
 ]

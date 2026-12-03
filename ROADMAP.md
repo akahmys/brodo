@@ -8,66 +8,14 @@ the design is in [ARCHITECTURE.md](ARCHITECTURE.md); versions are in
 
 Overwritten at the end of every unit of work (PLANNING.md §1). History is in git.
 
-- **Done**: B-029 and B-030 answered by `spikes/rangecode/` and `spikes/sah/`
-  (2026-12-03, Apple M5): no encoding by range in 16 bits nor by differences along rows,
-  both failing their conditions (ADR-0016's amendment of 2026-12-03), and colino's tree
-  cut by surface area, conversions by winding number 10 to 51 % faster on meshes of thin
-  triangles and signs changing only near w = 1/2 on open meshes, taken in 2.0.0 (§2,
-  ADR-0027's amendment of 2026-12-03). Before them, P14's issues 18, 19, 21, 22, 23, 24, 25 and 26, issue 20 declined, and B-028
-  answered by `spikes/farfield/` and taken (issue 27, ADR-0027's amendment of 2026-12-03):
-  colino's far-field term contracted once per node and taken along the unit direction,
-  `convert_sphere_r50` 238 ms against its baseline of 419 (2026-12-03, Apple M5), no byte
-  differing on the spike's eight cases, and the approximation holding for meshes of
-  10⁻⁷⁵ to 10⁷⁵ where it held 10⁻⁴⁵ to 10⁶⁰; a first form with the distance's seventh
-  power, NaN from 10⁴⁵, was not taken. `euler` counts a leaf's inner vertices without asking which leaf holds them, `euler`,
-  `dilate` and `erode` find voxels and cells from the regions of the last, and
-  `vdb::read` reads a leaf's values into its field without copying them on the way, the
-  results unchanged: `euler` 15 % faster, `vdb_read` 14 %, `dilate` and `erode` 4 %,
-  items added for them, with `vdb_write` (A, B, B, A, 2026-12-02, Apple M5). The read's
-  change makes `label` 22 % slower and `label_6` 8 % in the default build, still well
-  within their baselines; with one codegen unit neither moves, so it is taken as code
-  layout. A `.vdb` write streamed to the file was declined (owner, 2026-12-02), §2. `label`
-  finds each leaf's components in parallel on a mask and joins those, the labels and their
-  numbering unchanged: `label` 45 % faster and `label_6` 43 %, items added for it
-  (2026-12-01, Apple M5). An archive's
-  quantised ranges are found in parallel, the same ties won, and binary16 by bit
-  arithmetic, held to the division before it on every `f32`, the bytes unchanged:
-  `archive_write_8bit` 7 % faster; a whole read at a path takes one entry at a time,
-  holding about half the memory on archives of many grids (B-032, ADR-0016's amendment of
-  2026-11-28), `archive_read_x8` 7 % faster (2026-11-28, Apple M5). colino's parity
-  sign finds each line of a leaf's crossings once for its eight voxels, the bytes
-  unchanged: `convert_holed_r50_parity` 32 % faster and `hermite_holed_r50_parity` 48 %,
-  items added for it (2026-11-25, Apple M5). colino's Hermite signs
-  and on-mesh voxels ask only whether a triangle lies at distance 0, its tree walks keep
-  their stacks in place, and `convert`'s candidates are found in parallel, the bytes
-  unchanged: `hermite_*_r50` 14 % faster and `convert_slab_320` 9 %, `convert_sphere_r50`
-  3 % slower (A, B, B, A, 2026-11-25, Apple M5). `gather` and `gather_wide`
-  copy each row in three runs, a leaf's slice or a value repeated: `gather` 0.59 ms against
-  3.13 and `gather_w3` 2.16 against 4.47 (2026-11-23, Apple M5) (9e97c27). colino's `convert` finds signs
-  only for the leaves kept in the band, the bytes written unchanged (77fdbc1). brodo's
-  nodes find a child's offset from a table of counts before each mask word (ADR-0013's
-  amendment of 2026-11-21): random access in less than half its time and activation in
-  37 % less (8143a85). Read buffers allocated zeroed were declined by the owner, gaining
-  4 % on one item and slowing `cache_map_x256` by 58 % for no cause found (§2).
-  Before it, P13 released as 1.4.0 (2026-11-18), an archive's region and listing read from
-  only the bytes they need, labels a leaf at a time, conversions rebuilt from grids read
-  back, one reader for any mesh format, and mestolo's encodings and slice options, without
-  breaking a user: brodo, colino and mestolo published by an agent at the owner's word for
-  this release too (ADR-0040 leaves it to the owner), the new API used from a new crate
-  depending on them by version, `cargo install mestolo` installing the command, and issues
-  5, 9, 10, 11, 12, 16 and 17 closed. Before it, 1.3.1 (2026-11-18): an archive's read,
-  quadratic in its entries, fixed from v1.3.0 as SECURITY.md states, advisory
-  GHSA-rh8f-f6hf-2c95 published and its CVE requested.
-- **Next**: P14's next item (§2), the refactoring of the workspace, its scope put to the
-  owner. After P14, colino's tree cut by surface area and `pentola`'s move as 2.0.0 (§2),
+- **Done**: P14's refactoring of the whole workspace (§2, ADR-0004's amendment of
+  2026-12-03), after B-029 and B-030 were answered. What P14 has brought so far is in
+  CHANGELOG.md's `Unreleased` section.
+- **Next**: the owner applying the guard's change (§2); P14's retrospective and refactoring
+  (PLANNING.md §7). After P14, `pentola`'s move and the cut by surface area as 2.0.0 (§2),
   ADR-0063 proposed.
-- **Unresolved**: none. `leaf_parallel_update_x32`'s drift between sessions is measured:
-  other processes' work on the performance cores moves it either way (B-026, ADR-0019's
-  amendment of 2026-11-12). Its baseline was recorded again, at 3.88 ms, as the owner
-  judged the drift (2026-12-03): 460efe2, which recorded 3.40 ms, ran 3.57 to 3.73 ms and 1ccf1e0 3.42 to
-  3.91 in one session, at rest, and every run of two days failed the old baseline.
-  `cache_map_x256` ran 4.3 ms on 460efe2 against 7.7 on 1ccf1e0 in that session, the gap
-  issue 20 saw, its cause not sought.
+- **Unresolved**: `cache_map_x256` ran 4.3 ms on 460efe2 against 7.7 on 1ccf1e0 in one
+  session (2026-12-02, Apple M5), the gap issue 20 saw; its cause is not sought.
 
 ## 2. Milestones
 
@@ -138,9 +86,17 @@ and each spike after the item it is measured against.
       [Issue 28](https://github.com/akahmys/brodo/issues/28)); B-030 answered, the cut by
       surface area taken in 2.0.0 (ADR-0027's amendment of 2026-12-03,
       [Issue 29](https://github.com/akahmys/brodo/issues/29))
-- [ ] A refactoring of the whole workspace, set by the owner on 2026-11-18: what is
-      repeated, named or shaped unevenly across brodo, colino and mestolo, outputs and API
-      unchanged, its scope put to the owner before it starts
+- [x] A refactoring of the whole workspace, set by the owner on 2026-11-18 and its scope on
+      2026-12-03, outputs and API unchanged: the bounded read of a file shared by brodo and
+      colino; `archive.rs` and `analysis.rs` split by role; the tooling's provision for an
+      `xtask` that does not exist removed, its repeated helpers made one; §1 kept a
+      snapshot, the facts only it held moved to their homes. The byte cursors of
+      `cache.rs` and `vdb_read.rs` stay two, the owner deciding on 2026-12-03 that one
+      would lengthen their calls and blur which error is named. The API's uneven shapes,
+      its limits, argument order and errors' names, wait for a MAJOR
+- [ ] The guard serving every agent named so, and a command piped or redirected after a
+      push no longer refused: a change to the agents' own guard, applied by the owner
+      (ADR-0003)
 - [ ] The retrospective and refactoring (PLANNING.md §7), with five additions to the audit
       the owner proposed on 2026-11-21, not taken before it unless the owner brings them
       forward: (1) the hand-written checks and guards tried in every gate on cases of known

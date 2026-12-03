@@ -67,7 +67,7 @@ EXEMPTABLE = {
 }
 PRINTING = {"clippy::print_stdout", "clippy::print_stderr"}  # Rule 18
 # They may print (Rule 18) and return untyped errors (Rule 8).
-APPLICATION_CRATES = set(APPLICATIONS) | {"xtask"}
+APPLICATION_CRATES = set(APPLICATIONS)
 UNSAFE_LINT = "unsafe_code"  # Rule 4, in UNSAFE_MODULES only
 UNSAFE = re.compile(r"\bunsafe\b")
 CALL = re.compile(r"(?:(?<![\w.:])|(?<=self\.)|(?<=Self::))(\w+)\s*\(")
@@ -83,10 +83,7 @@ def production(path: Path) -> list[str]:
 
 
 def crates() -> list[Path]:
-    roots = [p.parent for p in (ROOT / "crates").glob("*/src")]
-    if (ROOT / "xtask" / "src").is_dir():
-        roots.append(ROOT / "xtask")
-    return sorted(roots)
+    return sorted(p.parent for p in (ROOT / "crates").glob("*/src"))
 
 
 def blank(text: str) -> str:

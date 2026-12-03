@@ -876,10 +876,12 @@ pub(crate) fn zero(bytes: &[u8]) -> bool {
 }
 
 /// A file's bytes, of at most `limit`: a longer file is refused by its length before any of
-/// it is read, or by the bytes read where its length says less than it holds, as
-/// `too_large(length, limit)` (ADR-0036).
-#[cfg(any(feature = "archive", feature = "vdb"))]
-pub(crate) fn read_within<E: From<std::io::Error>>(
+/// it is read, or by the bytes read where its length says less than it holds, as a
+/// device's, a pipe's or a growing file's can, as `too_large(length, limit)`; no more than
+/// `limit` + 1 bytes are read (ADR-0036). Hidden, it promises nothing to a user: brodo's
+/// readers and colino's share it.
+#[doc(hidden)]
+pub fn read_within<E: From<std::io::Error>>(
     path: &Path,
     limit: u64,
     too_large: impl Fn(u64, u64) -> E,

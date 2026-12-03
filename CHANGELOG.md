@@ -88,6 +88,7 @@ user, and no format version changes.
   many small entries, within any `limit`, held a read for minutes or hours, 16,000 entries
   of one byte, 2 MB, taking 242 ms where 1,000 took 1 ms. A read now takes time in
   proportion to the entries and chunks, the same 16,000 in 9 ms. Affects 0.7.0 to 1.3.0.
+  Published as advisory GHSA-rh8f-f6hf-2c95.
 
 ## 1.3.0 (2026-11-12)
 

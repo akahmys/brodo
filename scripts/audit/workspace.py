@@ -2,7 +2,7 @@
 """Checks on the workspace manifests and the layout (CODING.md Rules 4, 11, 19, 20, L1, L3 and
 L4; TESTING.md V1, V3, V7, V8, T6).
 
-1. Every member sits in `crates/` or is `xtask`, so `spikes/` never joins the build.
+1. Every member sits in `crates/`, so `spikes/` never joins the build.
 2. Every member declares `[lints] workspace = true`. Without it a crate escapes every lint
    in `[workspace.lints]`, `unsafe_code` included, and nothing else notices.
 3. Dependencies point only down the layer order (Rule 11), in every dependency kind.
@@ -39,7 +39,7 @@ import sys
 from pathlib import Path
 
 from paths import committable
-from project import LAYERS, TOOLS, UNTRUSTED_INPUT, crate_of
+from project import LAYERS, UNTRUSTED_INPUT, crate_of
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 
@@ -63,7 +63,7 @@ PACKAGE_DIRS = ("src/", "examples/")
 LINTS = re.compile(r"^\[lints\]\s*\nworkspace\s*=\s*true\s*$", re.MULTILINE)
 LAYOUT_TREE = re.compile(r"^## 3\. Repository layout\n.*?^```\n(.*?)^```", re.DOTALL | re.MULTILINE)
 # Where a script may lie (L4); a spike's own code is the spike's (PLANNING.md §3).
-SCRIPT_HOMES = ("scripts/audit/", "scripts/hooks/", "xtask/", "spikes/")
+SCRIPT_HOMES = ("scripts/audit/", "scripts/hooks/", "spikes/")
 
 
 def metadata() -> dict:
@@ -80,7 +80,7 @@ def check_package(pkg: dict) -> list[str]:
     manifest = Path(pkg["manifest_path"])
     rel = manifest.parent.relative_to(ROOT)
 
-    if not (rel.parts[0] == "crates" or name in TOOLS):
+    if rel.parts[0] != "crates":
         out.append(f"  {name}: member at {rel} is outside crates/ (L1)")
 
     # The system python may predate tomllib, so the section is matched as text.
@@ -94,8 +94,6 @@ def check_package(pkg: dict) -> list[str]:
     if not LICENSE_INHERITED.search(text):
         out.append(f"  {name}: does not declare `license.workspace = true` (V1)")
 
-    if name in TOOLS:
-        return out
     if name not in LAYERS:
         out.append(f"  {name}: not in the layer order in project.py (Rule 11)")
         return out
@@ -103,9 +101,7 @@ def check_package(pkg: dict) -> list[str]:
     for dep in pkg["dependencies"]:
         target = dep["name"]
         kind = dep["kind"] or "normal"
-        if target in TOOLS:
-            out.append(f"  {name} -> {target} ({kind}): nothing depends on tooling (Rule 11)")
-        elif target in LAYERS and LAYERS.index(target) >= rank:
+        if target in LAYERS and LAYERS.index(target) >= rank:
             out.append(f"  {name} -> {target} ({kind}): points up the layer order (Rule 11)")
     return out
 
@@ -191,8 +187,6 @@ def publishing(packages: list[dict]) -> list[str]:
         out.append(f"  the workspace's dependency on brodo states version {found}, not the workspace's {workspace} (V8)")
     for pkg in packages:
         name = pkg["name"]
-        if name in TOOLS:
-            continue
         manifest = Path(pkg["manifest_path"])
         if not PUBLISH_INHERITED.search(manifest.read_text()):
             out.append(f"  {name}: does not declare `publish.workspace = true` (V8)")

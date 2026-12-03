@@ -55,3 +55,27 @@ that refactoring looks at the code the milestone changed for repetition, names, 
 dead code and stale comments, that its commit says what was found under each, and that
 the public API stays as it is. What it looked at is held by review, not checked: a check
 on the commit message would pass a list written without looking.
+
+## Amendment: the workspace refactored whole, and the tooling with it
+
+- **Date**: 2026-12-03
+
+The owner set, on 2026-12-03, a refactoring of the whole workspace in P14, looking beyond
+the code a milestone changed: every crate, the audit and hooks, and the documents. Within
+the code little was repeated: colino's bounded read of a file, the same steps as brodo's,
+now calls brodo's, hidden as ADR-0057 hides an item, promising nothing; and `archive.rs`
+and `analysis.rs`, of about 1 500 and 950 lines, are cut into files by role, their items
+and API unchanged, the exclusions and lists that name their files moving with them. In the
+tooling a provision for an `xtask` crate that never existed, in five rules of CODING.md and
+four scripts, is removed, so that a rule names only what is there; an `xtask`, if one is
+added, brings its rules back with it. The mutants check, which reads a public item's
+documentation to see that an exclusion's reason is promised, follows the parent module's
+`pub use` into the child file that defines the item, since a split module's items are
+defined there.
+
+The byte cursors of `cache.rs` and `vdb_read.rs`, first in the scope, stayed two: one seeks
+and names what it reads at each call, the other is consumed and names it once, and made one
+their calls grew longer and which error a malformed file is refused by could change. The
+owner decided so on 2026-12-03. The guard's renaming and its letting a push be piped or
+redirected, a change to the agents' own guard, were left to the owner to apply under
+ADR-0003.

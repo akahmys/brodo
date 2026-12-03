@@ -26,7 +26,7 @@ done
 setting() { python3 scripts/audit/project.py "$1"; }
 UNTRUSTED_INPUT=$(setting UNTRUSTED_INPUT)
 TARGETS=$(setting TARGETS)
-SRC_DIRS=$( (find crates -maxdepth 2 -type d -name src; [ -d xtask/src ] && echo xtask/src) | sort | tr '\n' ' ')
+SRC_DIRS=$(find crates -maxdepth 2 -type d -name src | sort | tr '\n' ' ')
 MEMBERS=$(cargo metadata --no-deps --format-version 1 \
     | python3 -c "import sys,json;print(' '.join(p['name'] for p in json.load(sys.stdin)['packages']))")
 
