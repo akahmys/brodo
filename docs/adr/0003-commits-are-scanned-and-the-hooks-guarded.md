@@ -119,3 +119,20 @@ have read as no leak found.
   its documentation with what holds each. It took 55 s (2026-12-04, Apple M5), 43 of
   them `mutants.py`'s two listings. With `source.py`'s assert check made to find nothing,
   it failed, naming that case.
+
+## Amendment: a push only of what the gate passed
+
+2026-12-04, from the five additions to the audit the owner proposed on 2026-11-21 and
+approved at P14's retrospective, reshaped. That the gate ran before a push, and on what
+was pushed rather than on a tree with edits in it, was held by nothing. The gate now
+records a pass at HEAD, `target/gate-passed/<sha>`, when the tree held no change from its
+start to its end and HEAD did not move; `scripts/hooks/pre-push` refuses a push while the
+tree holds a change, tracked or not ignored, and refuses each commit pushed, a tag's
+included, that has no such record.
+
+The hook runs no gate itself, as proposed: the gate takes minutes (about 14 on
+2026-12-04, Apple M5), longer than an agent's command may run, so a push that ran it
+would be cut off midway; refusing and naming the command keeps the push quick. So no
+step of the gate moves to the version step: none runs at a push. `selftest.py` holds the
+hook to a clean tree with a pass, which it lets through, a file not committed and a commit
+with no pass, each refused. On GitHub nothing is pushed, and the record is not read.

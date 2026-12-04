@@ -48,6 +48,10 @@ def make_copy() -> None:
     git("add", "-A")
     git("-c", "user.name=selftest", "-c", "user.email=selftest@invalid",
         "commit", "-q", "--no-verify", "-m", "selftest")
+    # The pass the gate records at a commit, for `pre-push`.
+    passed = COPY / "target" / "gate-passed" / git("rev-parse", "HEAD").strip()
+    passed.parent.mkdir(parents=True)
+    passed.touch()
 
 
 def reset() -> None:
@@ -98,7 +102,7 @@ LIB = "crates/brodo/src/lib.rs"
 # (name, command, its standard input as it is, its standard input with the defect, the
 # defect made to the copy, the exit code expected with it); as it is, every case exits 0.
 Case = tuple[str, list[str], Optional[str], Optional[str], Callable[[], None], int]
-MESSAGE = "selftest-message"
+MESSAGE = "target/selftest-message"  # git-ignored, so the tree stays clean
 CASES: list[Case] = [
     ("documents.py: a link that resolves to nothing",
      [PY, "scripts/audit/documents.py"], None, None,
@@ -130,6 +134,11 @@ CASES: list[Case] = [
     ("provenance_guard.py: a forbidden source's path",
      [PY, "scripts/hooks/provenance_guard.py"], hook_call("ls crates"),
      hook_call("cat " + FORBIDDEN_PATH), lambda: None, 2),
+    ("pre-push: a push with a change not committed",
+     ["sh", "scripts/hooks/pre-push", "origin"], "@PUSH@", None,
+     append("selftest-untracked.txt", "selftest\n"), 1),
+    ("pre-push: a push of a commit the gate did not pass",
+     ["sh", "scripts/hooks/pre-push", "origin"], "@PUSH@", "@PARENT@", lambda: None, 1),
     ("rss_guard.py: a process past its memory",
      [PY, "scripts/audit/rss_guard.py", PY, "-c", "import sys; exec(sys.stdin.read())"],
      "import time; time.sleep(0.5)", "x = bytearray(256 << 20); import time; time.sleep(2)",
@@ -138,6 +147,13 @@ CASES: list[Case] = [
 
 
 def run(command: list[str], stdin: Optional[str], env: dict[str, str]) -> int:
+    if stdin in ("@PUSH@", "@PARENT@"):
+        # What git gives `pre-push`: the copy's commit, or a commit with no recorded pass.
+        sha = git("rev-parse", "HEAD").strip()
+        if stdin == "@PARENT@":
+            sha = git("-c", "user.name=selftest", "-c", "user.email=selftest@invalid",
+                      "commit-tree", "-m", "selftest", "HEAD^{tree}").strip()
+        stdin = f"refs/heads/main {sha} refs/heads/main {'0' * 40}\n"
     return subprocess.run(command, cwd=COPY, input=stdin, capture_output=True, text=True,
                           env=env, check=False).returncode
 

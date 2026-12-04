@@ -70,6 +70,11 @@ break the rule once and watch the step fail (TESTING.md T3).
 | `scripts/hooks/commit-msg` | the commit message; `scripts/hooks/commit_msg_check.py`, reading it up to the scissors line of `git commit -v`, also requires English, CJK punctuation refused, and a staged ADR named for a rule change (AGENTS.md), a lint level in `Cargo.toml` alone or in a table and a rule file renamed away included, or a test removed from a `test-list.txt` (TESTING.md T2), and a `Benchmarks` line for a change to the `src/` of a crate with a benchmark, its last report newer than the change and every item `ok` unless the line says the path is not timed (TESTING.md T10), and ROADMAP.md §1 changed by a commit that adds an ADR or ticks a box (PLANNING.md §1) |
 | the audit | the working tree and the whole history, and every text file and blob of either through standard input (`leak_input.py`), and every commit message; with the personal rules also every commit message and author |
 
+A fourth hook runs no scan: `scripts/hooks/pre-push` refuses a push while the working tree
+holds a change, tracked or not ignored, or while a commit pushed has no pass the gate
+recorded at it, `target/gate-passed/<sha>`, which the gate writes only when the tree held
+no change from its start to its end and HEAD did not move (TESTING.md §4).
+
 **On GitHub Actions** (`.github/workflows/audit.yml`, started by each push to `main` and by hand) the gate skips the
 local list of forbidden sources and the personal rules, which stay on the owner's machine,
 and says so; the gate on that machine before every push runs them (ADR-0034). The same

@@ -1,0 +1,20 @@
+#!/bin/sh
+# Refuses a push unless the gate passed on a clean tree at each commit pushed (TESTING.md
+# §4, ADR-0003): the working tree holds no change, tracked or not ignored, and the gate
+# recorded a pass at the commit, `target/gate-passed/<sha>`, which it writes only when the
+# tree was clean from its start to its end. It runs no gate itself, which takes minutes.
+# Installed with `git config core.hooksPath scripts/hooks`.
+set -eu
+if [ -n "$(git status --porcelain)" ]; then
+    echo "pre-push: the working tree has changes; commit or remove them, then run the gate." >&2
+    exit 1
+fi
+zero=0000000000000000000000000000000000000000
+while read -r _local_ref local_sha _remote_ref _remote_sha; do
+    [ "$local_sha" = "$zero" ] && continue
+    commit=$(git rev-parse "$local_sha^{commit}")
+    if [ ! -f "target/gate-passed/$commit" ]; then
+        echo "pre-push: no gate passed on a clean tree at $commit; run ./scripts/audit/verify_compliance.sh." >&2
+        exit 1
+    fi
+done

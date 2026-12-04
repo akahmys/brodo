@@ -33,6 +33,11 @@ SRC_DIRS=$(find crates -maxdepth 2 -type d -name src | sort | tr '\n' ' ')
 MEMBERS=$(cargo metadata --no-deps --format-version 1 \
     | python3 -c "import sys,json;print(' '.join(p['name'] for p in json.load(sys.stdin)['packages']))")
 
+# A pass is recorded for the commit only when the tree held no change from the gate's start
+# to its end, so that `scripts/hooks/pre-push` lets through what the gate ran on (ADR-0003).
+clean_at_start=$(git status --porcelain 2>/dev/null)
+head_at_start=$(git rev-parse -q --verify HEAD 2>/dev/null)
+
 echo "=== audit ==="
 
 echo "[Toolchain] rust-version, the pin and the running compiler agree..."
@@ -289,4 +294,11 @@ echo "[T2] Every test is in its crate's test-list.txt, and every listed test exi
 python3 scripts/audit/tests.py || ERROR=1
 
 if [ $ERROR -ne 0 ]; then echo "=== AUDIT FAILED ==="; exit 1; fi
+if [ -z "$clean_at_start" ] && [ -n "$head_at_start" ] && [ -z "$(git status --porcelain)" ] \
+        && [ "$(git rev-parse HEAD)" = "$head_at_start" ]; then
+    mkdir -p target/gate-passed && : >"target/gate-passed/$head_at_start"
+    echo "  Recorded a pass at $head_at_start for scripts/hooks/pre-push"
+else
+    echo "  No pass recorded: the tree changed or held changes, so a push of HEAD is refused"
+fi
 echo "=== AUDIT PASSED ==="
