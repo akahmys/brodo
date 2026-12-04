@@ -209,8 +209,7 @@ No spike is running.
   P1, for `piatto` if it is built: a GPU, window and GUI stack (B-013).
 - The repository is public, since 2026-10-25 (the owner; ADR-0034). Kept so: every
   author and committer the noreply address, no path into a home directory and no name of
-  the owner's local list of forbidden sources in any commit (checked 2026-11-02: none of
-  its names in any commit's patch or message), the gate's history scans passing, `main`
+  the owner's local list of forbidden sources in any commit (the gate's S1 step, ADR-0034), the gate's history scans passing, `main`
   protected against force pushes and deletion, and workflows from an outside
   contributor's pull request held for approval. Patents and licences were judged by the
   owner on a preliminary search (ADR-0007), and again for crates.io, unchanged

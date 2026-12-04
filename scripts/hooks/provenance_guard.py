@@ -23,13 +23,21 @@ the reading tools, Bash, and every MCP tool, a terminal's command and a browser'
 them. A name without a `/`, `:` or `=` before it passes; the rule binds regardless.
 
 With `--check`, the audit's: fails unless the local list exists and names a project.
+With `--scan`, the audit's too: fails where a name of the local list is in a text file git
+would commit, a text blob of the history or a commit message, matched without regard to
+case; it prints how many and where, a path, a blob or a commit, and never the name, so that
+the repository's output stays free of it (ADR-0034).
 """
 
 import json
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+LEAK_INPUT = ROOT / "scripts" / "audit" / "leak_input.py"
 
 BUILT_IN = ("openvdb", "openfoam")
 # OpenVDB's first release under Apache-2.0 (ADR-0044).
@@ -113,9 +121,49 @@ def check() -> int:
     return 1
 
 
+def sections(text: str) -> list[tuple[str, str]]:
+    """`leak_input.py`'s output cut at its `#### NAME` lines, as (name, text) pairs."""
+    parts = re.split(r"\n\n#### ([^\n]*)\n", text)
+    return list(zip(parts[1::2], parts[2::2]))
+
+
+def run(*args: str) -> str:
+    """A command's output; a command that fails stops the scan rather than read as none."""
+    out = subprocess.run(args, cwd=ROOT, capture_output=True, check=True)
+    return out.stdout.decode("utf-8", errors="replace")
+
+
+def scan() -> int:
+    names = local_names()
+    if not names:
+        return check()
+    pattern = re.compile("|".join(re.escape(n) for n in names), re.IGNORECASE)
+    tree = sections(run(sys.executable, str(LEAK_INPUT), "--tree"))
+    history = sections(run(sys.executable, str(LEAK_INPUT), "--history"))
+    log = run("git", "log", "--all", "--format=%x00%H%n%an%n%ae%n%cn%n%ce%n%B")
+    messages = [m.split("\n", 1) for m in log.split("\0") if m]
+    if not tree or not history or not messages:
+        print(f"  FAIL: the scan read nothing: {len(tree)} files, {len(history)} blobs, "
+              f"{len(messages)} commits")
+        return 1
+    found = [f"file {n}" for n, t in tree if pattern.search(t)]
+    found += [f"blob {n}" for n, t in history if pattern.search(t)]
+    found += [f"commit {m[0]}" for m in messages if len(m) > 1 and pattern.search(m[1])]
+    if found:
+        for where in found[:20]:
+            print(f"  {where}")
+        print(f"  FAIL: {len(found)} places name a source of the local list (AGENTS.md S1)")
+        return 1
+    print(f"  PASS ({len(tree)} files, {len(history)} blobs, {len(messages)} commits; "
+          f"{len(names)} names)")
+    return 0
+
+
 def main() -> int:
     if sys.argv[1:] == ["--check"]:
         return check()
+    if sys.argv[1:] == ["--scan"]:
+        return scan()
     antigravity = sys.argv[1:] == ["--antigravity"]
     payload = json.load(sys.stdin)
     tool_args = payload.get("toolCall", {}).get("args", {}) if antigravity else payload.get("tool_input", {})

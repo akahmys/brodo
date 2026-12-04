@@ -178,7 +178,8 @@ else echo "$out" | grep -E "^error" | head -20; fail "cargo deny"; fi
 
 echo "[S1] The local list of forbidden sources the guard reads..."
 if [ $REMOTE -eq 1 ]; then echo "  SKIPPED on GitHub Actions: the list stays on the owner's machine"
-else python3 scripts/hooks/provenance_guard.py --check || ERROR=1; fi
+else python3 scripts/hooks/provenance_guard.py --check || ERROR=1
+     python3 scripts/hooks/provenance_guard.py --scan || ERROR=1; fi
 
 echo "[Rules 14, L2] Secrets, personal data and paths outside the project..."
 ERROR_BEFORE=$ERROR; ERROR=0

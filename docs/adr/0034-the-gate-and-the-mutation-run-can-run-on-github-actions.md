@@ -100,3 +100,18 @@ The owner decided, on 2026-11-09:
   calls it while listing tests as well, when it must write nothing to standard output;
   the guard writes to standard error alone. nextest runs no doctest; in the run on
   `f58a490` none caught a mutant.
+
+## Amendment: no name of the local list in the repository, checked
+
+2026-12-04, from the five additions to the audit the owner proposed on 2026-11-21 and
+approved at P14's retrospective. That no name of the local list of forbidden sources
+reaches a commit had been checked by hand, last on 2026-11-02. The gate's S1 step now also
+runs `provenance_guard.py --scan`: every text file git would commit, every text blob of
+the history and every commit message, author and committer are searched for the list's
+names without regard to case, and a finding is reported by place, a path, a blob or a
+commit, never by name, so that the gate's output writes no name either. A scan that read
+no file, blob or commit fails rather than passes. On GitHub the step is skipped with the
+rest of S1, the list staying on the owner's machine; the run before a push holds it.
+
+A file planted with a name of a scratch list, and a scratch list naming a phrase found only
+in one commit message, each failed the scan, reported by path and by commit (TESTING.md T3).
