@@ -97,3 +97,25 @@ refused: a duplication of a descriptor and a redirection to a file are read past
 the push's own arguments are judged, so that what is pushed, and where, is judged as
 before; a push with `-q`, `--force`, a `+` refspec or another branch is still refused. The
 owner applied the change, since it is to the agents' own guard.
+
+## Amendment: the audit's checks tried on known cases, and a scan of nothing refused
+
+2026-12-04, from the five additions to the audit the owner proposed on 2026-11-21 and
+approved at P14's retrospective. A check was shown to fire once, when written (TESTING.md
+T3), and nothing held it to firing after. Tried on cases of known answer, betterleaks
+exited 0 on a directory that does not exist and on empty input, and the gate piped
+`leak_input.py` into it without `pipefail`, so that `leak_input.py` stopping early would
+have read as no leak found.
+
+- The gate sets `pipefail`, and the function that gives both halves of the tree and history
+  to betterleaks stops at the first that fails.
+- Every betterleaks scan of the gate goes through one function, which fails on a finding,
+  on an error, and on a scan its log says read no byte; a missing directory, empty input
+  and a producer that failed each failed it, plain text passed and a secret failed.
+- `scripts/audit/selftest.py`, the gate's second step, copies the working tree under
+  `target/selftest/` and runs eleven checks of `scripts/audit/` and `scripts/hooks/` on it,
+  each passing as the tree is and failing on a defect it exists to find, the guards
+  letting one call through and blocking another. The checks it does not try are named in
+  its documentation with what holds each. It took 55 s (2026-12-04, Apple M5), 43 of
+  them `mutants.py`'s two listings. With `source.py`'s assert check made to find nothing,
+  it failed, naming that case.

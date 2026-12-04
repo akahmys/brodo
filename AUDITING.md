@@ -32,6 +32,7 @@ grep -E '^echo "\[' scripts/audit/verify_compliance.sh
 | :--- | :--- |
 | Toolchain: `rust-version`, `rust-toolchain.toml` and the running `rustc` agree | — |
 | Tools: `cargo-deny`, `cargo-mutants`, `cargo-nextest` and `cargo-semver-checks` run the versions `audit.yml`'s `cargo install` line names, and no workflow installs another | TESTING.md §3 |
+| `scripts/audit/selftest.py`: on a copy of the working tree under `target/`, each check it names passes as the tree is and fails on a defect it exists to find, a guard letting one call through and blocking another; those it does not try, and what holds them, are in its documentation | T3 |
 | `scripts/audit/workspace.py`: members, lint inheritance, layer order, version and licence inheritance, the version's form, CHANGELOG.md's version, `rust-version` unchanged in a PATCH, dependency inheritance, `rustflags`, the fuzzer's reach, the root's entries against ARCHITECTURE.md §3, where scripts lie, where each crate is published, its dependency on brodo by version and what its package holds | 4, 11, 19, 20, L1, L3, L4, V1, V3, V7, V8, T6 |
 | `cargo clippy --workspace --all-targets -- -D warnings`, with the lints in `Cargo.toml` and the bans in `clippy.toml` | 1, 4, 6, 7, 9, 10, 16, 17, 18, 19 |
 | `cargo clippy --all-targets -D warnings` per member with no default features and with each feature alone | 10 |
@@ -47,7 +48,7 @@ grep -E '^echo "\[' scripts/audit/verify_compliance.sh
 | `scripts/audit/semver.py`: from 1.0, against the newest release tag merged into HEAD while of one MAJOR and no break declared, each crate's library by `cargo semver-checks` with no feature, each alone and every one, the tag's `crates/mestolo/tests/` on the current code but those set aside for that tag, an entry of another tag or of no test failing, and a version declaring a break raising MAJOR | V9 |
 | `cargo deny check` | 13 |
 | `scripts/hooks/provenance_guard.py --check`: the local list of forbidden sources exists and names a project; `--scan`: no name of it, matched without regard to case, in a text file git would commit, a text blob of the history or a commit message, reported by place and never by name | S1 |
-| hooks installed; betterleaks the version `audit.yml` installs, and over the tree and the history, personal rules, `scripts/audit/paths.py` (also: each of `OUTPUT_DIRS` git-ignored and in betterleaks' allow-list) | 14, L2 |
+| hooks installed; betterleaks the version `audit.yml` installs, and over the tree and the history, each scan failing on a finding, an error, or no byte read, every pipeline failing when any command in it does, personal rules, `scripts/audit/paths.py` (also: each of `OUTPUT_DIRS` git-ignored and in betterleaks' allow-list) | 14, L2 |
 | `cargo test --workspace --all-features`, each test binary behind `scripts/audit/rss_guard.py` under `TEST_GUARD_MIB` and `TEST_GUARD_CPU_SECONDS`, failing if the guard logged no binary or no test passed, a crate README's code among the doctests, and `format_document.rs` and `vdb_format.rs` running `scripts/audit/formats.py` | TESTING.md §4; AGENTS.md, crate READMEs; `docs/formats.md` and TESTING.md T13 (ADR-0037) |
 | `scripts/audit/tests.py`: every test, with every feature, of each member's library, binaries, tests and examples, and every doctest by its item, is in its `test-list.txt`, and every listed test exists | T2 |
 

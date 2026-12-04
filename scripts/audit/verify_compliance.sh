@@ -3,6 +3,9 @@
 # tests, and ends `=== AUDIT PASSED ===` or `=== AUDIT FAILED ===`. Each step is one
 # `echo "[...]"` line, so the step list in AUDITING.md can be derived from this file.
 set -u
+# A pipeline fails when any of its commands does, so that a producer that stops early, its
+# consumer having read nothing, is not read as a consumer that found nothing (ADR-0003).
+set -o pipefail
 cd "$(dirname "$0")/../.." || exit 1
 
 # A neutral environment. An empty RUSTFLAGS overrides `rustflags` in any cargo
@@ -57,6 +60,9 @@ for tool in cargo-deny cargo-mutants cargo-nextest cargo-semver-checks; do
 done
 [ $ERROR -eq 0 ] && echo "  PASS ($installs)"
 [ $ERROR_BEFORE -eq 0 ] || ERROR=1
+
+echo "[T3] The audit's own checks pass as the tree is and fail on a defect each exists to find..."
+python3 scripts/audit/selftest.py || ERROR=1
 
 echo "[Rules 4, 11, 19, 20, L1, L3, L4, V1, V3, V7, V8, T6] Workspace members, lint inheritance, layer order, version, fuzzer, layout..."
 python3 scripts/audit/workspace.py || ERROR=1
@@ -181,6 +187,15 @@ if [ $REMOTE -eq 1 ]; then echo "  SKIPPED on GitHub Actions: the list stays on 
 else python3 scripts/hooks/provenance_guard.py --check || ERROR=1
      python3 scripts/hooks/provenance_guard.py --scan || ERROR=1; fi
 
+# betterleaks, failing on a finding, an error, or a scan of no byte: it exits 0 on a
+# directory that does not exist and on empty input, so that a scan of nothing would
+# otherwise read as one that found nothing (ADR-0003). It logs to standard error.
+leaks() {
+    local log
+    log=$(betterleaks "$@" --no-banner --redact 2>&1 >/dev/null) || return 1
+    grep -qE 'scanned ~[1-9]' <<<"$log" || { echo "  betterleaks $1 scanned no byte"; return 1; }
+}
+
 echo "[Rules 14, L2] Secrets, personal data and paths outside the project..."
 ERROR_BEFORE=$ERROR; ERROR=0
 [ "$(git config core.hooksPath)" = "scripts/hooks" ] \
@@ -198,13 +213,13 @@ count() { betterleaks config check "$@" 2>&1 | sed -nE 's/^OK: ([0-9]+) rules.*/
 default=$(count); rules=$(count -c .betterleaks.toml)
 [ "${rules:-0}" -gt "${default:-0}" ] \
     || fail "betterleaks loaded ${rules:-no} rules from .betterleaks.toml, its default ${default:-none}; is [extend] or a rule of the project's missing?"
-betterleaks dir . --no-banner --redact -c .betterleaks.toml >/dev/null 2>&1 \
+leaks dir . -c .betterleaks.toml \
     || fail "betterleaks: run 'betterleaks dir . --no-banner --redact -c .betterleaks.toml'"
 # betterleaks' default allow-list skips paths by name (`node_modules/`, `.svg`, …); read
 # through standard input, every text file git would commit, and every text blob of the
 # history, is scanned whatever its name (ADR-0003).
-everything() { python3 scripts/audit/leak_input.py --tree; python3 scripts/audit/leak_input.py --history; }
-everything | betterleaks stdin --no-banner --redact -c .betterleaks.toml >/dev/null 2>&1 \
+everything() { python3 scripts/audit/leak_input.py --tree && python3 scripts/audit/leak_input.py --history; }
+everything | leaks stdin -c .betterleaks.toml \
     || fail "a secret or a path outside the project, read through standard input: run 'python3 scripts/audit/leak_input.py --tree | betterleaks stdin'"
 out=$(python3 scripts/audit/paths.py) || { echo "$out"; ERROR=1; }
 # The commits the hooks may have been skipped for: on GitHub those a push brought
@@ -222,31 +237,31 @@ if [ -n "$range" ] && git rev-parse --verify -q HEAD >/dev/null; then
     fi
 fi
 if git rev-parse --verify -q HEAD >/dev/null; then
-    git log --format='%B' | betterleaks stdin --no-banner --redact -c .betterleaks.toml >/dev/null 2>&1 \
+    git log --format='%B' | leaks stdin -c .betterleaks.toml \
         || fail "a secret or a path outside the project in a commit message"
 fi
 PERSONAL="${PERSONAL_LEAKS:-$HOME/.config/betterleaks/personal.toml}"
 if [ $REMOTE -eq 1 ]; then
     echo "  SKIPPED on GitHub Actions: the personal rules stay on the owner's machine"
     if git rev-parse --verify -q HEAD >/dev/null; then
-        betterleaks git . --no-banner --redact -c .betterleaks.toml >/dev/null 2>&1 \
+        leaks git . -c .betterleaks.toml \
             || fail "a secret or a path outside the project in the history"
     fi
 elif [ ! -f "$PERSONAL" ]; then
     fail "no personal rules at \$PERSONAL_LEAKS or the default (AUDITING.md §2)"
 else
-    betterleaks dir . --no-banner --redact -c "$PERSONAL" >/dev/null 2>&1 \
+    leaks dir . -c "$PERSONAL" \
         || fail "personal data in the working tree"
-    everything | betterleaks stdin --no-banner --redact -c "$PERSONAL" >/dev/null 2>&1 \
+    everything | leaks stdin -c "$PERSONAL" \
         || fail "personal data, read through standard input"
     if git rev-parse --verify -q HEAD >/dev/null; then
         # The history too: a commit made with --no-verify skipped the hooks.
-        betterleaks git . --no-banner --redact -c .betterleaks.toml >/dev/null 2>&1 \
+        leaks git . -c .betterleaks.toml \
             || fail "a secret or a path outside the project in the history"
-        betterleaks git . --no-banner --redact -c "$PERSONAL" >/dev/null 2>&1 \
+        leaks git . -c "$PERSONAL" \
             || fail "personal data in the history"
         git log --format='%an%n%ae%n%cn%n%ce%n%B' \
-            | betterleaks stdin --no-banner --redact -c "$PERSONAL" >/dev/null 2>&1 \
+            | leaks stdin -c "$PERSONAL" \
             || fail "personal data in a commit message or author"
     fi
 fi
