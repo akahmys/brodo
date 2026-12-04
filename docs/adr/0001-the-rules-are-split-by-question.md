@@ -74,3 +74,15 @@ The human decided, on 2026-10-16 unless dated otherwise.
 
 The design changes only by ADR. Most of these rules are held by review alone; what
 `documents.py` and `commit_msg_check.py` check is AUDITING.md's.
+
+## Amendment: every script of the audit described in AUDITING.md
+
+2026-12-04, from the five additions to the audit the owner proposed on 2026-11-21 and
+approved at P14's retrospective. AUDITING.md answers what is checked and by what, yet
+`scripts/audit/rss_guard.py` was named there by no path, and two scripts by their bare
+names alone. `documents.py` now fails unless every file git tracks under `scripts/audit/`
+and `scripts/hooks/` is named in AUDITING.md by its path; what it says of the file is held
+by review. With `rss_guard.py`'s path removed from AUDITING.md the check failed, naming it
+(TESTING.md T3). The other two parts of the addition needed nothing new: `NAME.md §N`
+references already resolve by `documents.py`, and the limits on a test binary are
+ADR-0023's amendment of 2026-12-04.

@@ -128,3 +128,21 @@ gone with their code were removed with it.
   arithmetic left no `<` in `to_binary16`, and its exclusion went with it; `>` in the
   shift that keeps no bit of the significand, at exactly 54, is equivalent, the code
   rounding to 0 either way.
+
+## Amendment: the gate's tests behind the guard, with a CPU time limit
+
+2026-12-04, from the five additions to the audit the owner proposed on 2026-11-21 and
+approved at P14's retrospective. The gate's `cargo test` ran unguarded, so a test that
+ran away, in memory or in time, could take the machine down or hold the gate without end.
+`rss_guard.py` now also takes `RSS_GUARD_CPU_SECONDS`, the CPU time of the binary and its
+living descendants summed, read from `ps` on macOS and Linux alike, and logs each run's
+CPU seconds beside its peak. The gate puts it in front of every test binary, under
+`TEST_GUARD_MIB` and `TEST_GUARD_CPU_SECONDS` in `scripts/audit/project.py`, and fails if
+its log holds no binary or no test passed, so that a run unguarded or of nothing is not
+read as a pass. Doctests run without it: rustdoc takes no runner on stable.
+
+The limits are 2048 MiB and 1800 s. Measured on 1e6d5d8 under the guard (2026-12-04,
+Apple M5, the machine shared with another job): of 52 binaries, `archive_format` reached
+505 MiB, the most, and `hermite_reference` 368 CPU seconds, the most. A run of
+`archive_format` under 100 MiB and of colino's `convert_reference` under 5 s were each
+killed and failed (TESTING.md T3).

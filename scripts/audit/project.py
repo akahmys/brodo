@@ -60,6 +60,12 @@ RULE_FILES = (
     r"|^\.github/workflows/|^\.cargo/mutants\.toml$"
 )
 
+# The limits the gate's tests run under, each test binary with its descendants killed past
+# either by `rss_guard.py` (TESTING.md §4, ADR-0023): resident memory in MiB and CPU
+# seconds, each well above the largest a binary of the gate reached.
+TEST_GUARD_MIB = "2048"
+TEST_GUARD_CPU_SECONDS = "1800"
+
 # The targets the project is built for (Rule 12). Adding one is a claim that it is.
 TARGETS = ["aarch64-apple-darwin", "x86_64-unknown-linux-gnu"]
 
@@ -72,5 +78,7 @@ def crate_of(path: str) -> str:
 if __name__ == "__main__":
     import sys
 
-    # `python3 scripts/audit/project.py NAME` prints a setting space-separated, for the shell.
-    print(" ".join(globals()[sys.argv[1]]))
+    # `python3 scripts/audit/project.py NAME` prints a setting, a list space-separated, for
+    # the shell.
+    value = globals()[sys.argv[1]]
+    print(value if isinstance(value, str) else " ".join(value))

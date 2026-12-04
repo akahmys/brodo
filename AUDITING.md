@@ -12,7 +12,7 @@ no configuration outside the repository can switch a lint off.
 Not in it: the fuzzer and Miri, which build on nightly, and the mutation run, which takes
 hours, its verdict by `scripts/audit/mutants.py` holding a run's or a sharded run's reports
 to every mutant `cargo mutants --list` gives, to a baseline that passed, its tests built
-at opt-level 1, and to the memory guard's log; TESTING.md T6, T7 and T11 say when they run.
+at opt-level 1, and to the log of the memory guard, `scripts/audit/rss_guard.py`; TESTING.md T6, T7 and T11 say when they run.
 Nor the benchmark harness, which runs its children on as many threads as the machine has
 performance cores and refuses a pair of runs that disagree on an item by more than 10 %
 (TESTING.md T5); it runs with the benchmarks, under TESTING.md T10.
@@ -42,13 +42,13 @@ grep -E '^echo "\[' scripts/audit/verify_compliance.sh
 | `cargo fmt --all --check` | 10 |
 | `cargo tree --all-features --edges normal,build` per member and target, searched for `cc`, failing where cargo gives no tree | 12 |
 | test files in `src/`, and, by `scripts/audit/source.py --ignores`, `#[ignore]` reasons, direct or under `cfg_attr`, however their lines break, found in the code and not its strings, in every target; and, by the same, `CARGO_TARGET_TMPDIR` and `temp_dir(` named in no file of any target but `TEST_SCRATCH` | T1, T15 |
-| `scripts/audit/documents.py`, and `cargo doc` with every feature and warnings denied | AGENTS.md writing rules 1, 2, 6, S3, the ADR index, no `CLAUDE.md`, each crate's README read in, no `#[doc(hidden)]` item named by another file's doc comment, a crate README, ARCHITECTURE.md or docs/formats.md, and every milestone in ROADMAP.md §2 listing its retrospective, ticked before its version (PLANNING.md §7); Rule 10 |
+| `scripts/audit/documents.py`, and `cargo doc` with every feature and warnings denied | AGENTS.md writing rules 1, 2, 6, S3, the ADR index, no `CLAUDE.md`, each crate's README read in, no `#[doc(hidden)]` item named by another file's doc comment, a crate README, ARCHITECTURE.md or docs/formats.md, every milestone in ROADMAP.md §2 listing its retrospective, ticked before its version (PLANNING.md §7), and every file git tracks under `scripts/audit/` and `scripts/hooks/` named here by its path; Rule 10 |
 | `scripts/audit/mutants.py` with no argument: `.cargo/mutants.toml` holds no setting, read by its shape, one `exclude_re = [` list and comments, and each pattern in its `exclude_re` has a comment above it ending in its kind and, for `open` and `unreached`, where, and excludes a mutant | T11 |
 | `scripts/audit/semver.py`: from 1.0, against the newest release tag merged into HEAD while of one MAJOR and no break declared, each crate's library by `cargo semver-checks` with no feature, each alone and every one, the tag's `crates/mestolo/tests/` on the current code but those set aside for that tag, an entry of another tag or of no test failing, and a version declaring a break raising MAJOR | V9 |
 | `cargo deny check` | 13 |
 | `scripts/hooks/provenance_guard.py --check`: the local list of forbidden sources exists and names a project; `--scan`: no name of it, matched without regard to case, in a text file git would commit, a text blob of the history or a commit message, reported by place and never by name | S1 |
 | hooks installed; betterleaks the version `audit.yml` installs, and over the tree and the history, personal rules, `scripts/audit/paths.py` (also: each of `OUTPUT_DIRS` git-ignored and in betterleaks' allow-list) | 14, L2 |
-| `cargo test --workspace --all-features`, a crate README's code among the doctests, and `format_document.rs` and `vdb_format.rs` running `scripts/audit/formats.py` | TESTING.md §4; AGENTS.md, crate READMEs; `docs/formats.md` and TESTING.md T13 (ADR-0037) |
+| `cargo test --workspace --all-features`, each test binary behind `scripts/audit/rss_guard.py` under `TEST_GUARD_MIB` and `TEST_GUARD_CPU_SECONDS`, failing if the guard logged no binary or no test passed, a crate README's code among the doctests, and `format_document.rs` and `vdb_format.rs` running `scripts/audit/formats.py` | TESTING.md §4; AGENTS.md, crate READMEs; `docs/formats.md` and TESTING.md T13 (ADR-0037) |
 | `scripts/audit/tests.py`: every test, with every feature, of each member's library, binaries, tests and examples, and every doctest by its item, is in its `test-list.txt`, and every listed test exists | T2 |
 
 **Two traps the script guards against.** A path in `clippy.toml` that resolves to nothing
@@ -65,8 +65,8 @@ break the rule once and watch the step fail (TESTING.md T3).
 
 | Where | Reads |
 | :--- | :--- |
-| `scripts/hooks/pre-commit` | the staged change, and every staged text file through standard input (`leak_input.py`); also runs `paths.py` |
-| `scripts/hooks/commit-msg` | the commit message; `commit_msg_check.py`, reading it up to the scissors line of `git commit -v`, also requires English, CJK punctuation refused, and a staged ADR named for a rule change (AGENTS.md), a lint level in `Cargo.toml` alone or in a table and a rule file renamed away included, or a test removed from a `test-list.txt` (TESTING.md T2), and a `Benchmarks` line for a change to the `src/` of a crate with a benchmark, its last report newer than the change and every item `ok` unless the line says the path is not timed (TESTING.md T10), and ROADMAP.md §1 changed by a commit that adds an ADR or ticks a box (PLANNING.md §1) |
+| `scripts/hooks/pre-commit` | the staged change, and every staged text file through standard input (`scripts/audit/leak_input.py`); also runs `paths.py` |
+| `scripts/hooks/commit-msg` | the commit message; `scripts/hooks/commit_msg_check.py`, reading it up to the scissors line of `git commit -v`, also requires English, CJK punctuation refused, and a staged ADR named for a rule change (AGENTS.md), a lint level in `Cargo.toml` alone or in a table and a rule file renamed away included, or a test removed from a `test-list.txt` (TESTING.md T2), and a `Benchmarks` line for a change to the `src/` of a crate with a benchmark, its last report newer than the change and every item `ok` unless the line says the path is not timed (TESTING.md T10), and ROADMAP.md §1 changed by a commit that adds an ADR or ticks a box (PLANNING.md §1) |
 | the audit | the working tree and the whole history, and every text file and blob of either through standard input (`leak_input.py`), and every commit message; with the personal rules also every commit message and author |
 
 **On GitHub Actions** (`.github/workflows/audit.yml`, started by each push to `main` and by hand) the gate skips the

@@ -253,11 +253,22 @@ fi
 [ $ERROR -eq 0 ] && echo "  PASS"
 [ $ERROR_BEFORE -eq 0 ] || ERROR=1
 
-echo "[Gate] cargo test --workspace --all-features..."
-if out=$(cargo test --workspace --all-features --quiet 2>&1); then
-    echo "  PASS ($(grep -oE 'test result: ok\. [0-9]+ passed' <<<"$out" \
-        | awk '{s += $4} END {print s + 0}') tests)"
-else echo "$out" | grep -E "^test .* FAILED|^error|panicked" | head -20; fail "cargo test"; fi
+# Each test binary behind `rss_guard.py`, as the mutation run's are, so that a test that
+# runs away is killed rather than taking the machine down; doctests run without it, rustdoc
+# taking no runner (ADR-0023).
+echo "[Gate] cargo test --workspace --all-features, each binary under a memory and CPU limit..."
+guard_log=target/rss_guard-gate.log; rm -f "$guard_log"
+host=$(rustc -vV | sed -nE 's/^host: //p' | tr 'a-z-' 'A-Z_')
+if out=$(env "CARGO_TARGET_${host}_RUNNER=$PWD/scripts/audit/rss_guard.py" \
+        RSS_GUARD_MIB="$(setting TEST_GUARD_MIB)" \
+        RSS_GUARD_CPU_SECONDS="$(setting TEST_GUARD_CPU_SECONDS)" \
+        RSS_GUARD_LOG="$PWD/$guard_log" cargo test --workspace --all-features --quiet 2>&1); then
+    passed=$(grep -oE 'test result: ok\. [0-9]+ passed' <<<"$out" | awk '{s += $4} END {print s + 0}')
+    guarded=$(wc -l <"$guard_log" 2>/dev/null | tr -d ' ')
+    if [ "${guarded:-0}" -eq 0 ]; then fail "rss_guard.py logged nothing: the test binaries ran unguarded"
+    elif [ "$passed" -eq 0 ]; then fail "cargo test passed no test"
+    else echo "  PASS ($passed tests, $guarded binaries guarded)"; fi
+else echo "$out" | grep -E "^test .* FAILED|^error|panicked|^rss_guard" | head -20; fail "cargo test"; fi
 
 echo "[T2] Every test is in its crate's test-list.txt, and every listed test exists..."
 python3 scripts/audit/tests.py || ERROR=1

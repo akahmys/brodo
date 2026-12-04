@@ -24,9 +24,12 @@
 10. Retrospectives (PLANNING.md §7): every milestone in ROADMAP.md §2, a `### P<n>` heading,
    lists `The retrospective and refactoring (PLANNING.md §7)` in its checklist, and does not
    tick its `Version` item while that one is open. Whether the unit was done well, nothing.
+11. Scripts (AUDITING.md): every file git tracks under `scripts/audit/` and `scripts/hooks/`
+   is named in AUDITING.md by its path. What it says of the file, nothing checks.
 """
 
 import re
+import subprocess
 import sys
 from pathlib import Path
 from typing import Optional
@@ -253,6 +256,15 @@ def retrospectives() -> list[str]:
     return out
 
 
+def scripts() -> list[str]:
+    text = (ROOT / "AUDITING.md").read_text()
+    files = subprocess.run(["git", "ls-files", "scripts/audit", "scripts/hooks"], cwd=ROOT,
+                           capture_output=True, text=True, check=True).stdout.split()
+    if not files:
+        return ["  git tracks no file under scripts/audit/ or scripts/hooks/"]
+    return [f"  AUDITING.md does not name {f}" for f in files if f not in text]
+
+
 def main() -> int:
     paths = walk()
     failures = []
@@ -268,6 +280,7 @@ def main() -> int:
         ("crate READMEs", readmes),
         ("hidden items", hidden),
         ("retrospectives", retrospectives),
+        ("scripts", scripts),
     )
     for label, check in checks:
         found = check()
