@@ -8,9 +8,13 @@ the design is in [ARCHITECTURE.md](ARCHITECTURE.md); versions are in
 
 Overwritten at the end of every unit of work (PLANNING.md §1). History is in git.
 
-- **Done**: the guard's change, applied by the owner (§2, ADR-0003's amendment of
-  2026-12-03). What P14 has brought so far is in CHANGELOG.md's `Unreleased` section.
-- **Next**: P14's retrospective and refactoring (PLANNING.md §7). After P14, `pentola`'s move and the cut by surface area as 2.0.0 (§2),
+- **Done**: the five additions to the audit, approved by the owner at P14's retrospective
+  (2026-12-04): the local list's names scanned for (ADR-0034), the checks tried on known
+  cases and a scan of nothing refused, a push only of what the gate passed (ADR-0003), the
+  gate's tests guarded (ADR-0023), every audit script named and a spike's figures found in
+  its output (ADR-0001). What P14 has brought so far is in CHANGELOG.md's `Unreleased`
+  section.
+- **Next**: the rest of P14's retrospective, its findings put to the owner (PLANNING.md §7). After P14, `pentola`'s move and the cut by surface area as 2.0.0 (§2),
   ADR-0063 proposed.
 - **Unresolved**: `cache_map_x256` ran 4.3 ms on 460efe2 against 7.7 on 1ccf1e0 in one
   session (2026-12-02, Apple M5), the gap issue 20 saw; its cause is not sought.

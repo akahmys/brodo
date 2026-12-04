@@ -86,3 +86,21 @@ by review. With `rss_guard.py`'s path removed from AUDITING.md the check failed,
 (TESTING.md T3). The other two parts of the addition needed nothing new: `NAME.md §N`
 references already resolve by `documents.py`, and the limits on a test binary are
 ADR-0023's amendment of 2026-12-04.
+
+## Amendment: a spike's figures found in its committed output
+
+2026-12-04, from the five additions to the audit the owner proposed on 2026-11-21 and
+approved at P14's retrospective, reshaped. A spike's report quoted figures from runs whose
+output was kept under `out/`, git-ignored, and lost when it was cleaned; none of the 30
+spikes committed its output, so a figure copied wrong could not be found. From now a
+spike commits its run's output as `output.txt`, and `documents.py` fails where its report
+quotes, outside code, a number with a unit of time, size or a share, or with a decimal
+point, that is not a number of the output, read with its thousands' separators dropped.
+A ratio the report derives is printed by the run too. ADRs and commits quote the report,
+so the report is the one place held.
+
+The 30 spikes run before are listed in `SPIKES_WITHOUT_OUTPUT` and their figures stand as
+recorded: their outputs are gone, and running each again would measure another machine
+and toolchain, not check what was written. The list only shrinks. A planted spike failed
+without an output, passed with one holding its figures, and failed when one figure
+differed by its last digit (TESTING.md T3).

@@ -61,6 +61,7 @@ def reset() -> None:
 
 def append(path: str, text: str) -> Callable[[], None]:
     def edit() -> None:
+        (COPY / path).parent.mkdir(parents=True, exist_ok=True)
         with open(COPY / path, "a", encoding="utf-8") as f:
             f.write(text)
     return edit
@@ -107,6 +108,10 @@ CASES: list[Case] = [
     ("documents.py: a link that resolves to nothing",
      [PY, "scripts/audit/documents.py"], None, None,
      append("README.md", "\n[selftest](selftest-missing.md)\n"), 1),
+    ("documents.py: a spike's figure not in its output",
+     [PY, "scripts/audit/documents.py"], None, None,
+     lambda: (append("spikes/selftest/REPORT.md", "# Spike\n\nIt took 12.5 ms.\n")(),
+              append("spikes/selftest/output.txt", "took 12.6 ms\n")()), 1),
     ("source.py: an assert in production code",
      [PY, "scripts/audit/source.py"], None, None,
      append(LIB, "\npub fn selftest() { assert!(1 + 1 == 2); }\n"), 1),

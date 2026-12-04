@@ -24,6 +24,11 @@
 10. Retrospectives (PLANNING.md §7): every milestone in ROADMAP.md §2, a `### P<n>` heading,
    lists `The retrospective and refactoring (PLANNING.md §7)` in its checklist, and does not
    tick its `Version` item while that one is open. Whether the unit was done well, nothing.
+12. Spikes (PLANNING.md §3): every spike but those of `SPIKES_WITHOUT_OUTPUT` commits its
+   run's output as `output.txt` beside its `REPORT.md`, and every figure the report quotes
+   outside code, a number with a unit of time, size or a percentage, or with a decimal
+   point, is a number of the output, read with its thousands' spaces or commas dropped.
+   Whether the output is the run's, nothing checks.
 11. Scripts (AUDITING.md): every file git tracks under `scripts/audit/` and `scripts/hooks/`
    is named in AUDITING.md by its path. What it says of the file, nothing checks.
 """
@@ -35,7 +40,7 @@ from pathlib import Path
 from typing import Optional
 
 from paths import JAPANESE, text_files
-from project import LAYERS, RULE_FILES
+from project import LAYERS, RULE_FILES, SPIKES_WITHOUT_OUTPUT
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 
@@ -265,6 +270,40 @@ def scripts() -> list[str]:
     return [f"  AUDITING.md does not name {f}" for f in files if f not in text]
 
 
+# A figure: a number with a unit of time, size or a share, or a number with a decimal point,
+# not part of a word, a path, a date or a section's number.
+FIGURE = re.compile(
+    r"(?<![\w.\-/§])(\d{1,3}(?:[ ,]\d{3})+|\d+(?:\.\d+)?(?:e-?\d+)?)"
+    r"(?:\s?(ms|µs|ns|s|%|MiB|MB|KiB|kB|GiB|GB|bytes)(?!\w)|(?![\w.\-]))"
+)
+NUMBER = re.compile(r"\d{1,3}(?:[ ,]\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?(?:e-?\d+)?")
+CODE = re.compile(r"```.*?```|`[^`\n]*`", re.DOTALL)
+
+
+def plain(number: str) -> str:
+    return number.replace(" ", "").replace(",", "")
+
+
+def spikes() -> list[str]:
+    out = []
+    for report in sorted((ROOT / "spikes").glob("*/REPORT.md")):
+        spike = report.parent
+        if spike.name in SPIKES_WITHOUT_OUTPUT:
+            continue
+        output = spike / "output.txt"
+        if not output.is_file():
+            out.append(f"  {spike.relative_to(ROOT)} has no output.txt (PLANNING.md §3)")
+            continue
+        numbers = {plain(n) for n in NUMBER.findall(output.read_text())}
+        text = CODE.sub("", report.read_text())
+        figures = {m[1] for m in FIGURE.finditer(text) if m[2] or "." in m[1]}
+        missing = sorted(n for n in figures if plain(n) not in numbers)
+        out += [f"  {report.relative_to(ROOT)} quotes {n}, not in its output.txt" for n in missing]
+    listed = [n for n in SPIKES_WITHOUT_OUTPUT if not (ROOT / "spikes" / n).is_dir()]
+    out += [f"  SPIKES_WITHOUT_OUTPUT names {n}, no spike" for n in listed]
+    return out
+
+
 def main() -> int:
     paths = walk()
     failures = []
@@ -281,6 +320,7 @@ def main() -> int:
         ("hidden items", hidden),
         ("retrospectives", retrospectives),
         ("scripts", scripts),
+        ("spikes", spikes),
     )
     for label, check in checks:
         found = check()

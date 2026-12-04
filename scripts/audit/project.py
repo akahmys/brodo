@@ -60,6 +60,42 @@ RULE_FILES = (
     r"|^\.github/workflows/|^\.cargo/mutants\.toml$"
 )
 
+# Spikes run before their output was committed (PLANNING.md §3, ADR-0001): their reports'
+# figures stand as recorded, held to no output. A spike added later is never listed here.
+SPIKES_WITHOUT_OUTPUT = [
+    "archive",
+    "bench",
+    "chunkread",
+    "dilate",
+    "entryread",
+    "farfield",
+    "ghost",
+    "hermitesparse",
+    "merge",
+    "mutants",
+    "parvar",
+    "quantise",
+    "rangecode",
+    "recheck",
+    "region",
+    "remap",
+    "rootsparse",
+    "sah",
+    "sign",
+    "thawmemory",
+    "thin",
+    "threads",
+    "updrift",
+    "value",
+    "vdb",
+    "vdbclass",
+    "vdbmemory",
+    "vdbread",
+    "vdbvec",
+    "vtk"
+,
+]
+
 # The limits the gate's tests run under, each test binary with its descendants killed past
 # either by `rss_guard.py` (TESTING.md §4, ADR-0023): resident memory in MiB and CPU
 # seconds, each well above the largest a binary of the gate reached.
