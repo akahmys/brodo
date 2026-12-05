@@ -128,3 +128,23 @@ another session is measured again in one session against the commit before, the 
 the order A, B, B, A so that neither always follows the other's load, before the verdict
 is taken (TESTING.md T10). The harness is unchanged; nothing checks that the measuring is
 done.
+
+## Amendment: the benchmarks built in one codegen unit
+
+- **Date**: 2026-12-06
+
+In P14 four items moved on paths a change did not touch, and two changes were declined in
+part for it (ROADMAP.md §2, issues 20 and 26). `spikes/codegen/` (B-033) built five commits
+each with the default codegen units and with one and ran them in one session: `label`
+moved +19.5 % across 1ccf1e0 and 17d806b with the default and +1.7 % with one;
+`archive_read_8bit_x8`'s move did not come again; `cache_map_x256`'s gap from 460efe2 was
+the same with one unit, version 2's check of a cache's bounds, whose cost 1599360 had
+recorded. One unit also made some items faster, `gather_w3` 1.072 against 2.146 ms, and
+the benchmark's build 10.5 s against 3.8.
+
+The owner decided, on 2026-12-06, that the benchmarks are built in one codegen unit
+(`[profile.bench]` in `Cargo.toml`, TESTING.md T5), and every baseline of both crates was
+recorded again so (2026-12-05 UTC, Apple M5). One item is little evidence, and
+`leaf_parallel_update_x32` moved with a streamed `.vdb` write under one unit too (issue
+26); a move on an untouched path is still measured against the commit before, A, B, B, A
+(the amendment of 2026-11-17).

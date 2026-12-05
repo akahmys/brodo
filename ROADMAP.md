@@ -8,15 +8,12 @@ the design is in [ARCHITECTURE.md](ARCHITECTURE.md); versions are in
 
 Overwritten at the end of every unit of work (PLANNING.md §1). History is in git.
 
-- **Done**: P14's retrospective and refactoring (2026-12-06): five additions to the audit
-  (ADR-0034, ADR-0003, ADR-0023, ADR-0001), a stated range held by a test at its ends
-  (ADR-0043), a break shown in a copy of the tree (ADR-0020). What P14 has brought so far
-  is in CHANGELOG.md's `Unreleased` section.
-- **Next**: B-033's spike, codegen units and the benchmarks' moves on untouched paths
-  (§3). Then P14's closing checks and 1.5.0. After P14, `pentola`'s move and the cut by
-  surface area as 2.0.0 (§2), ADR-0063 proposed.
-- **Unresolved**: `cache_map_x256` ran 4.3 ms on 460efe2 against 7.7 on 1ccf1e0 in one
-  session (2026-12-02, Apple M5), the gap issue 20 saw; B-033 seeks its cause (§3).
+- **Done**: B-033 answered (2026-12-06, `spikes/codegen/`): the benchmarks are built in one
+  codegen unit and every baseline recorded again (ADR-0019); `cache_map_x256`'s gap was
+  version 2's check of a cache's bounds, its cost recorded at 1599360; the check of a
+  spike's figures reads a number apart from the one before it (ADR-0001).
+- **Next**: P14's closing checks, chosen by the owner, and 1.5.0. After P14, `pentola`'s
+  move and the cut by surface area as 2.0.0 (§2), ADR-0063 proposed.
 
 ## 2. Milestones
 
@@ -116,7 +113,8 @@ and each spike after the item it is measured against.
       2026-12-06: a stated range held by a test at its ends (ADR-0043's amendment), a
       break shown in a copy of the tree (ADR-0020's amendment), and B-033 (§3); the
       refactoring is 4f487f1's, `crates/` unchanged since
-- [ ] B-033 (§3) answered by its spike and ADR-0019
+- [x] B-033 (§3) answered by its spike and ADR-0019: the benchmarks built in one codegen
+      unit and every baseline recorded again (owner, 2026-12-06)
 - [ ] The closing checks, chosen by the owner
 - [ ] Version 1.5.0 (TESTING.md V2–V4)
 
@@ -158,11 +156,7 @@ Not built for now (owner, 2026-10-24; ADR-0018; §3, B-021). If it is, then:
 ## 3. Open questions and spikes
 
 Each question is answered by a spike's measurement and an ADR, never in passing by an
-implementation (PLANNING.md §2).
-
-| # | Question | Proposal so far |
-| :--- | :--- | :--- |
-| B-033 | Does building the benchmarks with one codegen unit keep an item still when a change elsewhere moves code, and what made `cache_map_x256` 4.3 ms on 460efe2 and 7.7 on 1ccf1e0? In P14 four items moved 10 to 58 % on paths a change did not touch: `cache_map_x256` at issue 20, `leaf_parallel_update_x32` with a `.vdb` write streamed, `label` at 17d806b, `archive_read_8bit_x8` at 4f487f1; `label` held still with one codegen unit, `leaf_parallel_update_x32` did not | A spike, before 1.5.0 (owner, 2026-12-06, P14's retrospective): each item's time across those builds, with the bench profile's codegen units at their default and at one, A, B, B, A in one session; answered by keeping or changing the profile in ADR-0019 |
+implementation (PLANNING.md §2). None is open.
 
 Questions decided "not now", each revisited only when what it names happens:
 
@@ -199,6 +193,8 @@ Questions answered, each by its spike and ADR:
 - `spikes/parvar/`: B-024, a benchmark on the performance cores (ADR-0019)
 - `spikes/updrift/`: B-026, the leaf-parallel update's drift between sessions (ADR-0019's
   amendment of 2026-11-12)
+- `spikes/codegen/`: B-033, the benchmarks built in one codegen unit (ADR-0019's amendment
+  of 2026-12-06)
 - `spikes/mutants/`: the audit review's proposal C (ADR-0023)
 - `spikes/dilate/`: B-011, no mask (ADR-0025)
 - `spikes/sign/`: B-016 (ADR-0027)

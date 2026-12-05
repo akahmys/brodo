@@ -60,3 +60,8 @@ float_cmp = "deny"                      # Rule 17
 dbg_macro = "deny"                      # Rule 18
 print_stdout = "deny"                   # Rule 18
 print_stderr = "deny"                   # Rule 18
+
+# The benchmarks built in one codegen unit, so that a change elsewhere does not move an
+# item by how code is split among units (TESTING.md T5, ADR-0019's amendment of 2026-12-06).
+[profile.bench]
+codegen-units = 1

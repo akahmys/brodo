@@ -1,0 +1,107 @@
+## python3 spikes/codegen/run.py run 2   (2026-12-06, Apple M5)
+child   0 460efe2 default load 2.75 3.23   3.7 s  archive_read_8bit_x8 3.270 ms  cache_map_x256 4.171 ms
+child   1 1ccf1e0 default load 2.61 3.19   6.0 s  archive_read_8bit_x8 3.346 ms  cache_map_x256 7.369 ms  label 54.558 ms
+child   2 17d806b default load 2.64 3.19   8.0 s  archive_read_8bit_x8 3.594 ms  cache_map_x256 7.350 ms  label 65.194 ms
+child   3 e4f7641 default load 2.61 3.16   8.0 s  archive_read_8bit_x8 3.712 ms  cache_map_x256 7.365 ms  label 65.606 ms
+child   4 4f487f1 default load 2.48 3.13   7.7 s  archive_read_8bit_x8 3.660 ms  cache_map_x256 7.227 ms  label 52.956 ms
+child   5 460efe2 1       load 2.93 3.20   4.0 s  archive_read_8bit_x8 3.234 ms  cache_map_x256 4.173 ms
+child   6 1ccf1e0 1       load 2.93 3.20   5.7 s  archive_read_8bit_x8 3.533 ms  cache_map_x256 7.410 ms  label 43.837 ms
+child   7 17d806b 1       load 2.78 3.16   7.4 s  archive_read_8bit_x8 3.502 ms  cache_map_x256 7.414 ms  label 44.580 ms
+child   8 e4f7641 1       load 2.88 3.18   7.4 s  archive_read_8bit_x8 3.576 ms  cache_map_x256 7.631 ms  label 44.344 ms
+child   9 4f487f1 1       load 2.66 3.12   7.5 s  archive_read_8bit_x8 3.476 ms  cache_map_x256 7.591 ms  label 44.686 ms
+child  10 4f487f1 1       load 2.85 3.15   7.2 s  archive_read_8bit_x8 3.563 ms  cache_map_x256 7.524 ms  label 44.739 ms
+child  11 e4f7641 1       load 2.41 3.05   7.2 s  archive_read_8bit_x8 3.477 ms  cache_map_x256 7.736 ms  label 44.829 ms
+child  12 17d806b 1       load 2.46 3.05   7.2 s  archive_read_8bit_x8 3.601 ms  cache_map_x256 7.612 ms  label 45.453 ms
+child  13 1ccf1e0 1       load 2.66 3.08   5.4 s  archive_read_8bit_x8 3.497 ms  cache_map_x256 7.687 ms  label 44.765 ms
+child  14 460efe2 1       load 2.48 3.03   3.7 s  archive_read_8bit_x8 3.247 ms  cache_map_x256 4.389 ms
+child  15 4f487f1 default load 2.48 3.03   7.5 s  archive_read_8bit_x8 3.578 ms  cache_map_x256 7.680 ms  label 54.193 ms
+child  16 e4f7641 default load 2.65 3.04   7.8 s  archive_read_8bit_x8 3.495 ms  cache_map_x256 7.746 ms  label 68.033 ms
+child  17 17d806b default load 2.68 3.04   7.7 s  archive_read_8bit_x8 3.522 ms  cache_map_x256 7.675 ms  label 68.138 ms
+child  18 1ccf1e0 default load 2.98 3.09   5.8 s  archive_read_8bit_x8 3.342 ms  cache_map_x256 7.747 ms  label 56.697 ms
+child  19 460efe2 default load 2.82 3.05   3.7 s  archive_read_8bit_x8 3.263 ms  cache_map_x256 4.232 ms
+child  20 460efe2 default load 2.91 3.07   3.7 s  archive_read_8bit_x8 3.220 ms  cache_map_x256 5.049 ms
+child  21 1ccf1e0 default load 2.91 3.07   5.7 s  archive_read_8bit_x8 3.316 ms  cache_map_x256 7.389 ms  label 56.172 ms
+child  22 17d806b default load 2.92 3.06   7.7 s  archive_read_8bit_x8 3.537 ms  cache_map_x256 7.692 ms  label 67.997 ms
+child  23 e4f7641 default load 2.93 3.06   7.8 s  archive_read_8bit_x8 4.055 ms  cache_map_x256 7.739 ms  label 67.837 ms
+child  24 4f487f1 default load 2.71 3.01   7.5 s  archive_read_8bit_x8 3.514 ms  cache_map_x256 7.663 ms  label 54.602 ms
+child  25 460efe2 1       load 2.81 3.03   3.7 s  archive_read_8bit_x8 3.338 ms  cache_map_x256 4.327 ms
+child  26 1ccf1e0 1       load 2.99 3.06   5.5 s  archive_read_8bit_x8 3.540 ms  cache_map_x256 7.689 ms  label 45.630 ms
+child  27 17d806b 1       load 2.99 3.06   7.2 s  archive_read_8bit_x8 3.505 ms  cache_map_x256 7.749 ms  label 46.038 ms
+child  28 e4f7641 1       load 2.83 3.02   7.2 s  archive_read_8bit_x8 3.523 ms  cache_map_x256 7.681 ms  label 45.743 ms
+child  29 4f487f1 1       load 2.68 2.99   7.2 s  archive_read_8bit_x8 3.512 ms  cache_map_x256 7.707 ms  label 45.474 ms
+child  30 4f487f1 1       load 2.79 3.01   7.2 s  archive_read_8bit_x8 3.692 ms  cache_map_x256 7.822 ms  label 45.598 ms
+child  31 e4f7641 1       load 2.75 2.99   7.2 s  archive_read_8bit_x8 3.491 ms  cache_map_x256 7.815 ms  label 45.582 ms
+child  32 17d806b 1       load 2.61 2.96   7.2 s  archive_read_8bit_x8 3.454 ms  cache_map_x256 7.786 ms  label 46.021 ms
+child  33 1ccf1e0 1       load 2.80 2.99   5.5 s  archive_read_8bit_x8 3.469 ms  cache_map_x256 7.751 ms  label 45.497 ms
+child  34 460efe2 1       load 2.82 2.99   3.7 s  archive_read_8bit_x8 3.239 ms  cache_map_x256 4.441 ms
+child  35 4f487f1 default load 2.83 2.99   7.5 s  archive_read_8bit_x8 3.584 ms  cache_map_x256 7.712 ms  label 54.728 ms
+child  36 e4f7641 default load 2.76 2.97   7.8 s  archive_read_8bit_x8 3.602 ms  cache_map_x256 7.679 ms  label 68.421 ms
+child  37 17d806b default load 2.49 2.91   7.8 s  archive_read_8bit_x8 3.555 ms  cache_map_x256 7.411 ms  label 68.396 ms
+child  38 1ccf1e0 default load 2.77 2.96   5.8 s  archive_read_8bit_x8 3.428 ms  cache_map_x256 7.699 ms  label 57.157 ms
+child  39 460efe2 default load 2.71 2.94   3.7 s  archive_read_8bit_x8 3.257 ms  cache_map_x256 4.358 ms
+
+fastest over each build's children, ms, and the change across each pair
+cache_map_x256         units default 460efe2 4.171  1ccf1e0 7.369  change +76.7 %
+cache_map_x256         units 1       460efe2 4.173  1ccf1e0 7.410  change +77.6 %
+label                  units default 1ccf1e0 54.558  17d806b 65.194  change +19.5 %
+label                  units 1       1ccf1e0 43.837  17d806b 44.580  change +1.7 %
+archive_read_8bit_x8   units default e4f7641 3.495  4f487f1 3.514  change +0.5 %
+archive_read_8bit_x8   units 1       e4f7641 3.477  4f487f1 3.476  change -0.0 %
+
+every item, fastest per build, ms
+item                           460efe2-default   1ccf1e0-default   17d806b-default   e4f7641-default   4f487f1-default         460efe2-1         1ccf1e0-1         17d806b-1         e4f7641-1         4f487f1-1
+activation                               1.606             1.014             0.941             0.936             0.946             1.676             1.083             1.017             1.013             1.028
+archive_read_8bit_x8                     3.220             3.316             3.522             3.495             3.514             3.234             3.469             3.454             3.477             3.476
+archive_read_x8                          4.305             4.295             4.247             4.256             4.255             4.135             4.287             4.274             4.285             4.262
+archive_region_x8                        3.264             3.204             3.257             3.238             3.282             3.034             3.116             3.077             3.102             3.074
+archive_write                            5.056             5.355             5.378             5.589             5.554             5.239             5.465             5.409             5.516             5.190
+cache_map_x256                           4.171             7.369             7.350             7.365             7.227             4.173             7.410             7.414             7.631             7.524
+cache_read_x16                           2.885             3.121             3.170             3.142             3.145             2.881             3.036             3.144             3.172             3.150
+cache_write_x8                          42.997            42.713            43.296            43.123            43.346            43.121            43.414            43.983            44.265            41.277
+freeze_x8                                1.638             1.662             1.561             1.612             1.607             1.602             1.599             1.555             1.569             1.589
+gather                                   2.959             0.586             0.589             0.576             0.584             2.950             0.573             0.588             0.586             0.592
+gather_w3                                4.231             2.146             2.176             2.261             2.102             4.339             1.072             1.071             1.071             1.077
+leaf_parallel_update_x32                 3.489             3.636             3.819             3.723             3.843             3.233             3.452             3.862             3.884             3.808
+random_access_accessor                   5.388             2.499             2.490             2.493             2.538             5.440             2.618             2.637             2.621             2.634
+random_access_value_at                   5.240             2.342             2.329             2.326             2.350             5.362             2.369             2.343             2.336             2.366
+
+## python3 spikes/codegen/run.py bisect
+bisect fefed5a child 0 load 2.48 2.87 cache_map_x256 7.721 ms
+bisect fefed5a child 1 load 2.52 2.87 cache_map_x256 7.316 ms
+bisect ccc36bf child 0 load 2.56 2.87 cache_map_x256 7.624 ms
+bisect ccc36bf child 1 load 2.68 2.89 cache_map_x256 7.696 ms
+bisect def75bd child 0 load 2.83 2.96 cache_map_x256 4.213 ms
+bisect def75bd child 1 load 2.83 2.96 cache_map_x256 4.244 ms
+bisect 3954ed5 child 0 load 2.88 3.00 cache_map_x256 109.699 ms
+bisect 3954ed5 child 1 load 2.81 2.98 cache_map_x256 110.411 ms
+bisect 3660ba5 child 0 load 2.97 3.02 cache_map_x256 4.232 ms
+bisect 3660ba5 child 1 load 2.97 3.02 cache_map_x256 4.331 ms
+bisect a456c93 child 0 load 2.97 3.02 cache_map_x256 4.368 ms
+bisect a456c93 child 1 load 2.89 3.00 cache_map_x256 4.372 ms
+bisect ae0e4e1 child 0 load 2.74 2.96 cache_map_x256 4.246 ms
+bisect ae0e4e1 child 1 load 2.74 2.96 cache_map_x256 4.431 ms
+first slow: 3954ed5, after ae0e4e1
+
+## python3 spikes/codegen/run.py at 1599360 ad37aab caf012d af86230 fecae71 3941890 60950bc 178384b
+at 1599360 child 0 load 2.93 3.03 cache_map_x256 7.749 ms
+at 1599360 child 1 load 2.85 3.01 cache_map_x256 7.653 ms
+at ad37aab child 0 load 2.94 3.03 cache_map_x256 7.375 ms
+at ad37aab child 1 load 2.87 3.01 cache_map_x256 7.409 ms
+at caf012d child 0 load 2.72 2.98 cache_map_x256 7.414 ms
+at caf012d child 1 load 2.58 2.95 cache_map_x256 7.528 ms
+at af86230 child 0 load 2.58 2.95 cache_map_x256 7.453 ms
+at af86230 child 1 load 2.53 2.93 cache_map_x256 7.569 ms
+at fecae71 child 0 load 2.41 2.90 cache_map_x256 7.402 ms
+at fecae71 child 1 load 2.62 2.93 cache_map_x256 7.547 ms
+at 3941890 child 0 load 2.62 2.93 cache_map_x256 7.714 ms
+at 3941890 child 1 load 2.81 2.97 cache_map_x256 7.634 ms
+at 60950bc child 0 load 2.82 2.97 cache_map_x256 7.605 ms
+at 60950bc child 1 load 2.84 2.97 cache_map_x256 7.647 ms
+at 178384b child 0 load 2.69 2.93 cache_map_x256 7.607 ms
+at 178384b child 1 load 2.55 2.90 cache_map_x256 7.624 ms
+
+## python3 spikes/codegen/run.py buildtime
+build 4f487f1 units default 3.8 s
+build 4f487f1 units 1       10.5 s
+build 4f487f1 units default 3.8 s
+build 4f487f1 units 1       10.6 s

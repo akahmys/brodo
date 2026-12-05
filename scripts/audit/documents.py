@@ -277,6 +277,7 @@ FIGURE = re.compile(
     r"(?:\s?(ms|µs|ns|s|%|MiB|MB|KiB|kB|GiB|GB|bytes)(?!\w)|(?![\w.\-]))"
 )
 NUMBER = re.compile(r"\d{1,3}(?:[ ,]\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?(?:e-?\d+)?")
+SINGLE = re.compile(r"\d+(?:\.\d+)?(?:e-?\d+)?")
 CODE = re.compile(r"```.*?```|`[^`\n]*`", re.DOTALL)
 
 
@@ -294,7 +295,10 @@ def spikes() -> list[str]:
         if not output.is_file():
             out.append(f"  {spike.relative_to(ROOT)} has no output.txt (PLANNING.md §3)")
             continue
-        numbers = {plain(n) for n in NUMBER.findall(output.read_text())}
+        # A number grouped in thousands, `8 192`, and each number apart, since a space also
+        # ends a word: `x256 109.699` holds 109.699 as well as `256 109.699`.
+        raw = output.read_text()
+        numbers = {plain(n) for n in NUMBER.findall(raw)} | set(SINGLE.findall(raw))
         text = CODE.sub("", report.read_text())
         figures = {m[1] for m in FIGURE.finditer(text) if m[2] or "." in m[1]}
         missing = sorted(n for n in figures if plain(n) not in numbers)

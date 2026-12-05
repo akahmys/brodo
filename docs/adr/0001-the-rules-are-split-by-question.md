@@ -104,3 +104,14 @@ recorded: their outputs are gone, and running each again would measure another m
 and toolchain, not check what was written. The list only shrinks. A planted spike failed
 without an output, passed with one holding its figures, and failed when one figure
 differed by its last digit (TESTING.md T3).
+
+## Amendment: a figure found apart from the number before it
+
+- **Date**: 2026-12-06
+
+The first spike held to its output, `spikes/codegen/` (B-033), quoted `109.699` from a line
+`cache_map_x256 109.699 ms`, and the check failed: reading a number grouped in thousands,
+`8 192`, it read `256 109.699` as one, since a space also ends a word. The owner approved,
+on 2026-12-06, that the output's numbers are read both ways, grouped and each apart. The
+check without the change failed on that spike, and with it passed; `selftest.py`'s case
+of a figure one digit off still fails.
