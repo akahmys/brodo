@@ -67,3 +67,18 @@ The seven are now grounded in words written where a user reads them: §4.9 and �
 the documentation of `Thin::least`, `Accuracy::Approximate`, `crossing` and `BadOption`.
 Shown to fire: before those words were written the check failed on all seven, and on a
 module or an item that is not public.
+
+## Amendment: a stated range held at its ends
+
+- **Date**: 2026-12-06
+
+`colino::winding`'s documentation states the sizes of mesh over which the winding number
+holds, measured on 2026-10-27 and held by no test. At B-028 (issue 27) a new form of the
+far-field term gave NaN from a mesh of 10⁴⁵, inside the range; the spike found it, and a
+test of the approximation's range was added with the change. The exact sum's range,
+10⁻¹⁰⁰ to 10¹⁰⁰, was still held by none. The owner decided, at P14's retrospective on
+2026-12-06, that a range a promise states, of sizes or magnitudes over which a result
+holds, is held by a test at each of its ends (TESTING.md T12), and the exact sum's was
+given one, `the_exact_sum_holds_over_the_stated_sizes`, which fails at 10⁻¹⁰⁰ with the
+solid angle's denominator formed from squared lengths. Which promises state a range,
+nothing checks.

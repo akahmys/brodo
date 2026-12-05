@@ -100,6 +100,25 @@ fn closed_surfaces_wind_once_inside_and_not_outside() {
     }
 }
 
+/// The exact sum holds over the sizes `colino::winding`'s documentation states, 10⁻¹⁰⁰ to
+/// 10¹⁰⁰: a sphere's number is 1 inside and 0 outside at every fifth power of ten between.
+#[test]
+fn the_exact_sum_holds_over_the_stated_sizes() {
+    let unit = sphere(2);
+    for p in (-100..=100).step_by(5) {
+        let r = 10f64.powi(p);
+        let mut mesh = unit.clone();
+        mesh.vertices = unit.vertices.iter().map(|v| v.map(|x| x * r)).collect();
+        let w = Winding::new(&mesh).unwrap();
+        let (inside, outside) = (
+            w.number([0.1 * r, -0.2 * r, 0.3 * r], Accuracy::Exact),
+            w.number([3.0 * r, 0.5 * r, 0.2 * r], Accuracy::Exact),
+        );
+        assert!((inside - 1.0).abs() < SUM_ROUNDING, "{p}: {inside}");
+        assert!(outside.abs() < SUM_ROUNDING, "{p}: {outside}");
+    }
+}
+
 #[test]
 fn the_expansion_error_falls_as_the_fifth_power_of_distance() {
     // A cluster of 40 triangles in the unit box, taken whole at the root by β = 0.

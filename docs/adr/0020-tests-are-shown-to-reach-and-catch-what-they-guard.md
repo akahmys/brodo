@@ -52,3 +52,13 @@ was rebuilt to construct them, by Bezout coefficients, and reached 3563. The hum
 that a kind of input reached by under 1 % of a test's cases is built by its generator,
 not left to chance (TESTING.md T9). Held by review alone, as the rest of T9 is.
 
+
+## Amendment: a break made outside the working tree
+
+- **Date**: 2026-12-06
+
+At P14's retrospective, a check of the audit was shown to fire by breaking AUDITING.md in
+the working tree, and undoing the break with `git checkout` undid edits to the same file
+not yet committed, which were written again. The owner decided, on 2026-12-06, that a
+break made to show a test or check fails (T3) is made in a copy of the tree, a
+`git worktree` outside it, never in the working tree. Nothing checks it.

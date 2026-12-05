@@ -8,16 +8,15 @@ the design is in [ARCHITECTURE.md](ARCHITECTURE.md); versions are in
 
 Overwritten at the end of every unit of work (PLANNING.md §1). History is in git.
 
-- **Done**: the five additions to the audit, approved by the owner at P14's retrospective
-  (2026-12-04): the local list's names scanned for (ADR-0034), the checks tried on known
-  cases and a scan of nothing refused, a push only of what the gate passed (ADR-0003), the
-  gate's tests guarded (ADR-0023), every audit script named and a spike's figures found in
-  its output (ADR-0001). What P14 has brought so far is in CHANGELOG.md's `Unreleased`
-  section.
-- **Next**: the rest of P14's retrospective, its findings put to the owner (PLANNING.md §7). After P14, `pentola`'s move and the cut by surface area as 2.0.0 (§2),
-  ADR-0063 proposed.
+- **Done**: P14's retrospective and refactoring (2026-12-06): five additions to the audit
+  (ADR-0034, ADR-0003, ADR-0023, ADR-0001), a stated range held by a test at its ends
+  (ADR-0043), a break shown in a copy of the tree (ADR-0020). What P14 has brought so far
+  is in CHANGELOG.md's `Unreleased` section.
+- **Next**: B-033's spike, codegen units and the benchmarks' moves on untouched paths
+  (§3). Then P14's closing checks and 1.5.0. After P14, `pentola`'s move and the cut by
+  surface area as 2.0.0 (§2), ADR-0063 proposed.
 - **Unresolved**: `cache_map_x256` ran 4.3 ms on 460efe2 against 7.7 on 1ccf1e0 in one
-  session (2026-12-02, Apple M5), the gap issue 20 saw; its cause is not sought.
+  session (2026-12-02, Apple M5), the gap issue 20 saw; B-033 seeks its cause (§3).
 
 ## 2. Milestones
 
@@ -99,7 +98,7 @@ and each spike after the item it is measured against.
 - [x] The guard serving every agent named so, and a command piped or redirected after a
       push no longer refused: a change to the agents' own guard, applied by the owner
       (ADR-0003's amendment of 2026-12-03)
-- [ ] The retrospective and refactoring (PLANNING.md §7), with five additions to the audit
+- [x] The retrospective and refactoring (PLANNING.md §7), with five additions to the audit
       the owner proposed on 2026-11-21, not taken before it unless the owner brings them
       forward: (1) the hand-written checks and guards tried in every gate on cases of known
       answer, and a check running a tool telling "found", "none" and "did not run" apart;
@@ -113,6 +112,11 @@ and each spike after the item it is measured against.
       read and tried on known cases before deciding, then a recommendation to take, leave
       or reshape it, with a plan, an estimate and pass conditions written before measuring,
       put to the owner; each taken lands with its ADR (AGENTS.md, "Changing the rules")
+      (done 2026-12-04). The retrospective's other findings, decided by the owner on
+      2026-12-06: a stated range held by a test at its ends (ADR-0043's amendment), a
+      break shown in a copy of the tree (ADR-0020's amendment), and B-033 (§3); the
+      refactoring is 4f487f1's, `crates/` unchanged since
+- [ ] B-033 (§3) answered by its spike and ADR-0019
 - [ ] The closing checks, chosen by the owner
 - [ ] Version 1.5.0 (TESTING.md V2–V4)
 
@@ -154,7 +158,11 @@ Not built for now (owner, 2026-10-24; ADR-0018; §3, B-021). If it is, then:
 ## 3. Open questions and spikes
 
 Each question is answered by a spike's measurement and an ADR, never in passing by an
-implementation (PLANNING.md §2). None is open.
+implementation (PLANNING.md §2).
+
+| # | Question | Proposal so far |
+| :--- | :--- | :--- |
+| B-033 | Does building the benchmarks with one codegen unit keep an item still when a change elsewhere moves code, and what made `cache_map_x256` 4.3 ms on 460efe2 and 7.7 on 1ccf1e0? In P14 four items moved 10 to 58 % on paths a change did not touch: `cache_map_x256` at issue 20, `leaf_parallel_update_x32` with a `.vdb` write streamed, `label` at 17d806b, `archive_read_8bit_x8` at 4f487f1; `label` held still with one codegen unit, `leaf_parallel_update_x32` did not | A spike, before 1.5.0 (owner, 2026-12-06, P14's retrospective): each item's time across those builds, with the bench profile's codegen units at their default and at one, A, B, B, A in one session; answered by keeping or changing the profile in ADR-0019 |
 
 Questions decided "not now", each revisited only when what it names happens:
 
