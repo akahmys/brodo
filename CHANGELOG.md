@@ -4,7 +4,10 @@ Each version, newest first, with the milestones it closed and every change that 
 user (TESTING.md V2, V3). Format versions of the `GridView` layout and the file profiles
 are recorded here when they change (V6).
 
-## Unreleased
+## 1.5.0 (2026-12-08)
+
+Closes P14: faster and smaller across brodo and colino without breaking a user or
+changing the bytes of a written file (TESTING.md V2). No format version changes.
 
 - colino's `convert` finds signs only for the leaves it keeps in the band, the bytes it
   writes unchanged (issue 18).

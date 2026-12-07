@@ -13,8 +13,9 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   `cache_file`, 900 s each, no finding); T11 mutation testing on the 25 changed files
   (2799 mutants, GitHub Actions run 47815104048 and the re-run of the 5 functions fixed:
   6 exclusions approved in ADR-0023, the rest killed by tests or fixes).
-- **Next**: Version 1.5.0 (TESTING.md V2–V4). After P14, `pentola`'s move and the cut by
-  surface area as 2.0.0 (§2), ADR-0063 proposed.
+- **Next**: P14's closing checks are done, and the version is 1.5.0. Its tag, GitHub
+  release and publication on crates.io follow (TESTING.md V4); then `pentola`'s move and
+  the cut by surface area as 2.0.0 (§2), ADR-0063 proposed.
 
 ## 2. Milestones
 
@@ -120,7 +121,7 @@ and each spike after the item it is measured against.
       1); T6 fuzzing (`archive`, `vdb`, `cache_file`, 900 s each, no finding); T11 mutation
       testing on the 25 changed files (2799 mutants, GitHub Actions run 47815104048, 6
       exclusions approved in ADR-0023, the rest killed and verified)
-- [ ] Version 1.5.0 (TESTING.md V2–V4)
+- [x] Version 1.5.0 (TESTING.md V2–V4, 2026-12-08)
 
 ### Planned — `pentola`, as 2.0.0
 
