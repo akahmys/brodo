@@ -8,12 +8,13 @@ the design is in [ARCHITECTURE.md](ARCHITECTURE.md); versions are in
 
 Overwritten at the end of every unit of work (PLANNING.md §1). History is in git.
 
-- **Done**: B-033 answered (2026-12-06, `spikes/codegen/`): the benchmarks are built in one
-  codegen unit and every baseline recorded again (ADR-0019); `cache_map_x256`'s gap was
-  version 2's check of a cache's bounds, its cost recorded at 1599360; the check of a
-  spike's figures reads a number apart from the one before it (ADR-0001).
-- **Next**: P14's closing checks, chosen by the owner, and 1.5.0. After P14, `pentola`'s
-  move and the cut by surface area as 2.0.0 (§2), ADR-0063 proposed.
+- **Done**: P14's closing checks (chosen by the owner, 2026-12-07): T7 Miri (`brodo` 3,
+  `colino` 1); T6 fuzzing on the three changed untrusted-input targets (`archive`, `vdb`,
+  `cache_file`, 900 s each, no finding); T11 mutation testing on the 25 changed files
+  (2799 mutants, GitHub Actions run 47815104048 and the re-run of the 5 functions fixed:
+  6 exclusions approved in ADR-0023, the rest killed by tests or fixes).
+- **Next**: Version 1.5.0 (TESTING.md V2–V4). After P14, `pentola`'s move and the cut by
+  surface area as 2.0.0 (§2), ADR-0063 proposed.
 
 ## 2. Milestones
 
@@ -115,7 +116,10 @@ and each spike after the item it is measured against.
       refactoring is 4f487f1's, `crates/` unchanged since
 - [x] B-033 (§3) answered by its spike and ADR-0019: the benchmarks built in one codegen
       unit and every baseline recorded again (owner, 2026-12-06)
-- [ ] The closing checks, chosen by the owner
+- [x] The closing checks, chosen by the owner (2026-12-07): T7 Miri (`brodo` 3, `colino`
+      1); T6 fuzzing (`archive`, `vdb`, `cache_file`, 900 s each, no finding); T11 mutation
+      testing on the 25 changed files (2799 mutants, GitHub Actions run 47815104048, 6
+      exclusions approved in ADR-0023, the rest killed and verified)
 - [ ] Version 1.5.0 (TESTING.md V2–V4)
 
 ### Planned — `pentola`, as 2.0.0

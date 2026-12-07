@@ -445,3 +445,15 @@ fn a_leaf_holds_a_value_in_the_band_at_the_least_voxel_size() {
         assert_eq!(leaves > 0, kept, "offset {offset}");
     }
 }
+
+/// An outside voxel whose distance to the mesh underflows `f32` to 0 holds +0.0, not
+/// −`f32::MIN_POSITIVE` (ARCHITECTURE.md §5.1): only a voxel on the mesh, at distance
+/// exactly 0, is inside.
+#[test]
+fn an_outside_voxel_whose_distance_underflows_f32_stays_outside() {
+    let m = cube(-1.0, -1e-46);
+    let o = exact(1.0).with_origin([-0.5, -0.5, -0.5]);
+    let c = convert(&m, &o).unwrap();
+    let v = c.field.value_at(&c.topology, [0, 0, 0]).unwrap();
+    assert_eq!(v.to_bits(), 0.0_f32.to_bits());
+}

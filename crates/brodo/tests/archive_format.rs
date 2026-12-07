@@ -813,6 +813,19 @@ fn a_refused_grid_is_named_by_its_place_among_the_grids() {
         let moved = with_word(&with_word(&g, table + 2, leaf - 1), table + 4, tile + 1);
         assert!(matches!(read(&moved), Err(CacheError::Chunks(0))));
     }
+    // A second grid (grid index 1) refused by `region_from_bytes` is named 1, not 0.
+    let two = [
+        CacheEntry::bytes("a", BTreeMap::new(), vec![1, 2, 3]).unwrap(),
+        CacheEntry::new(&meta("f", &[]), &t, &f).unwrap(),
+        CacheEntry::new(&meta("g", &[]), &t, &f).unwrap(),
+    ];
+    let g2 = to_bytes(&two).unwrap();
+    let mut broken2 = g2.clone();
+    broken2[chunk_at(&g2, 24, 0)].fill(0xff);
+    assert!(matches!(
+        region_from_bytes(&broken2, 1, extent, u64::MAX),
+        Err(CacheError::Decompress { index: 1, chunk: 0 })
+    ));
 }
 
 /// An entry of bytes refused while an archive is read is named as one, by its place among

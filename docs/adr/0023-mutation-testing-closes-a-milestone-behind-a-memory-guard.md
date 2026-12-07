@@ -128,6 +128,9 @@ gone with their code were removed with it.
   arithmetic left no `<` in `to_binary16`, and its exclusion went with it; `>` in the
   shift that keeps no bit of the significand, at exactly 54, is equivalent, the code
   rounding to 0 either way.
+- 2026-12-08: six of P14's, as `[same]`: `>` in `Stream::to` (at equality `more` reads
+  zero bytes), `+` in `components` (undirected edges walked from the other end), and four
+  of `Bvh::touches`'s pruning margin.
 
 ## Amendment: the gate's tests behind the guard, with a CPU time limit
 

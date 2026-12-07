@@ -297,16 +297,18 @@ impl Bvh {
             if node.bounds.squared_to(p).sqrt() > margin {
                 continue;
             }
-            if node.children != 0 {
-                stack.extend([node.children, node.children + 1]);
+            if node.children == 0 {
+                for i in self.order.get(node.first..node.first + node.count).unwrap_or(&[]) {
+                    let Some(t) = self.corners(*i).filter(|t| keep(*t)) else { continue };
+                    if squared(p, on_triangle(p, t)) == 0.0 {
+                        return true;
+                    }
+                }
                 continue;
             }
-            for i in self.order.get(node.first..node.first + node.count).unwrap_or(&[]) {
-                let Some(t) = self.corners(*i).filter(|t| keep(*t)) else { continue };
-                if squared(p, on_triangle(p, t)) == 0.0 {
-                    return true;
-                }
-            }
+            let (a, b) = (node.children, node.children + 1);
+            debug_assert!(a > id && b > id, "a child lies after its parent");
+            stack.extend([a, b]);
         }
         false
     }

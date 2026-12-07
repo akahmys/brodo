@@ -327,4 +327,22 @@ exclude_re = [
     # name its limit instead: of several broken rules, which is named is not promised.
     # [open: `brodo::archive::list_from_bytes`]
     'archive/check\.rs:.*: replace match guard k == KIND_GRID as usize with true in span$',
+    # At `to == at`, `more` reads zero bytes and returns `Ok(())`, a no-op either way.
+    # [same]
+    'archive/read\.rs:.*: replace > with >= in Stream::to$',
+    # Every active voxel is visited, so walking `c[k] - e[k]` visits each undirected edge
+    # `(p, p + e)` from the other end and joins the same components.
+    # [same]
+    'analysis/leaves\.rs:.*: replace \+ with - in components$',
+    # Only the pruning margin of `touches` changes: a wider margin or `==` visits more nodes
+    # and still checks `squared(p, on_triangle(p, t)) == 0.0`, while any point on a triangle
+    # lies inside its node's exact box (`squared_to == 0.0`), never pruned while `margin > 0`.
+    # [same]
+    'bvh\.rs:\d+:40: replace \* with \+ in Bvh::touches$',
+    # As above.
+    'bvh\.rs:\d+:40: replace \* with / in Bvh::touches$',
+    # As above.
+    'bvh\.rs:.*: replace > with == in Bvh::touches$',
+    # As above.
+    'bvh\.rs:.*: replace > with >= in Bvh::touches$',
 ]

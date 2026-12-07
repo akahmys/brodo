@@ -408,6 +408,11 @@ fn a_file_above_the_limit_is_refused_before_it_is_read() {
     let (length, file) = (BY14.len() as u64, from_bytes(BY14, "m", u64::MAX).unwrap());
     let refused = read(&path, "m", length - 1);
     assert!(matches!(refused, Err(VdbError::FileTooLarge { length: l, .. }) if l == length));
+    let refused_by_meta = read(&path, "m", length - 2);
+    assert!(
+        matches!(refused_by_meta, Err(VdbError::FileTooLarge { length: l, limit }) if l == length && limit == length - 2)
+    );
+    assert!(read_named(&path, "m", "missing", length).unwrap().grids.is_empty());
     let limit = length.max(charged(&file));
     assert_eq!(listing_of(&read(&path, "m", limit).unwrap()), listing_of(&file));
 }

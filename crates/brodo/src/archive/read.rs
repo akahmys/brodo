@@ -250,9 +250,9 @@ fn by_entry(mut s: Stream, limit: u64) -> Result<CacheFile, CacheError> {
         let entry = || Cursor { rest: e, what: "directory" };
         // Its metadata and chunk table, checked, then its chunks, checked with them.
         s.start(after);
-        s.to(span(e, total).map_or(after, |r| r.end))?;
+        span(e, total).map_or(Ok(()), |r| s.fetch(std::slice::from_ref(&r)))?;
         let (_, end) = grid(&s, &mut entry(), after)?;
-        s.to(end)?;
+        s.fetch(std::slice::from_ref(&(after..end)))?;
         let (g, end) = grid(&s, &mut entry(), after)?;
         let n = seen.entry(g.kind).or_insert(0_usize);
         let len = g.meta.len().next_multiple_of(BLOCK);
