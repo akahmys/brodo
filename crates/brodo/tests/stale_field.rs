@@ -24,7 +24,9 @@ fn topologies() -> [Topology; 2] {
 fn refusals(t: &Topology, f: &Field<f32>) -> Vec<(&'static str, String)> {
     let mut g = f.clone();
     let meta = GridMeta::new("g", [1.0; 3], "mm").unwrap();
-    let mut out = vec![
+    // Pushed to below by the features built.
+    let mut out = Vec::new();
+    out.extend([
         ("ValueAccessor::new", format!("{:?}", ValueAccessor::new(t, f).err())),
         ("ValueAccessorMut::new", format!("{:?}", ValueAccessorMut::new(t, &mut g).err())),
         ("CacheEntry::new", format!("{:?}", CacheEntry::new(&meta, t, f).err())),
@@ -37,7 +39,7 @@ fn refusals(t: &Topology, f: &Field<f32>) -> Vec<(&'static str, String)> {
             ),
         ),
         ("par_reduce", format!("{:?}", par_reduce(t, f, 0, |_, _| 0, |a, b| a + b).err())),
-    ];
+    ]);
     #[cfg(feature = "vdb")]
     out.push(("VdbEntry::new", format!("{:?}", brodo::vdb::VdbEntry::new(&meta, t, f).err())));
     #[cfg(feature = "vtk")]
