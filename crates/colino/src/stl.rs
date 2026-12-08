@@ -26,14 +26,22 @@
 //!
 //! Groups (ADR-0030): in ASCII, each solid is a group, named by its name after `solid`; a
 //! binary file's triangles are all in group 0.
+//!
+//! Writing is binary alone, its bytes docs/formats.md §10's (ADR-0064): written from
+//! trusted values, it does not parse.
 
 use std::path::Path;
 
-use crate::error::ReadError;
+use crate::distance::{cross, length, sub};
+use crate::error::{MeshError, ReadError, WriteError};
 use crate::mesh::{Grouping, Limits, Mesh};
 
 const HEADER: usize = 80;
 const RECORD: usize = 50;
+
+/// The written header's text, zero bytes after it up to 80: not `solid`, which would mark
+/// ASCII, and no date or path, so that the same mesh gives the same bytes.
+const WRITTEN: &[u8] = b"binary STL written by colino";
 
 /// Reads a binary or ASCII STL file at `path`, of no more than `limits.bytes`, as
 /// `from_bytes` reads its bytes: a longer file is refused by its length before any of it is
@@ -257,4 +265,54 @@ fn read_ascii(bytes: &[u8], limits: Limits) -> Result<Mesh, ReadError> {
             Err(ReadError::Unexpected { expected: "solid or the end", at, found: w.to_owned() })
         }
     }
+}
+
+/// `mesh` as binary STL, docs/formats.md §10: each triangle's normal by the right-hand rule
+/// from its corners, and its corners, each rounded to the nearest `f32`. STL holds no unit
+/// and no groups, so neither is written.
+///
+/// Refused as `Mesh(BadIndex)` when a triangle names a vertex the mesh does not hold, as
+/// `TooManyTriangles` beyond a `u32`'s count, and as `NotFinite` when a corner's
+/// coordinate is not finite, or is beyond `f32`'s range once rounded.
+pub fn to_bytes(mesh: &Mesh) -> Result<Vec<u8>, WriteError> {
+    let count = u32::try_from(mesh.triangles.len()).map_err(|_| WriteError::TooManyTriangles)?;
+    let mut out = Vec::with_capacity(HEADER + 4 + RECORD * mesh.triangles.len());
+    out.extend(WRITTEN.iter().copied().chain(std::iter::repeat(0)).take(HEADER));
+    out.extend_from_slice(&count.to_le_bytes());
+    for (triangle, ids) in mesh.triangles.iter().enumerate() {
+        let mut corners = [[0.0; 3]; 3];
+        for (corner, &index) in corners.iter_mut().zip(ids) {
+            let vertex = usize::try_from(index).ok().and_then(|i| mesh.vertices.get(i));
+            *corner = *vertex.ok_or(MeshError::BadIndex { triangle, index })?;
+            if corner.iter().any(|c| !single(*c).is_finite()) {
+                return Err(WriteError::NotFinite { vertex: index });
+            }
+        }
+        let [a, b, c] = corners;
+        for value in normal(a, b, c).into_iter().chain(a).chain(b).chain(c) {
+            out.extend_from_slice(&single(value).to_le_bytes());
+        }
+        out.extend_from_slice(&0_u16.to_le_bytes());
+    }
+    Ok(out)
+}
+
+/// Writes `mesh` as binary STL to a file at `path`, the bytes `to_bytes` gives.
+pub fn write(path: &Path, mesh: &Mesh) -> Result<(), WriteError> {
+    std::fs::write(path, to_bytes(mesh)?)?;
+    Ok(())
+}
+
+/// `x` rounded to the nearest `f32`, ties to even; beyond its range, an infinity.
+#[expect(clippy::cast_possible_truncation, reason = "STL holds f32 (docs/formats.md §10)")]
+fn single(x: f64) -> f32 {
+    x as f32
+}
+
+/// The unit normal of the triangle `a`, `b`, `c` by the right-hand rule, worked in `f64`;
+/// zero if it has no area.
+fn normal(a: [f64; 3], b: [f64; 3], c: [f64; 3]) -> [f64; 3] {
+    let n = cross(sub(b, a), sub(c, a));
+    let length = length(n);
+    if length > 0.0 { n.map(|x| x / length) } else { [0.0; 3] }
 }

@@ -24,6 +24,12 @@ are recorded here when they change (V6).
   (ADR-0064): they serve the conversion and are kept for `pentola` under `#[doc(hidden)]`,
   promising nothing. `colino::winding::Accuracy` is now `colino::convert::Accuracy`.
 
+### Added
+
+- colino writes a mesh as binary STL, `colino::stl::to_bytes` and `write`, under the
+  `stl` feature, its bytes docs/formats.md §10's; a vertex it cannot write is refused by
+  the new `colino::error::WriteError` (ADR-0064).
+
 ## 1.5.0 (2026-12-08)
 
 Closes P14: faster and smaller across brodo and colino without breaking a user or

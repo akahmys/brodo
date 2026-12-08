@@ -425,6 +425,8 @@ are in ADR-0030.
   other boundary representations are not read: a user working with B-reps triangulates
   with its own kernel and passes a `Mesh`, its faces' names as triangle groups (ADR-0030,
   ADR-0031).
+- Output of a mesh: binary STL, under the feature `stl`, as bytes (`to_bytes`) or a file
+  (`write`), its bytes docs/formats.md §10's (ADR-0064).
 - Grid: the caller's voxel size, on the world's lattice unless given another origin; each
   voxel sampled at its centre (ADR-0027).
 - Distance: to the nearest triangle, through a BVH of axis-aligned boxes, worked in `f64`

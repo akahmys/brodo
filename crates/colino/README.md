@@ -17,6 +17,8 @@ changed the shape. ARCHITECTURE.md §5 says what a conversion gives.
   walls are doubled, approximate by default or exact (`with_accuracy`); or, for a mesh
   whose triangles face either way at random, by counting crossings
   (`with_sign(Sign::Parity)`).
+- **Writing**: a `Mesh` as binary STL (`colino::stl::to_bytes`, `write`), such as one
+  made from a grid's surface.
 - **Hermite data**: where the mesh crosses each voxel edge, with its normal and the
   triangle's group, beside the signs at the corners, in brodo's format
   (`colino::hermite`).
@@ -25,7 +27,7 @@ Features, each a part a user may leave out or opt into:
 
 | Feature | Default | Gives |
 | :--- | :--- | :--- |
-| `stl` | on | reading STL |
+| `stl` | on | reading STL, and writing binary STL |
 | `obj` | on | reading OBJ |
 | `threemf` | on | reading 3MF, with its ZIP and XML parsing |
 

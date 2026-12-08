@@ -8,12 +8,10 @@ the design is in [ARCHITECTURE.md](ARCHITECTURE.md); versions are in
 
 Overwritten at the end of every unit of work (PLANNING.md §1). History is in git.
 
-- **Done**: the order `brodo`, `colino`, `pentola`, `mestolo` (ADR-0064): the topology
-  report and check of thin places moved to `pentola`, colino depending on brodo alone, its
-  tree of boxes, distances, intersections and winding number hidden. Before it, ADR-0064
-  accepted by the owner (2026-12-08, d5eeddf).
-- **Next**: colino writing binary STL, then the owner's grid operations' base in
-  `pentola`, held in `target/incoming/grid/` until each lands.
+- **Done**: colino writes binary STL (ADR-0064, docs/formats.md §10). Before it, the order
+  `brodo`, `colino`, `pentola`, `mestolo` (620f3ff).
+- **Next**: the owner's grid operations' base in `pentola`, held in
+  `target/incoming/grid/` until each lands.
 
 ## 2. Milestones
 
@@ -69,7 +67,7 @@ output and command options are updated
       check of thin places moved to `pentola` with their tests, rows and benchmark items;
       colino depending on brodo alone; its tree of boxes, distances, intersections and
       winding number given to `pentola` as items under `#[doc(hidden)]`
-- [ ] colino writing binary STL, from the owner's code brought in on 2026-12-08
+- [x] colino writing binary STL, from the owner's code brought in on 2026-12-08
 - [ ] The brought-in grid operations' base in `pentola`: their layers of grids, their
       lattice as a `#[non_exhaustive]` options struct (CODING.md Rule 22), their errors in
       `pentola::error`, and a grid's zero set as a colino `Mesh` by surface nets; no

@@ -9,7 +9,7 @@
 use colino::any::{Format, format_of};
 use colino::convert::Accuracy;
 use colino::convert::{Options, Sign, convert};
-use colino::error::{ConvertError, HermiteError, MeshError, ReadError};
+use colino::error::{ConvertError, HermiteError, MeshError, ReadError, WriteError};
 use colino::hermite::hermite;
 use colino::mesh::{Limits, Mesh};
 
@@ -59,6 +59,16 @@ fn mesh_error(e: &MeshError) -> &'static str {
         MeshError::GroupZeroNamed => "GroupZeroNamed",
         MeshError::BadGroupName(..) => "BadGroupName",
         MeshError::NotFinite { .. } => "NotFinite",
+        _ => "later",
+    }
+}
+
+fn write_error(e: &WriteError) -> &'static str {
+    match e {
+        WriteError::Mesh(..) => "Mesh",
+        WriteError::TooManyTriangles => "TooManyTriangles",
+        WriteError::NotFinite { .. } => "NotFinite",
+        WriteError::Io(..) => "Io",
         _ => "later",
     }
 }
@@ -115,6 +125,7 @@ fn every_enum_that_may_grow_is_matched_with_a_wildcard() {
     assert_eq!(read_error(&ReadError::NotText), "NotText");
     assert_eq!(format(&format_of(b"v 0 0 0\n")), "Obj");
     assert_eq!(mesh_error(&MeshError::TooManyVertices), "TooManyVertices");
+    assert_eq!(write_error(&WriteError::TooManyTriangles), "TooManyTriangles");
     let no_unit = convert(&tetrahedron(), &Options::new(0.25)).unwrap_err();
     assert_eq!(convert_error(&no_unit), "NoUnit");
     assert_eq!(hermite_error(&HermiteError::Transform), "Transform");

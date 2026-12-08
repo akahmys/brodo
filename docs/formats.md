@@ -3,7 +3,7 @@
 The bytes of brodo's files, for a reader or writer in any language (ADR-0037). Where this
 document and the code differ, this document is right and the code is corrected; a
 difference found is a defect of the format's version. The design behind the formats is in
-ARCHITECTURE.md §4.6, §4.7, §4.9 and §5.1.
+ARCHITECTURE.md §4.6, §4.7, §4.9 and §5.1; binary STL, which colino writes, is §10.
 
 `scripts/audit/formats.py` is a reader written from this document alone. The gate runs it on
 the golden files of §7 and on damaged copies of them, through
@@ -690,3 +690,23 @@ each, as OpenVDB's own reading gives it, is in `vdb_read_expect.txt` and
 `[f64; 3]`, each of seven leaves whose inactive values take the seven indicators, and an
 empty one, with Blosc, by OpenVDB 12.0.0 and 14.0.0 (`spikes/vdbvec/oracle/`), what brodo
 makes of each in `vdb_vec_read_expect.txt`.
+
+## 10. Binary STL, as colino writes it
+
+colino reads STL as the Library of Congress's descriptions fdd000505 and fdd000506 have it
+(ARCHITECTURE.md §5.1) and writes binary STL alone, so (ADR-0064):
+
+| Offset | Bytes | Content |
+| :--- | :--- | :--- |
+| 0 | 80 | the ASCII text `binary STL written by colino`, then zero bytes |
+| 80 | 4 | `u32` n, the triangle count |
+| 84 | 50 × n | each triangle in the mesh's order: 12 `f32`, its normal and its three corners as x, y, z, then a `u16` 0 |
+
+- A corner is the vertex the triangle names, in the triangle's order, each coordinate
+  rounded from `f64` to the nearest `f32`, ties to even; a coordinate not finite, or
+  rounding beyond `f32`'s finite range, is refused, not written.
+- The normal is (b − a) × (c − a) of corners a, b, c worked in `f64` before rounding,
+  divided by its length and then rounded to `f32`; where the length is 0, it is (0, 0, 0).
+- The header never begins with `solid`, and holds no date or path: the same mesh gives the
+  same bytes. The mesh's unit and groups are not written; a reader finds every triangle's
+  corners as vertices of their own, in group 0.

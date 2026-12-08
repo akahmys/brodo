@@ -1,13 +1,14 @@
 //! Format tier (TESTING.md §1) for STL: what is written reads back, binary or ASCII; what
 //! the format descriptions leave open is read as `colino::stl` states; each damage is its
-//! own error; damaged bytes are refused or read safely, never with a panic.
+//! own error; damaged bytes are refused or read safely, never with a panic; and a mesh is
+//! written as docs/formats.md §10 states.
 
 #[path = "../../brodo/tests/support/scratch.rs"]
 mod scratch;
 
-use colino::error::{MeshError, ReadError};
+use colino::error::{MeshError, ReadError, WriteError};
 use colino::mesh::{Limits, Mesh};
-use colino::stl::from_bytes;
+use colino::stl::{from_bytes, to_bytes};
 use proptest::prelude::*;
 
 const ROOMY: Limits = Limits::new(1 << 20, 1 << 22, 1 << 30);
@@ -53,6 +54,12 @@ fn tetrahedron() -> Vec<[[f32; 3]; 3]> {
 
 fn corners(m: &Mesh) -> Vec<[[f64; 3]; 3]> {
     m.triangles.iter().map(|t| t.map(|i| m.vertices[usize::try_from(i).unwrap()])).collect()
+}
+
+/// `x` rounded to the nearest `f32`, as the writer rounds it.
+#[expect(clippy::cast_possible_truncation, reason = "the rounding docs/formats.md §10 states")]
+fn single(x: f64) -> f32 {
+    x as f32
 }
 
 fn wide(t: &[[[f32; 3]; 3]]) -> Vec<[[f64; 3]; 3]> {
@@ -270,6 +277,32 @@ proptest! {
         prop_assert_eq!(w.triangles.len(), m.triangles.len());
     }
 
+    /// A mesh of any triangles over its vertices, written and read back, gives each
+    /// triangle's corners, rounded to `f32`, in their order.
+    #[test]
+    fn a_written_mesh_reads_back_corner_by_corner(
+        vertices in prop::collection::vec([-1e6_f64..1e6, -1e6_f64..1e6, -1e6_f64..1e6], 1..30),
+        picks in prop::collection::vec([any::<prop::sample::Index>(), any::<prop::sample::Index>(), any::<prop::sample::Index>()],
+            0..40,
+        ),
+    ) {
+        let triangles: Vec<[u32; 3]> = picks
+            .iter()
+            .map(|t| t.map(|i| u32::try_from(i.index(vertices.len())).unwrap()))
+            .collect();
+        let mesh = Mesh::new(vertices, triangles);
+        let back = from_bytes(&to_bytes(&mesh).unwrap(), ROOMY).unwrap();
+        let rounded = |c: Vec<[[f64; 3]; 3]>| {
+            c.iter().flatten().flatten().map(|x| single(*x).to_bits()).collect::<Vec<_>>()
+        };
+        let read = corners(&back).iter().flatten().flatten().map(|x| {
+            let single = single(*x);
+            prop_assert_eq!(f64::from(single).to_bits(), x.to_bits());
+            Ok(single.to_bits())
+        }).collect::<Result<Vec<_>, TestCaseError>>()?;
+        prop_assert_eq!(read, rounded(corners(&mesh)));
+    }
+
     #[test]
     fn damaged_bytes_are_refused_or_read_safely(
         t in prop::collection::vec(triangle(), 1..8),
@@ -338,4 +371,100 @@ fn a_file_at_a_path_reads_as_its_bytes() {
 fn a_device_longer_than_the_limit_is_refused_by_the_bytes_read() {
     let zero = colino::stl::read(std::path::Path::new("/dev/zero"), ROOMY.with_bytes(1024));
     assert!(matches!(zero, Err(ReadError::TooLarge { what: "bytes", limit: 1024 })), "{zero:?}");
+}
+
+/// A triangle's 134 bytes, worked out by hand from docs/formats.md §10 (TESTING.md T8): the
+/// header's text and zeros, a count of 1, the normal +z of corners counter-clockwise seen
+/// from above, the corners, a zero attribute.
+#[test]
+fn a_triangle_is_written_as_the_format_states() {
+    let mesh = Mesh::new(vec![[0.0; 3], [3.0, 0.0, 0.0], [0.0, 4.0, 0.0]], vec![[0, 1, 2]]);
+    let mut expected = b"binary STL written by colino".to_vec();
+    expected.resize(80, 0);
+    expected.extend_from_slice(&[1, 0, 0, 0]);
+    for x in [0.0_f32, 0.0, 1.0, 0.0, 0.0, 0.0, 3.0, 0.0, 0.0, 0.0, 4.0, 0.0] {
+        expected.extend_from_slice(&x.to_le_bytes());
+    }
+    expected.extend_from_slice(&[0, 0]);
+    let bytes = to_bytes(&mesh).unwrap();
+    assert_eq!(bytes, expected);
+    assert!(!bytes.starts_with(b"solid"));
+    assert_eq!(colino::any::format_of(&bytes), colino::any::Format::Stl);
+    let none = to_bytes(&Mesh::new(Vec::new(), Vec::new())).unwrap();
+    assert_eq!((none.len(), &none[80..]), (84, &[0_u8; 4][..]));
+}
+
+/// Normals by the right-hand rule, unit, and zero for a triangle with no area; a unit and
+/// groups are not written.
+#[test]
+fn normals_follow_the_right_hand_rule_and_nothing_else_is_written() {
+    let o = [0.0; 3];
+    let v = vec![o, [1.0, 0.0, 0.0], [0.0, 0.0, 1.0], [2.0, 0.0, 0.0], [0.0, 1.0, 1.0]];
+    let mesh = Mesh::new(v, vec![[0, 1, 2], [0, 1, 3], [0, 1, 4]]);
+    // Compared by bits, so that a zero's sign counts too.
+    let normal = |bytes: &[u8], t: usize| -> [u32; 3] {
+        let at = 84 + 50 * t;
+        [0, 1, 2].map(|k| u32::from_le_bytes(bytes[at + 4 * k..at + 4 * k + 4].try_into().unwrap()))
+    };
+    let bytes = to_bytes(&mesh).unwrap();
+    let bits = |v: [f32; 3]| v.map(f32::to_bits);
+    assert_eq!(normal(&bytes, 0), bits([0.0, -1.0, 0.0]), "x then z: -y");
+    assert_eq!(normal(&bytes, 1), bits([0.0; 3]), "no area: zero");
+    let s = std::f32::consts::FRAC_1_SQRT_2;
+    assert_eq!(normal(&bytes, 2), bits([0.0, -s, s]), "x then (0, 1, 1)");
+    let named = mesh
+        .clone()
+        .with_unit(Some("millimeter".to_owned()))
+        .with_groups(vec![1, 1, 2], vec![String::new(), "a".to_owned(), "b".to_owned()]);
+    assert_eq!(to_bytes(&named).unwrap(), bytes);
+}
+
+/// Coordinates round to the nearest `f32`, ties to even; the range ends at the largest
+/// finite `f32` and the greatest `f64` rounding to it, half an ulp above less one `f64` ulp,
+/// past which a vertex is refused; so are one not finite and a bad index.
+#[test]
+fn coordinates_round_to_f32_and_beyond_its_range_are_refused() {
+    let tie = 1.0 + 2f64.powi(-24);
+    let max = f64::from(f32::MAX);
+    let last = max + 2f64.powi(103) - 2f64.powi(75);
+    let first_out = max + 2f64.powi(103);
+    let mesh =
+        |x: f64| Mesh::new(vec![[x, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]], vec![[1, 2, 0]]);
+    let corner = |x: f64| {
+        let back = from_bytes(&to_bytes(&mesh(x)).unwrap(), ROOMY).unwrap();
+        corners(&back)[0][2][0].to_bits()
+    };
+    assert_eq!(corner(tie), 1.0_f64.to_bits(), "a tie to even");
+    assert_eq!(
+        corner(1.0 + 3.0 * 2f64.powi(-24)),
+        (1.0 + 2f64.powi(-22)).to_bits(),
+        "a tie to even, up"
+    );
+    assert_eq!(corner(max), max.to_bits());
+    assert_eq!(corner(last), max.to_bits());
+    assert_eq!(corner(-last), (-max).to_bits());
+    for x in [first_out, -first_out, f64::NAN, f64::INFINITY] {
+        assert_eq!(
+            to_bytes(&mesh(x)).map_err(debug),
+            Err(debug(WriteError::NotFinite { vertex: 0 })),
+            "{x}"
+        );
+    }
+    let bad = Mesh::new(vec![[0.0; 3]], vec![[0, 0, 1]]);
+    assert_eq!(
+        to_bytes(&bad).map_err(debug),
+        Err(debug(WriteError::Mesh(MeshError::BadIndex { triangle: 0, index: 1 })))
+    );
+}
+
+/// A file written at a path holds the bytes `to_bytes` gives; one in a directory not there
+/// is refused by the error writing it gave.
+#[test]
+fn a_mesh_written_at_a_path_holds_its_bytes() {
+    let mesh = Mesh::new(vec![[0.0; 3], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]], vec![[0, 1, 2]]);
+    let path = scratch::dir().join("written.stl");
+    colino::stl::write(&path, &mesh).unwrap();
+    assert_eq!(std::fs::read(&path).unwrap(), to_bytes(&mesh).unwrap());
+    let absent = colino::stl::write(&path.join("absent").join("x.stl"), &mesh);
+    assert!(matches!(&absent, Err(WriteError::Io(_))), "{absent:?}");
 }

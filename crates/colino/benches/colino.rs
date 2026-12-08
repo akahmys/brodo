@@ -3,9 +3,9 @@
 //! baseline, `--record NAME` one item's.
 //!
 //! The workload is a sphere of radius 50 voxels, the octahedron split five times (8192
-//! triangles, edges near 2.5 voxels), converted with a band of 3 and labelled. At a
-//! radius of 400 the conversion took 33 s and labelling 9.5 s (2026-10-20, ADR-0027);
-//! these items watch the same paths at a size that runs in seconds.
+//! triangles, edges near 2.5 voxels), converted with a band of 3, and written as binary STL,
+//! a hundred times in one run. At a radius of 400 the conversion took 33 s (2026-10-20,
+//! ADR-0027); these items watch the same paths at a size that runs in seconds.
 //!
 //! Hermite data is made from the same conversion, and from the sphere with a cap of 128
 //! triangles removed, a hole about 20 voxels across: 537 of its edges hit no triangle
@@ -20,6 +20,7 @@
 use colino::convert::{Converted, Options, Sign, convert};
 use colino::hermite::hermite;
 use colino::mesh::Mesh;
+use colino::stl::to_bytes;
 
 #[path = "../../brodo/benches/harness/mod.rs"]
 mod harness;
@@ -178,6 +179,11 @@ impl Data {
                 Box::new(|| {
                     Ok(convert(&self.slab, &Options::new(1.0))?.topology.leaf_count() as f64)
                 }),
+            ),
+            repeated(
+                "stl_write_sphere_r50",
+                100,
+                Box::new(|| Ok(to_bytes(&self.mesh)?.len() as f64)),
             ),
         ]
     }

@@ -247,3 +247,25 @@ pub enum HermiteError {
     #[error("the signs change beyond the band, at point {0:?}: is the mesh badly oriented?")]
     SignOutsideBand(brodo::tree::Coord),
 }
+
+/// Why a mesh could not be written as binary STL.
+#[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
+pub enum WriteError {
+    /// A triangle names a vertex the mesh does not hold.
+    #[error(transparent)]
+    Mesh(#[from] MeshError),
+    /// More triangles than the format's `u32` count numbers.
+    #[error("more triangles than a u32 numbers")]
+    TooManyTriangles,
+    /// A triangle's vertex has a coordinate that is not finite, or beyond `f32`'s finite
+    /// range once rounded to it.
+    #[error("vertex {vertex} is not finite as an f32")]
+    NotFinite {
+        /// The vertex's index.
+        vertex: u32,
+    },
+    /// The file could not be written.
+    #[error(transparent)]
+    Io(#[from] std::io::Error),
+}

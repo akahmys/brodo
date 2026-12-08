@@ -68,3 +68,4 @@ required-features = ["threemf"]
 [[bench]]
 name = "colino"
 harness = false
+required-features = ["stl"]
