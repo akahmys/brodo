@@ -210,7 +210,7 @@ exclude_re = [
     # Only the far-field expansion's accuracy changes, by its centre or where it is used: the
     # tests hold every sign to the exact sum and the error to the expansion's order, and passed
     # with eight times their cases (2026-10-22).
-    # [open: `colino::winding::Accuracy::Approximate`]
+    # [open: ARCHITECTURE.md §5.1]
     'winding\.rs:.*: replace > with >= in Winding::approximate$',
     # As above.
     'winding\.rs:\d+:46: replace \* with \+ in Winding::approximate$',
@@ -246,11 +246,11 @@ exclude_re = [
     # The ray's start moves by at most a factor of two, still far above the rounding and far
     # below the reach; the distance measured does not depend on it but for rounding, within
     # the 2⁻⁸ h a thin place's least is measured to.
-    # [open: `colino::report::Thin::least`]
+    # [open: `pentola::report::Thin::least`]
     'thin\.rs:\d+:61: replace \+ with - in ray$',
     # The distance measured moves by at most twice the ray's start, which `resolves` holds
     # within 2⁻⁹ h, within the 2⁻⁸ h a thin place's least is measured to.
-    # [open: `colino::report::Thin::least`]
+    # [open: `pentola::report::Thin::least`]
     'thin\.rs:\d+:57: replace - with \+ in ray$',
     # An inside region held within the range meets the background within it too, so a set
     # whose edge beyond the range is passed over is still refused, at another point; which

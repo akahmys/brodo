@@ -1,6 +1,6 @@
 //! A torus converted and checked (ROADMAP.md, P2): its mesh written as OBJ text from the
 //! textbook parametrisation, read back through `colino::obj`, converted, and its topology
-//! reported; a slice and the report are written to `out/examples/colino/`.
+//! reported; a slice and the report are written to `out/examples/pentola/`.
 //!
 //! Textbook material only (AGENTS.md S1): the torus of ring radius R and tube radius r is
 //! ((R + r cos v) cos u, (R + r cos v) sin u, r sin v), and the signed distance to it is
@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 use brodo::slice::{Axis, ColorMap, Slice, render};
 use colino::convert::{Converted, Options, convert};
 use colino::mesh::{Limits, Mesh};
-use colino::report::{Report, report};
+use pentola::report::{Report, report};
 
 type BoxError = Box<dyn Error + Send + Sync>;
 
@@ -82,7 +82,7 @@ fn faceting() -> f64 {
 }
 
 fn out_dir() -> Result<PathBuf, BoxError> {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../out/examples/colino");
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../out/examples/pentola");
     std::fs::create_dir_all(&dir)?;
     Ok(dir)
 }
@@ -152,7 +152,7 @@ fn check(r: &Report, worst: f64) -> Result<(), BoxError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use colino::report::Place;
+    use pentola::report::Place;
 
     #[test]
     fn the_torus_keeps_its_tunnel_and_its_distances() {

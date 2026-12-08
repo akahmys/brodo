@@ -217,7 +217,7 @@ impl Winding {
     }
 
     /// The tree of boxes the winding number walks.
-    pub(crate) fn bvh(&self) -> &Bvh {
+    pub fn bvh(&self) -> &Bvh {
         &self.bvh
     }
 
@@ -233,7 +233,7 @@ impl Winding {
 
     /// The box holding every triangle, its least and greatest corner; nothing for a mesh
     /// with none.
-    pub(crate) fn bounds(&self) -> Option<(Point, Point)> {
+    pub fn bounds(&self) -> Option<(Point, Point)> {
         self.bvh.bounds()
     }
 

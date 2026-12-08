@@ -6,27 +6,27 @@
 /// A point in space.
 pub type Point = [f64; 3];
 
-pub(crate) fn sub(a: Point, b: Point) -> Point {
+pub fn sub(a: Point, b: Point) -> Point {
     [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 }
 
-pub(crate) fn dot(a: Point, b: Point) -> f64 {
+pub fn dot(a: Point, b: Point) -> f64 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 
-pub(crate) fn cross(a: Point, b: Point) -> Point {
+pub fn cross(a: Point, b: Point) -> Point {
     [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
 }
 
-pub(crate) fn add(a: Point, b: Point) -> Point {
+pub fn add(a: Point, b: Point) -> Point {
     [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
 }
 
-pub(crate) fn scale(a: Point, s: f64) -> Point {
+pub fn scale(a: Point, s: f64) -> Point {
     a.map(|x| x * s)
 }
 
-pub(crate) fn length(a: Point) -> f64 {
+pub fn length(a: Point) -> f64 {
     dot(a, a).sqrt()
 }
 
@@ -45,7 +45,7 @@ pub(crate) fn has_area(t: [Point; 3]) -> bool {
 /// `n` scaled to unit length, nothing for a zero or a vector not finite: divided by its
 /// largest component first, so that its squared length neither underflows to 0 for a
 /// triangle of edges below 10⁻⁸¹ nor overflows for one above 10⁷⁷.
-pub(crate) fn unit(n: Point) -> Option<Point> {
+pub fn unit(n: Point) -> Option<Point> {
     let largest = n.iter().fold(0.0_f64, |m, x| m.max(x.abs()));
     if largest == 0.0 || !n.iter().all(|x| x.is_finite()) {
         return None;
@@ -74,7 +74,7 @@ pub(crate) fn fraction_on_segment(p: Point, a: Point, b: Point) -> f64 {
 }
 
 /// The mean of a triangle's corners.
-pub(crate) fn centroid(t: [Point; 3]) -> Point {
+pub fn centroid(t: [Point; 3]) -> Point {
     let [a, b, c] = t;
     [0, 1, 2].map(|k| (a[k] + b[k] + c[k]) / 3.0)
 }

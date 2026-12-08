@@ -13,7 +13,7 @@ ONLY=wedge SHOW=A spikes/thin/target/release/thin-spike > /dev/null   # where a 
 ## Question
 
 **B-020**, its first half: how does colino find, from the mesh before converting it, the
-places thinner, or gaps narrower, than two voxels (ARCHITECTURE.md §5.2, layer 3)? The
+places thinner, or gaps narrower, than two voxels (ARCHITECTURE.md §8.2, layer 3)? The
 second half, checking them by a local reconversion at h/2, is not measured here.
 
 ## Candidates
@@ -97,7 +97,7 @@ Time on the sphere's 16 512 points: A 69 ms, B 36 ms, B90 32 ms; on the ball ove
 
 - The measure: A, rays along both normals, the side by parity.
 - How flagged points become the report's places, "coordinates and extents" (ARCHITECTURE.md
-  §5.2): for instance, triangles with a flagged point joined where they share an edge, each
+  §8.2): for instance, triangles with a flagged point joined where they share an edge, each
   group a place with its box, its kind and its least measure.
 - The sample spacing, h/2 here, and the threshold, 2h.
 - The second half of B-020: reconverting each place at h/2 and comparing invariants, which

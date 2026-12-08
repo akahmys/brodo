@@ -15,14 +15,16 @@ own and knows nothing of its users.
 | a CFD solver | time-stepping fields, stencils | shared topology, neighbour tables, double buffering, leaf-parallel writes, determinism |
 | a shape kernel | building, combining and offsetting level sets | tiles, random access, dilation and pruning |
 | a process exchanging fields | passing grids between processes | a zero-copy, memory-mappable file |
-| `colino` | converting and checking outside shapes | `pentola` for flood fill, connected components and Euler characteristic |
+| `colino` | converting outside shapes | tiles, the SDF convention (§5.1) and the Hermite data format (§4.9) |
+| `pentola` | checking a conversion's topology, and analysis and morphology of a field | topology editing, leaf-parallel updates, random access |
 | a producer of Hermite data, such as one building from analytic shapes, and a reader building cut cells | writing and reading signs and edge crossings without knowing each other | the Hermite data format (§4.9) |
 | a developer or agent checking a change | seeing a field | a slice as PNG, a field for ParaView (§6.1) |
 | someone who receives a grid file and writes no Rust | seeing what it holds, a slice of it, or it converted for another tool | `mestolo` (§6.3) |
 | a process inspecting grids | viewing a grid file as an external program | `piatto`'s program, if built (§6.2) |
 | an application with its own interface | showing grids inside it | `piatto`'s drawing library, if built (§6.2) |
 
-**Out of scope**: level-set operations (CSG, offset, redistancing) and SDF-to-mesh; solvers,
+**Out of scope**: in `brodo`, operations on level sets and meshes, which are `pentola`'s
+and `colino`'s (ADR-0064); redistancing; solvers,
 discretisation and linear algebra; an application's own interface (choosing faces,
 labelling, showing provenance), which belongs to the application (ADR-0018).
 
@@ -36,8 +38,8 @@ a discretisation, its user's.
 | Crate | Contents |
 | :--- | :--- |
 | `brodo` | The sparse tree, `Topology`, `Field<T>`, `Grid<T>`, topology editing and `Remap`, `LeafManifest`, `ValueAccessor`, leaf-parallel updates and gather, `GridView`, the file profiles, the Hermite data format, OpenVDB files, checking output (slice PNG, VTK) |
-| `pentola` | Topology analysis (connected-component labelling, flood fill, Euler characteristic) and morphology (dilation and erosion of topology and values) on brodo's tree (ADR-0063) |
-| `colino` | Meshes to narrow-band SDFs on brodo's tree, and the topology report |
+| `colino` | The way meshes come in: `Mesh`, reading STL, OBJ and 3MF, and a mesh's conversion to a narrow-band SDF and to Hermite data on brodo's tree (ADR-0064) |
+| `pentola` | Topology analysis (connected-component labelling, flood fill, Euler characteristic), morphology (dilation and erosion of topology and values) and the topology report of a conversion, on brodo's tree (ADR-0063, ADR-0064) |
 | `piatto` | A viewer of cache-profile files, as a library and a thin windowed program; built only when needed (ADR-0018) |
 | `mestolo` | A command that looks inside brodo's files: what they hold, a slice as PNG, a conversion to `.vdb` or `.vtu` (ADR-0050) |
 
@@ -62,7 +64,7 @@ The dependency order between crates is CODING.md Rule 11, listed in
 ├── docs/logo/                   # the logo, light and dark, and the icons, as SVG and PNG
 ├── scripts/audit/               # the audit, and project.py, its settings
 ├── scripts/hooks/               # git and agent hooks
-├── crates/brodo/, crates/pentola/, crates/colino/, crates/mestolo/, crates/piatto/ (if built)
+├── crates/brodo/, crates/colino/, crates/pentola/, crates/mestolo/, crates/piatto/ (if built)
 │                                # each crate's LICENSE-MIT and LICENSE-APACHE link to the root's
 ├── spikes/                      # throwaway prototypes, never in the build
 ├── fuzz/                        # cargo-fuzz targets, outside the workspace (ADR-0006)
@@ -406,7 +408,7 @@ are in ADR-0030.
 - A producer's own information, such as edges it found no surface for, is not in the
   format; it reports it beside the set.
 
-## 5. `colino` (ADR-0017)
+## 5. `colino` (ADR-0017, ADR-0064)
 
 ### 5.1 Conversion
 
@@ -436,7 +438,9 @@ are in ADR-0030.
   voting and a tie outside, a line exactly on an edge or a corner counted as if moved by
   (ε, ε²). A point on the mesh, at distance exactly 0, is inside whichever is asked for, as
   in Hermite data, and an inside voxel whose distance rounds to zero holds
-  −`f32::MIN_POSITIVE`, so that `v < 0` finds it. The winding number holds where parts
+  −`f32::MIN_POSITIVE`, so that `v < 0` finds it. Both are worked in `f64`: the
+  approximation holds for a mesh whose size lies between 10⁻⁷⁵ and 10⁷⁵, the exact sum
+  between 10⁻¹⁰⁰ and 10¹⁰⁰. The winding number holds where parts
   pass into each other or walls are doubled; parity holds where faces are turned, at a
   point across a hole at most one of its three lines passes through, and in cavities; within a missing cap's sag a line across finds nothing
   (ADR-0027).
@@ -462,39 +466,6 @@ are in ADR-0030.
   of triangles whose distances to the edge are equal within their rounding, which is taken
   is not promised (ADR-0030).
 - It reports changes; it does not repair a shape or refine a grid.
-
-### 5.2 Topology report
-
-| Layer | Content | Method |
-| :--- | :--- | :--- |
-| 1. Global invariants | β₀, β₁, β₂ of the solid (φ < 0) and of its complement (φ ≥ 0) in the 3-sphere | β₀: components; β₂: complement components not reaching the outside; β₁ = β₀ + β₂ − χ |
-| 2. Labelled connectivity | whether user-labelled regions lie in one complement component | flood fill |
-| 3. Local risk | places thinner, or gaps narrower, than two voxels | from the mesh: a ray along each sampled point's normal, both ways; places with their boxes |
-
-- Connectivity: the solid 26, its complement 6. The complement's β₀ is counted and held
-  by tests to duality with the solid's β₂; its β₁ and β₂ are the solid's by duality, since
-  under this pairing each lattice vertex adds as much to the complement's χ as to the
-  solid's: β₁ the solid's, and β₂ the solid's components less one where there is a solid,
-  and, by convention, 1 where there is none (ADR-0028).
-- Reference for layer 1: the input's V − E + F when, welded, it is a closed 2-manifold,
-  the solid's χ being half the surface's; otherwise none, the report saying why. Layer 3's
-  check stands in for it where it is thin, for any input.
-- Layer 2's regions are named points in world coordinates, finite or refused, each answered
-  with its complement component, whether that reaches the outside, or the solid.
-- Layer 3 samples points h/2 apart on every triangle and measures, along the triangle's
-  normal both ways, the distance to the nearest other triangle: a side whose midpoint is
-  inside by the conversion's sign is a wall that thick, otherwise a gap that wide. Points
-  below 2h, of one kind and within 2h of each other, are one place, reported with its
-  kind, its box, its least thickness or width and its count of points (ADR-0028). It
-  samples, so a thin place between samples, or whose sides do not face along the normal,
-  can be missed. Each place is checked in its box, grown by 2h and aligned to the voxels:
-  the solid at h, the conversion's, and at h/2, the voxel centres the conversion's sign puts
-  inside, compared by χ and by the solid's and the rest's components; differing, the
-  conversion has likely changed the topology there, and agreeing does not show it has
-  not. A box of more than 2²⁶ voxels at h/2 is not
-  checked, and says so (ADR-0028).
-- The report is a structure serialisable with `serde` behind the feature `serde`: what may
-  have changed, where it may lie (layer 3), and by how much.
 
 ## 6. Visualisation (ADR-0018)
 
@@ -597,14 +568,17 @@ Rust. It uses no GPU and no window.
 
 - A promise breaks only in a release raising MAJOR (TESTING.md V2), and users
   depend on a version from crates.io, `brodo = "1"`, within which cargo resolves one copy
-  for every crate of a program; brodo, colino and mestolo share one version (TESTING.md
+  for every crate of a program; brodo, colino, pentola and mestolo share one version (TESTING.md
   V1), and `rust-version` rises only with MAJOR or MINOR (V7; ADR-0011, ADR-0040).
 - The `GridView` layout and each file profile have their own format version (TESTING.md
   V6); a release reads its own and the one before it (ADR-0038).
 
 ## 8. `pentola` (ADR-0063)
 
-Topology analysis and morphology on `brodo`'s sparse tree.
+Topology analysis and morphology on `brodo`'s sparse tree, and the topology report of a
+`colino` conversion.
+
+### 8.1 Analysis and morphology
 
 - Connected-component labelling on the sparse tree, tiles included, with 6- or
   26-connectivity, of the voxels whose value meets a condition (`Fn(T) -> bool`), applied
@@ -635,3 +609,36 @@ Topology analysis and morphology on `brodo`'s sparse tree.
   the background as everywhere (§4.3), splitting a larger tile where it must; each returns
   its `Remap`. Of values on a fixed topology: a max or a min over the neighbourhood, k
   times, written to leaf voxels only.
+
+### 8.2 Topology report
+
+| Layer | Content | Method |
+| :--- | :--- | :--- |
+| 1. Global invariants | β₀, β₁, β₂ of the solid (φ < 0) and of its complement (φ ≥ 0) in the 3-sphere | β₀: components; β₂: complement components not reaching the outside; β₁ = β₀ + β₂ − χ |
+| 2. Labelled connectivity | whether user-labelled regions lie in one complement component | flood fill |
+| 3. Local risk | places thinner, or gaps narrower, than two voxels | from the mesh: a ray along each sampled point's normal, both ways; places with their boxes |
+
+- Connectivity: the solid 26, its complement 6. The complement's β₀ is counted and held
+  by tests to duality with the solid's β₂; its β₁ and β₂ are the solid's by duality, since
+  under this pairing each lattice vertex adds as much to the complement's χ as to the
+  solid's: β₁ the solid's, and β₂ the solid's components less one where there is a solid,
+  and, by convention, 1 where there is none (ADR-0028).
+- Reference for layer 1: the input's V − E + F when, welded, it is a closed 2-manifold,
+  the solid's χ being half the surface's; otherwise none, the report saying why. Layer 3's
+  check stands in for it where it is thin, for any input.
+- Layer 2's regions are named points in world coordinates, finite or refused, each answered
+  with its complement component, whether that reaches the outside, or the solid.
+- Layer 3 samples points h/2 apart on every triangle and measures, along the triangle's
+  normal both ways, the distance to the nearest other triangle: a side whose midpoint is
+  inside by the conversion's sign is a wall that thick, otherwise a gap that wide. Points
+  below 2h, of one kind and within 2h of each other, are one place, reported with its
+  kind, its box, its least thickness or width and its count of points (ADR-0028). It
+  samples, so a thin place between samples, or whose sides do not face along the normal,
+  can be missed. Each place is checked in its box, grown by 2h and aligned to the voxels:
+  the solid at h, the conversion's, and at h/2, the voxel centres the conversion's sign puts
+  inside, compared by χ and by the solid's and the rest's components; differing, the
+  conversion has likely changed the topology there, and agreeing does not show it has
+  not. A box of more than 2²⁶ voxels at h/2 is not
+  checked, and says so (ADR-0028).
+- The report is of a conversion (§5.1) and its mesh. It is a structure serialisable with `serde` behind the feature `serde`: what may
+  have changed, where it may lie (layer 3), and by how much.

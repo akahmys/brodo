@@ -5,7 +5,7 @@
 
 ## Context
 
-P2's fourth item is the topology report's first two layers (ARCHITECTURE.md §5.2,
+P2's fourth item is the topology report's first two layers (ARCHITECTURE.md §8.2,
 ADR-0017): the Betti numbers of the solid and its complement, checked against the input,
 and whether regions a user marks lie in one component of the complement. Labelling, the
 Euler characteristic and whether a component reaches the outside exist (ADR-0013,
@@ -131,4 +131,4 @@ An outside review found that a region whose point was NaN or infinite was placed
 grid, in the complement's outside component, since its voxel index fell outside the `i32`
 range as a far point's does. The owner decided, on 2026-11-02, that it be fixed: such a
 region is refused, `ReportError::Region` naming its place among the regions given, which a
-caller can match while a NaN placed outside would pass unseen. ARCHITECTURE.md §5.2 states it.
+caller can match while a NaN placed outside would pass unseen. ARCHITECTURE.md §8.2 states it.

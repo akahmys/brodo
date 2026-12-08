@@ -5,14 +5,16 @@
 //! a thin torus is one wall; a sphere has none; turning triangles finds the same places by parity; the places do not
 //! depend on the thread count.
 
+#[path = "../../colino/tests/common/mod.rs"]
 mod common;
 
 use colino::convert::{Options, Sign, convert};
 use colino::distance::Point;
 use colino::mesh::Mesh;
-use colino::report::{Check, Invariants, Thin, ThinKind, report};
 use common::{sphere, torus};
+use pentola::report::{Check, Invariants, Thin, ThinKind, report};
 
+#[path = "../../colino/tests/boxes/mod.rs"]
 mod boxes;
 
 /// Turned about x and then z, and moved off the lattice.

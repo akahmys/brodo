@@ -5,13 +5,17 @@
 //! thinner than a voxel shows a change, which the third layer finds; an open input has no
 //! reference.
 
-use colino::convert::{Options, convert};
-use colino::error::ReportError;
+use brodo::cache::{CacheEntry, from_bytes, to_bytes};
+use brodo::field::AnyField;
+use colino::convert::Accuracy;
+use colino::convert::{Converted, Options, Sign, convert};
 use colino::mesh::Mesh;
-use colino::report::{Betti, Place, Reference, Report, report};
+use pentola::error::ReportError;
+use pentola::report::{Betti, Place, Reference, Report, report};
 
+#[path = "../../colino/tests/common/mod.rs"]
 mod common;
-#[path = "support/shell.rs"]
+#[path = "../../colino/tests/support/shell.rs"]
 mod shell;
 use common::{sphere, torus};
 use shell::shell;
@@ -145,11 +149,11 @@ fn a_wall_thinner_than_a_voxel_shows_a_change() {
     assert_eq!(fine.thin, Vec::new());
     assert_eq!(coarse.thin.len(), 1, "{:?}", coarse.thin);
     let wall = coarse.thin[0];
-    assert_eq!(wall.kind, colino::report::ThinKind::Wall);
+    assert_eq!(wall.kind, pentola::report::ThinKind::Wall);
     assert!(wall.least > SHELL_WALL_ABOVE && wall.least <= SHELL_WALL_AT_MOST, "{}", wall.least);
     // At h/2, 1 voxel, the shell is whole: one solid round a cavity.
     assert!(
-        matches!(wall.check, colino::report::Check::Changed { fine, .. }
+        matches!(wall.check, pentola::report::Check::Changed { fine, .. }
             if (fine.euler, fine.solid, fine.complement) == (2, 1, 2)),
         "{:?}",
         wall.check
@@ -257,4 +261,25 @@ fn a_mesh_too_far_from_the_origin_is_refused() {
     let near = sphere(2, 10.0, [1e9, 0.0, 0.0]);
     let c = convert(&near, &Options::new(1.0).with_origin([1e9, 0.0, 0.0])).unwrap();
     assert!(report(&near, &c, &[]).is_ok());
+}
+
+/// A conversion written to a cache file and read back, rebuilt by `Converted::from_parts`
+/// with the sign and accuracy it was made with, gives the same report as the conversion
+/// itself (issue 9; its Hermite data held so in colino).
+#[test]
+fn a_conversion_read_back_gives_the_same_report() {
+    let mesh = torus(2.0, 0.7, 16).with_unit(Some("mm".to_owned()));
+    let mut options = Options::new(0.125);
+    options.sign = Sign::Parity;
+    options.accuracy = Accuracy::Approximate { beta: 3.0 };
+    let c = convert(&mesh, &options).unwrap();
+    let bytes = to_bytes(&[CacheEntry::new(&c.meta, &c.topology, &c.field).unwrap()]).unwrap();
+    let file = from_bytes(&bytes).unwrap();
+    let grid = &file.grids()[0];
+    let (t, f) = grid.thaw(u64::MAX).unwrap();
+    let AnyField::F32(f) = f else { panic!("not f32") };
+    let back = Converted::from_parts(t, f, grid.meta().clone(), c.sign, c.accuracy).unwrap();
+    let points = [("hole".to_owned(), [0.0, 0.0, 0.0]), ("ring".to_owned(), [2.0, 0.0, 0.0])];
+    let reported = |c: &Converted| format!("{:?}", report(&mesh, c, &points).unwrap());
+    assert_eq!(reported(&back), reported(&c));
 }

@@ -29,9 +29,10 @@ use brodo::topology::{LeafNumber, Topology};
 use brodo::tree::Coord;
 
 use crate::bvh::Bvh;
-use crate::convert::{Converted, Inside, Lattice};
+use crate::convert::Converted;
 use crate::distance::{Point, cross, has_area, sub, unit};
 use crate::error::HermiteError;
+use crate::inside::{Inside, Lattice};
 use crate::intersect::crossing;
 use crate::mesh::Mesh;
 use crate::winding::Winding;

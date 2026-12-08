@@ -9,7 +9,7 @@
 //! component, and the solid's Euler characteristic is the surface's half. At h = 3 mm voxel
 //! centres fall at 19.5 and 22.5 mm, either side of the vent's 20 to 22: it closes, the
 //! cavity is apart from the outside, and χ differs from the input's by one. A slice near
-//! the vent at each size and the reports are written to `out/examples/colino/`.
+//! the vent at each size and the reports are written to `out/examples/pentola/`.
 
 use std::error::Error;
 use std::path::Path;
@@ -17,7 +17,7 @@ use std::path::Path;
 use brodo::slice::{Axis, ColorMap, Slice, render};
 use colino::convert::{Options, convert};
 use colino::mesh::Mesh;
-use colino::report::{Report, report};
+use pentola::report::{Report, report};
 
 type BoxError = Box<dyn Error + Send + Sync>;
 
@@ -82,7 +82,7 @@ fn run(mesh: &Mesh, h: f64, tag: &str) -> Result<Report, BoxError> {
     let middle = f64::from(SIDE) * CUBE / 2.0;
     let points = [("cavity".into(), [middle; 3]), ("outside".into(), [-10.0, middle, middle])];
     let r = report(mesh, &c, &points)?;
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../out/examples/colino");
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../out/examples/pentola");
     std::fs::create_dir_all(&dir)?;
     #[expect(clippy::cast_possible_truncation, reason = "a voxel index within the box")]
     let (vent, end) = (((middle + 1.0) / h) as i32, ((f64::from(SIDE) * CUBE) / h) as i32 + 4);

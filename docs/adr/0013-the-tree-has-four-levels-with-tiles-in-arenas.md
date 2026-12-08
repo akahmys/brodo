@@ -47,7 +47,7 @@ built.
 
 Before flood fill was built, the human decided three points. Labelling and flood fill
 work on a condition on values, applied alike to leaf voxels, tiles and the background, as
-the topology report needs components of φ < 0 and φ > 0 (ARCHITECTURE.md §5.2), so they
+the topology report needs components of φ < 0 and φ > 0 (ARCHITECTURE.md §8.2), so they
 need no per-voxel mask; B-011 was narrowed to dilation and erosion. Flood fill was built on
 the labelling, one mechanism, as the component of its seed. And the background was not
 taken as one region: each empty place of a node, and each empty region at the root, is a

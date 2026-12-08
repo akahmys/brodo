@@ -15,6 +15,14 @@ are recorded here when they change (V6).
   modules add a dependency on `pentola`.
 - `AnalysisError::TooSpread` is removed (issue 32; ADR-0013, ADR-0063): it has not been
   returned since 1.2.0.
+- The order of the crates is `brodo`, `colino`, `pentola`, `mestolo`, and the topology
+  report moved from `colino` to `pentola` (ADR-0064): `colino::report::*` is now
+  `pentola::report::*`, `colino::surface::*` is now `pentola::surface::*`, and
+  `colino::error::ReportError` is now `pentola::error::ReportError`. colino's `serde`
+  feature is now `pentola`'s, and its `torus` and `vent` examples are `pentola`'s.
+- colino's `bvh`, `distance`, `intersect` and `winding` modules left its public API
+  (ADR-0064): they serve the conversion and are kept for `pentola` under `#[doc(hidden)]`,
+  promising nothing. `colino::winding::Accuracy` is now `colino::convert::Accuracy`.
 
 ## 1.5.0 (2026-12-08)
 

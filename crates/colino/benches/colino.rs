@@ -20,7 +20,6 @@
 use colino::convert::{Converted, Options, Sign, convert};
 use colino::hermite::hermite;
 use colino::mesh::Mesh;
-use pentola::analysis::{Connectivity, label};
 
 #[path = "../../brodo/benches/harness/mod.rs"]
 mod harness;
@@ -112,7 +111,7 @@ fn slab(size: [f64; 3]) -> Mesh {
     Mesh::new(vertices, triangles).with_unit(Some("millimeter".into()))
 }
 
-/// The meshes, and the conversions the labelling and Hermite items start from.
+/// The meshes, and the conversions the Hermite items start from.
 struct Data {
     mesh: Mesh,
     converted: Converted,
@@ -148,15 +147,6 @@ impl Data {
                 1,
                 Box::new(|| {
                     Ok(convert(&self.mesh, &Options::new(1.0))?.topology.leaf_count() as f64)
-                }),
-            ),
-            repeated(
-                "label_sphere_r50",
-                1,
-                Box::new(|| {
-                    Ok(f64::from(
-                        label(&c.topology, &c.field, |v| v < 0.0, Connectivity::TwentySix)?.count(),
-                    ))
                 }),
             ),
             repeated(

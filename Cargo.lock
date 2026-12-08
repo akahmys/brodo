@@ -111,13 +111,10 @@ version = "1.5.0"
 dependencies = [
  "brodo",
  "miniz_oxide 0.9.1",
- "pentola",
  "proptest",
  "quick-xml",
  "rawzip",
  "rayon",
- "serde",
- "serde_json",
  "thiserror",
 ]
 
@@ -339,8 +336,11 @@ name = "pentola"
 version = "1.5.0"
 dependencies = [
  "brodo",
+ "colino",
  "proptest",
  "rayon",
+ "serde",
+ "serde_json",
  "thiserror",
 ]
 

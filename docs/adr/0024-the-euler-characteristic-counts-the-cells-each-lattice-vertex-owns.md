@@ -5,7 +5,7 @@
 
 ## Context
 
-colino's report (ARCHITECTURE.md §5.2, ADR-0017) needs the Euler characteristic χ of the
+colino's report (ARCHITECTURE.md §8.2, ADR-0017) needs the Euler characteristic χ of the
 solid, from which β₁ = β₀ + β₂ − χ. §4.5 said only that χ is summed from a table of 2×2×2
 local patterns, per leaf in parallel; which connectivity it follows, what it does with
 tiles and the background, and what χ of an unbounded set is were open. Published

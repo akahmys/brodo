@@ -411,7 +411,7 @@ impl Bvh {
     /// by the watertight test (`intersect::crossing`), as a scan of every triangle finds.
     /// The tree is walked nearest box first, each box widened as `near_segment`'s query is,
     /// and a box the segment enters beyond the best crossing so far is passed.
-    pub(crate) fn first_crossing(&self, a: Point, b: Point) -> Option<f64> {
+    pub fn first_crossing(&self, a: Point, b: Point) -> Option<f64> {
         let margin = CROSSING_ROUNDING * self.reach(&[a, b]);
         let enters = |x: &Aabb| entry(x, a, b, margin);
         let mut best: Option<f64> = None;
@@ -448,7 +448,7 @@ impl Bvh {
 
     /// The box holding every triangle, its least and greatest corner; nothing for a mesh
     /// with none.
-    pub(crate) fn bounds(&self) -> Option<(Point, Point)> {
+    pub fn bounds(&self) -> Option<(Point, Point)> {
         let root = self.nodes.first().filter(|n| n.count > 0)?;
         Some((root.bounds.lo, root.bounds.hi))
     }

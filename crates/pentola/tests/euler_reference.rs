@@ -187,7 +187,7 @@ fn known_shapes_give_their_characteristic() {
     }
 }
 
-/// The invariants of ARCHITECTURE.md §5.2 for known shapes, from labelling and χ: β₀ the
+/// The invariants of ARCHITECTURE.md §8.2 for known shapes, from labelling and χ: β₀ the
 /// solid's components, β₂ the complement's components that do not reach the outside (each
 /// a cavity), β₁ = β₀ + β₂ − χ. The solid is 26-connected and its complement 6-connected,
 /// as colino counts them; labelling is slow in a debug build, so each shape is labelled

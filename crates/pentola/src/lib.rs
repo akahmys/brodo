@@ -5,3 +5,6 @@
 pub mod analysis;
 pub mod error;
 pub mod morphology;
+pub mod report;
+pub mod surface;
+mod thin;

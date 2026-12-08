@@ -11,12 +11,13 @@ from disk, compress, or open in OpenVDB tools. Turn triangle meshes into signed 
 fields, and find out whether the voxelisation changed the shape's topology.
 
 - **[brodo](crates/brodo/README.md)**: the sparse tree, in the style of VDB, with many
-  fields sharing one topology; connected components, the Euler characteristic, dilation
-  and erosion; its own file formats and OpenVDB's `.vdb`; Hermite data; and a slice as PNG
+  fields sharing one topology; its own file formats and OpenVDB's `.vdb`; Hermite data; and a slice as PNG
   or a field for ParaView, to check a result by eye.
 - **[colino](crates/colino/README.md)**: reads STL, OBJ and 3MF meshes and converts them
-  to narrow-band signed distance fields and Hermite data on brodo's tree, with a report of
-  the holes, cavities, thin walls and narrow gaps the conversion may have closed or opened.
+  to narrow-band signed distance fields and Hermite data on brodo's tree.
+- **[pentola](crates/pentola/README.md)**: connected components, the Euler characteristic,
+  dilation and erosion on brodo's tree, and a report of the holes, cavities, thin walls
+  and narrow gaps a conversion may have closed or opened.
 - **[mestolo](crates/mestolo/README.md)**: a command that shows what a cache file, an
   archive or a `.vdb` holds, draws a slice of a grid as PNG, and converts grids to `.vdb`
   or `.vtu`, for someone who writes no Rust.
@@ -31,6 +32,7 @@ Depend on the crates from crates.io:
 [dependencies]
 brodo = "1"
 colino = "1"
+pentola = "1"
 ```
 
 - zerocopy 0.8 is a public dependency: a type of your own that a field holds implements
@@ -69,11 +71,12 @@ What was checked, and what other tools' documentation says:
 ## Documentation
 
 - The API reference, on docs.rs:
-  [brodo](https://docs.rs/brodo), [colino](https://docs.rs/colino) and
+  [brodo](https://docs.rs/brodo), [colino](https://docs.rs/colino),
+  [pentola](https://docs.rs/pentola) and
   [mestolo](https://docs.rs/mestolo).
 
 - What the crates do and promise: [ARCHITECTURE.md](ARCHITECTURE.md), its scope in §1,
-  brodo in §4 and colino in §5.
+  brodo in §4, colino in §5 and pentola in §8.
 - The bytes of each file brodo writes, for a reader in another language:
   [docs/formats.md](docs/formats.md).
 - Where the work is, and what is planned, a viewer among it:

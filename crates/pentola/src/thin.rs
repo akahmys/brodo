@@ -1,4 +1,4 @@
-//! The topology report's third layer (ARCHITECTURE.md §5.2, ADR-0028): places thinner, or
+//! The topology report's third layer (ARCHITECTURE.md §8.2, ADR-0028): places thinner, or
 //! gaps narrower, than two voxels, found from the mesh.
 //!
 //! Points are sampled on every triangle with area, about h/2 apart: at every h/2 along its
@@ -24,21 +24,22 @@ use std::collections::BTreeMap;
 
 use rayon::prelude::*;
 
-use crate::bvh::Bvh;
-use crate::convert::Inside;
-use crate::distance::{Point, add, centroid, cross, dot, length, scale, sub, unit};
+use crate::analysis::euler;
+use crate::analysis::{Connectivity, label};
+use crate::error::AnalysisError;
 use crate::surface::root;
 use brodo::error::FieldError;
 use brodo::field::Field;
 use brodo::parallel::par_update;
 use brodo::topology::Topology;
 use brodo::tree::Coord;
-use pentola::analysis::euler;
-use pentola::analysis::{Connectivity, label};
-use pentola::error::AnalysisError;
+use colino::bvh::Bvh;
+use colino::distance::{Point, add, centroid, cross, dot, length, scale, sub, unit};
+use colino::inside::Inside;
 
-use crate::convert::{Converted, Lattice};
 use crate::report::{Check, Invariants, Thin, ThinKind};
+use colino::convert::Converted;
+use colino::inside::Lattice;
 
 /// A thin point: its kind, where it lies, and its thickness or width.
 #[derive(Debug, Clone, Copy)]
@@ -383,7 +384,7 @@ mod tests {
     }
 
     /// Two points within reach, the first in the cell below the second's along each axis
-    /// in turn, at a reach of 1 and of 4: they are one place, as ARCHITECTURE.md §5.2
+    /// in turn, at a reach of 1 and of 4: they are one place, as ARCHITECTURE.md §8.2
     /// promises of points within 2h, found by looking in the cells on both sides.
     #[test]
     fn points_within_reach_across_a_cell_boundary_are_one_place() {
@@ -418,8 +419,7 @@ mod tests {
             [0.0, 1.0, 3.0],
         ];
         let triangles = vec![[0, 1, 2], [3, 4, 5], [6, 7, 8]];
-        let bvh =
-            Bvh::new(&crate::mesh::Mesh { vertices, triangles, ..Default::default() }).unwrap();
+        let bvh = Bvh::new(&colino::mesh::Mesh::new(vertices, triangles)).unwrap();
         let x = [0.25, 0.25, 0.0];
         let up = ray(&bvh, x, [0.0, 0.0, 1.0], 4.0).unwrap();
         // The ray starts off its plane by 2⁻⁴⁰ of the largest coordinate it works with, 4
@@ -432,7 +432,7 @@ mod tests {
     /// Joining points into places ends: a mutant that makes finding a root loop for ever
     /// fails here within a minute, in the first test binary, before the tests that would
     /// only wait for it (TESTING.md T11). Three points in a row are one place
-    /// (ARCHITECTURE.md §5.2).
+    /// (ARCHITECTURE.md §8.2).
     #[test]
     fn joining_three_points_ends_in_time() {
         let (tx, rx) = std::sync::mpsc::channel();

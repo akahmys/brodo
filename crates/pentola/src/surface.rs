@@ -1,4 +1,4 @@
-//! A mesh's surface as the topology report's reference (ARCHITECTURE.md §5.2, ADR-0028):
+//! A mesh's surface as the topology report's reference (ARCHITECTURE.md §8.2, ADR-0028):
 //! its vertices, edges and faces, and whether it is a closed 2-manifold, every edge shared
 //! by exactly two triangles in opposite directions, every vertex's triangles one fan, no
 //! triangle with a repeated corner. Only then is V − E + F the surface's Euler
@@ -7,8 +7,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::error::MeshError;
-use crate::mesh::Mesh;
+use colino::error::MeshError;
+use colino::mesh::Mesh;
 
 /// A mesh's surface, counted.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -158,12 +158,10 @@ mod tests {
     fn counting_a_tetrahedron_ends_in_time() {
         let (tx, rx) = std::sync::mpsc::channel();
         std::thread::spawn(move || {
-            let m = Mesh {
-                vertices: vec![[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
-                triangles: vec![[0, 2, 1], [0, 1, 3], [0, 3, 2], [1, 2, 3]],
-                unit: None,
-                ..Mesh::default()
-            };
+            let m = Mesh::new(
+                vec![[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
+                vec![[0, 2, 1], [0, 1, 3], [0, 3, 2], [1, 2, 3]],
+            );
             tx.send(Surface::of(&m).map(|s| s.closed_manifold())).unwrap_or(());
         });
         assert_eq!(rx.recv_timeout(std::time::Duration::from_secs(60)), Ok(Ok(true)));

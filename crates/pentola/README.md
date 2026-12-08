@@ -1,6 +1,8 @@
 # pentola
 
-Topology analysis and morphology on `brodo`'s sparse volumes, in pure Rust.
+Topology analysis and morphology on `brodo`'s sparse volumes, and a report of how a
+`colino` conversion may have changed a mesh's shape, in pure Rust. ARCHITECTURE.md §8
+says what each gives.
 
 - **Topology analysis** (`analysis`): connected-component labelling (`label`), flood fill
   (`flood_fill`), and the Euler characteristic (`euler`), under 6- or 26-connectivity,
@@ -8,6 +10,15 @@ Topology analysis and morphology on `brodo`'s sparse volumes, in pure Rust.
 - **Morphology** (`morphology`): dilation and erosion of a topology on whole leaves
   (`dilate`, `erode`), returning the new topology and its `Remap`, and of field values by
   a max or min filter (`dilate_values`, `erode_values`).
+- **The topology report** (`report`): of a mesh and its conversion, the components,
+  tunnels and cavities of the solid and of the space around it; the Euler characteristic
+  compared with the input's when the input is closed and manifold; which component each
+  point you name lies in; and the places thinner, or gaps narrower, than two voxels, a hole
+  closed or a wall opened there.
+
+| Feature | Default | Gives |
+| :--- | :--- | :--- |
+| `serde` | off | the report serialisable with serde |
 
 ## Example
 
@@ -36,6 +47,51 @@ let inside = |x: u8| x == 1;
 assert_eq!(label(&t, &solid, inside, Connectivity::TwentySix)?.count(), 1);
 assert_eq!(euler(&t, &solid, inside, Connectivity::TwentySix)?, 1);
 # Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+An octahedron converted by `colino`, and its report checked:
+
+```rust
+use colino::convert::{Options, convert};
+use colino::mesh::Mesh;
+use pentola::report::{Place, report};
+
+// An octahedron, its faces turned outward.
+let v = vec![
+    [10.0, 0.0, 0.0], [-10.0, 0.0, 0.0], [0.0, 10.0, 0.0],
+    [0.0, -10.0, 0.0], [0.0, 0.0, 10.0], [0.0, 0.0, -10.0],
+];
+let t = vec![
+    [0, 2, 4], [2, 1, 4], [1, 3, 4], [3, 0, 4], [2, 0, 5], [1, 2, 5], [3, 1, 5], [0, 3, 5],
+];
+let mesh = Mesh::new(v, t);
+let options = Options::new(0.5).with_unit(Some("millimeter".into()));
+let converted = convert(&mesh, &options)?;
+
+let points = [("centre".to_string(), [0.1, 0.2, 0.3]), ("far".to_string(), [30.0, 0.0, 0.0])];
+// One solid piece with no tunnel or cavity, its Euler characteristic as the mesh's, and
+// the first point inside it.
+let r = report(&mesh, &converted, &points)?;
+assert_eq!((r.solid.components, r.solid.tunnels, r.solid.cavities), (1, 0, 0));
+assert_eq!(r.euler_change, Some(0));
+assert_eq!(r.regions[0].place, Place::Solid);
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+The examples convert a torus, checked against its exact distance, and a vented box whose
+vent closes at a coarser voxel size. Each writes a slice as PNG and its report to
+`out/examples/pentola/`:
+
+```bash
+cargo run -p pentola --example torus
+cargo run -p pentola --example vent
+```
+
+Given a mesh file of your own and a voxel size in its unit, the torus example converts
+that file instead:
+
+```bash
+cargo run -p pentola --example torus -- part.stl 0.5
 ```
 
 Licensed under either of MIT or Apache-2.0, at your option.

@@ -69,6 +69,13 @@ Set aside:
   its public API; CHANGELOG.md tells a user each moved path.
 - ARCHITECTURE.md §1's "out of scope" no longer lists level-set operations and SDF to mesh
   for the project, only for brodo; §2, §5 and §8 follow.
+- Tests follow what they hold (TESTING.md T2): the report's, the surface's and the thin
+  places' tests move to `pentola` under their names; `convert_reference`'s Betti numbers
+  of a sphere and a torus and its holed mesh move to `pentola`'s
+  `convert_topology_reference`; `read_back_reference`'s test, holding the Hermite data
+  and the report read back, becomes `a_conversion_read_back_gives_the_same_hermite_data`
+  in colino and `report_reference`'s `a_conversion_read_back_gives_the_same_report`; and
+  `sign_reference` counts components by a flood fill of its own.
 - ADR-0012 and ADR-0063 are amended to name this record; B-003 is answered by it.
 - Each brought-in operation lands with its reference tests (TESTING.md T12, T3), its
   PROVENANCE.md row, its benchmark items and its mutants run at the milestone's close.

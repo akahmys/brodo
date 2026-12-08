@@ -19,14 +19,12 @@ all-features = true
 
 [dependencies]
 brodo.workspace = true
-pentola.workspace = true
 miniz_oxide = { workspace = true, optional = true }
 quick-xml = { workspace = true, optional = true }
 rawzip = { workspace = true, optional = true }
 # The topology report's third layer measures its sampled points in parallel, in the
 # caller's pool (ADR-0015, ADR-0028).
 rayon.workspace = true
-serde = { workspace = true, optional = true }
 thiserror.workspace = true
 
 [features]
@@ -36,28 +34,15 @@ default = ["stl", "obj", "threemf"]
 stl = []
 obj = []
 threemf = ["dep:rawzip", "dep:miniz_oxide", "dep:quick-xml"]
-# The topology report as plain data serialisable with serde (ARCHITECTURE.md §5.2,
-# ADR-0028); off by default.
-serde = ["dep:serde"]
 
 [dev-dependencies]
 # The examples and tests draw slices as PNG.
 brodo = { workspace = true, features = ["slice-png"] }
 proptest.workspace = true
-serde_json.workspace = true
 
 [lints]
 workspace = true
 
-# The examples run as tests (ROADMAP.md, P2).
-[[example]]
-name = "torus"
-test = true
-required-features = ["stl", "obj", "threemf"]
-
-[[example]]
-name = "vent"
-test = true
 
 [[test]]
 name = "stl_format"

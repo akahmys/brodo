@@ -1,4 +1,4 @@
-//! The topology report's three layers (ARCHITECTURE.md §5.2, ADR-0028).
+//! The topology report's three layers (ARCHITECTURE.md §8.2, ADR-0028).
 //!
 //! Layer 1, global invariants: the solid is φ < 0 under 26-connectivity, its complement
 //! φ ≥ 0 under 6. The solid's β₀ counts its components, β₂ the complement's components that
@@ -19,22 +19,23 @@
 //! pairs apart are listed. A point beyond the tree lies outside.
 //!
 //! Layer 3, local risk: places thinner, or gaps narrower, than two voxels, found from the
-//! mesh along its triangles' normals (`colino::thin`), each with its box; there a
+//! mesh along its triangles' normals (the `thin` module), each with its box; there a
 //! conversion may have opened a wall or closed a gap. Sides are found by the conversion's
 //! sign, at its accuracy (`Converted::accuracy`). Each place is checked by its box's
 //! invariants at h and at h/2, sampled by that sign.
 
+use crate::analysis::euler;
+use crate::analysis::{Connectivity, Label, Labels, label};
 use brodo::tree::Coord;
-use pentola::analysis::euler;
-use pentola::analysis::{Connectivity, Label, Labels, label};
 
-use crate::convert::{Converted, Inside, Lattice};
-use crate::distance::Point;
 use crate::error::ReportError;
-use crate::mesh::Mesh;
 use crate::surface::Surface;
 use crate::thin::{check, resolves, thin};
-use crate::winding::Winding;
+use colino::convert::Converted;
+use colino::distance::Point;
+use colino::inside::{Inside, Lattice};
+use colino::mesh::Mesh;
+use colino::winding::Winding;
 
 /// Betti numbers: components, tunnels and cavities.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

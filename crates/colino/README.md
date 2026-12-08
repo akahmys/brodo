@@ -1,10 +1,9 @@
 # colino
 
 Converts triangle meshes into narrow-band signed distance fields on
-[brodo](https://github.com/akahmys/brodo)'s sparse volumes, and reports how the
-conversion may have changed the shape: a hole closed, a cavity opened, a wall too thin or
-a gap too narrow for the voxel size. ARCHITECTURE.md §5 says what a conversion gives and
-what each part of the report finds.
+[brodo](https://github.com/akahmys/brodo)'s sparse volumes, and into Hermite data. It is
+the way meshes come into brodo's volumes; `pentola` reports how a conversion may have
+changed the shape. ARCHITECTURE.md §5 says what a conversion gives.
 
 - **Reading**: binary and ASCII STL, Wavefront OBJ and 3MF, each into a `Mesh`, under
   the `Limits` you set on triangles, vertices and bytes, so that an untrusted file cannot
@@ -18,10 +17,6 @@ what each part of the report finds.
   walls are doubled, approximate by default or exact (`with_accuracy`); or, for a mesh
   whose triangles face either way at random, by counting crossings
   (`with_sign(Sign::Parity)`).
-- **Reporting**: `report` counts the components, tunnels and cavities of the solid and of
-  the space around it; compares the Euler characteristic with the input's when the
-  input is closed and manifold; says which component each point you name lies in; and
-  lists the places thinner, or gaps narrower, than two voxels.
 - **Hermite data**: where the mesh crosses each voxel edge, with its normal and the
   triangle's group, beside the signs at the corners, in brodo's format
   (`colino::hermite`).
@@ -33,16 +28,14 @@ Features, each a part a user may leave out or opt into:
 | `stl` | on | reading STL |
 | `obj` | on | reading OBJ |
 | `threemf` | on | reading 3MF, with its ZIP and XML parsing |
-| `serde` | off | the report serialisable with serde |
 
 ## Example
 
-An octahedron read from OBJ text, converted, and its report checked:
+An octahedron read from OBJ text and converted, its distances checked:
 
 ```rust
 use colino::convert::{Options, convert};
 use colino::mesh::Limits;
-use colino::report::{Place, report};
 
 // An octahedron, its faces turned outward, as OBJ text.
 let obj = b"v 10 0 0\nv -10 0 0\nv 0 10 0\nv 0 -10 0\nv 0 0 10\nv 0 0 -10\n\
@@ -55,31 +48,17 @@ let mesh = colino::obj::from_bytes(obj, limits)?;
 let options = Options::new(0.5).with_unit(Some("millimeter".into()));
 let converted = convert(&mesh, &options)?;
 
-let points = [("centre".to_string(), [0.1, 0.2, 0.3]), ("far".to_string(), [30.0, 0.0, 0.0])];
-// One solid piece with no tunnel or cavity, its Euler characteristic as the mesh's, and
-// the first point inside it.
-let r = report(&mesh, &converted, &points)?;
-assert_eq!((r.solid.components, r.solid.tunnels, r.solid.cavities), (1, 0, 0));
-assert_eq!(r.euler_change, Some(0));
-assert_eq!(r.regions[0].place, Place::Solid);
+// The voxel [18, 0, 0], its centre at (9.25, 0.25, 0.25), lies 0.25/√3 inside the face
+// x + y + z = 10.
+let d = converted.field.value_at(&converted.topology, [18, 0, 0])?;
+assert!((d + 0.25 / 3f32.sqrt()).abs() < 1e-5);
+// The origin's voxel lies beyond the band inside, at the band's half-width of 3 voxels.
+assert_eq!(converted.field.value_at(&converted.topology, [0, 0, 0])?, -1.5);
 # Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
-The examples convert a torus, checked against its exact distance, and a vented box whose
-vent closes at a coarser voxel size. Each writes a slice as PNG and its report to
-`out/examples/colino/`:
-
-```bash
-cargo run -p colino --example torus
-cargo run -p colino --example vent
-```
-
-Given a mesh file of your own and a voxel size in its unit, the torus example converts
-that file instead:
-
-```bash
-cargo run -p colino --example torus -- part.stl 0.5
-```
+The examples, a torus checked against its exact distance and a vented box whose vent
+closes at a coarser voxel size, are `pentola`'s, since they report on the conversion.
 
 It is written by a human, its owner, together with AI coding agents, chiefly Claude Code
 and Antigravity in support: the owner decides and approves, the agents write under the

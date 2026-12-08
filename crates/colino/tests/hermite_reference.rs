@@ -16,11 +16,11 @@ use brodo::cache::to_bytes;
 use brodo::error::HermiteError;
 use brodo::meta::{GridMeta, SDF_KEY};
 use brodo::topology::Location;
+use colino::convert::Accuracy;
 use colino::convert::{Options, convert};
 use colino::distance::Point;
 use colino::hermite::{Produced, hermite};
 use colino::mesh::Mesh;
-use colino::winding::Accuracy;
 
 /// One axis's crossings as dense fields, fraction −1, normal zero and group 0 where an
 /// edge holds none.

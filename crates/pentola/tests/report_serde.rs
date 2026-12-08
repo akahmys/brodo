@@ -4,10 +4,11 @@
 #![cfg(feature = "serde")]
 
 use colino::convert::{Options, convert};
-use colino::report::{Report, report};
+use pentola::report::{Report, report};
 
+#[path = "../../colino/tests/common/mod.rs"]
 mod common;
-#[path = "support/shell.rs"]
+#[path = "../../colino/tests/support/shell.rs"]
 mod shell;
 use common::{sphere, torus};
 use shell::shell;

@@ -8,13 +8,12 @@ the design is in [ARCHITECTURE.md](ARCHITECTURE.md); versions are in
 
 Overwritten at the end of every unit of work (PLANNING.md §1). History is in git.
 
-- **Done**: ADR-0064 accepted by the owner (2026-12-08): operations on level sets of the
-  owner's own join `pentola`, and colino becomes the way meshes come in, below `pentola`
-  (B-003 answered; ADR-0012 and ADR-0063 amended). Before it, `pentola` extracted
-  (0f5f768, 5d8b776).
-- **Next**: the order `brodo`, `colino`, `pentola`, `mestolo` (ADR-0064, accepted
-  2026-12-08): colino's topology report and check of thin places moved to `pentola`; then
-  the owner's grid operations, held in `target/incoming/grid/` until each lands.
+- **Done**: the order `brodo`, `colino`, `pentola`, `mestolo` (ADR-0064): the topology
+  report and check of thin places moved to `pentola`, colino depending on brodo alone, its
+  tree of boxes, distances, intersections and winding number hidden. Before it, ADR-0064
+  accepted by the owner (2026-12-08, d5eeddf).
+- **Next**: colino writing binary STL, then the owner's grid operations' base in
+  `pentola`, held in `target/incoming/grid/` until each lands.
 
 ## 2. Milestones
 
@@ -66,7 +65,7 @@ output and command options are updated
 - [x] colino depending on `pentola`; ARCHITECTURE.md §1, §2 and §4.5 naming it
 - [x] ADR-0064 accepted by the owner, ADR-0012 and ADR-0063 amended to name it, B-003
       answered by it; ARCHITECTURE.md follows each step as it lands
-- [ ] The order `brodo`, `colino`, `pentola`, `mestolo`: colino's topology report and
+- [x] The order `brodo`, `colino`, `pentola`, `mestolo`: colino's topology report and
       check of thin places moved to `pentola` with their tests, rows and benchmark items;
       colino depending on brodo alone; its tree of boxes, distances, intersections and
       winding number given to `pentola` as items under `#[doc(hidden)]`

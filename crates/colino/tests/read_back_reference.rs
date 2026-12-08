@@ -1,6 +1,6 @@
 //! Reference tier (TESTING.md §1): a conversion written to a cache file and read back, rebuilt
 //! by `Converted::from_parts` with the sign and accuracy it was made with, gives the same
-//! Hermite bytes and the same report as the conversion itself (issue 9); parts that are not
+//! Hermite bytes as the conversion itself (issue 9), its report held so in `pentola`; parts that are not
 //! a conversion's are refused.
 
 use brodo::cache::{CacheEntry, from_bytes, to_bytes};
@@ -8,12 +8,11 @@ use brodo::error::FieldError;
 use brodo::field::{AnyField, Field};
 use brodo::meta::{SDF_KEY, SDF_VERSION};
 use brodo::topology::Topology;
+use colino::convert::Accuracy;
 use colino::convert::{Converted, Options, Sign, convert};
 use colino::error::ConvertError;
 use colino::hermite::hermite;
 use colino::mesh::Mesh;
-use colino::report::report;
-use colino::winding::Accuracy;
 
 mod common;
 
@@ -40,7 +39,7 @@ fn read_back(c: &Converted) -> (Topology, Field<f32>, brodo::meta::GridMeta) {
 }
 
 #[test]
-fn a_conversion_read_back_gives_the_same_hermite_data_and_report() {
+fn a_conversion_read_back_gives_the_same_hermite_data() {
     let (mesh, c) = converted(common::torus(2.0, 0.7, 16));
     let (t, f, meta) = read_back(&c);
     let back = Converted::from_parts(t, f, meta, c.sign, c.accuracy).unwrap();
@@ -50,9 +49,6 @@ fn a_conversion_read_back_gives_the_same_hermite_data_and_report() {
         (to_bytes(&p.set.entries("h", &p.meta).unwrap()).unwrap(), p.unhit)
     };
     assert_eq!(hermite_bytes(&back), hermite_bytes(&c));
-    let points = [("hole".to_owned(), [0.0, 0.0, 0.0]), ("ring".to_owned(), [2.0, 0.0, 0.0])];
-    let reported = |c: &Converted| format!("{:?}", report(&mesh, c, &points).unwrap());
-    assert_eq!(reported(&back), reported(&c));
 }
 
 #[test]

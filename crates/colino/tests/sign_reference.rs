@@ -12,9 +12,55 @@ use brodo::tree::Coord;
 use colino::convert::{Converted, Options, Sign, convert};
 use colino::mesh::Mesh;
 use common::{sphere, torus};
-use pentola::analysis::{Connectivity, label};
 
 /// A conversion's leaves, their values and its tiles, as bits.
+/// The parts of the voxels in `lo..hi` on every axis whose value meets `inside`, `v` and
+/// `w` of one part when one step apart across a face, or, with `corners`, across an edge or
+/// a corner too: a flood fill over the box, the reference the labelling `pentola` gives
+/// is held to there (ADR-0064). The box leaves a layer of the outside around the mesh.
+fn parts(c: &Converted, inside: impl Fn(f32) -> bool, corners: bool, lo: i32, hi: i32) -> usize {
+    let meets = |v: Coord| inside(c.field.value_at(&c.topology, v).unwrap());
+    let mut seen = std::collections::BTreeSet::new();
+    let mut count = 0;
+    for z in lo..hi {
+        for y in lo..hi {
+            for x in lo..hi {
+                if !meets([x, y, z]) || !seen.insert([x, y, z]) {
+                    continue;
+                }
+                count += 1;
+                let mut stack = vec![[x, y, z]];
+                while let Some(v) = stack.pop() {
+                    for d in steps(corners) {
+                        let w = [v[0] + d[0], v[1] + d[1], v[2] + d[2]];
+                        if w.iter().all(|k| (lo..hi).contains(k)) && meets(w) && seen.insert(w) {
+                            stack.push(w);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    count
+}
+
+/// The steps to a voxel's neighbours: across its faces, or across its faces, edges and
+/// corners.
+fn steps(corners: bool) -> Vec<Coord> {
+    let mut out = Vec::new();
+    for z in -1_i32..=1 {
+        for y in -1_i32..=1 {
+            for x in -1_i32..=1 {
+                let n = x.abs() + y.abs() + z.abs();
+                if n == 1 || (corners && n > 1) {
+                    out.push([x, y, z]);
+                }
+            }
+        }
+    }
+    out
+}
+
 fn bytes(c: &Converted) -> Vec<u32> {
     let mut out: Vec<u32> = Vec::new();
     for n in c.topology.leaf_numbers() {
@@ -188,8 +234,7 @@ fn a_point_on_the_mesh_takes_one_sign_and_an_inside_one_is_below_zero() {
     let c = &by_winding;
     let on_shared_face = c.field.value_at(&c.topology, [4, 2, 2]).unwrap();
     assert!(on_shared_face < 0.0, "{on_shared_face}");
-    let solid = label(&c.topology, &c.field, |v| v < 0.0, Connectivity::TwentySix).unwrap();
-    assert_eq!(solid.count(), 1);
+    assert_eq!(parts(c, |v| v < 0.0, true, -2, 11), 1);
 }
 
 /// Centres on the mesh are inside on every face alike, and on a face buried in another
@@ -215,9 +260,6 @@ fn a_point_on_any_face_is_inside_and_overlapping_parts_stay_one() {
     let pair = boxes(&[([0.5; 3], [4.5; 3]), ([2.5, 0.5, 0.5], [6.5, 4.5, 4.5])]);
     let c = convert(&pair, &Options::new(1.0)).unwrap();
     assert!(solid(&c, [2, 2, 2]));
-    assert_eq!(
-        label(&c.topology, &c.field, |v| v < 0.0, Connectivity::TwentySix).unwrap().count(),
-        1
-    );
-    assert_eq!(label(&c.topology, &c.field, |v| v >= 0.0, Connectivity::Six).unwrap().count(), 1);
+    assert_eq!(parts(&c, |v| v < 0.0, true, -2, 9), 1);
+    assert_eq!(parts(&c, |v| v >= 0.0, false, -2, 9), 1);
 }

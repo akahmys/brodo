@@ -3,12 +3,16 @@
 //! to record a baseline, `--record NAME` one item's.
 //!
 //! The workload is the same narrow-band sphere SDF of radius 80 and band ±3 that brodo's
-//! benchmark uses, so the moved items are held to their brodo baselines.
+//! benchmark uses, so the moved items are held to their brodo baselines, and colino's
+//! sphere of radius 50 converted at a voxel of 1, as colino's benchmark converted it before
+//! `label_sphere_r50` moved here (ADR-0064).
 
 use brodo::field::Field;
 use brodo::parallel::par_update;
 use brodo::topology::Topology;
 use brodo::tree::{Coord, TileLevel};
+use colino::convert::{Converted, Options, convert};
+use colino::mesh::Mesh;
 use pentola::analysis::{Connectivity, euler, label};
 use pentola::morphology::{dilate, erode};
 
@@ -21,6 +25,54 @@ const RADIUS: i32 = 80;
 const BAND: f32 = 3.0;
 /// The steps the morphology items dilate and erode by: two leaves' reach.
 const STEPS: u32 = 9;
+
+/// The octahedron split `levels` times onto a sphere of radius `r`, its centre off the
+/// lattice so that no vertex lies on a voxel's boundary.
+fn sphere(levels: u32, r: f64) -> Mesh {
+    let mut m = Mesh::new(
+        vec![
+            [1.0, 0.0, 0.0],
+            [-1.0, 0.0, 0.0],
+            [0.0, 1.0, 0.0],
+            [0.0, -1.0, 0.0],
+            [0.0, 0.0, 1.0],
+            [0.0, 0.0, -1.0],
+        ],
+        vec![
+            [0, 2, 4],
+            [2, 1, 4],
+            [1, 3, 4],
+            [3, 0, 4],
+            [2, 0, 5],
+            [1, 2, 5],
+            [3, 1, 5],
+            [0, 3, 5],
+        ],
+    )
+    .with_unit(Some("millimeter".into()));
+    for _ in 0..levels {
+        let mut midpoints = std::collections::BTreeMap::new();
+        let mut triangles = Vec::with_capacity(m.triangles.len() * 4);
+        for [a, b, c] in m.triangles.clone() {
+            let mut mid = |u: u32, v: u32| {
+                *midpoints.entry((u.min(v), u.max(v))).or_insert_with(|| {
+                    let (p, q) = (m.vertices[u as usize], m.vertices[v as usize]);
+                    let s = [(p[0] + q[0]) / 2.0, (p[1] + q[1]) / 2.0, (p[2] + q[2]) / 2.0];
+                    let n = (s[0] * s[0] + s[1] * s[1] + s[2] * s[2]).sqrt();
+                    m.vertices.push(s.map(|x| x / n));
+                    u32::try_from(m.vertices.len() - 1).unwrap_or(u32::MAX)
+                })
+            };
+            let (ab, bc, ca) = (mid(a, b), mid(b, c), mid(c, a));
+            triangles.extend([[a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca]]);
+        }
+        m.triangles = triangles;
+    }
+    for v in &mut m.vertices {
+        *v = v.map(|x| x * r + 0.3);
+    }
+    m
+}
 
 fn main() -> Result<(), Failure> {
     harness::run(env!("CARGO_MANIFEST_DIR"), "pentola", Data::new, Data::items)
@@ -86,6 +138,7 @@ fn sphere_field(t: &Topology) -> Result<Field<f32>, Failure> {
 struct Data {
     t: Topology,
     f: Field<f32>,
+    converted: Converted,
 }
 
 impl Data {
@@ -93,7 +146,8 @@ impl Data {
         let (leaves, tiles) = sphere_regions();
         let t = sphere_topology(&leaves, &tiles)?;
         let f = sphere_field(&t)?;
-        Ok(Self { t, f })
+        let converted = convert(&sphere(5, 50.0), &Options::new(1.0))?;
+        Ok(Self { t, f, converted })
     }
 
     /// The moved analysis and morphology items (ADR-0063).
@@ -129,6 +183,16 @@ impl Data {
                 "erode",
                 1,
                 Box::new(|| Ok(erode(t, Connectivity::TwentySix, STEPS)?.0.leaf_count() as f64)),
+            ),
+            repeated(
+                "label_sphere_r50",
+                1,
+                Box::new(|| {
+                    let c = &self.converted;
+                    Ok(f64::from(
+                        label(&c.topology, &c.field, |v| v < 0.0, Connectivity::TwentySix)?.count(),
+                    ))
+                }),
             ),
         ]
     }

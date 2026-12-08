@@ -7,9 +7,10 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use colino::error::MeshError;
 use colino::mesh::Mesh;
-use colino::surface::Surface;
+use pentola::surface::Surface;
 use proptest::prelude::*;
 
+#[path = "../../colino/tests/common/mod.rs"]
 mod common;
 use common::{sphere, torus};
 
