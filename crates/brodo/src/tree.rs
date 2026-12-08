@@ -36,19 +36,23 @@ impl Axis {
 }
 
 /// log2 of a leaf's edge, in voxels.
-pub(crate) const LEAF_LOG2: u32 = 3;
+#[doc(hidden)]
+pub const LEAF_LOG2: u32 = 3;
 /// log2 of a lower node's edge, in children.
 pub(crate) const LOWER_DIM_LOG2: u32 = 4;
 /// log2 of an upper node's edge, in children.
 pub(crate) const UPPER_DIM_LOG2: u32 = 5;
 /// log2 of a lower node's edge, in voxels.
-pub(crate) const LOWER_SPAN_LOG2: u32 = LEAF_LOG2 + LOWER_DIM_LOG2;
+#[doc(hidden)]
+pub const LOWER_SPAN_LOG2: u32 = LEAF_LOG2 + LOWER_DIM_LOG2;
 /// log2 of an upper node's edge, in voxels.
-pub(crate) const UPPER_SPAN_LOG2: u32 = LOWER_SPAN_LOG2 + UPPER_DIM_LOG2;
+#[doc(hidden)]
+pub const UPPER_SPAN_LOG2: u32 = LOWER_SPAN_LOG2 + UPPER_DIM_LOG2;
 
 /// The corner of the aligned cube of edge `2^log2` holding `v`, rounding toward negative
 /// infinity.
-pub(crate) fn align(v: Coord, log2: u32) -> Coord {
+#[doc(hidden)]
+pub fn align(v: Coord, log2: u32) -> Coord {
     v.map(|c| (c >> log2) << log2)
 }
 
@@ -59,7 +63,8 @@ fn child_index(v: Coord, child_log2: u32, dim_log2: u32) -> usize {
 }
 
 /// `child_index` as a `u32`.
-pub(crate) fn child_place(v: Coord, child_log2: u32, dim_log2: u32) -> u32 {
+#[doc(hidden)]
+pub fn child_place(v: Coord, child_log2: u32, dim_log2: u32) -> u32 {
     let mask = (1_u32 << dim_log2) - 1;
     let [x, y, z] = v.map(|c| (c.cast_unsigned() >> child_log2) & mask);
     x | (y << dim_log2) | (z << (2 * dim_log2))
@@ -356,10 +361,14 @@ pub(crate) enum Step {
 }
 
 /// What a node's place holds.
+#[doc(hidden)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Place {
+pub enum Place {
+    /// A child node or leaf.
     Child,
+    /// A tile covering the place.
     Tile,
+    /// Neither child nor tile.
     Empty,
 }
 

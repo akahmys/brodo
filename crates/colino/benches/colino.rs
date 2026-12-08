@@ -17,10 +17,10 @@
 //! The holed sphere is also converted, and its Hermite data made, with the parity sign
 //! (ADR-0027), whose three line queries per point the winding number's items do not time.
 
-use brodo::analysis::{Connectivity, label};
 use colino::convert::{Converted, Options, Sign, convert};
 use colino::hermite::hermite;
 use colino::mesh::Mesh;
+use pentola::analysis::{Connectivity, label};
 
 #[path = "../../brodo/benches/harness/mod.rs"]
 mod harness;

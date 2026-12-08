@@ -8,7 +8,6 @@
 compile_error!("brodo builds for 64-bit targets alone");
 
 pub mod accessor;
-pub mod analysis;
 #[cfg(feature = "archive")]
 pub mod archive;
 pub mod cache;
@@ -23,7 +22,6 @@ pub mod manifest;
 #[cfg(feature = "mmap")]
 mod mapping;
 pub mod meta;
-pub mod morphology;
 pub mod parallel;
 #[cfg(feature = "archive")]
 mod quantise;

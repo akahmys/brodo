@@ -54,3 +54,13 @@ decided:
   know (AGENTS.md S4), and holding it here would tie their changes to brodo's releases.
   brodo's promise to them is its behaviour, its bytes and its API (AGENTS.md); what they
   agree on above it is theirs.
+
+## Amendment
+
+- **Date**: 2026-12-08
+
+Topology analysis and morphology moved from `brodo` to a fourth crate, `pentola`, in the
+same workspace (ADR-0063, accepted by the owner on 2026-12-08): `brodo` holds the tree,
+fields, frozen view and file formats; `pentola` holds topology analysis and morphology
+above `brodo`; `colino` depends on `pentola` for labelling and the Euler characteristic;
+and `mestolo` sits above them. Operations on level sets remain out of scope (B-003).

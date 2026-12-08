@@ -688,7 +688,7 @@ fn sparse_crossing(
     Ok(Some(Crossing { fraction, normal, group: u32::from_le_bytes(next()?) }))
 }
 
-/// An entry of crossings checked against `leaves` leaves (docs/formats.md §4.2, rule 3): its
+/// An entry of crossings checked against a count of leaves (docs/formats.md §4.2, rule 3): its
 /// masks and its crossings, and where each leaf's start.
 fn sparse(bytes: &[u8], leaves: usize) -> Result<ViewCrossings<'_>, HermiteError> {
     let lost = || HermiteError::OtherTopology(CROSSINGS);

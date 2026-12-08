@@ -41,8 +41,7 @@ impl<T: Value> Grid<T> {
     }
 
     /// A grid of `topology` and `field`, whose merges use `rule`, such as a grid thawed from
-    /// a file (`GridView::thaw`) or the values `morphology::dilate_values` gives. Refused if
-    /// the field belongs to another topology.
+    /// a file (`GridView::thaw`). Refused if the field belongs to another topology.
     pub fn from_parts(
         topology: Topology,
         field: Field<T>,
@@ -58,7 +57,7 @@ impl<T: Value> Grid<T> {
     }
 
     /// Takes `topology` in place of its own, its field remapped by `remap`, the remap from
-    /// its topology to `topology` that a commit or `morphology::dilate` or `erode` gives. If
+    /// its topology to `topology` that a commit gives. If
     /// the remap is not from its topology to `topology`, or the merge rule refuses a merged
     /// tile, the grid is unchanged.
     pub fn replace(&mut self, topology: Topology, remap: &Remap) -> Result<(), FieldError> {
@@ -259,9 +258,10 @@ mod tests {
             Grid::from_parts(other, f.clone(), Arc::clone(&rule)).err(),
             Some(FieldError::StaleField)
         );
-        // A dilation's remap from the grid's topology: the values follow it.
-        let (bigger, remap) =
-            crate::morphology::dilate(&t, crate::analysis::Connectivity::Six, 1).unwrap();
+        // A commit's remap from the grid's topology: the values follow it.
+        let mut ed = t.edit();
+        ed.activate([8, 0, 0]).unwrap();
+        let (bigger, remap) = ed.commit().unwrap();
         assert!(bigger.leaf_count() > 1);
         let want = f.remap(&remap, &*rule).unwrap();
         g.replace(bigger.clone(), &remap).unwrap();

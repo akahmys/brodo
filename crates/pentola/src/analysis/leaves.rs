@@ -4,7 +4,7 @@ use rayon::prelude::*;
 
 use super::units::Units;
 use super::{EXCLUDED, forward};
-use crate::field::{LEAF_VOXELS, Value};
+use brodo::field::{LEAF_VOXELS, Value};
 
 /// The voxels of a leaf that meet the condition: bit `p % 64` of word `p / 64` for the voxel
 /// at place `p`, x fastest.

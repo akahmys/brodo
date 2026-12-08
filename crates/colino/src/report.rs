@@ -24,9 +24,9 @@
 //! sign, at its accuracy (`Converted::accuracy`). Each place is checked by its box's
 //! invariants at h and at h/2, sampled by that sign.
 
-use brodo::analysis::euler;
-use brodo::analysis::{Connectivity, Label, Labels, label};
 use brodo::tree::Coord;
+use pentola::analysis::euler;
+use pentola::analysis::{Connectivity, Label, Labels, label};
 
 use crate::convert::{Converted, Inside, Lattice};
 use crate::distance::Point;

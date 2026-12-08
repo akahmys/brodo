@@ -313,8 +313,9 @@ pub fn uniform<T: Value>(values: &[(T, u32)]) -> Option<T> {
 const LEAF_COUNT: u32 = 512;
 
 /// A voxel's place within its leaf, x fastest: below 512.
+#[doc(hidden)]
 #[inline]
-pub(crate) fn leaf_place(v: Coord) -> u32 {
+pub fn leaf_place(v: Coord) -> u32 {
     let [x, y, z] = v.map(|c| c.cast_unsigned() & 7);
     x + 8 * y + 64 * z
 }
@@ -364,7 +365,8 @@ impl<T: Value> Field<T> {
     }
 
     /// Every leaf's values, by leaf number, if the field belongs to `t`.
-    pub(crate) fn leaves(&self, t: &Topology) -> Result<&[[T; LEAF_VOXELS]], FieldError> {
+    #[doc(hidden)]
+    pub fn leaves(&self, t: &Topology) -> Result<&[[T; LEAF_VOXELS]], FieldError> {
         self.check(t)?;
         Ok(self.leaf_values.as_chunks().0)
     }
@@ -446,7 +448,8 @@ impl<T: Value> Field<T> {
     }
 
     /// Whether the field belongs to `t`.
-    pub(crate) fn belongs_to(&self, t: &Topology) -> Result<(), FieldError> {
+    #[doc(hidden)]
+    pub fn belongs_to(&self, t: &Topology) -> Result<(), FieldError> {
         self.check(t)
     }
 

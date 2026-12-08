@@ -5,14 +5,15 @@
 
 use std::collections::VecDeque;
 
-use brodo::analysis::{Connectivity, Label, label};
-use brodo::error::{AnalysisError, FieldError};
+use brodo::error::FieldError;
 use brodo::field::Field;
 use brodo::topology::{LeafNumber, TileNumber, Topology};
 use brodo::tree::{Coord, TileLevel};
+use pentola::analysis::{Connectivity, Label, label};
+use pentola::error::AnalysisError;
 use proptest::prelude::*;
 
-#[path = "support/lcg.rs"]
+#[path = "../../brodo/tests/support/lcg.rs"]
 mod lcg;
 
 /// The dense box: voxels from LO to HI - 1 on each axis; leaves and tiles lie within MARGIN

@@ -14,8 +14,6 @@ belong to.
   `Topology` returns the new one and a `Remap`, which carries each `Field<T>` over.
 - **Work on leaves**: value accessors, each leaf's 26 neighbours, a leaf gathered with
   ghost layers, and leaf-parallel updates that give the same result at any thread count.
-- **Analysis**: connected components and flood fill, the Euler characteristic, and
-  dilation and erosion, with 6- or 26-connectivity, tiles included.
 - **Files**, whose bytes docs/formats.md specifies for a reader in any language:
   - `freeze` packs a grid into one aligned buffer, read in place, with no copy, as a
     `GridView`.
@@ -37,7 +35,6 @@ Where to start:
 | :--- | :--- |
 | make and edit the set of active voxels | `topology::Topology` and its `edit` |
 | hold values on it | `field::Field` |
-| label components, find the Euler characteristic, dilate or erode | `analysis`, `morphology` |
 | save and load | `cache`, `archive`, `vdb` |
 | read a saved grid in place | `frozen::freeze`, `view::GridView` |
 | look at a field | `slice`, `vtk` |
@@ -54,13 +51,10 @@ Features, each a part a user may leave out or opt into:
 
 ## Example
 
-A solid ball in two leaves: its components and Euler characteristic counted, and the grid
-saved as a cache file's bytes and read back:
+A solid ball in two leaves, saved as a cache file's bytes and read back:
 
 ```rust
-use brodo::analysis::{Connectivity, label};
 use brodo::cache::{CacheEntry, CacheFile, to_bytes};
-use brodo::analysis::euler;
 use brodo::field::Field;
 use brodo::meta::GridMeta;
 use brodo::topology::Topology;
@@ -80,9 +74,6 @@ for n in t.leaf_numbers() {
         *value = u8::from(d2 <= 25);
     }
 }
-let inside = |x: u8| x == 1;
-assert_eq!(label(&t, &solid, inside, Connectivity::TwentySix)?.count(), 1);
-assert_eq!(euler(&t, &solid, inside, Connectivity::TwentySix)?, 1);
 
 // Serialised as a cache file's bytes, and read back from a copy of them.
 let meta = GridMeta::new("ball", [0.1; 3], "millimeter")?;

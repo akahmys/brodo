@@ -4,15 +4,16 @@
 //! active cell goes when one of its voxels is within k steps of a background voxel. The
 //! search knows nothing of cells' distances; the dense box is the background beyond.
 
+#[path = "../../brodo/tests/timed/mod.rs"]
 mod timed;
 
 use std::collections::VecDeque;
 
-use brodo::analysis::Connectivity;
 use brodo::field::{Field, uniform};
-use brodo::morphology::{dilate, erode};
 use brodo::topology::{Location, Topology};
 use brodo::tree::{Coord, TileLevel};
+use pentola::analysis::Connectivity;
+use pentola::morphology::{dilate, erode};
 use proptest::prelude::*;
 
 /// A dense box of voxels from `lo` to `lo + side - 1` on each axis.

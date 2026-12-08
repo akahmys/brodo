@@ -4,6 +4,18 @@ Each version, newest first, with the milestones it closed and every change that 
 user (TESTING.md V2, V3). Format versions of the `GridView` layout and the file profiles
 are recorded here when they change (V6).
 
+## Unreleased
+
+### Breaking
+
+- Topology analysis and morphology moved from `brodo` to a fourth crate, `pentola`
+  (ADR-0063): `brodo::analysis::*` is now `pentola::analysis::*`,
+  `brodo::morphology::*` is now `pentola::morphology::*`, and
+  `brodo::error::AnalysisError` is now `pentola::error::AnalysisError`. Users of these
+  modules add a dependency on `pentola`.
+- `AnalysisError::TooSpread` is removed (issue 32; ADR-0013, ADR-0063): it has not been
+  returned since 1.2.0.
+
 ## 1.5.0 (2026-12-08)
 
 Closes P14: faster and smaller across brodo and colino without breaking a user or

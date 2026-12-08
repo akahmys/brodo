@@ -12,12 +12,13 @@
 use rayon::prelude::*;
 
 use super::Connectivity;
+use brodo::field::{Field, Value};
+use brodo::gather::{GATHER_EDGE, GATHER_VOXELS, gather};
+use brodo::manifest::Offset;
+use brodo::topology::{LeafNumber, Location, Path, TileNumber, Topology};
+use brodo::tree::Coord;
+
 use crate::error::AnalysisError;
-use crate::field::{Field, Value};
-use crate::gather::{GATHER_EDGE, GATHER_VOXELS, gather};
-use crate::manifest::Offset;
-use crate::topology::{LeafNumber, Location, Path, TileNumber, Topology};
-use crate::tree::Coord;
 
 /// The cells a vertex owns: their dimension, and the voxels around each among its 8, as
 /// bits numbered x fastest with 1 on the positive side (bit `i + 2j + 4k`).

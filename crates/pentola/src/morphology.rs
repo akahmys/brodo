@@ -17,13 +17,14 @@ use std::collections::BTreeSet;
 
 use std::cmp::Ordering;
 
+use brodo::error::{FieldError, NodeKind, TreeError};
+use brodo::field::{Field, Value};
+use brodo::gather::{GATHER_EDGE, GATHER_VOXELS, gather};
+use brodo::parallel::par_update;
+use brodo::topology::{Location, Path, Remap, Topology};
+use brodo::tree::Coord;
+
 use crate::analysis::Connectivity;
-use crate::error::{FieldError, NodeKind, TreeError};
-use crate::field::{Field, Value};
-use crate::gather::{GATHER_EDGE, GATHER_VOXELS, gather};
-use crate::parallel::par_update;
-use crate::topology::{Location, Path, Remap, Topology};
-use crate::tree::Coord;
 
 /// Voxels along a cell's edge: a leaf's.
 const CELL: i64 = 8;
@@ -324,7 +325,7 @@ fn filter<T: Ordered>(
     k: u32,
     keep: Ordering,
 ) -> Result<Field<T>, FieldError> {
-    f.check(t)?;
+    f.belongs_to(t)?;
     let near = neighbourhood(conn);
     let mut current = f.clone();
     for _ in 0..k {
@@ -399,7 +400,7 @@ mod tests {
     fn a_root_tile_grows_and_shrinks_by_its_shell() {
         let empty = Topology::new();
         let mut e = empty.edit();
-        e.add_tile(crate::tree::TileLevel::Root, [0, 0, 0]).unwrap();
+        e.add_tile(brodo::tree::TileLevel::Root, [0, 0, 0]).unwrap();
         let (t, _) = e.commit().unwrap();
         assert_eq!(grown(&t, Connectivity::Six, 1).unwrap().len(), 6 * 512 * 512);
         let (leaves, split) = removed(&t, Connectivity::Six, 1).unwrap();

@@ -28,14 +28,14 @@ use crate::bvh::Bvh;
 use crate::convert::Inside;
 use crate::distance::{Point, add, centroid, cross, dot, length, scale, sub, unit};
 use crate::surface::root;
-use brodo::analysis::euler;
-use brodo::analysis::{Connectivity, label};
-use brodo::error::AnalysisError;
 use brodo::error::FieldError;
 use brodo::field::Field;
 use brodo::parallel::par_update;
 use brodo::topology::Topology;
 use brodo::tree::Coord;
+use pentola::analysis::euler;
+use pentola::analysis::{Connectivity, label};
+use pentola::error::AnalysisError;
 
 use crate::convert::{Converted, Lattice};
 use crate::report::{Check, Invariants, Thin, ThinKind};

@@ -8,11 +8,14 @@ the design is in [ARCHITECTURE.md](ARCHITECTURE.md); versions are in
 
 Overwritten at the end of every unit of work (PLANNING.md §1). History is in git.
 
-- **Done**: P14 released as 1.5.0 (2026-12-08, `4d22b4a`): brodo, colino and mestolo
-  published on crates.io by the owner, tag `v1.5.0` and its GitHub release made, and
-  P14's issues (18 to 28) closed.
-- **Next**: `pentola`'s move and the cut by surface area as 2.0.0 (§2), ADR-0063
-  proposed.
+- **Done**: `pentola` extracted (2026-12-08): `analysis` and `morphology` moved whole from
+  brodo with their tests, PROVENANCE.md rows and benchmark items, brodo's internals given
+  as 16 hidden items, `AnalysisError::TooSpread` removed (issue 32), colino depending on
+  `pentola`. Every moved test passes unchanged but for its imports; `label`, `label_6`,
+  `euler`, `dilate` and `erode` within 1.7 % of their brodo baselines, brodo's and colino's
+  items `ok` (Apple M5, 2026-12-08).
+- **Next**: colino's tree cut by surface area (issue 29), an item on a mesh of thin
+  triangles added first.
 
 ## 2. Milestones
 
@@ -42,29 +45,40 @@ in this file as of `53f69d5` (P0 to P9), `711cf5b` (P10), `e27fd49` (P11), `6f11
 | P13, reading only what is needed, and rounding off the issues | 1.4.0 | 2026-11-18 |
 | P14, speed and memory, outputs unchanged | 1.5.0 | 2026-12-08 |
 
-### Planned — `pentola`, as 2.0.0
+### P15 — `pentola`, SAH split, and 2.0.0
 
-Set by the owner on 2026-12-02, after P14, its milestone named when it opens: topology
-analysis and morphology moved from brodo to a fourth crate, `pentola`, as ADR-0063 states.
-Operations on level sets stay outside the repository (B-003, kept by the owner on
-2026-12-02). colino's tree cut by surface area lands in it too (owner, 2026-12-03, B-030,
-ADR-0027's amendment of 2026-12-03, [Issue 29](https://github.com/akahmys/brodo/issues/29)).
+Opened by the owner on 2026-12-08: topology analysis and morphology move from brodo to a
+fourth crate, `pentola` (ADR-0063), `AnalysisError::TooSpread` is removed
+([Issue 32](https://github.com/akahmys/brodo/issues/32), `owner-approved` checked
+2026-12-08), colino's tree cuts by surface area (B-030, ADR-0027's amendment of
+2026-12-03, [Issue 29](https://github.com/akahmys/brodo/issues/29)), and mestolo's `info`
+output and command options are updated
+([Issue 30](https://github.com/akahmys/brodo/issues/30) and
+[Issue 31](https://github.com/akahmys/brodo/issues/31), `owner-approved` checked
+2026-12-08; ADR-0050). Operations on level sets stay outside the repository (B-003).
 
-- [ ] ADR-0063 accepted by the owner, ADR-0012 amended to name it
-- [ ] brodo's internals that `pentola` needs given as public items under `#[doc(hidden)]`
-- [ ] `analysis` and `morphology` moved whole, with their tests, PROVENANCE.md rows,
-      mutant exclusions and benchmark items; every reference test passing unchanged but
-      for the crate it calls, and each moved item held to its brodo baseline
-- [ ] colino depending on `pentola`; ARCHITECTURE.md §1, §2 and §4.5 naming it
+- [x] ADR-0063 accepted by the owner, ADR-0012 amended to name it
+- [x] brodo's internals that `pentola` needs given as public items under `#[doc(hidden)]`
+- [x] `analysis` and `morphology` moved whole to `pentola` with `AnalysisError::TooSpread`
+      removed (issue 32), with their tests, PROVENANCE.md rows, mutant exclusions and
+      benchmark items; every reference test passing unchanged but for the crate it calls,
+      and each moved item held to its brodo baseline
+- [x] colino depending on `pentola`; ARCHITECTURE.md §1, §2 and §4.5 naming it
 - [ ] colino's `Bvh::new` cutting each node by the surface area heuristic, binned by 16,
-      as `spikes/sah/sah.patch`, with a test holding the cut to its least cost on known
-      cases, and colino's benchmark items held to their baselines, an item on a mesh of
-      thin triangles added first
-- [ ] The retrospective and refactoring (PLANNING.md §7), and the closing checks, chosen
-      by the owner
-- [ ] Version 2.0.0 of every crate, CHANGELOG.md telling a user each moved path and the
-      bytes the cut by surface area may change, signs and Hermite data by winding number
-      near w = 1/2 on open meshes (TESTING.md V2–V4)
+      as `spikes/sah/sah.patch` (issue 29), with a test holding the cut to its least cost
+      on known cases, and colino's benchmark items held to their baselines, an item on a
+      mesh of thin triangles added first
+- [ ] mestolo's `info` showing Hermite data and an archive's encodings (issue 30), and
+      command options moved out of `Output` into `#[non_exhaustive]` option structs per
+      `Command` variant, keeping the library API (issue 31, ADR-0050 amended)
+- [ ] T14 API survey across all four crates and `mestolo`'s command line (TESTING.md T14)
+- [ ] The retrospective and refactoring (PLANNING.md §7)
+- [ ] Closing checks chosen by the owner: Miri (TESTING.md T7) and mutation testing
+      (TESTING.md T11); fuzzing (T6) omitted as no untrusted-input parser changes
+- [ ] Version 2.0.0 of every crate, CHANGELOG.md telling a user each moved path, each
+      breaking API or output change, and the bytes the cut by surface area may change,
+      signs and Hermite data by winding number near w = 1/2 on open meshes (TESTING.md
+      V2–V4)
 
 ### Held — `piatto`
 
@@ -155,12 +169,11 @@ No spike is running.
   (2026-11-05), split by the owner (2026-11-08): those that round off what is there were
   P10's, released in 1.1.0; those that add a capability are GitHub issues 1 to 12, taken as any issue
   is (AGENTS.md S5).
-- Changes that break a user, held for a MAJOR made for a reason of its own, since brodo,
-  colino and mestolo share one version (TESTING.md V1): the GitHub issues of the milestone
-  "Next MAJOR", issues 30 to 37 (the owner, 2026-11-18 and 2026-11-19), among them mestolo's `info`
-  showing Hermite data and encodings and `slice`'s options moved out of `Output` (ADR-0050),
-  and a smaller archive codec once `ruzstd` implements levels above its fastest (0.9.1 does
-  not; ADR-0016, 2026-10-29).
+- Changes that break a user, held for a later MAJOR made for a reason of its own, since
+  the workspace crates share one version (TESTING.md V1): the remaining GitHub issues of
+  the milestone "Next MAJOR", issues 33 to 37 (the owner, 2026-11-18, 2026-11-19 and
+  2026-12-08), among them a smaller archive codec once `ruzstd` implements levels above
+  its fastest (0.9.1 does not; ADR-0016, 2026-10-29).
 - Requests from users. Held until one asks: merging into a root tile (ADR-0014);
   labelling many lone leaves faster, each one's upper node costing `label` about 1.3 ms
   and 0.4 MiB of empty places under 6-connectivity (`spikes/rootsparse/REPORT.md`,

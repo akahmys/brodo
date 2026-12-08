@@ -3,14 +3,15 @@
 //! each takes the largest or smallest of itself and its 6 or 26 neighbours, a NaN among
 //! them winning, k times over; tiles and the background keep their values.
 
+#[path = "../../brodo/tests/timed/mod.rs"]
 mod timed;
 
-use brodo::analysis::Connectivity;
 use brodo::error::FieldError;
 use brodo::field::Field;
-use brodo::morphology::{dilate_values, erode_values};
 use brodo::topology::{Location, Topology};
 use brodo::tree::{Coord, TileLevel};
+use pentola::analysis::Connectivity;
+use pentola::morphology::{dilate_values, erode_values};
 use proptest::prelude::*;
 
 /// The dense box: voxels from LO to LO + SIDE - 1, a leaf-wide margin around every leaf.

@@ -7,6 +7,7 @@ Changing this file is changing a rule (AGENTS.md, "Changing the rules").
 # CODING.md Rule 11. A crate may depend only on crates earlier in this list.
 LAYERS = [
     "brodo",
+    "pentola",
     "colino",
     "mestolo",
 ]

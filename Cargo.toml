@@ -19,6 +19,7 @@ publish = ["crates-io"]
 [workspace.dependencies]
 # By version as well as path, the version the workspace's own (TESTING.md V8, ADR-0040).
 brodo = { path = "crates/brodo", version = "1.5.0", default-features = false }
+pentola = { path = "crates/pentola", version = "1.5.0" }
 colino = { path = "crates/colino" }
 lz4_flex = { version = "0.14.0", default-features = false, features = ["std", "safe-encode", "safe-decode", "checked-decode"] }
 memmap2 = "0.9.11"

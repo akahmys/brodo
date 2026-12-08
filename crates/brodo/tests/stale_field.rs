@@ -5,13 +5,10 @@
 //! (ARCHITECTURE.md §4.2, ADR-0014).
 
 use brodo::accessor::{ValueAccessor, ValueAccessorMut};
-use brodo::analysis::euler;
-use brodo::analysis::{Connectivity, flood_fill, label};
 use brodo::cache::CacheEntry;
 use brodo::field::Field;
 use brodo::frozen::freeze;
 use brodo::meta::GridMeta;
-use brodo::morphology::{dilate_values, erode_values};
 use brodo::parallel::{par_reduce, par_update};
 use brodo::topology::Topology;
 
@@ -25,16 +22,11 @@ fn topologies() -> [Topology; 2] {
 
 /// The calls, each by its name, on topology `t` with field `f` of another.
 fn refusals(t: &Topology, f: &Field<f32>) -> Vec<(&'static str, String)> {
-    let conn = Connectivity::Six;
-    let meets = |x: f32| x < 0.0;
     let mut g = f.clone();
     let meta = GridMeta::new("g", [1.0; 3], "mm").unwrap();
     let mut out = vec![
         ("ValueAccessor::new", format!("{:?}", ValueAccessor::new(t, f).err())),
         ("ValueAccessorMut::new", format!("{:?}", ValueAccessorMut::new(t, &mut g).err())),
-        ("label", format!("{:?}", label(t, f, meets, conn).err())),
-        ("flood_fill", format!("{:?}", flood_fill(t, f, meets, conn, [0, 0, 0]).err())),
-        ("euler", format!("{:?}", euler(t, f, meets, conn).err())),
         ("CacheEntry::new", format!("{:?}", CacheEntry::new(&meta, t, f).err())),
         ("freeze", format!("{:?}", freeze(t, f).err())),
         (
@@ -46,10 +38,6 @@ fn refusals(t: &Topology, f: &Field<f32>) -> Vec<(&'static str, String)> {
         ),
         ("par_reduce", format!("{:?}", par_reduce(t, f, 0, |_, _| 0, |a, b| a + b).err())),
     ];
-    for k in [0, 1] {
-        out.push(("dilate_values", format!("{:?}", dilate_values(t, f, conn, k).err())));
-        out.push(("erode_values", format!("{:?}", erode_values(t, f, conn, k).err())));
-    }
     #[cfg(feature = "vdb")]
     out.push(("VdbEntry::new", format!("{:?}", brodo::vdb::VdbEntry::new(&meta, t, f).err())));
     #[cfg(feature = "vtk")]

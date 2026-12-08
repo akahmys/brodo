@@ -1,6 +1,6 @@
 # ADR-0063: Topology analysis and morphology move to a fourth crate, `pentola`, in 2.0
 
-- **Status**: Proposed
+- **Status**: Accepted
 - **Date**: 2026-12-02
 
 ## Context
@@ -56,8 +56,12 @@ Set aside:
 ## Consequences
 
 - ARCHITECTURE.md §1 and §2 name `pentola`, and §4.5 moves to a section of its own;
-  ADR-0012 is amended to name this record. PROVENANCE.md's rows for the three files move
-  with them.
+  ADR-0012 is amended to name this record. PROVENANCE.md's rows for the moved files (seven
+  files after P14's split of `analysis`: `analysis.rs`, `analysis/{euler,leaves,root,units,walk}.rs`
+  and `morphology.rs`, 1,957 lines on 2026-12-08) move with them.
+- `AnalysisError` moves to `pentola::error` without `TooSpread`, which has not been
+  returned since ADR-0013's amendment of 2026-11-11 (issue 32, accepted by the owner on
+  2026-12-08).
 - The tests move with their code: each crate's `test-list.txt` changes, so the commit
   names this record (TESTING.md T2). `.cargo/mutants.toml`'s exclusions naming the moved
   files take their new paths (ADR-0023).

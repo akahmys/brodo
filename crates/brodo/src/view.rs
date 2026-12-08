@@ -34,7 +34,7 @@ pub struct GridView<'a, T> {
     uppers: &'a [UpperNode],
     lowers: &'a [LowerNode],
     leaves: &'a [[T; LEAF_VOXELS]],
-    /// The header's leaf count: `leaves`' length, or, in a view of nodes alone
+    /// The header's leaf count: the leaf buffers' length, or, in a view of nodes alone
     /// (`GridView::nodes`), the leaves its nodes link to.
     leaf_count: usize,
     tiles: &'a [T],

@@ -16,7 +16,6 @@
 use std::path::PathBuf;
 
 use brodo::accessor::ValueAccessor;
-use brodo::analysis::{Connectivity, euler, label};
 #[cfg(feature = "archive")]
 use brodo::archive::{self, Encoding};
 use brodo::cache::{self, CacheEntry, CacheFile};
@@ -26,7 +25,6 @@ use brodo::gather::{GATHER_VOXELS, GhostWidth, gather, gather_wide};
 #[cfg(feature = "archive")]
 use brodo::meta::Bounds;
 use brodo::meta::GridMeta;
-use brodo::morphology::{dilate, erode};
 use brodo::parallel::par_update;
 use brodo::topology::Topology;
 use brodo::tree::{Coord, TileLevel};
@@ -39,8 +37,6 @@ use harness::{Failure, Item, repeated};
 /// The sphere's radius, and the band its SDF is clamped to.
 const RADIUS: i32 = 80;
 const BAND: f32 = 3.0;
-/// The steps the morphology items dilate and erode by: two leaves' reach.
-const STEPS: u32 = 9;
 /// Voxels read by the random-access items.
 const LOOKUPS: usize = 100_000;
 /// The box the region item reads: a fifth of the sphere's leaf bounds along each axis,
@@ -221,12 +217,7 @@ impl Data {
                 }),
             ),
         ];
-        let items = items
-            .into_iter()
-            .chain(self.gather_items())
-            .chain(self.label_items())
-            .chain(self.morphology_items())
-            .chain(self.file_items());
+        let items = items.into_iter().chain(self.gather_items()).chain(self.file_items());
         #[cfg(feature = "archive")]
         let items = items.chain(self.archive_items());
         #[cfg(feature = "vdb")]
@@ -263,53 +254,6 @@ impl Data {
                     }
                     Ok(sum)
                 }),
-            ),
-        ]
-    }
-
-    /// Labelling (ADR-0013): the solid, its leaves' inner voxels and the tiles, under
-    /// 26-connectivity, and the band's outer voxels and the background under 6.
-    fn label_items(&self) -> Vec<Item<'_>> {
-        let (t, f) = (&self.t, &self.f);
-        vec![
-            repeated(
-                "label",
-                1,
-                Box::new(|| {
-                    Ok(f64::from(label(t, f, |v| v < 0.0, Connectivity::TwentySix)?.count()))
-                }),
-            ),
-            repeated(
-                "label_6",
-                1,
-                Box::new(|| Ok(f64::from(label(t, f, |v| v > 0.0, Connectivity::Six)?.count()))),
-            ),
-        ]
-    }
-
-    /// The Euler characteristic of the solid, its leaves and tiles, under 26-connectivity
-    /// (ADR-0024), and the topology dilated and eroded by `STEPS` (ADR-0025): the dilation
-    /// grows the band outwards, and the erosion removes it and splits the tiles beside it.
-    fn morphology_items(&self) -> Vec<Item<'_>> {
-        let (t, f) = (&self.t, &self.f);
-        vec![
-            repeated(
-                "euler",
-                1,
-                Box::new(|| {
-                    let chi = euler(t, f, |v| v < 0.0, Connectivity::TwentySix)?;
-                    Ok(f64::from(i32::try_from(chi)?))
-                }),
-            ),
-            repeated(
-                "dilate",
-                1,
-                Box::new(|| Ok(dilate(t, Connectivity::TwentySix, STEPS)?.0.leaf_count() as f64)),
-            ),
-            repeated(
-                "erode",
-                1,
-                Box::new(|| Ok(erode(t, Connectivity::TwentySix, STEPS)?.0.leaf_count() as f64)),
             ),
         ]
     }

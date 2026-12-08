@@ -15,7 +15,7 @@ own and knows nothing of its users.
 | a CFD solver | time-stepping fields, stencils | shared topology, neighbour tables, double buffering, leaf-parallel writes, determinism |
 | a shape kernel | building, combining and offsetting level sets | tiles, random access, dilation and pruning |
 | a process exchanging fields | passing grids between processes | a zero-copy, memory-mappable file |
-| `colino` | converting and checking outside shapes | flood fill, connected components, Euler characteristic |
+| `colino` | converting and checking outside shapes | `pentola` for flood fill, connected components and Euler characteristic |
 | a producer of Hermite data, such as one building from analytic shapes, and a reader building cut cells | writing and reading signs and edge crossings without knowing each other | the Hermite data format (§4.9) |
 | a developer or agent checking a change | seeing a field | a slice as PNG, a field for ParaView (§6.1) |
 | someone who receives a grid file and writes no Rust | seeing what it holds, a slice of it, or it converted for another tool | `mestolo` (§6.3) |
@@ -35,7 +35,8 @@ a discretisation, its user's.
 
 | Crate | Contents |
 | :--- | :--- |
-| `brodo` | The sparse tree, `Topology`, `Field<T>`, `Grid<T>`, topology editing and `Remap`, `LeafManifest`, `ValueAccessor`, leaf-parallel updates and gather, topology analysis, `GridView`, the file profiles, the Hermite data format, OpenVDB files, checking output (slice PNG, VTK) |
+| `brodo` | The sparse tree, `Topology`, `Field<T>`, `Grid<T>`, topology editing and `Remap`, `LeafManifest`, `ValueAccessor`, leaf-parallel updates and gather, `GridView`, the file profiles, the Hermite data format, OpenVDB files, checking output (slice PNG, VTK) |
+| `pentola` | Topology analysis (connected-component labelling, flood fill, Euler characteristic) and morphology (dilation and erosion of topology and values) on brodo's tree (ADR-0063) |
 | `colino` | Meshes to narrow-band SDFs on brodo's tree, and the topology report |
 | `piatto` | A viewer of cache-profile files, as a library and a thin windowed program; built only when needed (ADR-0018) |
 | `mestolo` | A command that looks inside brodo's files: what they hold, a slice as PNG, a conversion to `.vdb` or `.vtu` (ADR-0050) |
@@ -61,7 +62,7 @@ The dependency order between crates is CODING.md Rule 11, listed in
 ├── docs/logo/                   # the logo, light and dark, and the icons, as SVG and PNG
 ├── scripts/audit/               # the audit, and project.py, its settings
 ├── scripts/hooks/               # git and agent hooks
-├── crates/brodo/, crates/colino/, crates/mestolo/, crates/piatto/ (if built)
+├── crates/brodo/, crates/pentola/, crates/colino/, crates/mestolo/, crates/piatto/ (if built)
 │                                # each crate's LICENSE-MIT and LICENSE-APACHE link to the root's
 ├── spikes/                      # throwaway prototypes, never in the build
 ├── fuzz/                        # cargo-fuzz targets, outside the workspace (ADR-0006)
@@ -123,7 +124,7 @@ pub struct Field<T> {
   tiles)
   go through an editor (`TopologyEditor`) and take effect at `commit`, which
   returns a new topology and a `Remap` to it, and leaves the old topology usable; dilation
-  and erosion (§4.5) are `morphology` functions returning such a pair. Every
+  and erosion (§8) are `pentola::morphology` functions returning such a pair. Every
   field on the old topology is remapped by it. Removing a leaf removes the nodes it leaves
   empty; in a tile it is refused (ADR-0025). Removing a tile, at any level, does the same
   (`remove_tile`), so that a region a tile held is the background again in one call; a
@@ -202,37 +203,9 @@ fastest, and an `Offset` is made from its number or its step as from what gives 
 - Reductions have a fixed-order mode whose result does not depend on the thread count: a
   partial result per leaf, in parallel, folded in leaf order.
 
-### 4.5 Topology analysis
+### 4.5 Topology analysis and morphology
 
-- Connected-component labelling on the sparse tree, tiles included, with 6- or
-  26-connectivity, of the voxels whose value meets a condition (`Fn(T) -> bool`), applied
-  alike to leaf voxels, tiles and the background; no per-voxel mask is needed. Flood fill
-  is the component of a seed, built on the labelling. Each component says whether it
-  reaches the unbounded background outside the tree, and the outside's label is named.
-  Labels are read a voxel, a leaf's 512 or a tile at a time.
-- The units joined are the components of each leaf's voxels, found first for every leaf
-  in parallel on a mask of the voxels meeting the condition, tiles, the empty places of
-  lower and upper nodes and of the root (each a region of its own size), and the outside
-  (ADR-0013). Empty regions at the root are runs within the root's keys' bounding box,
-  grown by one region: of keyless z, of keyless y within a keyed z, and of x between a
-  keyed row's keys, each one unit, so enclosed background stays apart from the outside and
-  no spread of keys is refused. Adjacency between regions of different sizes is found by
-  descending the levels with an explicit stack, never voxel by voxel over a large region.
-  Components are numbered in the order of their first unit, the outside first, a leaf's
-  components in the order of their first voxels, x fastest, so labels do not depend on
-  anything but the input, and a component holding the outside is component 0.
-- The Euler characteristic χ of the voxels meeting a condition (ADR-0024): of the closed
-  unit cubes under 26-connectivity, of the open ones under 6. Each lattice vertex owns
-  the cells on its positive side, so χ sums a table of its 2×2×2 pattern; a vertex
-  touching a leaf is summed by the leaf holding the first of its voxels, per leaf in
-  parallel; elsewhere only the edges of the tiles meeting the condition are walked. A set
-  holding the background is unbounded and refused.
-- Dilation and erosion (ADR-0025), by k steps, 6- or 26-connected. Of a topology, on
-  whole leaves: dilating adds a leaf at every background cell within reach of a leaf or
-  tile, eroding removes every leaf within reach of the background, beyond the `i32` range
-  the background as everywhere (§4.3), splitting a larger
-  tile where it must; each returns its `Remap`. Of values on a fixed topology: a max or a
-  min over the neighbourhood, k times, written to leaf voxels only.
+They are in the `pentola` crate (§8, ADR-0063).
 
 ### 4.6 Frozen view (ADR-0016)
 
@@ -628,3 +601,37 @@ Rust. It uses no GPU and no window.
   V1), and `rust-version` rises only with MAJOR or MINOR (V7; ADR-0011, ADR-0040).
 - The `GridView` layout and each file profile have their own format version (TESTING.md
   V6); a release reads its own and the one before it (ADR-0038).
+
+## 8. `pentola` (ADR-0063)
+
+Topology analysis and morphology on `brodo`'s sparse tree.
+
+- Connected-component labelling on the sparse tree, tiles included, with 6- or
+  26-connectivity, of the voxels whose value meets a condition (`Fn(T) -> bool`), applied
+  alike to leaf voxels, tiles and the background; no per-voxel mask is needed. Flood fill
+  is the component of a seed, built on the labelling. Each component says whether it
+  reaches the unbounded background outside the tree, and the outside's label is named.
+  Labels are read a voxel, a leaf's 512 or a tile at a time.
+- The units joined are the components of each leaf's voxels, found first for every leaf
+  in parallel on a mask of the voxels meeting the condition, tiles, the empty places of
+  lower and upper nodes and of the root (each a region of its own size), and the outside
+  (ADR-0013). Empty regions at the root are runs within the root's keys' bounding box,
+  grown by one region: of keyless z, of keyless y within a keyed z, and of x between a
+  keyed row's keys, each one unit, so enclosed background stays apart from the outside and
+  no spread of keys is refused. Adjacency between regions of different sizes is found by
+  descending the levels with an explicit stack, never voxel by voxel over a large region.
+  Components are numbered in the order of their first unit, the outside first, a leaf's
+  components in the order of their first voxels, x fastest, so labels do not depend on
+  anything but the input, and a component holding the outside is component 0.
+- The Euler characteristic χ of the voxels meeting a condition (ADR-0024): of the closed
+  unit cubes under 26-connectivity, of the open ones under 6. Each lattice vertex owns
+  the cells on its positive side, so χ sums a table of its 2×2×2 pattern; a vertex
+  touching a leaf is summed by the leaf holding the first of its voxels, per leaf in
+  parallel; elsewhere only the edges of the tiles meeting the condition are walked. A set
+  holding the background is unbounded and refused.
+- Dilation and erosion (ADR-0025), by k steps, 6- or 26-connected. Of a topology, on
+  whole leaves: dilating adds a leaf at every background cell within reach of a leaf or
+  tile, eroding removes every leaf within reach of the background, beyond the `i32` range
+  the background as everywhere (§4.3), splitting a larger tile where it must; each returns
+  its `Remap`. Of values on a fixed topology: a max or a min over the neighbourhood, k
+  times, written to leaf voxels only.

@@ -158,26 +158,32 @@ impl Topology {
     }
 
     /// Whether an upper node holds the voxel's region of 4096³ voxels.
-    pub(crate) fn has_upper_node(&self, v: Coord) -> bool {
+    #[doc(hidden)]
+    pub fn has_upper_node(&self, v: Coord) -> bool {
         self.tree.has_upper_node(v)
     }
 
     /// Whether a lower node holds the voxel's region of 128³ voxels.
-    pub(crate) fn has_lower_node(&self, v: Coord) -> bool {
+    #[doc(hidden)]
+    pub fn has_lower_node(&self, v: Coord) -> bool {
         self.tree.has_lower_node(v)
     }
 
     /// What each place of the upper node at `key` holds, x fastest.
-    pub(crate) fn upper_places(&self, key: Coord) -> Vec<crate::tree::Place> {
+    #[doc(hidden)]
+    pub fn upper_places(&self, key: Coord) -> Vec<crate::tree::Place> {
         self.tree.upper_places(key)
     }
 
     /// The root's keys, in key order.
-    pub(crate) fn root_keys(&self) -> impl Iterator<Item = Coord> + '_ {
+    #[doc(hidden)]
+    pub fn root_keys(&self) -> impl Iterator<Item = Coord> + '_ {
         self.tree.root_keys()
     }
 
-    pub(crate) fn stamp(&self) -> u64 {
+    /// The topology's identity stamp.
+    #[doc(hidden)]
+    pub fn stamp(&self) -> u64 {
         self.stamp
     }
 
@@ -253,7 +259,8 @@ impl Topology {
     /// What holds the voxel, starting from the deepest region of `path` that holds it, and
     /// updating `path` (`ValueAccessor`). `path` must have been used with this topology
     /// only, as an accessor ensures by borrowing it.
-    pub(crate) fn locate_on(&self, path: &mut Path, v: Coord) -> Location {
+    #[doc(hidden)]
+    pub fn locate_on(&self, path: &mut Path, v: Coord) -> Location {
         let (leaf_o, lower_o, upper_o) =
             (TileLevel::Lower.origin(v), TileLevel::Upper.origin(v), TileLevel::Root.origin(v));
         if let Cached::Warm(o, loc) = path.leaf
@@ -358,8 +365,9 @@ enum Cached<T> {
 
 /// The regions last visited in a topology's tree, with their nodes and what held the last
 /// leaf-sized region (ARCHITECTURE.md §4.4).
+#[doc(hidden)]
 #[derive(Debug, Clone, Default)]
-pub(crate) struct Path {
+pub struct Path {
     upper: Cached<u32>,
     lower: Cached<u32>,
     leaf: Cached<Location>,

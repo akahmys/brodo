@@ -3,15 +3,15 @@
 //! their known values. The dense box covers every leaf and tile with a margin; the
 //! background never meets the condition, so nothing beyond the box is counted.
 
-use brodo::analysis::euler;
-use brodo::analysis::{Connectivity, Label, label};
-use brodo::error::AnalysisError;
 use brodo::field::Field;
 use brodo::topology::Topology;
 use brodo::tree::{Coord, TileLevel};
+use pentola::analysis::euler;
+use pentola::analysis::{Connectivity, Label, label};
+use pentola::error::AnalysisError;
 use proptest::prelude::*;
 
-#[path = "support/lcg.rs"]
+#[path = "../../brodo/tests/support/lcg.rs"]
 mod lcg;
 
 /// The dense box: voxels from LO to HI - 1 on each axis, one beyond the leaves and tiles

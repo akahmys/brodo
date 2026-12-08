@@ -12,11 +12,13 @@
 
 use std::collections::BTreeMap;
 
-use crate::error::{AnalysisError, FieldError};
-use crate::field::{Field, Value, leaf_place};
-use crate::topology::{LeafNumber, Location, TileNumber, Topology};
-use crate::tree::{Coord, TileLevel};
-use crate::tree::{LEAF_LOG2, LOWER_SPAN_LOG2, UPPER_SPAN_LOG2};
+use brodo::error::FieldError;
+use brodo::field::{Field, Value, leaf_place};
+use brodo::topology::{LeafNumber, Location, TileNumber, Topology};
+use brodo::tree::{Coord, TileLevel};
+use brodo::tree::{LEAF_LOG2, LOWER_SPAN_LOG2, UPPER_SPAN_LOG2};
+
+use crate::error::AnalysisError;
 
 mod euler;
 mod leaves;
@@ -335,7 +337,7 @@ mod tests {
         assert!(matches!(fits_units(leaves, 511), Err(AnalysisError::TooLarge)));
         assert!(matches!(fits_units(1 << 23, 0), Err(AnalysisError::TooLarge)));
     }
-    use crate::topology::TopologyEditor;
+    use brodo::topology::TopologyEditor;
 
     fn topology(edit: impl FnOnce(&mut TopologyEditor<'_>)) -> Topology {
         let empty = Topology::new();

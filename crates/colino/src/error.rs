@@ -258,7 +258,7 @@ pub enum ReportError {
     Mesh(#[from] MeshError),
     /// Labelling or the Euler characteristic was refused.
     #[error(transparent)]
-    Analysis(#[from] brodo::error::AnalysisError),
+    Analysis(#[from] pentola::error::AnalysisError),
     /// The grid's transform is not the axis-aligned one conversion writes.
     #[error("the grid's transform is not axis-aligned with positive voxel sizes")]
     Transform,

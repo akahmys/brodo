@@ -5,10 +5,8 @@
 //! losing the attribute fails the gate. Each struct a user builds is built by its
 //! constructor and set by assignment, which a field added later leaves working.
 
-use brodo::analysis::Connectivity;
 #[cfg(feature = "archive")]
 use brodo::archive::Encoding;
-use brodo::error::AnalysisError;
 use brodo::error::GridError;
 #[cfg(feature = "slice-png")]
 use brodo::error::SliceError;
@@ -25,18 +23,6 @@ use brodo::kind::FileKind;
 use brodo::meta::GridMeta;
 #[cfg(feature = "slice-png")]
 use brodo::slice::{Axis, ColorMap, Image, Slice};
-
-fn analysis_error(e: &AnalysisError) -> &'static str {
-    match e {
-        AnalysisError::Field(..) => "Field",
-        AnalysisError::Tree(..) => "Tree",
-        AnalysisError::TooSpread => "TooSpread",
-        AnalysisError::TooLarge => "TooLarge",
-        AnalysisError::Unlabelled(..) => "Unlabelled",
-        AnalysisError::Unbounded => "Unbounded",
-        _ => "later",
-    }
-}
 
 fn tree_error(e: &TreeError) -> &'static str {
     match e {
@@ -273,14 +259,6 @@ fn file_kind(k: FileKind) -> &'static str {
     }
 }
 
-fn connectivity(c: Connectivity) -> &'static str {
-    match c {
-        Connectivity::Six => "Six",
-        Connectivity::TwentySix => "TwentySix",
-        _ => "later",
-    }
-}
-
 #[cfg(feature = "slice-png")]
 fn color_map(e: &ColorMap) -> &'static str {
     match e {
@@ -292,7 +270,6 @@ fn color_map(e: &ColorMap) -> &'static str {
 
 #[test]
 fn every_enum_that_may_grow_is_matched_with_a_wildcard() {
-    assert_eq!(analysis_error(&AnalysisError::TooSpread), "TooSpread");
     assert_eq!(tree_error(&TreeError::TooManyTiles), "TooManyTiles");
     assert_eq!(field_error(&FieldError::StaleField), "StaleField");
     assert_eq!(freeze_error(&FreezeError::TooLarge), "TooLarge");
@@ -308,7 +285,6 @@ fn every_enum_that_may_grow_is_matched_with_a_wildcard() {
     #[cfg(feature = "vtk")]
     assert_eq!(vtk_error(&VtkError::Inconsistent), "Inconsistent");
     assert_eq!(ghost_width(&GhostWidth::Two), "Two");
-    assert_eq!(connectivity(Connectivity::Six), "Six");
     assert_eq!(grid_error(&GridError::Tree(TreeError::TooManyTiles)), "Tree");
     #[cfg(feature = "slice-png")]
     assert_eq!(color_map(&ColorMap::Diverging { limit: 1.0 }), "Diverging");
@@ -380,8 +356,4 @@ fn a_value_type_of_a_users_own_serves_in_memory() {
     })
     .unwrap();
     assert_eq!(f.value_at(&t, [17, 1, 1]).unwrap(), Material { id: 2, flags: 1 });
-    let labels =
-        brodo::analysis::label(&t, &f, |m| m.flags == 1, brodo::analysis::Connectivity::TwentySix)
-            .unwrap();
-    assert_eq!(labels.count(), 2);
 }

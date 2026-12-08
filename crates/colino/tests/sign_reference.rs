@@ -7,12 +7,12 @@
 mod boxes;
 mod common;
 
-use brodo::analysis::{Connectivity, label};
 use brodo::topology::Topology;
 use brodo::tree::Coord;
 use colino::convert::{Converted, Options, Sign, convert};
 use colino::mesh::Mesh;
 use common::{sphere, torus};
+use pentola::analysis::{Connectivity, label};
 
 /// A conversion's leaves, their values and its tiles, as bits.
 fn bytes(c: &Converted) -> Vec<u32> {

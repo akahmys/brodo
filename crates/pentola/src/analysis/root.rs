@@ -4,8 +4,8 @@ use std::collections::BTreeMap;
 
 use super::units::Units;
 use super::{Region, region_of};
-use crate::topology::Topology;
-use crate::tree::Coord;
+use brodo::topology::Topology;
+use brodo::tree::Coord;
 
 /// Root regions along x, none holding a key, and their unit.
 #[derive(Debug, Clone, Copy)]
