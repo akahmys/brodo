@@ -8,14 +8,11 @@ the design is in [ARCHITECTURE.md](ARCHITECTURE.md); versions are in
 
 Overwritten at the end of every unit of work (PLANNING.md §1). History is in git.
 
-- **Done**: P14's closing checks (chosen by the owner, 2026-12-07): T7 Miri (`brodo` 3,
-  `colino` 1); T6 fuzzing on the three changed untrusted-input targets (`archive`, `vdb`,
-  `cache_file`, 900 s each, no finding); T11 mutation testing on the 25 changed files
-  (2799 mutants, GitHub Actions run 47815104048 and the re-run of the 5 functions fixed:
-  6 exclusions approved in ADR-0023, the rest killed by tests or fixes).
-- **Next**: P14's closing checks are done, and the version is 1.5.0. Its tag, GitHub
-  release and publication on crates.io follow (TESTING.md V4); then `pentola`'s move and
-  the cut by surface area as 2.0.0 (§2), ADR-0063 proposed.
+- **Done**: P14 released as 1.5.0 (2026-12-08, `4d22b4a`): brodo, colino and mestolo
+  published on crates.io by the owner, tag `v1.5.0` and its GitHub release made, and
+  P14's issues (18 to 28) closed.
+- **Next**: `pentola`'s move and the cut by surface area as 2.0.0 (§2), ADR-0063
+  proposed.
 
 ## 2. Milestones
 
@@ -23,7 +20,7 @@ Named after the project group's phases (ADR-0011); the checks a milestone closes
 TESTING.md §2's and its checklist lists them (ADR-0033). A closed milestone leaves this
 file: what it brought is in its version's CHANGELOG.md section, and its checklist in git,
 in this file as of `53f69d5` (P0 to P9), `711cf5b` (P10), `e27fd49` (P11), `6f1140a`
-(P12) and `f0a9c44` (P13).
+(P12), `f0a9c44` (P13) and `4d22b4a` (P14).
 
 | Milestone | Version | Closed |
 | :--- | :--- | :--- |
@@ -43,85 +40,7 @@ in this file as of `53f69d5` (P0 to P9), `711cf5b` (P10), `e27fd49` (P11), `6f11
 | P12, picking a grid, and fields between topologies | 1.3.0 | 2026-11-12 |
 | A fix of 1.3.0, no milestone | 1.3.1 | 2026-11-18 |
 | P13, reading only what is needed, and rounding off the issues | 1.4.0 | 2026-11-18 |
-
-### P14 — speed and memory, outputs unchanged
-
-Set by the owner on 2026-11-18, to be released as 1.5.0: faster and smaller, no byte of a
-written file and no promised result changed, each change measured by a benchmark before
-it lands (TESTING.md T10), a benchmark item added first where none covers the code. Each
-item is a GitHub issue of the milestone P14, its `owner-approved` label last applied by
-`akahmys` (checked 2026-11-18). In this order, each after what it builds on: 18 before the
-spikes on colino's queries, 19 before labelling and the benchmarks it speeds, 20 before 24,
-and each spike after the item it is measured against.
-
-- [x] [Issue 18](https://github.com/akahmys/brodo/issues/18): colino's sign only for the leaves kept in the band
-- [x] [Issue 19](https://github.com/akahmys/brodo/issues/19): a node's child found by a rank table
-- [x] [Issue 20](https://github.com/akahmys/brodo/issues/20): read buffers allocated zeroed:
-      declined (owner, 2026-11-21). Allocated by zerocopy's `new_vec_zeroed`, the four
-      read buffers gained only on `archive_read_8bit_x8`, 3.37 to 3.45 ms against 3.52 to
-      3.59, `archive_read_x8` and `cache_read_x16` within the runs' spread, and
-      `cache_map_x256`, whose path holds none of them, ran 12.3 to 12.6 ms against 7.8 to
-      7.9, again with the archive's three alone, and not with zerocopy's `alloc` feature
-      alone (A, B, B, A in one session, Apple M5); the cause is not established
-- [x] [Issue 21](https://github.com/akahmys/brodo/issues/21): gather by rows
-- [x] [Issue 22](https://github.com/akahmys/brodo/issues/22): colino's Hermite signs, query stacks and candidates
-- [x] [Issue 23](https://github.com/akahmys/brodo/issues/23): colino's parity sign shared along a leaf's lines
-      (label checked again 2026-11-26)
-- [x] [Issue 24](https://github.com/akahmys/brodo/issues/24): an archive's ranges, binary16 and whole read
-      (label checked again 2026-11-27)
-- [x] [Issue 25](https://github.com/akahmys/brodo/issues/25): labelling by each leaf's components
-      (label checked again 2026-12-02)
-- [x] [Issue 26](https://github.com/akahmys/brodo/issues/26): benchmarks for the Euler characteristic, dilation and `.vdb`, and what
-      they show (label checked again 2026-12-02). A `.vdb` write streamed to the file
-      rather than built whole was declined (owner, 2026-12-02): it saved the file's bytes,
-      5.8 MB here, and no time, and made `leaf_parallel_update_x32`, whose path holds none
-      of it, 13 to 16 % slower, again with one codegen unit, with every function and block
-      aligned to 64 bytes, and with 5.8 MB allocated and freed where the whole file had
-      been, while the code before it ran as fast without the `vdb_write` item (A, B, B, A
-      in one session, Apple M5); the cause is not established
-- [x] B-028, B-029 and B-030 (§3, issues 27 to 29) answered by their spikes and ADRs, before
-      anything is written. B-028 answered and taken (ADR-0027's amendment of 2026-12-03,
-      [Issue 27](https://github.com/akahmys/brodo/issues/27)'s label checked again 2026-12-03);
-      B-029 answered, neither encoding added (ADR-0016's amendment of 2026-12-03,
-      [Issue 28](https://github.com/akahmys/brodo/issues/28)); B-030 answered, the cut by
-      surface area taken in 2.0.0 (ADR-0027's amendment of 2026-12-03,
-      [Issue 29](https://github.com/akahmys/brodo/issues/29))
-- [x] A refactoring of the whole workspace, set by the owner on 2026-11-18 and its scope on
-      2026-12-03, outputs and API unchanged: the bounded read of a file shared by brodo and
-      colino; `archive.rs` and `analysis.rs` split by role; the tooling's provision for an
-      `xtask` that does not exist removed, its repeated helpers made one; §1 kept a
-      snapshot, the facts only it held moved to their homes. The byte cursors of
-      `cache.rs` and `vdb_read.rs` stay two, the owner deciding on 2026-12-03 that one
-      would lengthen their calls and blur which error is named. The API's uneven shapes,
-      its limits, argument order and errors' names, wait for a MAJOR
-- [x] The guard serving every agent named so, and a command piped or redirected after a
-      push no longer refused: a change to the agents' own guard, applied by the owner
-      (ADR-0003's amendment of 2026-12-03)
-- [x] The retrospective and refactoring (PLANNING.md §7), with five additions to the audit
-      the owner proposed on 2026-11-21, not taken before it unless the owner brings them
-      forward: (1) the hand-written checks and guards tried in every gate on cases of known
-      answer, and a check running a tool telling "found", "none" and "did not run" apart;
-      (2) no name of the local list of forbidden sources (AGENTS.md S1) in a committed text
-      file or commit message, checked without writing the names into the repository;
-      (3) the gate run by a `pre-push` hook, refusing uncommitted changes, what is too slow
-      moved to the version step; (4) each figure a record quotes from a spike found in that
-      spike's output, and how older spikes are treated; (5) a CPU time and memory limit per
-      test binary, `NAME.md §N` references resolving, and every file of `scripts/audit/`
-      and `scripts/hooks/` described in AUDITING.md. For each: what brodo already does,
-      read and tried on known cases before deciding, then a recommendation to take, leave
-      or reshape it, with a plan, an estimate and pass conditions written before measuring,
-      put to the owner; each taken lands with its ADR (AGENTS.md, "Changing the rules")
-      (done 2026-12-04). The retrospective's other findings, decided by the owner on
-      2026-12-06: a stated range held by a test at its ends (ADR-0043's amendment), a
-      break shown in a copy of the tree (ADR-0020's amendment), and B-033 (§3); the
-      refactoring is 4f487f1's, `crates/` unchanged since
-- [x] B-033 (§3) answered by its spike and ADR-0019: the benchmarks built in one codegen
-      unit and every baseline recorded again (owner, 2026-12-06)
-- [x] The closing checks, chosen by the owner (2026-12-07): T7 Miri (`brodo` 3, `colino`
-      1); T6 fuzzing (`archive`, `vdb`, `cache_file`, 900 s each, no finding); T11 mutation
-      testing on the 25 changed files (2799 mutants, GitHub Actions run 47815104048, 6
-      exclusions approved in ADR-0023, the rest killed and verified)
-- [x] Version 1.5.0 (TESTING.md V2–V4, 2026-12-08)
+| P14, speed and memory, outputs unchanged | 1.5.0 | 2026-12-08 |
 
 ### Planned — `pentola`, as 2.0.0
 
