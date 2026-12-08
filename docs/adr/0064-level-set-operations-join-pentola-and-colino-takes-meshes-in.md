@@ -1,0 +1,74 @@
+# ADR-0064: Operations on level sets join `pentola`, and `colino` is the way meshes come in
+
+- **Status**: Accepted
+- **Date**: 2026-12-08
+
+## Context
+
+ADR-0012's amendment of 2026-11-02 kept operations on level sets outside the repository
+(B-003), and ADR-0063 named `pentola` as where they would go should a decision bring them
+in. On 2026-12-08 the owner brought in operations of their own on brodo's grids, 3,633
+lines in 17 files, their licence the owner's to give (MIT OR Apache-2.0): Booleans, hard,
+blended by a rolling ball and chamfered; offsets, openings, closings and shells; a grid's
+zero set as a mesh, by surface nets and by Dual Contouring with the quadratic error
+function (Ju et al. 2002), and the repair of that mesh's self-intersections; mass
+properties; a minimum wall thickness; closed voids; and binary STL written.
+
+Brought in beside colino as it was, they would make a second mesh type, a second search
+for a mesh's nearest point and a second STL format. They would also break the order of
+the crates: an offset or a shell finds each voxel's distance to a mesh, as colino's
+conversion does, and colino depended on `pentola` for its topology report and its check
+of thin places. colino's conversion itself (`convert`, `hermite`) used neither.
+
+The owner asked for the cleanest structure for the project as a library, backward
+compatibility set aside in 2.0, with brodo a sparse-volume crate and meshes given no more
+than the volumes need. Three structures were weighed on 2026-12-08: three crates,
+colino merged into `pentola`; four, as below; and five, meshes in a crate of their own.
+
+## Decision
+
+Accepted by the owner on 2026-12-08.
+
+
+- **The order** is `brodo`, `colino`, `pentola`, `mestolo` (CODING.md Rule 11, `LAYERS`).
+- **brodo** stays a store of sparse volumes (ADR-0012): no operation on level sets and no
+  mesh.
+- **colino is the way meshes come in**: its `Mesh`, reading STL, OBJ and 3MF, writing
+  binary STL, and the conversion of a mesh to a narrow-band SDF and to Hermite data. It
+  depends on brodo alone. Its tree of boxes, distances, intersections and winding number
+  serve the conversion; `pentola` uses them as items under `#[doc(hidden)]`, which promise
+  nothing (AGENTS.md), so that meshes are given no more public API than the conversion's.
+- **pentola holds the operations on volumes**: analysis and morphology (ADR-0063), the
+  topology report and the check of thin places, moved from colino, and the operations
+  brought in: Booleans, offsets and shells, a grid's zero set as a colino `Mesh`, mass
+  properties, wall thickness and voids. It depends on brodo and colino.
+- **One of each**: the brought-in mesh type and nearest-point search give way to colino's,
+  the search chosen by a benchmark of both before it lands (TESTING.md T10).
+- **No concept of a user** (AGENTS.md S4): what the brought-in code carried for its
+  original user, a scalar type with a derivative by a parameter (`Dual`, `Probe`, `Sens`)
+  and words of a shape graph and its evaluation, is left out; the operations work in `f32`
+  and `f64`. References to the original project's records are replaced by brodo's.
+- **Recorded**: PROVENANCE.md names each brought-in file's source as the owner's own code,
+  brought in on 2026-12-08, without naming the project it came from, and the papers it
+  draws on.
+
+Set aside:
+
+- **Three crates, colino merged into pentola**: one crate fewer, but colino's users, who
+  only convert, would depend on every operation, and colino would end on crates.io.
+- **Five crates, meshes in a crate of their own**: a mesh library usable without volumes,
+  but more crates than a project whose subject is sparse volumes needs, and a second copy
+  of the bounded read of a file.
+- **colino above pentola, as it was**: an offset would need colino's distances from below
+  it.
+
+## Consequences
+
+- Version 2.0.0 of every crate: `colino::report` and colino's check of thin places become
+  `pentola`'s; colino's tree of boxes, distances, intersections and winding number leave
+  its public API; CHANGELOG.md tells a user each moved path.
+- ARCHITECTURE.md §1's "out of scope" no longer lists level-set operations and SDF to mesh
+  for the project, only for brodo; §2, §5 and §8 follow.
+- ADR-0012 and ADR-0063 are amended to name this record; B-003 is answered by it.
+- Each brought-in operation lands with its reference tests (TESTING.md T12, T3), its
+  PROVENANCE.md row, its benchmark items and its mutants run at the milestone's close.

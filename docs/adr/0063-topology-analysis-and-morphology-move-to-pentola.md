@@ -1,6 +1,6 @@
 # ADR-0063: Topology analysis and morphology move to a fourth crate, `pentola`, in 2.0
 
-- **Status**: Accepted
+- **Status**: Amended
 - **Date**: 2026-12-02
 
 ## Context
@@ -73,3 +73,13 @@ Set aside:
   are now `pentola::analysis::*` and `pentola::morphology::*`, and that a dependency on
   `pentola` is added.
 - brodo's API gains 16 hidden items, which ADR-0013 to ADR-0015 may change in any version.
+
+## Amendment: level-set operations brought in
+
+- **Date**: 2026-12-08
+
+B-003 was answered again by ADR-0064, accepted by the owner on 2026-12-08: operations on
+level sets of the owner's own come into the repository, in `pentola`, not in brodo, which
+stays a store of sparse volumes. The order of the crates is `brodo`, `colino`, `pentola`,
+`mestolo`: colino is the way meshes come in and depends on brodo alone, and `pentola`,
+holding the operations on volumes, depends on both.

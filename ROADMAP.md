@@ -8,14 +8,13 @@ the design is in [ARCHITECTURE.md](ARCHITECTURE.md); versions are in
 
 Overwritten at the end of every unit of work (PLANNING.md §1). History is in git.
 
-- **Done**: `pentola` extracted (2026-12-08): `analysis` and `morphology` moved whole from
-  brodo with their tests, PROVENANCE.md rows and benchmark items, brodo's internals given
-  as 16 hidden items, `AnalysisError::TooSpread` removed (issue 32), colino depending on
-  `pentola`. Every moved test passes unchanged but for its imports; `label`, `label_6`,
-  `euler`, `dilate` and `erode` within 1.7 % of their brodo baselines, brodo's and colino's
-  items `ok` (Apple M5, 2026-12-08).
-- **Next**: colino's tree cut by surface area (issue 29), an item on a mesh of thin
-  triangles added first.
+- **Done**: ADR-0064 accepted by the owner (2026-12-08): operations on level sets of the
+  owner's own join `pentola`, and colino becomes the way meshes come in, below `pentola`
+  (B-003 answered; ADR-0012 and ADR-0063 amended). Before it, `pentola` extracted
+  (0f5f768, 5d8b776).
+- **Next**: the order `brodo`, `colino`, `pentola`, `mestolo` (ADR-0064, accepted
+  2026-12-08): colino's topology report and check of thin places moved to `pentola`; then
+  the owner's grid operations, held in `target/incoming/grid/` until each lands.
 
 ## 2. Milestones
 
@@ -55,7 +54,8 @@ fourth crate, `pentola` (ADR-0063), `AnalysisError::TooSpread` is removed
 output and command options are updated
 ([Issue 30](https://github.com/akahmys/brodo/issues/30) and
 [Issue 31](https://github.com/akahmys/brodo/issues/31), `owner-approved` checked
-2026-12-08; ADR-0050). Operations on level sets stay outside the repository (B-003).
+2026-12-08; ADR-0050). Operations on level sets of the owner's own, brought in on
+2026-12-08, join `pentola`, and colino becomes the way meshes come in (ADR-0064).
 
 - [x] ADR-0063 accepted by the owner, ADR-0012 amended to name it
 - [x] brodo's internals that `pentola` needs given as public items under `#[doc(hidden)]`
@@ -64,6 +64,23 @@ output and command options are updated
       benchmark items; every reference test passing unchanged but for the crate it calls,
       and each moved item held to its brodo baseline
 - [x] colino depending on `pentola`; ARCHITECTURE.md §1, §2 and §4.5 naming it
+- [x] ADR-0064 accepted by the owner, ADR-0012 and ADR-0063 amended to name it, B-003
+      answered by it; ARCHITECTURE.md follows each step as it lands
+- [ ] The order `brodo`, `colino`, `pentola`, `mestolo`: colino's topology report and
+      check of thin places moved to `pentola` with their tests, rows and benchmark items;
+      colino depending on brodo alone; its tree of boxes, distances, intersections and
+      winding number given to `pentola` as items under `#[doc(hidden)]`
+- [ ] colino writing binary STL, from the owner's code brought in on 2026-12-08
+- [ ] The brought-in grid operations' base in `pentola`: their layers of grids, their
+      lattice as a `#[non_exhaustive]` options struct (CODING.md Rule 22), their errors in
+      `pentola::error`, and a grid's zero set as a colino `Mesh` by surface nets; no
+      `Dual`, `Probe` or `Sens`, and no word of the original project (ADR-0064)
+- [ ] Booleans: hard, blended by a rolling ball and chamfered
+- [ ] A grid's zero set by Dual Contouring (Ju et al. 2002) with its repair of
+      self-intersections; the nearest-point search one, colino's or the brought-in, chosen
+      by a benchmark of both
+- [ ] Offsets, openings, closings and shells
+- [ ] Mass properties, minimum wall thickness and closed voids
 - [ ] colino's `Bvh::new` cutting each node by the surface area heuristic, binned by 16,
       as `spikes/sah/sah.patch` (issue 29), with a test holding the cut to its least cost
       on known cases, and colino's benchmark items held to their baselines, an item on a

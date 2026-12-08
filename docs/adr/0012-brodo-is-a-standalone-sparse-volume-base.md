@@ -64,3 +64,13 @@ same workspace (ADR-0063, accepted by the owner on 2026-12-08): `brodo` holds th
 fields, frozen view and file formats; `pentola` holds topology analysis and morphology
 above `brodo`; `colino` depends on `pentola` for labelling and the Euler characteristic;
 and `mestolo` sits above them. Operations on level sets remain out of scope (B-003).
+
+## Amendment: level-set operations brought in
+
+- **Date**: 2026-12-08
+
+B-003 was answered again by ADR-0064, accepted by the owner on 2026-12-08: operations on
+level sets of the owner's own come into the repository, in `pentola`, not in brodo, which
+stays a store of sparse volumes. The order of the crates is `brodo`, `colino`, `pentola`,
+`mestolo`: colino is the way meshes come in and depends on brodo alone, and `pentola`,
+holding the operations on volumes, depends on both.
