@@ -79,3 +79,21 @@ Set aside:
 - ADR-0012 and ADR-0063 are amended to name this record; B-003 is answered by it.
 - Each brought-in operation lands with its reference tests (TESTING.md T12, T3), its
   PROVENANCE.md row, its benchmark items and its mutants run at the milestone's close.
+
+## Amendment: the operations take an `Sdf`, and keep no sources
+
+On 2026-12-09 the owner chose, of two shapes each, the operations' API and what they carry:
+
+- **An `Sdf` type** in `pentola::sdf`: a `Grid<f32>` and its `GridMeta`, taken from a
+  colino conversion or from parts checked against brodo's SDF convention (docs/formats.md
+  §5): the mark, one voxel size along each axis with a translation, and a finite, positive
+  background, the band's half-width. Each operation takes one and gives one, or a colino
+  `Mesh`; its settings, such as the most regions it may add, are its own options struct
+  (CODING.md Rule 22). The brought-in lattice, a voxel's corner at i·h with no origin, gave
+  way to the metadata's transform. Set aside: functions taking a grid and a lattice, as
+  brought in, which would not place a conversion with an origin.
+- **No sources**: the brought-in grid of `u32`, the number of the shape deciding each
+  voxel, carried beside the SDF through every operation, served the original project's
+  shapes and is left out (AGENTS.md S4). Set aside: keeping it as a general label of the
+  operand each voxel came from, a second grid in every operation for a use no user has
+  asked for.

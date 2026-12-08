@@ -39,7 +39,7 @@ a discretisation, its user's.
 | :--- | :--- |
 | `brodo` | The sparse tree, `Topology`, `Field<T>`, `Grid<T>`, topology editing and `Remap`, `LeafManifest`, `ValueAccessor`, leaf-parallel updates and gather, `GridView`, the file profiles, the Hermite data format, OpenVDB files, checking output (slice PNG, VTK) |
 | `colino` | The way meshes come in: `Mesh`, reading STL, OBJ and 3MF, and a mesh's conversion to a narrow-band SDF and to Hermite data on brodo's tree (ADR-0064) |
-| `pentola` | Topology analysis (connected-component labelling, flood fill, Euler characteristic), morphology (dilation and erosion of topology and values) and the topology report of a conversion, on brodo's tree (ADR-0063, ADR-0064) |
+| `pentola` | Topology analysis (connected-component labelling, flood fill, Euler characteristic), morphology (dilation and erosion of topology and values), the topology report of a conversion, and signed distance fields and their surfaces, on brodo's tree (ADR-0063, ADR-0064) |
 | `piatto` | A viewer of cache-profile files, as a library and a thin windowed program; built only when needed (ADR-0018) |
 | `mestolo` | A command that looks inside brodo's files: what they hold, a slice as PNG, a conversion to `.vdb` or `.vtu` (ADR-0050) |
 
@@ -577,8 +577,8 @@ Rust. It uses no GPU and no window.
 
 ## 8. `pentola` (ADR-0063)
 
-Topology analysis and morphology on `brodo`'s sparse tree, and the topology report of a
-`colino` conversion.
+Topology analysis and morphology on `brodo`'s sparse tree, the topology report of a
+`colino` conversion, and signed distance fields and their surfaces.
 
 ### 8.1 Analysis and morphology
 
@@ -644,3 +644,16 @@ Topology analysis and morphology on `brodo`'s sparse tree, and the topology repo
   checked, and says so (ADR-0028).
 - The report is of a conversion (§5.1) and its mesh. It is a structure serialisable with `serde` behind the feature `serde`: what may
   have changed, where it may lie (layer 3), and by how much.
+
+### 8.3 Signed distance fields and their surfaces (ADR-0064)
+
+- An `Sdf` is a `Grid<f32>` and its `GridMeta` by brodo's SDF convention (docs/formats.md
+  §5): the metadata marked with its version, its transform one voxel size h along each axis
+  and a translation, and its background, the band's half-width, finite and positive; a
+  colino conversion is one. That its values are distances is taken on the caller's word.
+- Surface nets give its zero set as a colino `Mesh` in world coordinates and the metadata's
+  unit: a vertex in each cell between eight voxel centres where φ changes sign, the mean
+  of its edges' crossings, φ interpolated linearly; and two triangles for each edge
+  between voxel centres where φ changes sign, counter-clockwise seen from φ ≥ 0. Only
+  edges from a leaf's voxels are met, the convention keeping tiles a band deep; a mesh
+  whose vertices outgrow `u32`, or a cell past brodo's coordinates, is refused.

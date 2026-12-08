@@ -5,7 +5,7 @@
 use colino::convert::{Options, convert};
 use colino::mesh::Mesh;
 use pentola::analysis::Connectivity;
-use pentola::error::{AnalysisError, ReportError};
+use pentola::error::{AnalysisError, ReportError, SdfError};
 use pentola::report::{Check, Place, Reference, ThinKind, report};
 use pentola::surface::Surface;
 
@@ -24,6 +24,19 @@ fn connectivity(e: Connectivity) -> &'static str {
     match e {
         Connectivity::Six => "Six",
         Connectivity::TwentySix => "TwentySix",
+        _ => "later",
+    }
+}
+
+fn sdf_error(e: &SdfError) -> &'static str {
+    match e {
+        SdfError::NotSdf => "NotSdf",
+        SdfError::Transform => "Transform",
+        SdfError::Band => "Band",
+        SdfError::MeshTooLarge => "MeshTooLarge",
+        SdfError::Meta(..) => "Meta",
+        SdfError::Field(..) => "Field",
+        SdfError::Tree(..) => "Tree",
         _ => "later",
     }
 }
@@ -87,6 +100,7 @@ fn every_pentola_enum_that_may_grow_is_matched_with_a_wildcard() {
     assert_eq!(analysis_error(&AnalysisError::TooLarge), "TooLarge");
     assert_eq!(connectivity(Connectivity::Six), "Six");
     assert_eq!(report_error(&ReportError::Transform), "Transform");
+    assert_eq!(sdf_error(&SdfError::Band), "Band");
     assert_eq!(thin_kind(&ThinKind::Gap), "Gap");
     assert_eq!(check(&Check::Unchecked), "Unchecked");
     let mesh = tetrahedron().with_unit(Some("mm".to_owned()));

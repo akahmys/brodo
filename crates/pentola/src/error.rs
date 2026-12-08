@@ -1,5 +1,5 @@
-//! Errors returned by topology analysis and the topology report (ADR-0058, ADR-0063,
-//! ADR-0064).
+//! Errors returned by topology analysis, the topology report and the operations on signed
+//! distance fields (ADR-0058, ADR-0063, ADR-0064).
 
 use brodo::error::{FieldError, TreeError};
 use brodo::tree::Coord;
@@ -48,4 +48,34 @@ pub enum ReportError {
     /// The region at this place in the regions given has a point that is not finite.
     #[error("region {0}'s point is not finite")]
     Region(usize),
+}
+
+/// Why a grid is not taken as a signed distance field, or an operation on one failed
+/// (ADR-0064).
+#[derive(Debug, Clone, PartialEq, thiserror::Error)]
+#[non_exhaustive]
+pub enum SdfError {
+    /// The metadata's `extra` does not hold `brodo::meta::SDF_KEY` at
+    /// `brodo::meta::SDF_VERSION`.
+    #[error("the grid is not marked as brodo's SDF convention, version 2")]
+    NotSdf,
+    /// The transform is not a uniform scale by one voxel size along x, y and z and a
+    /// translation, each finite and the size positive.
+    #[error("the transform is not one voxel size along each axis and a translation")]
+    Transform,
+    /// The background, the band's half-width, is not finite and positive.
+    #[error("the background is not a finite, positive band")]
+    Band,
+    /// A mesh outgrows its `u32` indices, or a cell lies past brodo's coordinates.
+    #[error("the mesh outgrows its u32 indices or brodo's coordinates")]
+    MeshTooLarge,
+    /// brodo refused the metadata.
+    #[error(transparent)]
+    Meta(#[from] brodo::error::MetaError),
+    /// brodo refused an access to the field, or the field belongs to another topology.
+    #[error(transparent)]
+    Field(#[from] FieldError),
+    /// brodo refused an access to the topology.
+    #[error(transparent)]
+    Tree(#[from] TreeError),
 }

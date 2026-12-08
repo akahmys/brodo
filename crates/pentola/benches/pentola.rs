@@ -5,7 +5,8 @@
 //! The workload is the same narrow-band sphere SDF of radius 80 and band ±3 that brodo's
 //! benchmark uses, so the moved items are held to their brodo baselines, and colino's
 //! sphere of radius 50 converted at a voxel of 1, as colino's benchmark converted it before
-//! `label_sphere_r50` moved here (ADR-0064).
+//! `label_sphere_r50` moved here (ADR-0064), and that conversion's zero set meshed by
+//! surface nets.
 
 use brodo::field::Field;
 use brodo::parallel::par_update;
@@ -14,7 +15,9 @@ use brodo::tree::{Coord, TileLevel};
 use colino::convert::{Converted, Options, convert};
 use colino::mesh::Mesh;
 use pentola::analysis::{Connectivity, euler, label};
+use pentola::contour::surface_nets;
 use pentola::morphology::{dilate, erode};
+use pentola::sdf::Sdf;
 
 #[path = "../../brodo/benches/harness/mod.rs"]
 mod harness;
@@ -139,6 +142,7 @@ struct Data {
     t: Topology,
     f: Field<f32>,
     converted: Converted,
+    sdf: Sdf,
 }
 
 impl Data {
@@ -147,7 +151,8 @@ impl Data {
         let t = sphere_topology(&leaves, &tiles)?;
         let f = sphere_field(&t)?;
         let converted = convert(&sphere(5, 50.0), &Options::new(1.0))?;
-        Ok(Self { t, f, converted })
+        let sdf = Sdf::from_converted(converted.clone())?;
+        Ok(Self { t, f, converted, sdf })
     }
 
     /// The moved analysis and morphology items (ADR-0063).
@@ -193,6 +198,11 @@ impl Data {
                         label(&c.topology, &c.field, |v| v < 0.0, Connectivity::TwentySix)?.count(),
                     ))
                 }),
+            ),
+            repeated(
+                "surface_nets_sphere_r50",
+                1,
+                Box::new(|| Ok(surface_nets(&self.sdf)?.triangles.len() as f64)),
             ),
         ]
     }

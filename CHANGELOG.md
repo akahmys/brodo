@@ -29,6 +29,10 @@ are recorded here when they change (V6).
 - colino writes a mesh as binary STL, `colino::stl::to_bytes` and `write`, under the
   `stl` feature, its bytes docs/formats.md §10's; a vertex it cannot write is refused by
   the new `colino::error::WriteError` (ADR-0064).
+- pentola takes a narrow-band SDF as `pentola::sdf::Sdf`, from a colino conversion or from
+  a grid and its metadata, and gives its zero set as a mesh by surface nets,
+  `pentola::contour::surface_nets`; what it refuses is `pentola::error::SdfError`
+  (ADR-0064).
 
 ## 1.5.0 (2026-12-08)
 

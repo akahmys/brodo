@@ -8,10 +8,10 @@ the design is in [ARCHITECTURE.md](ARCHITECTURE.md); versions are in
 
 Overwritten at the end of every unit of work (PLANNING.md §1). History is in git.
 
-- **Done**: colino writes binary STL (ADR-0064, docs/formats.md §10). Before it, the order
-  `brodo`, `colino`, `pentola`, `mestolo` (620f3ff).
-- **Next**: the owner's grid operations' base in `pentola`, held in
-  `target/incoming/grid/` until each lands.
+- **Done**: the base of the operations on level sets in `pentola`: `Sdf`, `SdfError` and
+  surface nets (ADR-0064, amended 2026-12-09: an `Sdf` type, no sources). Before it,
+  colino's binary STL (0c2927c).
+- **Next**: Booleans, hard, blended and chamfered, from `target/incoming/grid/csg.rs`.
 
 ## 2. Milestones
 
@@ -68,10 +68,10 @@ output and command options are updated
       colino depending on brodo alone; its tree of boxes, distances, intersections and
       winding number given to `pentola` as items under `#[doc(hidden)]`
 - [x] colino writing binary STL, from the owner's code brought in on 2026-12-08
-- [ ] The brought-in grid operations' base in `pentola`: their layers of grids, their
-      lattice as a `#[non_exhaustive]` options struct (CODING.md Rule 22), their errors in
-      `pentola::error`, and a grid's zero set as a colino `Mesh` by surface nets; no
-      `Dual`, `Probe` or `Sens`, and no word of the original project (ADR-0064)
+- [x] The brought-in grid operations' base in `pentola`: the `Sdf` type, `SdfError`, and
+      a grid's zero set as a colino `Mesh` by surface nets; no sources, `Dual`, `Probe`
+      or `Sens`, and no word of the original project (ADR-0064 and its amendment of
+      2026-12-09)
 - [ ] Booleans: hard, blended by a rolling ball and chamfered
 - [ ] A grid's zero set by Dual Contouring (Ju et al. 2002) with its repair of
       self-intersections; the nearest-point search one, colino's or the brought-in, chosen
