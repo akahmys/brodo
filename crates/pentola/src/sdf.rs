@@ -51,6 +51,11 @@ impl Sdf {
         Ok(Sdf { grid, meta })
     }
 
+    /// A grid and metadata an operation made from SDFs, kept as they were checked.
+    pub(crate) fn kept(grid: Grid<f32>, meta: GridMeta) -> Sdf {
+        Sdf { grid, meta }
+    }
+
     /// A `colino` conversion taken as an SDF, refused as [`Sdf::from_parts`] refuses.
     pub fn from_converted(converted: Converted) -> Result<Sdf, SdfError> {
         let grid = Grid::from_parts(converted.topology, converted.field, Arc::new(uniform))?;

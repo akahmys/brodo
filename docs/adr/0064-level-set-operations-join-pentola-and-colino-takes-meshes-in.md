@@ -97,3 +97,28 @@ On 2026-12-09 the owner chose, of two shapes each, the operations' API and what 
   shapes and is left out (AGENTS.md S4). Set aside: keeping it as a general label of the
   operand each voxel came from, a second grid in every operation for a use no user has
   asked for.
+
+## Amendment: no minimum wall thickness
+
+On 2026-12-09 the owner left the brought-in check of a minimum wall thickness out. Whether
+a wall thinner than a given t is acceptable is a rule of the making of a part, its user's
+to set (AGENTS.md S4); the topology report already finds walls and gaps thinner than two
+voxels, where a conversion may have changed the shape (ARCHITECTURE.md §8.2); and the
+check needed Dual Contouring's mesh, a nearest-point search and tiles split on demand for
+this one use. A general measure a user could compare with a thickness of their own, the
+Euclidean depth of each voxel or a local thickness on the medial axis, is held as a
+request (ROADMAP.md §4) until one asks.
+
+## Amendment: Booleans split an upper node's tiles
+
+The brought-in Booleans took tiles of a leaf's size alone, as the original project's grids
+held; a colino conversion holds an upper node's tiles, 128 voxels on a side, inside any
+shape some 110 voxels in radius, and a root's beyond 4096. On 2026-12-09 the owner chose
+that a Boolean splits each upper node's tile into its 4096 leaf-sized tiles before it joins,
+and refuses a root's, which would split into some 1.3 × 10⁸. Set aside: refusing every tile
+larger than a leaf, as brought in, which refuses a Boolean of most conversions of a real
+part; and joining tiles of every size without splitting, a design and its checks of its
+own. The operands are refused, too, unless they share one transform, unit and band, and a
+blend or a chamfer unless its reach lies within the band, which the original project's
+evaluation ensured by widening the band.
+

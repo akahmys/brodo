@@ -33,6 +33,10 @@ are recorded here when they change (V6).
   a grid and its metadata, and gives its zero set as a mesh by surface nets,
   `pentola::contour::surface_nets`; what it refuses is `pentola::error::SdfError`
   (ADR-0064).
+- pentola joins two SDFs by `pentola::csg::union`, `difference` and `intersection`, hard,
+  blended by a rolling ball or chamfered by a bevel (`pentola::csg::Options`), refused
+  as `SdfError` on different lattices, a join past the band or a root-sized tile
+  (ADR-0064).
 
 ## 1.5.0 (2026-12-08)
 

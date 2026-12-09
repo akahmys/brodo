@@ -69,9 +69,24 @@ pub enum SdfError {
     /// A mesh outgrows its `u32` indices, or a cell lies past brodo's coordinates.
     #[error("the mesh outgrows its u32 indices or brodo's coordinates")]
     MeshTooLarge,
+    /// Two SDFs on different lattices: their transforms, units or bands differ.
+    #[error("the SDFs lie on different lattices or bands")]
+    Apart,
+    /// A tile of the root's size, which Booleans do not take.
+    #[error("a root-sized tile at {0:?}: Booleans take tiles up to an upper node's size")]
+    UnsupportedTile(brodo::tree::Coord),
+    /// A setting out of its range, named.
+    #[error("bad option: {0}")]
+    BadOption(&'static str),
+    /// The band is narrower than a blend's or a chamfer's reach.
+    #[error("the band is narrower than the join's reach")]
+    NarrowBand,
     /// brodo refused the metadata.
     #[error(transparent)]
     Meta(#[from] brodo::error::MetaError),
+    /// brodo refused an edit of the grid.
+    #[error(transparent)]
+    Grid(#[from] brodo::error::GridError),
     /// brodo refused an access to the field, or the field belongs to another topology.
     #[error(transparent)]
     Field(#[from] FieldError),

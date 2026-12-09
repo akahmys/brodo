@@ -657,3 +657,20 @@ Topology analysis and morphology on `brodo`'s sparse tree, the topology report o
   between voxel centres where φ changes sign, counter-clockwise seen from φ ≥ 0. Only
   edges from a leaf's voxels are met, the convention keeping tiles a band deep; a mesh
   whose vertices outgrow `u32`, or a cell past brodo's coordinates, is refused.
+
+### 8.4 Booleans (ADR-0064)
+
+- Union, difference and intersection of two `Sdf`s: at every voxel the smaller value, the
+  larger of the first's and the second's negated, and the larger; the first operand is
+  consumed, its metadata kept, and the second's leaves and tiles joined into it, a leaf
+  where either has one and a tile or the background where the Boolean's value is one.
+- Hard by default, or blended by a rolling ball of radius r, the union's value
+  r − |(r, r) − (a, b)| where both lie within r, the smaller elsewhere; or chamfered by a
+  bevel at c1 and c2, the union's value the least of a, b and
+  (c1·a + c2·b − c1·c2) / √(c1² + c2²); a difference and an intersection by the union of
+  negated values. A blend's value is clamped to the band; its topology is the hard
+  Boolean's.
+- Refused: a join's length not finite and positive; operands of different transforms,
+  units or bands; a join reaching past the band, r for a round and
+  c1·c2 / (c1 + c2 − √(c1² + c2²)) for a bevel; a tile of the root's size. An upper node's
+  tile is split into leaf-sized tiles first.

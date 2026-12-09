@@ -8,10 +8,11 @@ the design is in [ARCHITECTURE.md](ARCHITECTURE.md); versions are in
 
 Overwritten at the end of every unit of work (PLANNING.md §1). History is in git.
 
-- **Done**: the base of the operations on level sets in `pentola`: `Sdf`, `SdfError` and
-  surface nets (ADR-0064, amended 2026-12-09: an `Sdf` type, no sources). Before it,
-  colino's binary STL (0c2927c).
-- **Next**: Booleans, hard, blended and chamfered, from `target/incoming/grid/csg.rs`.
+- **Done**: Booleans in `pentola`, hard, blended and chamfered, an upper node's tiles split
+  and a root's refused; the minimum wall thickness left out (ADR-0064, amended
+  2026-12-09). Before it, `Sdf` and surface nets (84ef85d).
+- **Next**: Dual Contouring with its repair, the nearest-point search chosen by a
+  benchmark, from `target/incoming/grid/`.
 
 ## 2. Milestones
 
@@ -72,12 +73,14 @@ output and command options are updated
       a grid's zero set as a colino `Mesh` by surface nets; no sources, `Dual`, `Probe`
       or `Sens`, and no word of the original project (ADR-0064 and its amendment of
       2026-12-09)
-- [ ] Booleans: hard, blended by a rolling ball and chamfered
+- [x] Booleans: hard, blended by a rolling ball and chamfered, an upper node's tiles split
+      and a root's refused (ADR-0064, amended 2026-12-09)
 - [ ] A grid's zero set by Dual Contouring (Ju et al. 2002) with its repair of
       self-intersections; the nearest-point search one, colino's or the brought-in, chosen
       by a benchmark of both
 - [ ] Offsets, openings, closings and shells
-- [ ] Mass properties, minimum wall thickness and closed voids
+- [ ] Mass properties and closed voids (no minimum wall thickness: ADR-0064's amendment
+      of 2026-12-09)
 - [ ] colino's `Bvh::new` cutting each node by the surface area heuristic, binned by 16,
       as `spikes/sah/sah.patch` (issue 29), with a test holding the cut to its least cost
       on known cases, and colino's benchmark items held to their baselines, an item on a
@@ -188,7 +191,10 @@ No spike is running.
   the milestone "Next MAJOR", issues 33 to 37 (the owner, 2026-11-18, 2026-11-19 and
   2026-12-08), among them a smaller archive codec once `ruzstd` implements levels above
   its fastest (0.9.1 does not; ADR-0016, 2026-10-29).
-- Requests from users. Held until one asks: merging into a root tile (ADR-0014);
+- Requests from users. Held until one asks: a measure of wall thickness on an SDF, the
+  Euclidean depth of each voxel or a local thickness on the medial axis, for a user to
+  compare with a thickness of their own, the brought-in check of a minimum left out
+  (ADR-0064, amended 2026-12-09); merging into a root tile (ADR-0014);
   labelling many lone leaves faster, each one's upper node costing `label` about 1.3 ms
   and 0.4 MiB of empty places under 6-connectivity (`spikes/rootsparse/REPORT.md`,
   Finding 5; ADR-0013); a public

@@ -4,6 +4,8 @@
 
 pub mod analysis;
 pub mod contour;
+pub mod csg;
+mod edit;
 pub mod error;
 pub mod morphology;
 pub mod report;

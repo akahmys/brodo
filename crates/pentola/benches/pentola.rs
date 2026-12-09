@@ -5,8 +5,9 @@
 //! The workload is the same narrow-band sphere SDF of radius 80 and band ±3 that brodo's
 //! benchmark uses, so the moved items are held to their brodo baselines, and colino's
 //! sphere of radius 50 converted at a voxel of 1, as colino's benchmark converted it before
-//! `label_sphere_r50` moved here (ADR-0064), and that conversion's zero set meshed by
-//! surface nets.
+//! `label_sphere_r50` moved here (ADR-0064), that conversion's zero set meshed by surface
+//! nets, and its union with the sphere moved by 50 voxels along x, hard and rounded by 2,
+//! four times a run.
 
 use brodo::field::Field;
 use brodo::parallel::par_update;
@@ -16,6 +17,7 @@ use colino::convert::{Converted, Options, convert};
 use colino::mesh::Mesh;
 use pentola::analysis::{Connectivity, euler, label};
 use pentola::contour::surface_nets;
+use pentola::csg::{Options as Join, union};
 use pentola::morphology::{dilate, erode};
 use pentola::sdf::Sdf;
 
@@ -143,6 +145,7 @@ struct Data {
     f: Field<f32>,
     converted: Converted,
     sdf: Sdf,
+    moved: Sdf,
 }
 
 impl Data {
@@ -152,7 +155,12 @@ impl Data {
         let f = sphere_field(&t)?;
         let converted = convert(&sphere(5, 50.0), &Options::new(1.0))?;
         let sdf = Sdf::from_converted(converted.clone())?;
-        Ok(Self { t, f, converted, sdf })
+        let mut shifted = sphere(5, 50.0);
+        for v in &mut shifted.vertices {
+            v[0] += 50.0;
+        }
+        let moved = Sdf::from_converted(convert(&shifted, &Options::new(1.0))?)?;
+        Ok(Self { t, f, converted, sdf, moved })
     }
 
     /// The moved analysis and morphology items (ADR-0063).
@@ -189,6 +197,16 @@ impl Data {
                 1,
                 Box::new(|| Ok(erode(t, Connectivity::TwentySix, STEPS)?.0.leaf_count() as f64)),
             ),
+        ]
+        .into_iter()
+        .chain(self.sphere_items())
+        .collect()
+    }
+
+    /// The items on colino's sphere: its labelling, its surface nets and its unions, each
+    /// union timing the clone of its first operand too.
+    fn sphere_items(&self) -> Vec<Item<'_>> {
+        vec![
             repeated(
                 "label_sphere_r50",
                 1,
@@ -203,6 +221,22 @@ impl Data {
                 "surface_nets_sphere_r50",
                 1,
                 Box::new(|| Ok(surface_nets(&self.sdf)?.triangles.len() as f64)),
+            ),
+            repeated(
+                "union_spheres_r50",
+                4,
+                Box::new(|| {
+                    let u = union(self.sdf.clone(), &self.moved, &Join::new())?;
+                    Ok(u.grid().topology().leaf_count() as f64)
+                }),
+            ),
+            repeated(
+                "round_union_spheres_r50",
+                4,
+                Box::new(|| {
+                    let u = union(self.sdf.clone(), &self.moved, &Join::new().with_round(2.0))?;
+                    Ok(u.grid().topology().leaf_count() as f64)
+                }),
             ),
         ]
     }

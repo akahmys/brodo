@@ -74,6 +74,8 @@ copyright notice (`grep -rniE 'copyright|spdx|licen[cs]e' crates/*/src` finds no
 | `crates/pentola/src/analysis/units.rs` | ARCHITECTURE.md §8, ADR-0013, ADR-0063; union-find as textbook material | the disjoint sets of units labelling joins |
 | `crates/pentola/src/analysis/walk.rs` | ARCHITECTURE.md §8, ADR-0013, ADR-0063 | the walk joining touching units, level by level on an explicit stack |
 | `crates/pentola/src/contour.rs` | ARCHITECTURE.md §8.3, ADR-0064; the owner's own code, brought in on 2026-12-08; surface nets, a vertex per cell where the sign changes at the mean of its edges' crossings and a quad per edge where it changes, as textbook material | an SDF's zero set as a triangle mesh |
+| `crates/pentola/src/csg.rs` | ARCHITECTURE.md §8.4, ADR-0064 and its amendments of 2026-12-09; the owner's own code, brought in on 2026-12-08; the rolling-ball blend as the circle tangent to two planes and the bevel as the plane at given distances along each face, as textbook material | Booleans of SDFs, hard, blended and chamfered |
+| `crates/pentola/src/edit.rs` | ADR-0064; the owner's own code, brought in on 2026-12-08 | a topology's edits decided before they are made, and its tiles' values set |
 | `crates/pentola/src/error.rs` | ADR-0058, ADR-0063, ADR-0064 only | the crate's error types |
 | `crates/pentola/src/lib.rs` | none | crate root |
 | `crates/pentola/src/morphology.rs` | ARCHITECTURE.md §8, ADR-0025, ADR-0063 only; dilation and erosion by a structuring element as textbook material | dilation and erosion of a topology on whole leaves, and of values by a max or min filter |
