@@ -527,7 +527,10 @@ Rust. It uses no GPU and no window.
   make (§4.7) counted first against the same limit, all the grids' together. A `.vdb`'s grids take the unit `unstated`, OpenVDB stating
   none, and its grids brodo does not read are listed as skipped.
 - **`info`** writes to standard output, one fact a line, a cache file's or an archive's
-  entries of bytes by name and length, then each grid's facts indented under its name: its value type, unit, voxel size, transform, the bounds of its leaves and tiles,
+  entries of bytes by name and length, and each set of Hermite data it holds (§4.9) by its
+  name, in the order of the first entry naming it, with its crossings and its groups'
+  names, or, a set refused, why; then each grid's facts indented under its name: its value
+  type, an archive's grid its encoding, `exact`, `binary16` or `8bit`, unit, voxel size, transform, the bounds of its leaves and tiles,
   their counts, the voxels they cover, all and those in leaves and in tiles, its
   background, the least and greatest of each component over its leaf voxels and tiles, a
   NaN never among them and of equal values the first in leaf order, then tile order, and
@@ -565,6 +568,9 @@ Rust. It uses no GPU and no window.
   with 1, its error on standard error; `help` writes the usage to standard output, `help`
   with a command's name, or `-h` or `--help` among its arguments before `--`, that
   command's usage, and `--version` or `-V` `mestolo` and its version (ADR-0050).
+- **Library**: `parse` gives a `Command`, each command's variant holding a
+  `#[non_exhaustive]` struct of its input, output and options, `Info`, `Slice` and
+  `Convert`, so that an option added is not a break (ADR-0050).
 
 ## 7. Compatibility
 

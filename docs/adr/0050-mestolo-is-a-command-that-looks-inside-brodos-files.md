@@ -171,3 +171,29 @@ The options are held by `Output`'s new `drawing`, as `--skip-unsupported` and
 fields (V9). The owner judged this untidy but kept 1.x rather than make a MAJOR for it
 alone, brodo and colino sharing the version (V1); moving them is recorded for the next
 MAJOR (ROADMAP.md §4).
+
+## Amendment: 2.0.0's output and options
+
+- **Date**: 2026-12-10
+
+The two changes kept for a MAJOR (issues 30 and 31) were made for 2.0.0, as the owner
+approved on 2026-12-10:
+
+- `info` writes, after the entries of bytes, a line for each set of Hermite data a cache
+  file or an archive holds, `hermite: "<name>", <n> crossings, groups <names>` (`none`
+  where it has no group table), or `hermite: "<name>", refused: <why>` for a set brodo's
+  reader refuses, so that a broken set does not hide the rest of the file; and, under each
+  of an archive's grids, `encoding: exact|binary16|8bit` after its type. A cache file's and
+  a `.vdb`'s grids have no encoding line, holding their values exact. brodo gained
+  `HermiteView::names`, the sets a file holds, and `HermiteView::len`, so that mestolo
+  reads neither the format's keys nor its bytes.
+- `Command::Info`, `Slice` and `Convert` each hold a `#[non_exhaustive]` struct of their
+  own, `args::Info`, `args::Slice` and `args::Convert`, built by `new` and filled by
+  name; `--component`, `--range` and `--region` are `Slice`'s, `--skip-unsupported` and
+  `--encoding` `Convert`'s, and `Output` holds the path and `--force` alone. `Drawing` is
+  gone. `Info` takes a struct though it has no option, so that one added is not a break.
+  The command line is unchanged.
+
+The test `args::tests::a_drawing_equals_one_of_the_same_parts` went with `Drawing`; its
+place is taken by `a_slice_equals_one_of_the_same_parts`, which holds `Slice`'s equality,
+a range's values bit for bit, part by part.

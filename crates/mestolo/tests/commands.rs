@@ -18,7 +18,7 @@ use brodo::meta::{GridMeta, SDF_KEY, SDF_VERSION};
 use brodo::slice::Axis;
 use brodo::topology::Topology;
 use brodo::tree::TileLevel;
-use mestolo::args::{Command, DEFAULT_LIMIT, Format, Input, Output, parse};
+use mestolo::args::{Command, Convert, DEFAULT_LIMIT, Format, Info, Input, Output, parse};
 use mestolo::error::MestoloError;
 use mestolo::info::extremes;
 
@@ -65,9 +65,35 @@ fn info_writes_what_a_cache_file_an_archive_and_a_vdb_hold() {
     // The cache file holds an entry of bytes beside the grids, listed by its name and length.
     let cache = INFO_CACHE.replacen("grids: 2\n", "grids: 2\nbytes: \"readme\", 11 bytes\n", 1);
     assert_eq!(info("cache_v2.bin"), cache);
-    let archive = INFO_CACHE.replacen("kind: cache file", "kind: archive", 1);
+    // An archive's grids each name their encoding.
+    let archive = INFO_CACHE
+        .replacen("kind: cache file", "kind: archive", 1)
+        .replace("  type: f32\n", "  type: f32\n  encoding: exact\n")
+        .replace("  type: [f32; 3]\n", "  type: [f32; 3]\n  encoding: exact\n");
+    assert_eq!(archive.matches("  encoding: exact\n").count(), 2);
     assert_eq!(info("archive_v2_grids.bin"), archive);
     assert_eq!(info("vdb_by14_v225.bin"), INFO_VDB);
+}
+
+/// A set of Hermite data is written by its name, its crossings and its groups; a set
+/// refused, its entry of crossings missing, by its name and why.
+#[test]
+fn info_writes_each_set_of_hermite_data() {
+    let text = info("hermite_v3.bin");
+    assert!(
+        text.contains("\nhermite: \"golden\", 96 crossings, groups \"\" \"a\" \"b\"\n"),
+        "{text}"
+    );
+    let file = brodo::cache::read(&brodo_file("hermite_v3.bin"), u64::MAX).unwrap();
+    let signs: Vec<CacheEntry> = file.grids().into_iter().map(CacheEntry::copy).collect();
+    let path = fresh("signs_alone.cache");
+    brodo::cache::write(&path, &signs).unwrap();
+    let mut out = Vec::new();
+    mestolo::run(&Command::Info(Info::new(Input::new(path))), &mut out).unwrap();
+    let text = String::from_utf8(out).unwrap();
+    let line = text.lines().find(|l| l.starts_with("hermite: ")).unwrap_or_default();
+    assert!(line.starts_with("hermite: \"golden\", refused: "), "{text}");
+    assert!(!info("cache_v2.bin").contains("hermite: "));
 }
 
 #[test]
@@ -179,8 +205,9 @@ fn convert_skips_and_names_the_grids_vdb_does_not_hold_when_asked() {
 
 #[test]
 fn a_file_of_no_kind_read_and_a_bare_grid_are_refused() {
-    let run =
-        |name: &str| mestolo::run(&Command::Info(Input::new(brodo_file(name))), &mut Vec::new());
+    let run = |name: &str| {
+        mestolo::run(&Command::Info(Info::new(Input::new(brodo_file(name)))), &mut Vec::new())
+    };
     assert!(matches!(run("frozen_v2_f32.bin"), Err(MestoloError::BareGrid(_))));
     assert!(matches!(run("slice_sphere.png"), Err(MestoloError::UnknownKind(_))));
 }
@@ -221,7 +248,7 @@ fn help_writes_a_commands_usage_and_version_the_version() {
     }
     assert_eq!(text(&["--help", "info"]), text(&["help", "info"]));
     let input = parse(args(&["info", "--", "--help"]));
-    assert!(matches!(input, Ok(Command::Info(i)) if i.path == Path::new("--help")));
+    assert!(matches!(input, Ok(Command::Info(i)) if i.input.path == Path::new("--help")));
     let version = format!("mestolo {}\n", env!("CARGO_PKG_VERSION"));
     assert_eq!((text(&["--version"]), text(&["-V"])), (version.clone(), version));
 }
@@ -229,9 +256,9 @@ fn help_writes_a_commands_usage_and_version_the_version() {
 #[test]
 fn the_command_line_is_parsed_and_what_it_does_not_take_named() {
     let slice = parse(args(&["slice", "f", "--axis", "y", "--at", "-3", "-o", "s.png", "--force"]));
-    let Ok(Command::Slice { input, grid: None, at: -3, output, .. }) = slice else {
-        panic!("{slice:?}")
-    };
+    let Ok(Command::Slice(slice)) = slice else { panic!("{slice:?}") };
+    assert_eq!((slice.grid, slice.axis, slice.at), (None, Axis::Y, -3));
+    let (input, output) = (slice.input, slice.output);
     assert_eq!((input.path, input.limit), (PathBuf::from("f"), DEFAULT_LIMIT));
     assert_eq!((output.path, output.force), (PathBuf::from("s.png"), true));
     assert_eq!(parse(args(&["help"])).unwrap(), Command::Help);
@@ -246,7 +273,7 @@ fn the_command_line_is_parsed_and_what_it_does_not_take_named() {
     ] {
         let convert = parse(args(&["convert", "f", "-o", "o", "--as", word]));
         assert!(
-            matches!(&convert, Ok(Command::Convert { format: Some(f), .. }) if *f == format),
+            matches!(&convert, Ok(Command::Convert(c)) if c.format == Some(format)),
             "{word}: {convert:?}"
         );
     }
@@ -275,7 +302,7 @@ fn the_command_line_is_parsed_and_what_it_does_not_take_named() {
     ));
     assert!(matches!(refused(&["convert", "f"]), MestoloError::Missing("-o")));
     let after = parse(args(&["info", "--", "-f"])).unwrap();
-    assert_eq!(after, Command::Info(Input::new(PathBuf::from("-f"))));
+    assert_eq!(after, Command::Info(Info::new(Input::new(PathBuf::from("-f")))));
 }
 
 /// The program refuses a file at its output's path, writes it by `--force`, and exits 2
@@ -316,12 +343,8 @@ fn an_output_is_refused_before_its_input_is_read() {
     let out = fresh("there.png");
     std::fs::write(&out, b"kept").unwrap();
     let output = Output::new(out.clone(), false);
-    let command = Command::Convert {
-        input: Input::new(PathBuf::from("/no/such/file")),
-        grid: None,
-        format: None,
-        output,
-    };
+    let command =
+        Command::Convert(Convert::new(Input::new(PathBuf::from("/no/such/file")), output));
     assert!(matches!(mestolo::run(&command, &mut Vec::new()), Err(MestoloError::Exists(_))));
 }
 
@@ -345,7 +368,7 @@ fn info_escapes_every_string_a_file_holds() {
     m.extra.insert("key\u{7}".to_owned(), "line\r\n  least: 0\u{202e}".to_owned());
     let path = cache_file("control.cache", &m, &t, &f);
     let mut out = Vec::new();
-    mestolo::run(&Command::Info(Input::new(path)), &mut out).unwrap();
+    mestolo::run(&Command::Info(Info::new(Input::new(path))), &mut out).unwrap();
     let text = String::from_utf8(out).unwrap();
     assert_eq!(text, CONTROL);
     assert!(!text.chars().any(|c| c.is_control() && c != '\n'));
@@ -372,7 +395,7 @@ fn thawing_is_counted_against_the_limit() {
         let run = |limit| {
             let mut input = Input::new(path.clone());
             input.limit = limit;
-            mestolo::run(&Command::Info(input), &mut Vec::new())
+            mestolo::run(&Command::Info(Info::new(input)), &mut Vec::new())
         };
         assert!(run(need).is_ok(), "{name}");
         assert!(
@@ -530,7 +553,7 @@ fn convert_writes_a_vdbs_grids_to_a_cache_file() {
     let vdb = brodo_file("vdb_by14_v225.bin");
     let path = converted(&vdb, &["--as", "cache"], "vdb.cache");
     let mut out = Vec::new();
-    mestolo::run(&Command::Info(Input::new(path)), &mut out).unwrap();
+    mestolo::run(&Command::Info(Info::new(Input::new(path))), &mut out).unwrap();
     let want: String = INFO_VDB
         .replacen("kind: OpenVDB file", "kind: cache file", 1)
         .lines()
@@ -542,7 +565,7 @@ fn convert_writes_a_vdbs_grids_to_a_cache_file() {
     let vectors = brodo_file("vdb_vec_by14_v225.bin");
     let path = converted(&vectors, &["--as", "cache"], "vectors.cache");
     let mut out = Vec::new();
-    mestolo::run(&Command::Info(Input::new(path)), &mut out).unwrap();
+    mestolo::run(&Command::Info(Info::new(Input::new(path))), &mut out).unwrap();
     let want = info("vdb_vec_by14_v225.bin").replacen("kind: OpenVDB file", "kind: cache file", 1);
     assert_eq!(String::from_utf8(out).unwrap(), want);
     assert!(want.contains("[f64; 3]") && want.contains("[f32; 3]"));
@@ -606,7 +629,7 @@ fn a_grid_of_every_value_type_is_described_converted_and_drawn() {
     brodo::cache::write(&path, &entries).unwrap();
 
     let mut out = Vec::new();
-    mestolo::run(&Command::Info(Input::new(path.clone())), &mut out).unwrap();
+    mestolo::run(&Command::Info(Info::new(Input::new(path.clone()))), &mut out).unwrap();
     let text = String::from_utf8(out).unwrap();
     for (i, t) in ["f32", "f64", "u8", "u32", "[f32; 3]", "[f64; 3]"].iter().enumerate() {
         assert!(text.contains(&format!("\n  type: {t}\n")), "grid {i}: {text}");
@@ -699,6 +722,16 @@ fn convert_stores_an_archives_floating_grids_in_the_encoding_named() {
             ("flow".to_owned(), encoding),
         ];
         assert_eq!(encodings, want, "{word}");
+        let mut out = Vec::new();
+        mestolo::run(&Command::Info(Info::new(Input::new(path.clone()))), &mut out).unwrap();
+        let named: Vec<String> = String::from_utf8(out)
+            .unwrap()
+            .lines()
+            .filter_map(|l| l.strip_prefix("  encoding: ").map(str::to_owned))
+            .collect();
+        let words: Vec<&str> =
+            want.iter().map(|(_, e)| if *e == Encoding::Exact { "exact" } else { word }).collect();
+        assert_eq!(named, words, "{word}");
         let read = entries_of(&file);
         assert_eq!((&read[2], &read[5]), (&held[2], &held[5]), "{word}: labels and bytes exact");
         if encoding == Encoding::Exact {
@@ -750,10 +783,7 @@ fn an_encoding_is_refused_where_it_cannot_be_kept() {
     let info = refused(&["info", "f", "--encoding", "exact"]);
     assert!(matches!(info, MestoloError::UnknownOption(o) if o == "--encoding"));
     let none = parse(args(&["convert", "f", "-o", "o", "--as", "archive"])).unwrap();
-    assert!(
-        matches!(&none, Command::Convert { output, .. } if output.encoding == Encoding::Exact),
-        "{none:?}"
-    );
+    assert!(matches!(&none, Command::Convert(c) if c.encoding == Encoding::Exact), "{none:?}");
     let exe = env!("CARGO_BIN_EXE_mestolo");
     let words = ["convert", "f", "-o", "o.vdb", "--encoding", "8bit"];
     let usage = Process::new(exe).args(words).output().unwrap();
@@ -896,8 +926,5 @@ fn what_a_slice_does_not_draw_is_refused() {
         );
     }
     let one = parse(args(&[&slice[..], &["--region", "0,0,0,0"]].concat()));
-    assert!(
-        matches!(&one, Ok(Command::Slice { output, .. }) if output.drawing.region == Some([[0, 0], [0, 0]])),
-        "{one:?}"
-    );
+    assert!(matches!(&one, Ok(Command::Slice(s)) if s.region == Some([[0, 0], [0, 0]])), "{one:?}");
 }

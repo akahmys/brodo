@@ -23,9 +23,19 @@ are recorded here when they change (V6).
 - colino's `bvh`, `distance`, `intersect` and `winding` modules left its public API
   (ADR-0064): they serve the conversion and are kept for `pentola` under `#[doc(hidden)]`,
   promising nothing. `colino::winding::Accuracy` is now `colino::convert::Accuracy`.
+- mestolo's `Command::Info`, `Slice` and `Convert` each hold a `#[non_exhaustive]`
+  struct, `mestolo::args::Info`, `Slice` and `Convert`, built by `new` (issue 31,
+  ADR-0050): the slice's options left `Output`'s `drawing`, and `--skip-unsupported` and
+  `--encoding` left `Output`, for `Slice` and `Convert`; `Drawing` is removed. The
+  command line is unchanged.
+- mestolo's `info` writes a line for each set of Hermite data, `hermite: "<name>", <n>
+  crossings, groups <names>`, or `refused: <why>`, and an archive's grids an `encoding:`
+  line after their type (issue 30, ADR-0050).
 
 ### Added
 
+- brodo lists the sets of Hermite data a file holds, `HermiteView::names`, and counts a
+  set's crossings, `HermiteView::len` and `is_empty` (ADR-0050).
 - colino writes a mesh as binary STL, `colino::stl::to_bytes` and `write`, under the
   `stl` feature, its bytes docs/formats.md §10's; a vertex it cannot write is refused by
   the new `colino::error::WriteError` (ADR-0064).

@@ -131,15 +131,15 @@ pub fn run(command: &Command, out: &mut impl Write) -> Result<(), MestoloError> 
         Command::Help => Ok(out.write_all(USAGE.as_bytes())?),
         Command::HelpOn(name) => Ok(out.write_all(usage_of(name).unwrap_or(USAGE).as_bytes())?),
         Command::Version => Ok(writeln!(out, "mestolo {}", env!("CARGO_PKG_VERSION"))?),
-        Command::Info(input) => info::write(&load::load(input)?, out),
-        Command::Slice { input, grid, axis, at, output } => {
-            output::check(output)?;
-            let loaded = load::load(input)?;
-            draw::slice(loaded.grid(grid.as_deref())?, *axis, *at, &output.drawing, &output.path)
+        Command::Info(info) => info::write(&load::load(&info.input)?, out),
+        Command::Slice(slice) => {
+            output::check(&slice.output)?;
+            let loaded = load::load(&slice.input)?;
+            draw::slice(loaded.grid(slice.grid.as_deref())?, slice)
         }
-        Command::Convert { input, grid, format, output } => {
-            output::check(output)?;
-            convert::convert(input, grid.as_deref(), *format, output, out)
+        Command::Convert(convert) => {
+            output::check(&convert.output)?;
+            convert::convert(convert, out)
         }
     }
 }

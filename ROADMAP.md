@@ -8,12 +8,10 @@ the design is in [ARCHITECTURE.md](ARCHITECTURE.md); versions are in
 
 Overwritten at the end of every unit of work (PLANNING.md §1). History is in git.
 
-- **Done**: colino's `Bvh::new` cut by the surface area heuristic (issue 29): every
-  colino and pentola benchmark item at or below its baseline, the thin-triangle items
-  10 % faster (`cargo bench -p colino --bench colino --all-features`, 2026-12-09). Before
-  it, mass properties and closed voids (5f7a6bf).
-- **Next**: mestolo's `info` showing Hermite data and an archive's encodings (issue 30),
-  and option structs per `Command` variant (issue 31).
+- **Done**: mestolo's `info` showing Hermite data and an archive's encodings (issue 30),
+  and option structs per `Command` variant (issue 31; ADR-0050's amendment of
+  2026-12-10). Before it, colino's tree cut by the surface area heuristic (f849671).
+- **Next**: T14 API survey across all four crates and `mestolo`'s command line.
 
 ## 2. Milestones
 
@@ -88,7 +86,7 @@ output and command options are updated
       as `spikes/sah/sah.patch` (issue 29), with a test holding the cut to its least cost
       on known cases, and colino's benchmark items held to their baselines, an item on a
       mesh of thin triangles added first
-- [ ] mestolo's `info` showing Hermite data and an archive's encodings (issue 30), and
+- [x] mestolo's `info` showing Hermite data and an archive's encodings (issue 30), and
       command options moved out of `Output` into `#[non_exhaustive]` option structs per
       `Command` variant, keeping the library API (issue 31, ADR-0050 amended)
 - [ ] T14 API survey across all four crates and `mestolo`'s command line (TESTING.md T14)

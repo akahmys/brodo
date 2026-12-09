@@ -5,8 +5,10 @@
 
 use std::io::Read;
 
+use brodo::archive::Encoding;
 use brodo::cache::CacheFile;
 use brodo::field::AnyField;
+use brodo::hermite::HermiteView;
 use brodo::kind::FileKind;
 use brodo::meta::GridMeta;
 use brodo::topology::Topology;
@@ -51,6 +53,33 @@ pub struct Grid {
     pub topology: Topology,
     /// Its values on them.
     pub field: AnyField,
+    /// How an archive stores its leaf values; none for a cache file's or a `.vdb`'s.
+    pub encoding: Option<Encoding>,
+}
+
+/// A set of Hermite data a cache file or an archive holds (docs/formats.md §4).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct Set {
+    /// Its name.
+    pub name: String,
+    /// What reading it found.
+    pub read: SetRead,
+}
+
+/// What reading a set of Hermite data found.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum SetRead {
+    /// The set, checked whole: its crossings and its groups' names, by id.
+    Read {
+        /// How many crossings it holds.
+        crossings: usize,
+        /// Each group's name, by id; empty where every crossing is of group 0.
+        groups: Vec<String>,
+    },
+    /// The set refused, and why, as brodo's error writes it.
+    Refused(String),
 }
 
 /// A file read.
@@ -65,6 +94,9 @@ pub struct Loaded {
     pub skipped: Vec<String>,
     /// A cache file's or an archive's entries of bytes, each its name and length.
     pub bytes: Vec<(String, usize)>,
+    /// A cache file's or an archive's sets of Hermite data, in the order of the first entry
+    /// naming each.
+    pub sets: Vec<Set>,
 }
 
 impl Loaded {
@@ -140,17 +172,28 @@ fn from_cache(file: CacheFile, kind: Kind, limit: u64) -> Result<Loaded, Mestolo
             limit,
         })?;
         let (topology, field) = g.thaw(need)?;
-        grids.push(Grid { meta: g.meta().clone(), topology, field });
+        let encoding = (kind == Kind::Archive).then(|| g.encoding());
+        grids.push(Grid { meta: g.meta().clone(), topology, field, encoding });
     }
     let bytes = file.bytes_entries().iter().map(|b| (b.name.to_owned(), b.bytes.len())).collect();
-    Ok(Loaded { kind, grids, skipped: Vec::new(), bytes })
+    let sets = HermiteView::names(&file)
+        .into_iter()
+        .map(|name| {
+            let read = match HermiteView::find(&file, &name) {
+                Ok(v) => SetRead::Read { crossings: v.len(), groups: v.group_names().to_vec() },
+                Err(e) => SetRead::Refused(e.to_string()),
+            };
+            Set { name, read }
+        })
+        .collect();
+    Ok(Loaded { kind, grids, skipped: Vec::new(), bytes, sets })
 }
 
 fn from_vdb(file: VdbFile) -> Loaded {
     let grids = file
         .grids
         .into_iter()
-        .map(|g| Grid { meta: g.meta, topology: g.topology, field: g.field })
+        .map(|g| Grid { meta: g.meta, topology: g.topology, field: g.field, encoding: None })
         .collect();
-    Loaded { kind: Kind::Vdb, grids, skipped: file.skipped, bytes: Vec::new() }
+    Loaded { kind: Kind::Vdb, grids, skipped: file.skipped, bytes: Vec::new(), sets: Vec::new() }
 }

@@ -3,14 +3,12 @@
 //! plane's two other axes or the region given, in the colours of the range given or else
 //! of its values.
 
-use std::path::Path;
-
 use brodo::field::{AnyField, Field, Value};
 use brodo::meta::{Bounds, SDF_KEY};
 use brodo::slice::{Axis, ColorMap, Image, Slice, render};
 use brodo::topology::Topology;
 
-use crate::args::{Component, Drawing};
+use crate::args::{self, Component};
 
 use crate::error::MestoloError;
 use crate::info::{Parts, extremes};
@@ -19,16 +17,12 @@ use crate::load::Grid;
 /// The most pixels a slice is drawn with: 2²⁶, a 256 MiB image of four bytes a pixel.
 pub const MOST_PIXELS: i64 = 1 << 26;
 
-/// Writes grid `g`'s plane perpendicular to `axis` at `at` as PNG at `path`, as `drawing`
-/// says, refusing a plane beyond the grid's leaves and tiles along `axis`, a vector grid
-/// with no component named and a scalar grid with one.
-pub fn slice(
-    g: &Grid,
-    axis: Axis,
-    at: i32,
-    drawing: &Drawing,
-    path: &Path,
-) -> Result<(), MestoloError> {
+/// Writes grid `g`'s plane perpendicular to `drawing.axis` at `drawing.at` as PNG at
+/// `drawing.output`, as `drawing`'s options say, refusing a plane beyond the grid's leaves
+/// and tiles along the axis, a vector grid with no component named and a scalar grid with
+/// one.
+pub fn slice(g: &Grid, drawing: &args::Slice) -> Result<(), MestoloError> {
+    let (axis, at, path) = (drawing.axis, drawing.at, drawing.output.path.as_path());
     let level_set = level_set(g);
     let t = &g.topology;
     let image = match (&g.field, drawing.component) {
@@ -83,7 +77,7 @@ fn draw<T>(
     f: &Field<T>,
     axis: Axis,
     at: i32,
-    drawing: &Drawing,
+    drawing: &args::Slice,
     level_set: bool,
 ) -> Result<Image, MestoloError>
 where

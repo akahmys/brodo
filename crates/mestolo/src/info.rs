@@ -6,12 +6,13 @@
 use std::fmt::Display;
 use std::io::Write;
 
+use brodo::archive::Encoding;
 use brodo::field::{AnyField, Field, Value};
 use brodo::meta::Bounds;
 use brodo::topology::Topology;
 
 use crate::error::MestoloError;
-use crate::load::{Grid, Loaded};
+use crate::load::{Grid, Loaded, SetRead};
 
 /// A value's components, each compared and written alone.
 pub trait Parts: Value {
@@ -91,6 +92,16 @@ pub fn write(loaded: &Loaded, out: &mut impl Write) -> Result<(), MestoloError> 
     for (name, len) in &loaded.bytes {
         writeln!(out, "bytes: {name:?}, {len} bytes")?;
     }
+    for set in &loaded.sets {
+        match &set.read {
+            SetRead::Read { crossings, groups } => {
+                let names: Vec<String> = groups.iter().map(|g| format!("{g:?}")).collect();
+                let groups = if names.is_empty() { "none".to_owned() } else { names.join(" ") };
+                writeln!(out, "hermite: {:?}, {crossings} crossings, groups {groups}", set.name)?;
+            }
+            SetRead::Refused(why) => writeln!(out, "hermite: {:?}, refused: {why}", set.name)?,
+        }
+    }
     for (i, g) in loaded.grids.iter().enumerate() {
         writeln!(out)?;
         writeln!(out, "grid {i}: {:?}", g.meta.name)?;
@@ -110,6 +121,9 @@ pub fn write(loaded: &Loaded, out: &mut impl Write) -> Result<(), MestoloError> 
 fn grid<T: Parts>(g: &Grid, f: &Field<T>, out: &mut impl Write) -> Result<(), MestoloError> {
     let (m, t) = (&g.meta, &g.topology);
     writeln!(out, "  type: {}", g.field.value_type())?;
+    if let Some(e) = g.encoding {
+        writeln!(out, "  encoding: {}", encoding(e))?;
+    }
     writeln!(out, "  unit: {:?}", m.unit)?;
     writeln!(out, "  voxel size: {}", joined(m.voxel_size))?;
     let rows: Vec<String> = m.transform.iter().map(|r| joined(*r)).collect();
@@ -143,6 +157,16 @@ fn voxels(t: &Topology) -> Result<(u128, u128), MestoloError> {
         tiles = tiles.saturating_add(edge.pow(3));
     }
     Ok((leaves, tiles))
+}
+
+/// An encoding by the name `convert --encoding` takes.
+fn encoding(e: Encoding) -> &'static str {
+    match e {
+        Encoding::Binary16 => "binary16",
+        Encoding::EightBit => "8bit",
+        Encoding::Exact => "exact",
+        _ => "another",
+    }
 }
 
 fn joined<T: Display>(xs: impl IntoIterator<Item = T>) -> String {

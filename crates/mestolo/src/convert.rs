@@ -14,25 +14,20 @@ use brodo::vtk::write;
 
 use std::io::Write;
 
-use crate::args::{Format, Input, Output};
+use crate::args::{Convert, Format};
 use crate::error::MestoloError;
 use crate::load::{Grid, Loaded, Opened, load, open};
 
-/// Writes `input`'s grids at `output` in `format`, or with none in the format the output's
-/// name ends in, `.vdb` or `.vtu`: every grid, or the one `grid` names, as `.vdb`, a cache
-/// file or an archive, an archive's grids of a floating value type in `output.encoding`;
-/// one grid as `.vtu`, its values named as the grid is. Grids `.vdb`
-/// cannot hold are refused, or, if `output.skip_unsupported`, left out and each written to
-/// `out` as a line naming it and its value type; none left is refused.
-pub fn convert(
-    input: &Input,
-    grid: Option<&str>,
-    format: Option<Format>,
-    output: &Output,
-    out: &mut impl Write,
-) -> Result<(), MestoloError> {
-    let (skip, encoding) = (output.skip_unsupported, output.encoding);
-    let output = output.path.as_path();
+/// Writes `c.input`'s grids at `c.output` in `c.format`, or with none in the format the
+/// output's name ends in, `.vdb` or `.vtu`: every grid, or the one `c.grid` names, as
+/// `.vdb`, a cache file or an archive, an archive's grids of a floating value type in
+/// `c.encoding`; one grid as `.vtu`, its values named as the grid is. Grids `.vdb` cannot
+/// hold are refused, or, if `c.skip_unsupported`, left out and each written to `out` as a
+/// line naming it and its value type; none left is refused.
+pub fn convert(c: &Convert, out: &mut impl Write) -> Result<(), MestoloError> {
+    let (input, grid, format) = (&c.input, c.grid.as_deref(), c.format);
+    let (skip, encoding) = (c.skip_unsupported, c.encoding);
+    let output = c.output.path.as_path();
     let by_name = || match output.extension().and_then(OsStr::to_str) {
         Some("vdb") => Ok(Format::Vdb),
         Some("vtu") => Ok(Format::Vtu),

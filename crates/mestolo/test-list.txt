@@ -1,5 +1,5 @@
 doc mestolo crates/mestolo/src/lib.rs - #1
-lib mestolo args::tests::a_drawing_equals_one_of_the_same_parts
+lib mestolo args::tests::a_slice_equals_one_of_the_same_parts
 lib mestolo args::tests::every_option_is_taken_by_its_commands_and_no_other
 lib mestolo draw::tests::a_level_set_diverges_at_its_band_and_another_grid_runs_over_its_values
 lib mestolo draw::tests::a_slice_of_the_most_pixels_is_drawn_and_one_more_row_refused
@@ -22,6 +22,7 @@ test commands convert_writes_a_vector_grid_as_vdb
 test commands every_grid_vdb_does_not_hold_is_named
 test commands help_writes_a_commands_usage_and_version_the_version
 test commands info_escapes_every_string_a_file_holds
+test commands info_writes_each_set_of_hermite_data
 test commands info_writes_what_a_cache_file_an_archive_and_a_vdb_hold
 test commands of_equal_extremes_the_first_is_written
 test commands slice_draws_a_level_sets_plane_as_png

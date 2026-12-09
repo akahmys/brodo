@@ -591,6 +591,8 @@ fn a_set_round_trips_through_a_file_among_others() {
     }
     assert_eq!(seen, set.crossings().len());
     assert!(seen > 0);
+    assert_eq!((read.len(), read.is_empty()), (seen, false));
+    assert_eq!(HermiteView::names(&f), ["small", "box"]);
     assert_eq!(HermiteView::find(&f, "small").unwrap().signs().get([2, 2, 2]).unwrap(), 1);
     assert!(matches!(HermiteView::find(&f, "none"), Err(HermiteError::Missing("sign"))));
 }

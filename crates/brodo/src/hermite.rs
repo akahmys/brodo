@@ -813,6 +813,32 @@ impl<'a> HermiteView<'a> {
         Ok(view)
     }
 
+    /// The names of the sets `file` holds, each once, in the order of the first entry
+    /// stating it, by the key docs/formats.md §4.1 names; each is found, or refused, by
+    /// `find`. A set written by an earlier version, of keys beginning `hermite.`, is not
+    /// among them.
+    pub fn names(file: &CacheFile) -> Vec<String> {
+        let grids = file.grids().into_iter().map(|g| g.meta().extra.get(KEY_SET).cloned());
+        let bytes = file.bytes_entries().into_iter().map(|b| b.extra.get(KEY_SET).cloned());
+        let mut names: Vec<String> = Vec::new();
+        for name in grids.chain(bytes).flatten() {
+            if !names.contains(&name) {
+                names.push(name);
+            }
+        }
+        names
+    }
+
+    /// The number of crossings the set holds.
+    pub fn len(&self) -> usize {
+        self.crossings.items.len() / CROSSING_BYTES
+    }
+
+    /// Whether the set holds no crossing.
+    pub fn is_empty(&self) -> bool {
+        self.crossings.items.is_empty()
+    }
+
     /// The signs, 1 inside, 0 outside.
     pub fn signs(&self) -> &GridView<'a, u8> {
         &self.signs

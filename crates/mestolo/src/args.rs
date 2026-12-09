@@ -38,25 +38,39 @@ pub struct Output {
     pub path: PathBuf,
     /// Whether a file already at `path` is replaced rather than refused.
     pub force: bool,
-    /// Whether `convert` leaves out the grids its format cannot hold, naming them, rather
-    /// than refusing them all; given by `--skip-unsupported`.
-    pub skip_unsupported: bool,
-    /// How an archive `convert` writes stores the leaf values of its grids of a floating
-    /// value type, given by `--encoding`; a grid of another type, and an entry of bytes, is
-    /// stored exact whatever it is. `Exact` where `--encoding` is not given.
-    pub encoding: Encoding,
-    /// What `slice` draws into the image beyond its plane, given by `--component`, `--range`
-    /// and `--region`. It is held here, not in `Command::Slice`, because a field added to
-    /// that variant would break a user who names its fields; the next MAJOR moves it
-    /// (ROADMAP.md §4).
-    pub drawing: Drawing,
 }
 
-/// What `slice` draws: a component of a vector grid, a range of the sequential colour map,
-/// and a region of the plane; each, where not given, as `slice` draws without it.
-#[derive(Debug, Clone, Copy, Default)]
+/// `info`: what a file holds.
+#[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
-pub struct Drawing {
+pub struct Info {
+    /// The file read.
+    pub input: Input,
+}
+
+impl Info {
+    /// What `input` holds.
+    pub fn new(input: Input) -> Self {
+        Self { input }
+    }
+}
+
+/// `slice`: a plane of a grid drawn as PNG, and what is drawn into it beyond the plane: a
+/// component of a vector grid, a range of the sequential colour map, and a region of the
+/// plane; each, where not given, as `slice` draws without it.
+#[derive(Debug, Clone)]
+#[non_exhaustive]
+pub struct Slice {
+    /// The file read.
+    pub input: Input,
+    /// The grid's name, where the file holds more than one.
+    pub grid: Option<String>,
+    /// The axis the slice is perpendicular to.
+    pub axis: Axis,
+    /// The slice's voxel coordinate along it.
+    pub at: i32,
+    /// The PNG written.
+    pub output: Output,
     /// The component of a vector grid drawn, by `--component`; a scalar grid takes none.
     pub component: Option<Component>,
     /// The values drawn darkest and lightest by the sequential map, whatever the grid, a
@@ -68,18 +82,67 @@ pub struct Drawing {
     pub region: Option<[[i32; 2]; 2]>,
 }
 
+impl Slice {
+    /// The plane perpendicular to `axis` at `at` of `input`'s only grid, drawn at `output`
+    /// with no option.
+    pub fn new(input: Input, axis: Axis, at: i32, output: Output) -> Self {
+        Self { input, grid: None, axis, at, output, component: None, range: None, region: None }
+    }
+}
+
 /// Equal where each part is, a range's values compared bit for bit, so that equality is
 /// an equivalence.
-impl PartialEq for Drawing {
+impl PartialEq for Slice {
     fn eq(&self, other: &Self) -> bool {
         let bits = |r: Option<[f64; 2]>| r.map(|r| r.map(f64::to_bits));
-        self.component == other.component
+        self.input == other.input
+            && self.grid == other.grid
+            && self.axis == other.axis
+            && self.at == other.at
+            && self.output == other.output
+            && self.component == other.component
             && bits(self.range) == bits(other.range)
             && self.region == other.region
     }
 }
 
-impl Eq for Drawing {}
+impl Eq for Slice {}
+
+/// `convert`: a file's grids written in another format.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct Convert {
+    /// The file read.
+    pub input: Input,
+    /// The grid's name: the one grid converted.
+    pub grid: Option<String>,
+    /// The format written, by `--as`; with none, by the output's name, `.vdb` or `.vtu`.
+    pub format: Option<Format>,
+    /// The file written.
+    pub output: Output,
+    /// Whether the grids the format cannot hold are left out, and named, rather than all
+    /// refused; given by `--skip-unsupported`.
+    pub skip_unsupported: bool,
+    /// How an archive written stores the leaf values of its grids of a floating value
+    /// type, given by `--encoding`; a grid of another type, and an entry of bytes, is
+    /// stored exact whatever it is. `Exact` where `--encoding` is not given.
+    pub encoding: Encoding,
+}
+
+impl Convert {
+    /// Every grid of `input` written at `output`, in the format its name ends in, no grid
+    /// left out, an archive's values stored exact.
+    pub fn new(input: Input, output: Output) -> Self {
+        Self {
+            input,
+            grid: None,
+            format: None,
+            output,
+            skip_unsupported: false,
+            encoding: Encoding::Exact,
+        }
+    }
+}
 
 /// The component of a vector grid `slice` draws.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -96,16 +159,9 @@ pub enum Component {
 }
 
 impl Output {
-    /// The file at `path`, one already there replaced if `force`, no grid left out, an
-    /// archive's values stored exact, a slice drawn as with no option.
+    /// The file at `path`, one already there replaced if `force`.
     pub fn new(path: PathBuf, force: bool) -> Self {
-        Self {
-            path,
-            force,
-            skip_unsupported: false,
-            encoding: Encoding::Exact,
-            drawing: Drawing::default(),
-        }
+        Self { path, force }
     }
 }
 
@@ -135,31 +191,11 @@ pub enum Command {
     /// Write mestolo's version, given by `--version` or `-V`.
     Version,
     /// Write what a file holds.
-    Info(Input),
+    Info(Info),
     /// Draw a slice of a grid as PNG.
-    Slice {
-        /// The file read.
-        input: Input,
-        /// The grid's name, where the file holds more than one.
-        grid: Option<String>,
-        /// The axis the slice is perpendicular to.
-        axis: Axis,
-        /// The slice's voxel coordinate along it.
-        at: i32,
-        /// The PNG written.
-        output: Output,
-    },
+    Slice(Slice),
     /// Write a file's grids as `.vdb`, a cache file or an archive, or one as `.vtu`.
-    Convert {
-        /// The file read.
-        input: Input,
-        /// The grid's name: the one grid converted.
-        grid: Option<String>,
-        /// The format written, by `--as`; with none, by the output's name, `.vdb` or `.vtu`.
-        format: Option<Format>,
-        /// The file written.
-        output: Output,
-    },
+    Convert(Convert),
 }
 
 /// The commands that take a file, each its usage in `help <command>`.
@@ -242,25 +278,32 @@ fn command(name: &str, given: Given) -> Result<Command, MestoloError> {
     if given.encoding.is_some() && given.format != Some(Format::Archive) {
         return Err(MestoloError::EncodingNotArchive);
     }
-    let (skip_unsupported, force) = (given.skip_unsupported, given.force);
-    let encoding = given.encoding.unwrap_or_default();
-    let drawing = Drawing { component: given.component, range: given.range, region: given.region };
-    let output =
-        given.output.map(|path| Output { path, force, skip_unsupported, encoding, drawing });
+    let force = given.force;
+    let output = given.output.map(|path| Output { path, force });
     if name == "info" {
-        return Ok(Command::Info(input));
+        return Ok(Command::Info(Info { input }));
     }
     let output = output.ok_or(MestoloError::Missing("-o"))?;
     if name == "convert" {
-        return Ok(Command::Convert { input, grid: given.grid, format: given.format, output });
+        return Ok(Command::Convert(Convert {
+            input,
+            grid: given.grid,
+            format: given.format,
+            output,
+            skip_unsupported: given.skip_unsupported,
+            encoding: given.encoding.unwrap_or_default(),
+        }));
     }
-    Ok(Command::Slice {
+    Ok(Command::Slice(Slice {
         input,
         grid: given.grid,
         axis: given.axis.ok_or(MestoloError::Missing("--axis"))?,
         at: given.at.ok_or(MestoloError::Missing("--at"))?,
         output,
-    })
+        component: given.component,
+        range: given.range,
+        region: given.region,
+    }))
 }
 
 /// The command of `help`, `-h` or `--help`: the usage of the command its first argument names, or the whole usage
@@ -410,20 +453,27 @@ fn axis(s: &str) -> Result<Axis, MestoloError> {
 mod tests {
     use super::*;
 
-    /// Two drawings are equal where each part is, a range's values bit for bit.
+    /// Two slices are equal where each part is, a range's values bit for bit.
     #[test]
-    fn a_drawing_equals_one_of_the_same_parts() {
-        let d = Drawing {
+    fn a_slice_equals_one_of_the_same_parts() {
+        let output = Output::new(PathBuf::from("o.png"), false);
+        let d = Slice {
             component: Some(Component::Z),
             range: Some([0.0, 1.0]),
             region: Some([[0, 0], [1, 1]]),
+            ..Slice::new(Input::new(PathBuf::from("f")), Axis::Z, 3, output.clone())
         };
-        assert_eq!(d, d);
+        assert_eq!(d, d.clone());
         for other in [
-            Drawing { component: Some(Component::X), ..d },
-            Drawing { range: Some([-0.0, 1.0]), ..d },
-            Drawing { range: None, ..d },
-            Drawing { region: Some([[0, 0], [1, 2]]), ..d },
+            Slice { input: Input::new(PathBuf::from("g")), ..d.clone() },
+            Slice { grid: Some("g".to_owned()), ..d.clone() },
+            Slice { axis: Axis::X, ..d.clone() },
+            Slice { at: 4, ..d.clone() },
+            Slice { output: Output::new(PathBuf::from("o.png"), true), ..d.clone() },
+            Slice { component: Some(Component::X), ..d.clone() },
+            Slice { range: Some([-0.0, 1.0]), ..d.clone() },
+            Slice { range: None, ..d.clone() },
+            Slice { region: Some([[0, 0], [1, 2]]), ..d.clone() },
         ] {
             assert_ne!(d, other);
         }
