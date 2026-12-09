@@ -139,3 +139,26 @@ took 109 ms against the brought-in search's 112 ms on 8192 triangles, 190 ms aga
 195 ms on 32 768, and 327 ms against 444 ms on 131 072 (Apple M5, a spike outside the
 repository, 2026-12-09). colino's stays, as "One of each" asks, and the brought-in search
 is not taken.
+
+## Amendment: offsets and shells take Hermite data if given
+
+The brought-in offsets and shells measured each voxel's distance to the operand's Dual
+Contouring mesh, built from Hermite data the original project's evaluation made for every
+shape; a pentola `Sdf` carries none, and a Boolean's result has none to give. On 2026-12-09
+the owner chose, of three shapes, that an offset, an opening, a closing and a shell take an
+`Sdf` and Hermite data as an `Option`: given, the distance is to its Dual Contouring mesh,
+so that a sharp edge or corner it describes is kept; not given, to the SDF's surface nets
+mesh, its edges cut by up to a voxel. The data is taken on the caller's word to be the
+SDF's surface on its lattice. Each voxel's sign is the operand's, so that a point within
+the operand stays inside, and the most leaf-sized regions an offset may add is its options'
+(CODING.md Rule 22).
+
+An opening or a closing joins two offsets; between them the first's surface, a level set of
+the distance to a mesh, is meshed again: by Hermite data made from that distance, its
+crossings found along each edge and its normals the direction from the mesh's nearest
+point, when the operand's was given, so that the second offset keeps what the first's
+sharp edges hold; by surface nets otherwise, as the operand was.
+
+Set aside: Hermite data required, as brought in, which would refuse an offset of a Boolean's
+result; and the SDF alone, by surface nets, which would cut every sharp edge of a converted
+part by up to a voxel.

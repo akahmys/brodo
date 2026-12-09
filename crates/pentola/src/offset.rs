@@ -1,0 +1,344 @@
+//! Offsets, openings and closings of SDFs (ARCHITECTURE.md §8.6, ADR-0064).
+//!
+//! An offset by r gives each voxel s·d − r, d the Euclidean distance from its centre to a
+//! mesh of the operand's surface and s the operand's sign there: Dual Contouring's mesh of
+//! Hermite data when it is given (`dual_contour`), the SDF's surface nets mesh otherwise
+//! (`surface_nets`). The regions within |r| and the band of the operand's leaves are made
+//! leaves, background regions outwards and tiles inwards, and a leaf holding no voxel within
+//! the band is made a tile inside or left to the background.
+//!
+//! An opening is an offset by −r and one by +r, a closing the two the other way round.
+//! Between them the first's surface is meshed again: by Hermite data made from its distance
+//! (`rebuilt`) when the operand's was given, by surface nets otherwise.
+
+use std::collections::BTreeSet;
+use std::sync::Arc;
+
+use brodo::accessor::ValueAccessor;
+use brodo::field::{Field, uniform};
+use brodo::grid::Grid;
+use brodo::hermite::Hermite;
+use brodo::topology::{Location, Topology};
+use brodo::tree::Coord;
+use colino::bvh::Bvh;
+use colino::distance::on_triangle;
+use colino::mesh::Mesh;
+
+use crate::contour::{dual_contour, surface_nets};
+use crate::edit::{Edit, apply};
+use crate::error::SdfError;
+use crate::rebuild::rebuilt;
+use crate::sdf::{Sdf, voxel_size};
+
+/// A leaf's edge, in voxels: brodo's `TileLevel::Lower.edge()`, which is no `const`.
+pub(crate) const LEAF_EDGE: i64 = 8;
+
+/// The most leaf-sized regions an offset makes leaves by default: 2¹⁸, a leaf of `f32`
+/// taking 2 KiB, 512 MiB of values.
+const DEFAULT_MAX_REGIONS: u64 = 1 << 18;
+
+/// An offset's settings: the most leaf-sized regions it may make leaves.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct Options {
+    max_regions: u64,
+}
+
+impl Default for Options {
+    fn default() -> Self {
+        Options { max_regions: DEFAULT_MAX_REGIONS }
+    }
+}
+
+impl Options {
+    /// The default settings: at most 2¹⁸ regions made leaves.
+    pub fn new() -> Options {
+        Options::default()
+    }
+
+    /// At most `regions` leaf-sized regions made leaves by each offset.
+    pub fn with_max_regions(self, regions: u64) -> Options {
+        Options { max_regions: regions }
+    }
+}
+
+/// `sdf` offset by `distance`, in its unit, outwards when positive: at every voxel s·d −
+/// `distance`, d the distance from the voxel's centre to the surface and s the sign of
+/// `sdf`'s value there, clamped to the band, on `sdf`'s metadata.
+///
+/// The surface is `hermite`'s Dual Contouring mesh when it is given, so that a sharp edge
+/// or corner it describes is kept, and `sdf`'s surface nets mesh otherwise. That `hermite`
+/// is `sdf`'s surface on its lattice is taken on the caller's word. An offset by zero gives
+/// each voxel its distance to that mesh.
+///
+/// Refused as `BadOption` when `distance` is not finite, as `OverBudget` when more regions
+/// would be made leaves than `options` allows, and as [`dual_contour`] and [`surface_nets`]
+/// refuse.
+pub fn offset(
+    sdf: Sdf,
+    hermite: Option<&Hermite>,
+    distance: f64,
+    options: &Options,
+) -> Result<Sdf, SdfError> {
+    if !distance.is_finite() {
+        return Err(SdfError::BadOption("an offset's distance is finite"));
+    }
+    let near = Near::of(&sdf, hermite)?;
+    shifted(sdf, &near, distance, options.max_regions)
+}
+
+/// `sdf` opened by `radius`: offset by −`radius`, then by `radius`, so that what a ball of
+/// the radius cannot reach from inside is taken away and a convex edge is rounded. Refused
+/// as `BadOption` when `radius` is not finite and positive, and as [`offset`] refuses.
+pub fn opening(
+    sdf: Sdf,
+    hermite: Option<&Hermite>,
+    radius: f64,
+    options: &Options,
+) -> Result<Sdf, SdfError> {
+    twice(sdf, hermite, -checked(radius)?, options)
+}
+
+/// `sdf` closed by `radius`: offset by `radius`, then by −`radius`, so that a gap a ball of
+/// the radius cannot enter from outside is filled and a concave edge is rounded. Refused
+/// as [`opening`] is.
+pub fn closing(
+    sdf: Sdf,
+    hermite: Option<&Hermite>,
+    radius: f64,
+    options: &Options,
+) -> Result<Sdf, SdfError> {
+    twice(sdf, hermite, checked(radius)?, options)
+}
+
+/// `radius`, refused unless finite and positive.
+fn checked(radius: f64) -> Result<f64, SdfError> {
+    if radius.is_finite() && radius > 0.0 {
+        Ok(radius)
+    } else {
+        Err(SdfError::BadOption("a radius is finite and positive"))
+    }
+}
+
+/// `sdf` offset by `first`, then by −`first`, the first's surface meshed again between.
+fn twice(
+    sdf: Sdf,
+    hermite: Option<&Hermite>,
+    first: f64,
+    options: &Options,
+) -> Result<Sdf, SdfError> {
+    let near = Near::of(&sdf, hermite)?;
+    let operand = hermite.map(|_| sdf.grid().clone());
+    let once = shifted(sdf, &near, first, options.max_regions)?;
+    let again = match operand {
+        Some(operand) => {
+            let set = rebuilt(&once, &operand, &near, first)?;
+            Near::new(&dual_contour(&set, once.meta())?)?
+        }
+        None => Near::of(&once, None)?,
+    };
+    shifted(once, &again, -first, options.max_regions)
+}
+
+/// A mesh of an operand's surface, searched for the point nearest a voxel.
+pub(crate) struct Near {
+    bvh: Bvh,
+}
+
+impl Near {
+    /// The surface of `sdf`: `hermite`'s Dual Contouring mesh if given, else surface nets'.
+    pub(crate) fn of(sdf: &Sdf, hermite: Option<&Hermite>) -> Result<Near, SdfError> {
+        let mesh = match hermite {
+            Some(set) => dual_contour(set, sdf.meta())?,
+            None => surface_nets(sdf)?,
+        };
+        Near::new(&mesh)
+    }
+
+    /// The search over `mesh`, which pentola made: each index names a vertex.
+    pub(crate) fn new(mesh: &Mesh) -> Result<Near, SdfError> {
+        Ok(Near { bvh: Bvh::new(mesh).map_err(|_| SdfError::MeshTooLarge)? })
+    }
+
+    /// The distance from `p` to the mesh and the mesh's point nearest it; nothing for a mesh
+    /// with no triangle.
+    pub(crate) fn nearest(&self, p: [f64; 3]) -> Option<(f64, [f64; 3])> {
+        let (d, i) = self.bvh.nearest(p)?;
+        Some((d, on_triangle(p, self.bvh.corners(i)?)))
+    }
+
+    /// The distance from `p` to the mesh, signed as `phi`, the operand's value there:
+    /// negative inside. With no mesh, as far as can be.
+    fn signed(&self, phi: f32, p: [f64; 3]) -> f64 {
+        let d = self.nearest(p).map_or(f64::INFINITY, |(d, _)| d);
+        if phi < 0.0 { -d } else { d }
+    }
+}
+
+/// The image of `v` under `transform`, `v` given in lattice indices.
+pub(crate) fn world(transform: &[[f64; 4]; 3], v: [f64; 3]) -> [f64; 3] {
+    transform.map(|[a, b, c, t]| a * v[0] + b * v[1] + c * v[2] + t)
+}
+
+/// `value` clamped to the band, as the grid's `f32`.
+fn banded(value: f64, band: f64) -> f32 {
+    #[expect(clippy::cast_possible_truncation, reason = "values are stored as f32")]
+    let x = value.clamp(-band, band) as f32;
+    x
+}
+
+/// `sdf` offset by `distance` from the surface `near` searches, the regions within reach
+/// made leaves first and those the band leaves narrowed after.
+fn shifted(sdf: Sdf, near: &Near, distance: f64, max_regions: u64) -> Result<Sdf, SdfError> {
+    let (grid, meta) = sdf.into_parts();
+    let h = voxel_size(&meta)?;
+    let band = f64::from(grid.field().background());
+    let edits = if distance == 0.0 {
+        Vec::new()
+    } else {
+        grown(grid.topology(), distance.abs() + band, h, distance > 0.0, max_regions)?
+    };
+    let mut out = grid.clone();
+    out.edit(|e| apply(e, &edits))?;
+    let original = &grid;
+    let transform = &meta.transform;
+    out.par_update_leaves(|t, n, values| -> Result<(), SdfError> {
+        let mut at = ValueAccessor::new(original.topology(), original.field())?;
+        for (v, value) in t.leaf_voxels(n)?.zip(values.iter_mut()) {
+            let p = world(transform, v.map(|x| f64::from(x) + 0.5));
+            *value = banded(near.signed(at.get(v), p) - distance, band);
+        }
+        Ok(())
+    })?;
+    prune(&mut out, band)?;
+    Ok(Sdf::kept(out, meta))
+}
+
+/// Every leaf holding no voxel within the band made a tile inside where all of its values
+/// are below zero, or left to the background where all are above.
+pub(crate) fn prune(grid: &mut Grid<f32>, band: f64) -> Result<(), SdfError> {
+    let t = grid.topology();
+    let (mut edits, mut tiles) = (Vec::new(), Vec::new());
+    for n in t.leaf_numbers() {
+        let values = grid.field().leaf(t, n)?;
+        if values.iter().any(|v| f64::from(*v).abs() < band) {
+            continue;
+        }
+        let o = t.leaf_origin(n)?;
+        if values.iter().all(|v| *v < 0.0) {
+            edits.push(Edit::Deactivate(o));
+            tiles.push(o);
+        } else if values.iter().all(|v| *v > 0.0) {
+            edits.push(Edit::Deactivate(o));
+        }
+    }
+    edits.extend(tiles.iter().map(|o| Edit::AddTile(*o)));
+    grid.edit(|e| apply(e, &edits))?;
+    let inside = -grid.field().background();
+    for o in tiles {
+        if let Location::Tile(n, _) = grid.topology().locate(o) {
+            grid.set_tile(n, inside)?;
+        }
+    }
+    Ok(())
+}
+
+/// A leaf-sized region's origin, if all of its voxels lie in brodo's coordinates.
+fn region_origin(o: [i64; 3]) -> Option<Coord> {
+    let mut out = [0; 3];
+    for (c, o) in out.iter_mut().zip(o) {
+        *c = i32::try_from(o)
+            .ok()
+            .filter(|c| i64::from(*c) + LEAF_EDGE - 1 <= i64::from(i32::MAX))?;
+    }
+    Some(out)
+}
+
+/// The edits that make a leaf of every leaf-sized region within `reach` of a leaf, in the
+/// unit of the voxel size `h`: of the background's when `outwards`, of the tiles' otherwise.
+pub(crate) fn grown(
+    t: &Topology,
+    reach: f64,
+    h: f64,
+    outwards: bool,
+    max_regions: u64,
+) -> Result<Vec<Edit>, SdfError> {
+    let over = |regions| SdfError::OverBudget { regions, most: max_regions };
+    // A voxel needing a value lies within `reach` of the surface, which lies within a voxel
+    // of a leaf's voxels: the regions within that many leaf edges, and one more.
+    let cells = (reach / h + 1.0) / 8.0;
+    if cells.is_nan() || cells >= f64::from(i32::MAX) / 8.0 {
+        return Err(over(u64::MAX));
+    }
+    #[expect(clippy::cast_possible_truncation, reason = "a positive value checked to fit an i32")]
+    let mut k = cells.ceil() as i64;
+    if !outwards {
+        // Inwards only tiles are made leaves, and none lies past the tiles' extent.
+        k = k.min(extent(t)?);
+    }
+    let mut made = BTreeSet::new();
+    for n in t.leaf_numbers() {
+        let o = t.leaf_origin(n)?.map(i64::from);
+        for z in -k..=k {
+            for y in -k..=k {
+                for x in -k..=k {
+                    let c = [o[0] + x * LEAF_EDGE, o[1] + y * LEAF_EDGE, o[2] + z * LEAF_EDGE];
+                    let Some(c) = region_origin(c) else { continue };
+                    let wanted = match t.locate(c) {
+                        Location::Background => outwards,
+                        Location::Tile(..) => !outwards,
+                        Location::Leaf(_) => false,
+                    };
+                    if wanted && made.insert(c) && made.len() as u64 > max_regions {
+                        return Err(over(made.len() as u64));
+                    }
+                }
+            }
+        }
+    }
+    Ok(made
+        .into_iter()
+        .map(|c| if outwards { Edit::Activate(c) } else { Edit::Split(c) })
+        .collect())
+}
+
+/// How far the leaves and tiles reach along an axis, from the lowest origin to the farthest
+/// voxel, in leaf edges.
+fn extent(t: &Topology) -> Result<i64, SdfError> {
+    let mut lo = [i64::MAX; 3];
+    let mut hi = [i64::MIN; 3];
+    let mut grow = |o: Coord, edge: i64| {
+        for a in 0..3 {
+            lo[a] = lo[a].min(i64::from(o[a]));
+            hi[a] = hi[a].max(i64::from(o[a]) + edge);
+        }
+    };
+    for n in t.leaf_numbers() {
+        grow(t.leaf_origin(n)?, LEAF_EDGE);
+    }
+    for n in t.tile_numbers() {
+        let (level, o) = t.tile(n)?;
+        grow(o, i64::from(level.edge()));
+    }
+    Ok((0..3).map(|a| (hi[a] - lo[a]).max(0) / LEAF_EDGE).max().unwrap_or(0))
+}
+
+/// A sign field on `t`, each leaf point's value from `inside`, tiles inside and the
+/// background outside.
+pub(crate) fn signs(
+    t: &Topology,
+    inside: impl Fn(Coord) -> Result<bool, SdfError> + Sync,
+) -> Result<Field<u8>, SdfError> {
+    let mut grid = Grid::from_parts(t.clone(), Field::new(t, 0_u8), Arc::new(uniform))?;
+    grid.par_update_leaves(|t, n, values| -> Result<(), SdfError> {
+        for (v, x) in t.leaf_voxels(n)?.zip(values.iter_mut()) {
+            *x = u8::from(inside(v)?);
+        }
+        Ok(())
+    })?;
+    let tiles: Vec<_> = grid.topology().tile_numbers().collect();
+    for n in tiles {
+        grid.set_tile(n, 1)?;
+    }
+    Ok(grid.into_parts().1)
+}

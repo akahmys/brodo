@@ -8,10 +8,9 @@ the design is in [ARCHITECTURE.md](ARCHITECTURE.md); versions are in
 
 Overwritten at the end of every unit of work (PLANNING.md §1). History is in git.
 
-- **Done**: Dual Contouring of Hermite data with its repair in `pentola`, colino's
-  nearest-point search kept by a benchmark (ADR-0064, amended 2026-12-09). Before it,
-  Booleans (3af19cc).
-- **Next**: offsets, openings, closings and shells, from `target/incoming/grid/`.
+- **Done**: offsets, openings and closings in `pentola`, Hermite data taken if given
+  (ADR-0064, amended 2026-12-09). Before it, Dual Contouring (5e417b6).
+- **Next**: shells, from `target/incoming/grid/shell.rs`.
 
 ## 2. Milestones
 
@@ -77,7 +76,9 @@ output and command options are updated
 - [x] Hermite data's surface by Dual Contouring (Ju et al. 2002) with its repair of
       self-intersections; colino's nearest-point search kept, by a benchmark of both
       (ADR-0064, amended 2026-12-09)
-- [ ] Offsets, openings, closings and shells
+- [x] Offsets, openings and closings, Hermite data taken if given, surface nets otherwise
+      (ADR-0064, amended 2026-12-09)
+- [ ] Shells
 - [ ] Mass properties and closed voids (no minimum wall thickness: ADR-0064's amendment
       of 2026-12-09)
 - [ ] colino's `Bvh::new` cutting each node by the surface area heuristic, binned by 16,

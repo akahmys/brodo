@@ -81,6 +81,19 @@ pub enum SdfError {
     /// The band is narrower than a blend's or a chamfer's reach.
     #[error("the band is narrower than the join's reach")]
     NarrowBand,
+    /// An offset would make more leaf-sized regions leaves than its options allow, or reach
+    /// past brodo's coordinates.
+    #[error("an offset makes at least {regions} regions leaves, past the {most} allowed")]
+    OverBudget {
+        /// The regions counted, at least.
+        regions: u64,
+        /// The most allowed.
+        most: u64,
+    },
+    /// The surface between an opening's or a closing's offsets, made as Hermite data, broke
+    /// its format: a band too narrow to hold the offset's sign beside a tile.
+    #[error("the surface between two offsets broke the Hermite format")]
+    Rebuilt,
     /// brodo refused the metadata.
     #[error(transparent)]
     Meta(#[from] brodo::error::MetaError),

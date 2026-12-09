@@ -9,6 +9,8 @@ mod dual;
 mod edit;
 pub mod error;
 pub mod morphology;
+pub mod offset;
+mod rebuild;
 mod repair;
 pub mod report;
 pub mod sdf;

@@ -689,3 +689,21 @@ Topology analysis and morphology on `brodo`'s sparse tree, the topology report o
   through twice has one vertex, so the mesh need not be a manifold there.
 - The groups are not carried. Refused: metadata brodo refuses, and a transform not one
   voxel size along each axis and a translation; the metadata's `extra` is not read.
+
+### 8.6 Offsets, openings and closings (ADR-0064)
+
+- An offset of an `Sdf` by r, outwards when positive: at every voxel s·d − r clamped to
+  the band, d the distance from the voxel's centre to a mesh of the operand's surface and
+  s the operand's sign there, on its metadata. The mesh is Dual Contouring's of Hermite
+  data when it is given (§8.5), taken on the caller's word to be the SDF's surface on its
+  lattice, so that a sharp edge or corner is kept; surface nets' otherwise (§8.3), its
+  sharp edges cut. An offset by zero gives each voxel its distance to that mesh.
+- The leaf-sized regions within |r| and the band of the operand's leaves are made leaves,
+  the background's outwards and the tiles' inwards, up to the options' most; then each
+  leaf holding no voxel within the band is made a tile inside or left to the background.
+- An opening by r is the offsets by −r and by r, a closing the two the other way round.
+  Between them the first's surface is meshed again: by Dual Contouring of Hermite data made
+  from its distance when the operand's was given, its crossings found by halving each edge
+  and its normals the direction from the mesh's nearest point; by surface nets otherwise.
+- Refused: a distance not finite, a radius not finite and positive, more regions made
+  leaves than the options allow, and what meshing refuses.

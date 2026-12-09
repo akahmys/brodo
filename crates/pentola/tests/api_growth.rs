@@ -38,6 +38,8 @@ fn sdf_error(e: &SdfError) -> &'static str {
         SdfError::UnsupportedTile(..) => "UnsupportedTile",
         SdfError::BadOption(..) => "BadOption",
         SdfError::NarrowBand => "NarrowBand",
+        SdfError::OverBudget { .. } => "OverBudget",
+        SdfError::Rebuilt => "Rebuilt",
         SdfError::Grid(..) => "Grid",
         SdfError::Meta(..) => "Meta",
         SdfError::Field(..) => "Field",

@@ -7,7 +7,8 @@
 //! sphere of radius 50 converted at a voxel of 1, as colino's benchmark converted it before
 //! `label_sphere_r50` moved here (ADR-0064), that conversion's zero set meshed by surface
 //! nets, its union with the sphere moved by 50 voxels along x, hard and rounded by 2, four
-//! times a run, and the sphere's Hermite data meshed by Dual Contouring.
+//! times a run, the sphere's Hermite data meshed by Dual Contouring, and the sphere offset
+//! by 4 outwards and opened by 4, from its Hermite data.
 
 use brodo::field::Field;
 use brodo::parallel::par_update;
@@ -20,6 +21,7 @@ use pentola::analysis::{Connectivity, euler, label};
 use pentola::contour::{dual_contour, surface_nets};
 use pentola::csg::{Options as Join, union};
 use pentola::morphology::{dilate, erode};
+use pentola::offset::{Options as Offset, offset, opening};
 use pentola::sdf::Sdf;
 
 #[path = "../../brodo/benches/harness/mod.rs"]
@@ -248,6 +250,32 @@ impl Data {
                 Box::new(|| {
                     let h = &self.hermite;
                     Ok(dual_contour(&h.set, &h.meta)?.triangles.len() as f64)
+                }),
+            ),
+        ]
+        .into_iter()
+        .chain(self.offset_items())
+        .collect()
+    }
+
+    /// The items offsetting colino's sphere from its Hermite data.
+    fn offset_items(&self) -> Vec<Item<'_>> {
+        vec![
+            repeated(
+                "offset_sphere_r50",
+                1,
+                Box::new(|| {
+                    let o = offset(self.sdf.clone(), Some(&self.hermite.set), 4.0, &Offset::new())?;
+                    Ok(o.grid().topology().leaf_count() as f64)
+                }),
+            ),
+            repeated(
+                "opening_sphere_r50",
+                1,
+                Box::new(|| {
+                    let set = Some(&self.hermite.set);
+                    let o = opening(self.sdf.clone(), set, 4.0, &Offset::new())?;
+                    Ok(o.grid().topology().leaf_count() as f64)
                 }),
             ),
         ]

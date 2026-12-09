@@ -13,8 +13,9 @@ says what each gives.
 - **Signed distance fields** (`sdf`, `contour`): a grid by brodo's SDF convention, such
   as a `colino` conversion, as an `Sdf`, and its zero set as a mesh by surface nets
   (`surface_nets`); Booleans of two, hard, blended by a rolling ball or chamfered
-  (`csg`); and Hermite data's surface by Dual Contouring, its sharp edges kept
-  (`dual_contour`).
+  (`csg`); Hermite data's surface by Dual Contouring, its sharp edges kept
+  (`dual_contour`); and offsets, openings and closings, by the distance to that surface
+  when Hermite data is given and to the surface nets otherwise (`offset`).
 - **The topology report** (`report`): of a mesh and its conversion, the components,
   tunnels and cavities of the solid and of the space around it; the Euler characteristic
   compared with the input's when the input is closed and manifold; which component each
