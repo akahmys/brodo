@@ -8,7 +8,7 @@
 //! `label_sphere_r50` moved here (ADR-0064), that conversion's zero set meshed by surface
 //! nets, its union with the sphere moved by 50 voxels along x, hard and rounded by 2, four
 //! times a run, the sphere's Hermite data meshed by Dual Contouring, and the sphere offset
-//! by 4 outwards and opened by 4, from its Hermite data.
+//! by 4 outwards, opened by 4 and hollowed to a wall 4 thick, from its Hermite data.
 
 use brodo::field::Field;
 use brodo::parallel::par_update;
@@ -21,7 +21,7 @@ use pentola::analysis::{Connectivity, euler, label};
 use pentola::contour::{dual_contour, surface_nets};
 use pentola::csg::{Options as Join, union};
 use pentola::morphology::{dilate, erode};
-use pentola::offset::{Options as Offset, offset, opening};
+use pentola::offset::{Options as Offset, offset, opening, shell};
 use pentola::sdf::Sdf;
 
 #[path = "../../brodo/benches/harness/mod.rs"]
@@ -275,6 +275,15 @@ impl Data {
                 Box::new(|| {
                     let set = Some(&self.hermite.set);
                     let o = opening(self.sdf.clone(), set, 4.0, &Offset::new())?;
+                    Ok(o.grid().topology().leaf_count() as f64)
+                }),
+            ),
+            repeated(
+                "shell_sphere_r50",
+                1,
+                Box::new(|| {
+                    let set = Some(&self.hermite.set);
+                    let o = shell(self.sdf.clone(), set, 4.0, &Offset::new())?;
                     Ok(o.grid().topology().leaf_count() as f64)
                 }),
             ),

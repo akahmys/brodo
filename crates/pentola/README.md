@@ -14,7 +14,7 @@ says what each gives.
   as a `colino` conversion, as an `Sdf`, and its zero set as a mesh by surface nets
   (`surface_nets`); Booleans of two, hard, blended by a rolling ball or chamfered
   (`csg`); Hermite data's surface by Dual Contouring, its sharp edges kept
-  (`dual_contour`); and offsets, openings and closings, by the distance to that surface
+  (`dual_contour`); and offsets, openings, closings and shells, by the distance to that surface
   when Hermite data is given and to the surface nets otherwise (`offset`).
 - **The topology report** (`report`): of a mesh and its conversion, the components,
   tunnels and cavities of the solid and of the space around it; the Euler characteristic

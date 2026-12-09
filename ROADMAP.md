@@ -8,9 +8,9 @@ the design is in [ARCHITECTURE.md](ARCHITECTURE.md); versions are in
 
 Overwritten at the end of every unit of work (PLANNING.md §1). History is in git.
 
-- **Done**: offsets, openings and closings in `pentola`, Hermite data taken if given
-  (ADR-0064, amended 2026-12-09). Before it, Dual Contouring (5e417b6).
-- **Next**: shells, from `target/incoming/grid/shell.rs`.
+- **Done**: shells in `pentola`, Hermite data taken if given (ADR-0064, amended
+  2026-12-09). Before it, offsets, openings and closings (1e3eb4f).
+- **Next**: mass properties and closed voids, from `target/incoming/grid/`.
 
 ## 2. Milestones
 
@@ -78,7 +78,7 @@ output and command options are updated
       (ADR-0064, amended 2026-12-09)
 - [x] Offsets, openings and closings, Hermite data taken if given, surface nets otherwise
       (ADR-0064, amended 2026-12-09)
-- [ ] Shells
+- [x] Shells, the cavity's tiles removed (ADR-0064, amended 2026-12-09)
 - [ ] Mass properties and closed voids (no minimum wall thickness: ADR-0064's amendment
       of 2026-12-09)
 - [ ] colino's `Bvh::new` cutting each node by the surface area heuristic, binned by 16,

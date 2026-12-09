@@ -159,6 +159,10 @@ crossings found along each edge and its normals the direction from the mesh's ne
 point, when the operand's was given, so that the second offset keeps what the first's
 sharp edges hold; by surface nets otherwise, as the operand was.
 
+A shell's cavity, every tile farther from the solid's leaves than the wall and the band,
+is removed at its level, an upper node's or a root's among them, where the brought-in code
+took leaf-sized tiles alone, as Booleans' amendment of 2026-12-09 records.
+
 Set aside: Hermite data required, as brought in, which would refuse an offset of a Boolean's
 result; and the SDF alone, by surface nets, which would cut every sharp edge of a converted
 part by up to a voxel.

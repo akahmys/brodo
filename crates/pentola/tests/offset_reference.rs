@@ -14,7 +14,7 @@ use common::{sphere, torus};
 use meshes::volume;
 use pentola::contour::surface_nets;
 use pentola::error::SdfError;
-use pentola::offset::{Options, closing, offset, opening};
+use pentola::offset::{Options, closing, offset, opening, shell};
 use pentola::sdf::Sdf;
 use pentola::surface::Surface;
 
@@ -158,6 +158,43 @@ fn an_opening_takes_away_a_thin_plate() -> Result {
     Ok(())
 }
 
+/// The volume `sdf`'s surface nets mesh encloses and its Euler characteristic, once that
+/// mesh is checked closed.
+fn walls(sdf: &Sdf) -> Result<(f64, i64)> {
+    let m = surface_nets(sdf)?;
+    let s = Surface::of(&m)?;
+    let chi = i64::try_from(s.vertices)? - i64::try_from(s.edges)? + i64::try_from(s.faces)?;
+    assert_eq!((s.open_edges, s.misoriented_edges), (0, 0));
+    Ok((volume(&m), chi))
+}
+
+/// A sphere of radius 4 hollowed to a wall 1 thick is two spheres, χ = 4, enclosing the
+/// volume between radii 4 and 3 within 1.5 % (0.3 % under with Hermite data and 0.8 %
+/// without, 2026-12-09); a box of side 4 hollowed to 0.5 encloses what the boxes of side 4
+/// and 3 converted do between them, all meshed by surface nets, within 0.5 % with Hermite
+/// data (0.002 %). No tile is left in the cavity.
+#[test]
+fn a_shell_encloses_the_volume_between_its_walls() -> Result {
+    let ball = sphere(4, 4.0, [0.1, 0.2, 0.3]).with_unit(Some("mm".to_owned()));
+    let (sdf, set) = converted(&ball, 0.25)?;
+    let want = 4.0 / 3.0 * PI * (64.0 - 27.0);
+    for given in [Some(&set), None] {
+        let hollow = shell(sdf.clone(), given, 1.0, &Options::new())?;
+        assert_eq!(hollow.grid().topology().tile_count(), 0);
+        let (got, chi) = walls(&hollow)?;
+        assert_eq!(chi, 4);
+        assert!((got - want).abs() < 0.015 * want, "{got} for {want}");
+    }
+    let lo = [-2.05, -1.95, -2.1];
+    let (sdf, set) = converted(&cuboid(lo, lo.map(|x| x + 4.0)), 0.25)?;
+    let (inner, _) = converted(&cuboid(lo.map(|x| x + 0.5), lo.map(|x| x + 3.5)), 0.25)?;
+    let want = enclosed(&sdf)? - enclosed(&inner)?;
+    let (got, chi) = walls(&shell(sdf, Some(&set), 0.5, &Options::new())?)?;
+    assert_eq!(chi, 4);
+    assert!((got - want).abs() < 0.005 * want, "{got} for {want}");
+    Ok(())
+}
+
 /// A torus of radii 4 and 1.5, its hole 2.5 across, keeps its tunnel offset by 0.5 and
 /// opened and closed by 0.5, with Hermite data and without: a closed surface of one piece
 /// with χ = 0.
@@ -195,8 +232,10 @@ fn each_refusal_holds_at_its_ends() -> Result {
     for bad in [0.0, -0.5, f64::NAN, f64::INFINITY] {
         assert!(matches!(opening(sdf.clone(), None, bad, &o), Err(SdfError::BadOption(_))));
         assert!(matches!(closing(sdf.clone(), None, bad, &o), Err(SdfError::BadOption(_))));
+        assert!(matches!(shell(sdf.clone(), None, bad, &o), Err(SdfError::BadOption(_))));
     }
     assert!(opening(sdf.clone(), None, f64::MIN_POSITIVE, &o).is_ok());
+    assert!(shell(sdf.clone(), None, f64::MIN_POSITIVE, &o).is_ok());
     // Outwards by 1.5 adds regions; as many as it adds are allowed, one fewer is not.
     let before = sdf.grid().topology().leaf_count();
     let grown = offset(sdf.clone(), None, 1.5, &o)?;

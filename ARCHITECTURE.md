@@ -690,7 +690,7 @@ Topology analysis and morphology on `brodo`'s sparse tree, the topology report o
 - The groups are not carried. Refused: metadata brodo refuses, and a transform not one
   voxel size along each axis and a translation; the metadata's `extra` is not read.
 
-### 8.6 Offsets, openings and closings (ADR-0064)
+### 8.6 Offsets, openings, closings and shells (ADR-0064)
 
 - An offset of an `Sdf` by r, outwards when positive: at every voxel s·d − r clamped to
   the band, d the distance from the voxel's centre to a mesh of the operand's surface and
@@ -705,5 +705,9 @@ Topology analysis and morphology on `brodo`'s sparse tree, the topology report o
   Between them the first's surface is meshed again: by Dual Contouring of Hermite data made
   from its distance when the operand's was given, its crossings found by halving each edge
   and its normals the direction from the mesh's nearest point; by surface nets otherwise.
-- Refused: a distance not finite, a radius not finite and positive, more regions made
-  leaves than the options allow, and what meshing refuses.
+- A shell of thickness t: at every voxel max(d, −d − t), d the signed distance as an
+  offset finds it, the operand's value kept within a thousandth of t inside its surface;
+  the regions an inward offset by t makes leaves are made so, and every tile left farther
+  in, the cavity, is removed.
+- Refused: a distance not finite, a radius or a thickness not finite and positive, more
+  regions made leaves than the options allow, and what meshing refuses.

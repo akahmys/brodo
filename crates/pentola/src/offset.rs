@@ -1,4 +1,4 @@
-//! Offsets, openings and closings of SDFs (ARCHITECTURE.md §8.6, ADR-0064).
+//! Offsets, openings, closings and shells of SDFs (ARCHITECTURE.md §8.6, ADR-0064).
 //!
 //! An offset by r gives each voxel s·d − r, d the Euclidean distance from its centre to a
 //! mesh of the operand's surface and s the operand's sign there: Dual Contouring's mesh of
@@ -10,6 +10,9 @@
 //! An opening is an offset by −r and one by +r, a closing the two the other way round.
 //! Between them the first's surface is meshed again: by Hermite data made from its distance
 //! (`rebuilt`) when the operand's was given, by surface nets otherwise.
+//!
+//! A shell by t is max(d, −d − t), the surface and its inward offset by t, with the
+//! regions an inward offset by t makes leaves, and the tiles left farther in removed.
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -138,6 +141,67 @@ fn twice(
         None => Near::of(&once, None)?,
     };
     shifted(once, &again, -first, options.max_regions)
+}
+
+/// How far inside its surface, as a part of the thickness, a shell keeps the operand's value
+/// rather than the mesh's distance: where the mesh lies more than t/2 inside the surface,
+/// the wall would jump there from the surface to the inner wall. A thousandth of t changed
+/// no wall's value deeper in the brought-in code's tests (ADR-0064).
+const SOLID_LAYER: f64 = 1e-3;
+
+/// `sdf` hollowed to a closed wall `thickness` thick, in its unit, inwards from its
+/// surface: at every voxel max(d, −d − t), d the signed distance to the surface as
+/// [`offset`] finds it and t the thickness, clamped to the band, on `sdf`'s metadata.
+/// Within a thousandth of t inside the surface, the operand's value is kept.
+///
+/// The regions within t and the band of the operand's leaves are made leaves, as an inward
+/// offset's are; every tile left farther in is the cavity, left to the background. Refused
+/// as `BadOption` when `thickness` is not finite and positive, and as [`offset`] refuses.
+pub fn shell(
+    sdf: Sdf,
+    hermite: Option<&Hermite>,
+    thickness: f64,
+    options: &Options,
+) -> Result<Sdf, SdfError> {
+    if !(thickness.is_finite() && thickness > 0.0) {
+        return Err(SdfError::BadOption("a shell's thickness is finite and positive"));
+    }
+    let near = Near::of(&sdf, hermite)?;
+    let (grid, meta) = sdf.into_parts();
+    let h = voxel_size(&meta)?;
+    let band = f64::from(grid.field().background());
+    let edits = grown(grid.topology(), thickness + band, h, false, options.max_regions)?;
+    let mut out = grid.clone();
+    out.edit(|e| apply(e, &edits))?;
+    let cavity: Vec<Coord> = out
+        .topology()
+        .tile_numbers()
+        .map(|n| Ok(out.topology().tile(n)?.1))
+        .collect::<Result<_, SdfError>>()?;
+    out.edit(|e| cavity.iter().try_for_each(|o| e.remove_tile(*o).map(|_| ())))?;
+    let original = &grid;
+    let transform = &meta.transform;
+    out.par_update_leaves(|t, n, values| -> Result<(), SdfError> {
+        let mut at = ValueAccessor::new(original.topology(), original.field())?;
+        for (v, value) in t.leaf_voxels(n)?.zip(values.iter_mut()) {
+            let p = world(transform, v.map(|x| f64::from(x) + 0.5));
+            *value = banded(wall(&near, at.get(v), p, thickness), band);
+        }
+        Ok(())
+    })?;
+    prune(&mut out, band)?;
+    Ok(Sdf::kept(out, meta))
+}
+
+/// The wall's value at `p`, `phi` the operand's value there: `phi` within the solid layer
+/// inside the surface, max(d, −d − t) elsewhere.
+fn wall(near: &Near, phi: f32, p: [f64; 3], thickness: f64) -> f64 {
+    let solid = f64::from(phi);
+    if solid < 0.0 && solid >= -SOLID_LAYER * thickness {
+        return solid;
+    }
+    let d = near.signed(phi, p);
+    d.max(-d - thickness)
 }
 
 /// A mesh of an operand's surface, searched for the point nearest a voxel.

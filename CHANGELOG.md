@@ -40,8 +40,8 @@ are recorded here when they change (V6).
 - pentola gives Hermite data's surface as a mesh by Dual Contouring with its repair,
   `pentola::contour::dual_contour`, keeping the sharp edges and corners the crossings'
   normals describe (ADR-0064).
-- pentola offsets an SDF, `pentola::offset::offset`, and opens and closes it, `opening`
-  and `closing`, by the distance to Dual Contouring's mesh of its Hermite data when given
+- pentola offsets an SDF, `pentola::offset::offset`, opens and closes it, `opening`
+  and `closing`, and hollows it to a wall, `shell`, by the distance to Dual Contouring's mesh of its Hermite data when given
   and to its surface nets mesh otherwise (`pentola::offset::Options`); more regions than
   allowed are refused as `SdfError::OverBudget` (ADR-0064).
 
