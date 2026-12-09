@@ -8,11 +8,10 @@ the design is in [ARCHITECTURE.md](ARCHITECTURE.md); versions are in
 
 Overwritten at the end of every unit of work (PLANNING.md §1). History is in git.
 
-- **Done**: Booleans in `pentola`, hard, blended and chamfered, an upper node's tiles split
-  and a root's refused; the minimum wall thickness left out (ADR-0064, amended
-  2026-12-09). Before it, `Sdf` and surface nets (84ef85d).
-- **Next**: Dual Contouring with its repair, the nearest-point search chosen by a
-  benchmark, from `target/incoming/grid/`.
+- **Done**: Dual Contouring of Hermite data with its repair in `pentola`, colino's
+  nearest-point search kept by a benchmark (ADR-0064, amended 2026-12-09). Before it,
+  Booleans (3af19cc).
+- **Next**: offsets, openings, closings and shells, from `target/incoming/grid/`.
 
 ## 2. Milestones
 
@@ -75,9 +74,9 @@ output and command options are updated
       2026-12-09)
 - [x] Booleans: hard, blended by a rolling ball and chamfered, an upper node's tiles split
       and a root's refused (ADR-0064, amended 2026-12-09)
-- [ ] A grid's zero set by Dual Contouring (Ju et al. 2002) with its repair of
-      self-intersections; the nearest-point search one, colino's or the brought-in, chosen
-      by a benchmark of both
+- [x] Hermite data's surface by Dual Contouring (Ju et al. 2002) with its repair of
+      self-intersections; colino's nearest-point search kept, by a benchmark of both
+      (ADR-0064, amended 2026-12-09)
 - [ ] Offsets, openings, closings and shells
 - [ ] Mass properties and closed voids (no minimum wall thickness: ADR-0064's amendment
       of 2026-12-09)

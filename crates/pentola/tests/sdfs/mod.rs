@@ -1,11 +1,10 @@
-//! SDFs the tests build by hand: metadata marked as the convention, grids of given leaves,
-//! tiles and values, and the volume a closed mesh encloses.
+//! SDFs the tests build by hand: metadata marked as the convention, and grids of given
+//! leaves, tiles and values.
 
 use brodo::grid::Grid;
 use brodo::meta::{GridMeta, SDF_KEY, SDF_VERSION};
 use brodo::topology::Location;
 use brodo::tree::{Coord, TileLevel};
-use colino::mesh::Mesh;
 
 pub type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -43,19 +42,4 @@ pub fn grid(
         g.leaf_mut(n)?[at] = *value;
     }
     Ok(g)
-}
-
-/// The volume a closed mesh encloses, positive when its triangles turn counter-clockwise
-/// seen from outside: the sum of each triangle's tetrahedron with the origin.
-pub fn volume(m: &Mesh) -> f64 {
-    let p = |i: u32| m.vertices[usize::try_from(i).unwrap()];
-    m.triangles
-        .iter()
-        .map(|&[a, b, c]| {
-            let [a, b, c] = [p(a), p(b), p(c)];
-            a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0])
-                + a[2] * (b[0] * c[1] - b[1] * c[0])
-        })
-        .sum::<f64>()
-        / 6.0
 }

@@ -1,0 +1,389 @@
+//! The repair of a Dual Contouring mesh (ARCHITECTURE.md §8.5, ADR-0064), in lattice
+//! indices.
+//!
+//! Each quad is split on the diagonal whose two triangles' unit normals agree better, a
+//! split with a triangle of no area scoring least. Up to `MAX_PASSES` passes then find the
+//! triangles with no area and the pairs that cross, by binning the triangles' boxes in cubes
+//! of two voxels and testing each pair once, in the lowest cube both boxes share; each
+//! vertex of one is moved halfway to its cell's mass point, and onto it in the last pass.
+
+use colino::distance::{cross, dot, length, sub};
+use colino::mesh::Mesh;
+
+/// Maximum relaxation passes before snapping any remaining bad vertex to its mass point.
+const MAX_PASSES: usize = 8;
+/// Triangle area below which a triangle is treated as degenerate.
+const DEGEN_AREA: f64 = 1e-18;
+/// Tolerance for segment-triangle and plane-side intersection tests.
+const INTERSECT_EPS: f64 = 1e-11;
+/// Tolerance for 2D coplanar overlap predicates.
+const COPLANAR_EPS: f64 = 1e-12;
+/// Minimum normal length considered non-degenerate.
+const MIN_NORMAL: f64 = 1e-18;
+/// Determinant cutoff for parallel ray-plane tests.
+const DET_EPS: f64 = 1e-15;
+
+/// The side of the cubes the triangles' boxes are binned in, in voxels.
+const CUBE: f64 = 2.0;
+
+/// The mesh of the cells' `vertices` and `quads`, each quad split on its better diagonal and
+/// each vertex of a triangle with no area or of two that cross moved towards its cell's
+/// `mass` point.
+pub(crate) fn repaired(mut vertices: Vec<[f64; 3]>, mass: &[[f64; 3]], quads: &[[u32; 4]]) -> Mesh {
+    let cell_size = CUBE;
+    let mut bad = vec![false; vertices.len()];
+    for pass in 0..MAX_PASSES {
+        let triangles = quads_to_tris(&vertices, quads);
+        let mesh = Mesh::new(vertices, triangles);
+        bad.fill(false);
+        if !mark_defects(&mesh, cell_size, &mut bad) {
+            return mesh;
+        }
+        vertices = mesh.vertices;
+        relax_marked(&mut vertices, mass, &bad, pass + 1 == MAX_PASSES);
+    }
+    let triangles = quads_to_tris(&vertices, quads);
+    Mesh::new(vertices, triangles)
+}
+
+/// Moves every vertex marked in `bad` halfway toward `mass`, or straight to `mass` if `snap`.
+fn relax_marked(vertices: &mut [[f64; 3]], mass: &[[f64; 3]], bad: &[bool], snap: bool) {
+    for ((v, &m), &is_bad) in vertices.iter_mut().zip(mass).zip(bad) {
+        if is_bad {
+            *v = if snap { m } else { [0, 1, 2].map(|k| 0.5 * v[k] + 0.5 * m[k]) };
+        }
+    }
+}
+
+/// Splits each quad along the diagonal whose two triangles have better normal alignment.
+fn quads_to_tris(verts: &[[f64; 3]], quads: &[[u32; 4]]) -> Vec<[u32; 3]> {
+    let mut tris = Vec::with_capacity(quads.len().saturating_mul(2));
+    for &[q0, q1, q2, q3] in quads {
+        let sa = split_score(verts, [q0, q1, q2], [q0, q2, q3]);
+        let sb = split_score(verts, [q0, q1, q3], [q1, q2, q3]);
+        if sb > sa {
+            tris.push([q0, q1, q3]);
+            tris.push([q1, q2, q3]);
+        } else {
+            tris.push([q0, q1, q2]);
+            tris.push([q0, q2, q3]);
+        }
+    }
+    tris
+}
+
+/// Unit-normal dot product of two triangles sharing a quad diagonal, or `-2.0` if degenerate.
+fn split_score(v: &[[f64; 3]], t1: [u32; 3], t2: [u32; 3]) -> f64 {
+    let n1 = tri_normal(v, t1);
+    let n2 = tri_normal(v, t2);
+    let (l1, l2) = (length(n1), length(n2));
+    if l1 < MIN_NORMAL || l2 < MIN_NORMAL {
+        return -2.0;
+    }
+    dot(n1, n2) / (l1 * l2)
+}
+
+/// Unnormalized cross-product normal of `t`.
+fn tri_normal(v: &[[f64; 3]], t: [u32; 3]) -> [f64; 3] {
+    let (a, b, c) = (v[t[0] as usize], v[t[1] as usize], v[t[2] as usize]);
+    cross(sub(b, a), sub(c, a))
+}
+
+/// Triangle AABB and its integer spatial-grid bounds.
+struct BoxEntry {
+    lo: [f64; 3],
+    hi: [f64; 3],
+    c_lo: [i32; 3],
+}
+
+/// Marks every vertex belonging to a degenerate or self-intersecting triangle in `bad`.
+/// Returns `true` if at least one defect was found.
+fn mark_defects(mesh: &Mesh, cell_size: f64, bad: &mut [bool]) -> bool {
+    let inv = 1.0 / cell_size;
+    let mut boxes = Vec::with_capacity(mesh.triangles.len());
+    let mut entries: Vec<([i32; 3], usize)> = Vec::with_capacity(mesh.triangles.len() * 2);
+    let mut found = false;
+    for (ti, &tri) in mesh.triangles.iter().enumerate() {
+        if 0.5 * length(tri_normal(&mesh.vertices, tri)) < DEGEN_AREA {
+            mark_tri(bad, tri);
+            found = true;
+        }
+        let (b, c_hi) = tri_box(&mesh.vertices, tri, inv);
+        push_cells(&mut entries, b.c_lo, c_hi, ti);
+        boxes.push(b);
+    }
+    entries.sort_unstable();
+    scan_sorted_cells(mesh, &boxes, &entries, bad) || found
+}
+
+/// Computes `tri`'s padded AABB and spatial-grid min/max cells.
+fn tri_box(verts: &[[f64; 3]], tri: [u32; 3], inv: f64) -> (BoxEntry, [i32; 3]) {
+    let (a, b, c) = (verts[tri[0] as usize], verts[tri[1] as usize], verts[tri[2] as usize]);
+    let lo = [
+        a[0].min(b[0]).min(c[0]) - INTERSECT_EPS,
+        a[1].min(b[1]).min(c[1]) - INTERSECT_EPS,
+        a[2].min(b[2]).min(c[2]) - INTERSECT_EPS,
+    ];
+    let hi = [
+        a[0].max(b[0]).max(c[0]) + INTERSECT_EPS,
+        a[1].max(b[1]).max(c[1]) + INTERSECT_EPS,
+        a[2].max(b[2]).max(c[2]) + INTERSECT_EPS,
+    ];
+    let c_lo = lo.map(|x| cell_coord(x * inv));
+    let c_hi = hi.map(|x| cell_coord(x * inv));
+    (BoxEntry { lo, hi, c_lo }, c_hi)
+}
+
+/// Converts a scaled coordinate to a grid cell index, saturating on overflow.
+#[expect(clippy::cast_possible_truncation, reason = "clamped to i32 range before cast")]
+fn cell_coord(x: f64) -> i32 {
+    x.floor().clamp(f64::from(i32::MIN), f64::from(i32::MAX)) as i32
+}
+
+/// Appends `(cell, ti)` for every cell in `[c_lo, c_hi]`.
+fn push_cells(entries: &mut Vec<([i32; 3], usize)>, c_lo: [i32; 3], c_hi: [i32; 3], ti: usize) {
+    for cz in c_lo[2]..=c_hi[2] {
+        for cy in c_lo[1]..=c_hi[1] {
+            for cx in c_lo[0]..=c_hi[0] {
+                entries.push(([cx, cy, cz], ti));
+            }
+        }
+    }
+}
+
+/// Scans contiguous cell buckets in `entries`, testing each overlapping pair at its canonical cell.
+fn scan_sorted_cells(
+    mesh: &Mesh,
+    boxes: &[BoxEntry],
+    entries: &[([i32; 3], usize)],
+    bad: &mut [bool],
+) -> bool {
+    let mut found = false;
+    let mut start = 0;
+    while start < entries.len() {
+        let cell = entries[start].0;
+        let mut end = start + 1;
+        while end < entries.len() && entries[end].0 == cell {
+            end += 1;
+        }
+        if scan_bucket(mesh, boxes, cell, &entries[start..end], bad) {
+            found = true;
+        }
+        start = end;
+    }
+    found
+}
+
+/// Tests all triangle pairs in `bucket` whose canonical overlap cell equals `cell`.
+fn scan_bucket(
+    mesh: &Mesh,
+    boxes: &[BoxEntry],
+    cell: [i32; 3],
+    bucket: &[([i32; 3], usize)],
+    bad: &mut [bool],
+) -> bool {
+    let mut found = false;
+    for (a, &(_, ti)) in bucket.iter().enumerate() {
+        let bi = &boxes[ti];
+        for &(_, tj) in &bucket[a + 1..] {
+            let bj = &boxes[tj];
+            if !is_canonical_overlap(cell, bi, bj) {
+                continue;
+            }
+            if pair_intersects(mesh, mesh.triangles[ti], mesh.triangles[tj]) {
+                mark_tri(bad, mesh.triangles[ti]);
+                mark_tri(bad, mesh.triangles[tj]);
+                found = true;
+            }
+        }
+    }
+    found
+}
+
+/// Whether `bi` and `bj` overlap and `cell` is their unique canonical cell `max(c_lo_i, c_lo_j)`.
+fn is_canonical_overlap(cell: [i32; 3], bi: &BoxEntry, bj: &BoxEntry) -> bool {
+    cell[0] == bi.c_lo[0].max(bj.c_lo[0])
+        && cell[1] == bi.c_lo[1].max(bj.c_lo[1])
+        && cell[2] == bi.c_lo[2].max(bj.c_lo[2])
+        && bi.hi[0] >= bj.lo[0]
+        && bj.hi[0] >= bi.lo[0]
+        && bi.hi[1] >= bj.lo[1]
+        && bj.hi[1] >= bi.lo[1]
+        && bi.hi[2] >= bj.lo[2]
+        && bj.hi[2] >= bi.lo[2]
+}
+
+/// Marks all three vertices of `tri` in `bad`.
+fn mark_tri(bad: &mut [bool], tri: [u32; 3]) {
+    for u in tri {
+        bad[u as usize] = true;
+    }
+}
+
+/// Whether triangles `ta` and `tb` intersect improperly (0, 1, 2 or 3 shared vertices).
+fn pair_intersects(mesh: &Mesh, ta: [u32; 3], tb: [u32; 3]) -> bool {
+    let mut shared = [0_u32; 3];
+    let mut count = 0_usize;
+    for u in ta {
+        if tb.contains(&u) {
+            shared[count] = u;
+            count += 1;
+        }
+    }
+    let pa = ta.map(|i| mesh.vertices[i as usize]);
+    let pb = tb.map(|i| mesh.vertices[i as usize]);
+    match count {
+        0 => tris_disjoint_intersect(pa, pb),
+        1 => shared_vertex_pierces(mesh, ta, tb, shared[0], pa, pb),
+        2 => folded_edge(pa, pb),
+        _ => true,
+    }
+}
+
+/// Whether either opposite edge of two 1-shared-vertex triangles pierces the other triangle.
+fn shared_vertex_pierces(
+    mesh: &Mesh,
+    ta: [u32; 3],
+    tb: [u32; 3],
+    s: u32,
+    pa: [[f64; 3]; 3],
+    pb: [[f64; 3]; 3],
+) -> bool {
+    let (a0, a1) = other_two(mesh, ta, s);
+    let (b0, b1) = other_two(mesh, tb, s);
+    seg_tri_intersect(a0, a1, pb, true) || seg_tri_intersect(b0, b1, pa, true)
+}
+
+/// The two vertices of `t` other than `s`.
+fn other_two(mesh: &Mesh, t: [u32; 3], s: u32) -> ([f64; 3], [f64; 3]) {
+    let mut out = [[0.0; 3]; 2];
+    let mut k = 0;
+    for u in t {
+        if u != s && k < 2 {
+            out[k] = mesh.vertices[u as usize];
+            k += 1;
+        }
+    }
+    (out[0], out[1])
+}
+
+/// Whether two edge-sharing triangles fold coplanarly back on top of each other.
+fn folded_edge(pa: [[f64; 3]; 3], pb: [[f64; 3]; 3]) -> bool {
+    let na = cross(sub(pa[1], pa[0]), sub(pa[2], pa[0]));
+    let nb = cross(sub(pb[1], pb[0]), sub(pb[2], pb[0]));
+    let (la, lb) = (length(na), length(nb));
+    la > MIN_NORMAL && lb > MIN_NORMAL && dot(na, nb) / (la * lb) < -1.0 + COPLANAR_EPS
+}
+
+/// Whether two vertex-disjoint triangles `a` and `b` intersect (including coplanar overlap).
+fn tris_disjoint_intersect(a: [[f64; 3]; 3], b: [[f64; 3]; 3]) -> bool {
+    let na = cross(sub(a[1], a[0]), sub(a[2], a[0]));
+    let nb = cross(sub(b[1], b[0]), sub(b[2], b[0]));
+    let (lna, lnb) = (length(na), length(nb));
+    if lna < MIN_NORMAL || lnb < MIN_NORMAL {
+        return false;
+    }
+    let da = [0, 1, 2].map(|i| dot(na, sub(b[i], a[0])) / lna);
+    if same_side(da) {
+        return false;
+    }
+    let db = [0, 1, 2].map(|i| dot(nb, sub(a[i], b[0])) / lnb);
+    if same_side(db) {
+        return false;
+    }
+    if da.iter().all(|&d| d.abs() <= INTERSECT_EPS) {
+        return coplanar_tris_overlap(a, b, na);
+    }
+    for i in 0..3 {
+        let j = (i + 1) % 3;
+        if seg_tri_intersect(a[i], a[j], b, false) || seg_tri_intersect(b[i], b[j], a, false) {
+            return true;
+        }
+    }
+    false
+}
+
+/// Whether all three signed plane distances lie strictly on the same side of zero.
+fn same_side(d: [f64; 3]) -> bool {
+    (d[0] > INTERSECT_EPS && d[1] > INTERSECT_EPS && d[2] > INTERSECT_EPS)
+        || (d[0] < -INTERSECT_EPS && d[1] < -INTERSECT_EPS && d[2] < -INTERSECT_EPS)
+}
+
+/// Möller-Trumbore segment-triangle intersection test.
+fn seg_tri_intersect(p0: [f64; 3], p1: [f64; 3], tri: [[f64; 3]; 3], strict: bool) -> bool {
+    let d = sub(p1, p0);
+    let e1 = sub(tri[1], tri[0]);
+    let e2 = sub(tri[2], tri[0]);
+    let h = cross(d, e2);
+    let det = dot(e1, h);
+    if det.abs() < DET_EPS {
+        return false;
+    }
+    let inv_det = 1.0 / det;
+    let s = sub(p0, tri[0]);
+    let u = inv_det * dot(s, h);
+    let (lo, hi) = if strict {
+        (INTERSECT_EPS, 1.0 - INTERSECT_EPS)
+    } else {
+        (-INTERSECT_EPS, 1.0 + INTERSECT_EPS)
+    };
+    if u < lo || u > hi {
+        return false;
+    }
+    let q = cross(s, e1);
+    let v = inv_det * dot(d, q);
+    if v < lo || u + v > hi {
+        return false;
+    }
+    let t = inv_det * dot(e2, q);
+    if strict {
+        t > INTERSECT_EPS && t < 1.0 - INTERSECT_EPS
+    } else {
+        (-INTERSECT_EPS..=1.0 + INTERSECT_EPS).contains(&t)
+    }
+}
+
+/// 2D signed area predicate for coplanar overlap tests.
+fn orient2d(a: [f64; 2], b: [f64; 2], c: [f64; 2]) -> f64 {
+    (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+}
+
+/// Whether two 2D segments cross properly in their interiors.
+fn seg2d_proper_intersect(a: [f64; 2], b: [f64; 2], c: [f64; 2], d: [f64; 2]) -> bool {
+    let (o1, o2) = (orient2d(a, b, c), orient2d(a, b, d));
+    let (o3, o4) = (orient2d(c, d, a), orient2d(c, d, b));
+    ((o1 > COPLANAR_EPS && o2 < -COPLANAR_EPS) || (o1 < -COPLANAR_EPS && o2 > COPLANAR_EPS))
+        && ((o3 > COPLANAR_EPS && o4 < -COPLANAR_EPS) || (o3 < -COPLANAR_EPS && o4 > COPLANAR_EPS))
+}
+
+/// Whether `p` lies strictly inside 2D triangle `(a, b, c)`.
+fn point_in_tri2d(p: [f64; 2], a: [f64; 2], b: [f64; 2], c: [f64; 2]) -> bool {
+    let (o1, o2, o3) = (orient2d(a, b, p), orient2d(b, c, p), orient2d(c, a, p));
+    (o1 > COPLANAR_EPS && o2 > COPLANAR_EPS && o3 > COPLANAR_EPS)
+        || (o1 < -COPLANAR_EPS && o2 < -COPLANAR_EPS && o3 < -COPLANAR_EPS)
+}
+
+/// Whether two coplanar triangles overlap when projected onto the dominant plane of `n`.
+fn coplanar_tris_overlap(a: [[f64; 3]; 3], b: [[f64; 3]; 3], n: [f64; 3]) -> bool {
+    let (ax, ay, az) = (n[0].abs(), n[1].abs(), n[2].abs());
+    let proj = |p: [f64; 3]| -> [f64; 2] {
+        if ax >= ay && ax >= az {
+            [p[1], p[2]]
+        } else if ay >= az {
+            [p[0], p[2]]
+        } else {
+            [p[0], p[1]]
+        }
+    };
+    let a2 = a.map(proj);
+    let b2 = b.map(proj);
+    for i in 0..3 {
+        for k in 0..3 {
+            if seg2d_proper_intersect(a2[i], a2[(i + 1) % 3], b2[k], b2[(k + 1) % 3]) {
+                return true;
+            }
+        }
+    }
+    b2.iter().any(|&p| point_in_tri2d(p, a2[0], a2[1], a2[2]))
+        || a2.iter().any(|&p| point_in_tri2d(p, b2[0], b2[1], b2[2]))
+}

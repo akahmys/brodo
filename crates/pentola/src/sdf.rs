@@ -33,17 +33,7 @@ impl Sdf {
         if meta.extra.get(SDF_KEY).map(String::as_str) != Some(SDF_VERSION) {
             return Err(SdfError::NotSdf);
         }
-        let h = meta.transform.first().and_then(|row| row.first()).copied().unwrap_or(0.0);
-        let uniform = meta.transform.iter().enumerate().all(|(k, row)| {
-            row.iter()
-                .take(3)
-                .enumerate()
-                .all(|(j, x)| if j == k { x.partial_cmp(&h) == Some(Equal) } else { *x == 0.0 })
-        });
-        let translated = meta.transform.iter().all(|row| row.get(3).is_some_and(|t| t.is_finite()));
-        if !(uniform && translated && h > 0.0 && h.is_finite()) {
-            return Err(SdfError::Transform);
-        }
+        voxel_size(&meta)?;
         let band = grid.field().background();
         if !(band > 0.0 && band.is_finite()) {
             return Err(SdfError::Band);
@@ -86,4 +76,18 @@ impl Sdf {
     pub fn band(&self) -> f64 {
         f64::from(self.grid.field().background())
     }
+}
+
+/// The voxel size of `meta`'s transform, refused as `Transform` unless it is one positive,
+/// finite size along each axis and a finite translation.
+pub(crate) fn voxel_size(meta: &GridMeta) -> Result<f64, SdfError> {
+    let h = meta.transform.first().and_then(|row| row.first()).copied().unwrap_or(0.0);
+    let uniform = meta.transform.iter().enumerate().all(|(k, row)| {
+        row.iter()
+            .take(3)
+            .enumerate()
+            .all(|(j, x)| if j == k { x.partial_cmp(&h) == Some(Equal) } else { *x == 0.0 })
+    });
+    let translated = meta.transform.iter().all(|row| row.get(3).is_some_and(|t| t.is_finite()));
+    if uniform && translated && h > 0.0 && h.is_finite() { Ok(h) } else { Err(SdfError::Transform) }
 }

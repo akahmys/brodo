@@ -674,3 +674,18 @@ Topology analysis and morphology on `brodo`'s sparse tree, the topology report o
   units or bands; a join reaching past the band, r for a round and
   c1·c2 / (c1 + c2 − √(c1² + c2²)) for a bevel; a tile of the root's size. An upper node's
   tile is split into leaf-sized tiles first.
+
+### 8.5 Dual Contouring (ADR-0064)
+
+- Hermite data's surface (§4.9) as a closed colino `Mesh` by Dual Contouring (Ju et al.
+  2002), in world coordinates by the metadata's transform, one voxel size along each axis
+  and a translation, and in its unit: a vertex in each cell around a crossed edge, where
+  its crossings' planes meet best, so that a sharp edge or corner the normals describe is
+  kept; two triangles for each crossed edge, counter-clockwise seen from outside, split on
+  the diagonal whose normals agree better.
+- Its repair moves each vertex of a triangle with no area, or of two that cross, towards
+  its cell's mass point, a bounded number of times. Where a vertex lies, how far it is
+  moved and that none are left crossing are not promised; a cell the surface passes
+  through twice has one vertex, so the mesh need not be a manifold there.
+- The groups are not carried. Refused: metadata brodo refuses, and a transform not one
+  voxel size along each axis and a translation; the metadata's `extra` is not read.

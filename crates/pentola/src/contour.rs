@@ -1,4 +1,5 @@
-//! An SDF's zero set as a triangle mesh, by surface nets (ARCHITECTURE.md §8.3, ADR-0064).
+//! An SDF's zero set as a triangle mesh, by surface nets (ARCHITECTURE.md §8.3, ADR-0064),
+//! and Hermite data's surface by Dual Contouring (`dual_contour`, §8.5).
 //!
 //! The cells are those between eight voxel centres. A cell where φ changes sign has one
 //! vertex, the mean of the points where φ, interpolated linearly, crosses zero on its
@@ -16,6 +17,7 @@ use brodo::accessor::ValueAccessor;
 use brodo::tree::Coord;
 use colino::mesh::Mesh;
 
+pub use crate::dual::dual_contour;
 use crate::error::SdfError;
 use crate::sdf::Sdf;
 

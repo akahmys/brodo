@@ -37,6 +37,9 @@ are recorded here when they change (V6).
   blended by a rolling ball or chamfered by a bevel (`pentola::csg::Options`), refused
   as `SdfError` on different lattices, a join past the band or a root-sized tile
   (ADR-0064).
+- pentola gives Hermite data's surface as a mesh by Dual Contouring with its repair,
+  `pentola::contour::dual_contour`, keeping the sharp edges and corners the crossings'
+  normals describe (ADR-0064).
 
 ## 1.5.0 (2026-12-08)
 

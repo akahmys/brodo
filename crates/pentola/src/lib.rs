@@ -5,9 +5,11 @@
 pub mod analysis;
 pub mod contour;
 pub mod csg;
+mod dual;
 mod edit;
 pub mod error;
 pub mod morphology;
+mod repair;
 pub mod report;
 pub mod sdf;
 pub mod surface;

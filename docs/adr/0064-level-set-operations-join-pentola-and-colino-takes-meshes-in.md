@@ -122,3 +122,20 @@ own. The operands are refused, too, unless they share one transform, unit and ba
 blend or a chamfer unless its reach lies within the band, which the original project's
 evaluation ensured by widening the band.
 
+
+## Amendment: Dual Contouring takes Hermite data, and colino's search stays
+
+Dual Contouring came in taking the original project's Hermite data and a grid's lattice;
+on 2026-12-09 it took brodo's Hermite format (ARCHITECTURE.md §4.9) and the metadata of
+the grid it lies on, so that any producer's data, colino's conversion of a mesh among them,
+is meshed, and an `Sdf` is not needed. Its repair came in promising a mesh free of
+self-intersections; breaking the clamp of a vertex to its cell, the number of passes or
+the last pass's move onto the mass point changed no result on 6000 random tetrahedra, so
+those are left unpromised (ARCHITECTURE.md §8.5).
+
+The two nearest-point searches gave the same distances, within 1.2 × 10⁻¹⁴, from the
+251 624 voxel centres within 4 voxels of a sphere of radius 50 voxels; colino's `Bvh`
+took 109 ms against the brought-in search's 112 ms on 8192 triangles, 190 ms against
+195 ms on 32 768, and 327 ms against 444 ms on 131 072 (Apple M5, a spike outside the
+repository, 2026-12-09). colino's stays, as "One of each" asks, and the brought-in search
+is not taken.

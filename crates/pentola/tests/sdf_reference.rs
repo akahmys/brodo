@@ -4,6 +4,7 @@
 
 #[path = "../../colino/tests/common/mod.rs"]
 mod common;
+mod meshes;
 mod sdfs;
 
 use brodo::grid::Grid;
@@ -16,7 +17,8 @@ use pentola::error::SdfError;
 use pentola::sdf::Sdf;
 use pentola::surface::Surface;
 
-use sdfs::{Result, grid, meta, volume};
+use meshes::volume;
+use sdfs::{Result, grid, meta};
 
 /// A conversion is taken with its voxel size and band; its parts come back as they went in.
 #[test]

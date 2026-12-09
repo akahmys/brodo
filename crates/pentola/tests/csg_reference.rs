@@ -5,6 +5,7 @@
 
 #[path = "../../colino/tests/common/mod.rs"]
 mod common;
+mod meshes;
 mod sdfs;
 
 use brodo::grid::Grid;
@@ -12,12 +13,13 @@ use brodo::topology::Location;
 use brodo::tree::{Coord, TileLevel};
 use colino::convert::{Options as Convert, convert};
 use common::{sphere, torus};
+use meshes::volume;
 use pentola::contour::surface_nets;
 use pentola::csg::{Options, difference, intersection, union};
 use pentola::error::SdfError;
 use pentola::sdf::Sdf;
 use pentola::surface::Surface;
-use sdfs::{Result, grid, meta, volume};
+use sdfs::{Result, grid, meta};
 
 const LOWER: TileLevel = TileLevel::Lower;
 
