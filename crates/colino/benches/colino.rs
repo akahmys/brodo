@@ -16,6 +16,11 @@
 //!
 //! The holed sphere is also converted, and its Hermite data made, with the parity sign
 //! (ADR-0027), whose three line queries per point the winding number's items do not time.
+//!
+//! A cylinder of radius 40 and height 80 voxels in halves, its side 8192 slivers of aspect
+//! near 1300 and its caps fans of slivers from the axis, is converted and its Hermite data
+//! made: thin triangles, as meshes of machined parts often have, which the tree's cut
+//! decides the speed of (B-030, `spikes/sah/`).
 
 use colino::convert::{Converted, Options, Sign, convert};
 use colino::hermite::hermite;
@@ -112,6 +117,30 @@ fn slab(size: [f64; 3]) -> Mesh {
     Mesh::new(vertices, triangles).with_unit(Some("millimeter".into()))
 }
 
+/// A cylinder of radius `r` and height `h` about z, `n` segments, its side one band of
+/// slivers and its caps fans of slivers from the axis (`spikes/sah/`).
+fn cylinder(r: f64, h: f64, n: u32) -> Mesh {
+    let mut vertices = Vec::new();
+    for i in 0..n {
+        let t = 2.0 * std::f64::consts::PI * f64::from(i) / f64::from(n);
+        let (x, y) = (r * t.cos() + 0.3, r * t.sin() + 0.1);
+        vertices.push([x, y, -h / 2.0 - 0.2]);
+        vertices.push([x, y, h / 2.0 - 0.2]);
+    }
+    let (lo, hi) = (2 * n, 2 * n + 1);
+    vertices.push([0.3, 0.1, -h / 2.0 - 0.2]);
+    vertices.push([0.3, 0.1, h / 2.0 - 0.2]);
+    let mut triangles = Vec::new();
+    for i in 0..n {
+        let j = (i + 1) % n;
+        triangles.push([2 * i, 2 * j, 2 * j + 1]);
+        triangles.push([2 * i, 2 * j + 1, 2 * i + 1]);
+        triangles.push([lo, 2 * j, 2 * i]);
+        triangles.push([hi, 2 * i + 1, 2 * j + 1]);
+    }
+    Mesh::new(vertices, triangles).with_unit(Some("millimeter".into()))
+}
+
 /// The meshes, and the conversions the Hermite items start from.
 struct Data {
     mesh: Mesh,
@@ -120,6 +149,8 @@ struct Data {
     holed_converted: Converted,
     holed_parity: Converted,
     slab: Mesh,
+    slivers: Mesh,
+    slivers_converted: Converted,
 }
 
 impl Data {
@@ -130,6 +161,8 @@ impl Data {
         let holed = capless(&mesh, 49.0);
         let holed_converted = convert(&holed, &o)?;
         let holed_parity = convert(&holed, &o.with_sign(Sign::Parity))?;
+        let slivers = cylinder(40.0, 80.0, 4096);
+        let slivers_converted = convert(&slivers, &Options::new(0.5))?;
         Ok(Data {
             mesh,
             converted,
@@ -137,6 +170,8 @@ impl Data {
             holed_converted,
             holed_parity,
             slab: slab([320.0, 320.0, 6.0]),
+            slivers,
+            slivers_converted,
         })
     }
 
@@ -184,6 +219,27 @@ impl Data {
                 "stl_write_sphere_r50",
                 100,
                 Box::new(|| Ok(to_bytes(&self.mesh)?.len() as f64)),
+            ),
+        ]
+        .into_iter()
+        .chain(self.sliver_items())
+        .collect()
+    }
+
+    /// The items on the cylinder of slivers.
+    fn sliver_items(&self) -> Vec<Item<'_>> {
+        vec![
+            repeated(
+                "convert_slivers_r40",
+                1,
+                Box::new(|| {
+                    Ok(convert(&self.slivers, &Options::new(0.5))?.topology.leaf_count() as f64)
+                }),
+            ),
+            repeated(
+                "hermite_slivers_r40",
+                1,
+                Box::new(|| Ok(hermite(&self.slivers, &self.slivers_converted)?.unhit as f64)),
             ),
         ]
     }

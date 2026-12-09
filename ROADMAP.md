@@ -8,9 +8,12 @@ the design is in [ARCHITECTURE.md](ARCHITECTURE.md); versions are in
 
 Overwritten at the end of every unit of work (PLANNING.md §1). History is in git.
 
-- **Done**: mass properties, surface area and closed voids in `pentola`, the last of the
-  brought-in operations (ADR-0064). Before it, shells (ddfb0cc).
-- **Next**: colino's `Bvh::new` cut by the surface area heuristic (issue 29).
+- **Done**: colino's `Bvh::new` cut by the surface area heuristic (issue 29): every
+  colino and pentola benchmark item at or below its baseline, the thin-triangle items
+  10 % faster (`cargo bench -p colino --bench colino --all-features`, 2026-12-09). Before
+  it, mass properties and closed voids (5f7a6bf).
+- **Next**: mestolo's `info` showing Hermite data and an archive's encodings (issue 30),
+  and option structs per `Command` variant (issue 31).
 
 ## 2. Milestones
 
@@ -81,7 +84,7 @@ output and command options are updated
 - [x] Shells, the cavity's tiles removed (ADR-0064, amended 2026-12-09)
 - [x] Mass properties and closed voids (no minimum wall thickness: ADR-0064's amendment
       of 2026-12-09)
-- [ ] colino's `Bvh::new` cutting each node by the surface area heuristic, binned by 16,
+- [x] colino's `Bvh::new` cutting each node by the surface area heuristic, binned by 16,
       as `spikes/sah/sah.patch` (issue 29), with a test holding the cut to its least cost
       on known cases, and colino's benchmark items held to their baselines, an item on a
       mesh of thin triangles added first

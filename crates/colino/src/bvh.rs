@@ -1,7 +1,8 @@
 //! A tree of axis-aligned boxes over a mesh's triangles (ARCHITECTURE.md §5.1, ADR-0027),
-//! for the triangle nearest a point. A node's triangles are split in two at the median of
-//! their centres along the box's longest side, down to a few a leaf; building and walking
-//! use an explicit stack. Of triangles at one distance, the lowest-numbered is nearest, so
+//! for the triangle nearest a point. A node's triangles are split in two by the surface area
+//! heuristic over their centres binned along each axis, or, where their centres share one
+//! bin on every axis, at the median along the box's longest side, down to a few a leaf;
+//! building and walking use an explicit stack. Of triangles at one distance, the lowest-numbered is nearest, so
 //! that the answer does not depend on the walk; for the triangle nearest a segment,
 //! ARCHITECTURE.md §5.1 says which is taken.
 
@@ -25,8 +26,8 @@ const CROSSING_ROUNDING: f64 = 16.0 * f64::EPSILON;
 /// taken at, which `on_triangle` holds to at least √ε (ARCHITECTURE.md §5.1). 2⁻²⁵ is 2√ε.
 const DISTANCE_ROUNDING: f64 = 1.0 / 33_554_432.0;
 
-/// Nodes a walk has still to visit: the first 64 held in place, the rest, which a tree
-/// of fewer than 2³² triangles split at medians never needs, in a `Vec`; so that a query
+/// Nodes a walk has still to visit: the first 64 held in place, the rest in a `Vec`, which
+/// a walk of a tree deeper than 64 alone needs; so that a query of a shallower one
 /// allocates nothing.
 struct Stack {
     held: [usize; 64],
@@ -81,6 +82,20 @@ impl Aabb {
             lo: [l0.min(p[0]), l1.min(p[1]), l2.min(p[2])],
             hi: [h0.max(p[0]), h1.max(p[1]), h2.max(p[2])],
         }
+    }
+
+    /// The smallest box holding both.
+    fn join(self, o: Aabb) -> Aabb {
+        Aabb {
+            lo: [0, 1, 2].map(|k| self.lo[k].min(o.lo[k])),
+            hi: [0, 1, 2].map(|k| self.hi[k].max(o.hi[k])),
+        }
+    }
+
+    /// Half the box's surface area; 0 for an empty one.
+    fn half_area(&self) -> f64 {
+        let [x, y, z] = [0, 1, 2].map(|k| (self.hi[k] - self.lo[k]).max(0.0));
+        x * y + y * z + z * x
     }
 
     /// The squared distance from `p` to the box, zero inside it.
@@ -165,6 +180,73 @@ fn longest(b: &Aabb) -> usize {
     }
 }
 
+/// Bins a node's centres are put in along each axis, for the surface area heuristic.
+const BINS: usize = 16;
+
+/// `BINS`, as a float.
+const BINS_F64: f64 = 16.0;
+
+/// The cut of the triangles `ids` by the surface area heuristic, binned (ADR-0027): along
+/// each axis their centres are put in `BINS` equal bins over the centres' extent, and of
+/// the cuts between bins leaving triangles each side, the one of least half area(left) ×
+/// left's count + half area(right) × right's count is taken, the first of equal costs by
+/// axis, then cut. Gives the axis, how many go left, those of the least centres along it,
+/// and the cost; nothing where every axis has its centres in one bin.
+fn surface_split(ids: &[u32], corners: &[[Point; 3]]) -> Option<(usize, usize, f64)> {
+    let tri = |i: &u32| corners.get(usize::try_from(*i).ok()?).copied();
+    let mut best: Option<(usize, usize, f64)> = None;
+    for axis in 0..3 {
+        let (lo, hi) =
+            ids.iter().filter_map(tri).fold((f64::INFINITY, f64::NEG_INFINITY), |(l, h), t| {
+                let c = centre(&t)[axis];
+                (l.min(c), h.max(c))
+            });
+        if hi.is_nan() || lo.is_nan() || hi <= lo {
+            continue;
+        }
+        let edges = bin_edges(lo, hi);
+        let mut boxes = [Aabb::EMPTY; BINS];
+        let mut counts = [(0_usize, 0.0_f64); BINS];
+        for t in ids.iter().filter_map(tri) {
+            let b = edges.partition_point(|e| *e <= centre(&t)[axis]);
+            boxes[b] = t.iter().fold(boxes[b], |x, p| x.grow(*p));
+            counts[b] = (counts[b].0 + 1, counts[b].1 + 1.0);
+        }
+        // The half area and count right of each cut, cut c lying before bin c.
+        let mut right = [(0.0, 0_usize, 0.0); BINS];
+        let (mut acc, mut n, mut m) = (Aabb::EMPTY, 0, 0.0);
+        for c in (1..BINS).rev() {
+            acc = acc.join(boxes[c]);
+            (n, m) = (n + counts[c].0, m + counts[c].1);
+            right[c] = (acc.half_area(), n, m);
+        }
+        let (mut acc, mut n, mut m) = (Aabb::EMPTY, 0, 0.0);
+        for c in 1..BINS {
+            acc = acc.join(boxes[c - 1]);
+            (n, m) = (n + counts[c - 1].0, m + counts[c - 1].1);
+            let (area, rn, rm) = right[c];
+            if n == 0 || rn == 0 {
+                continue;
+            }
+            let cost = acc.half_area() * m + area * rm;
+            if best.is_none_or(|(_, _, b)| cost < b) {
+                best = Some((axis, n, cost));
+            }
+        }
+    }
+    best
+}
+
+/// The bounds between `BINS` equal bins over [`lo`, `hi`]: a centre c lies in the bin
+/// numbered by how many of them are at most c.
+fn bin_edges(lo: f64, hi: f64) -> [f64; BINS - 1] {
+    let mut k = 0.0;
+    [(); BINS - 1].map(|()| {
+        k += 1.0;
+        lo + (hi - lo) * k / BINS_F64
+    })
+}
+
 /// Where the segment from `a` to `b` enters box `x` widened by `margin`, as a fraction, if
 /// it meets it within [0, 1].
 fn entry(x: &Aabb, a: Point, b: Point, margin: f64) -> Option<f64> {
@@ -214,8 +296,10 @@ impl Bvh {
             if leaf {
                 continue;
             }
-            let axis = longest(&bounds);
-            let half = count / 2;
+            let (axis, half) = order
+                .get(range.clone())
+                .and_then(|mine| surface_split(mine, &corners))
+                .map_or((longest(&bounds), count / 2), |(axis, n, _)| (axis, n));
             if let Some(mine) = order.get_mut(range) {
                 mine.select_nth_unstable_by(half, |x, y| {
                     let (cx, cy) = (centre(&tri(x)), centre(&tri(y)));
@@ -483,6 +567,95 @@ mod tests {
         }
     }
 
+    /// The cost of every cut of `ids` between bins, by axis, from each side's triangles.
+    fn every_cut(ids: &[u32], corners: &[[Point; 3]]) -> Vec<(usize, usize, f64)> {
+        let mut out = Vec::new();
+        for axis in 0..3 {
+            let at = |i: &u32| corners[usize::try_from(*i).unwrap()];
+            let c = |i: &u32| centre(&at(i))[axis];
+            let lo = ids.iter().map(c).fold(f64::INFINITY, f64::min);
+            let hi = ids.iter().map(c).fold(f64::NEG_INFINITY, f64::max);
+            if hi <= lo {
+                continue;
+            }
+            let edges = bin_edges(lo, hi);
+            for cut in 1..BINS {
+                let (left, right): (Vec<u32>, Vec<u32>) =
+                    ids.iter().partition(|i| edges.partition_point(|e| *e <= c(i)) < cut);
+                if left.is_empty() || right.is_empty() {
+                    continue;
+                }
+                let side = |s: &[u32]| {
+                    let b = s.iter().flat_map(&at).fold(Aabb::EMPTY, Aabb::grow);
+                    b.half_area() * f64::from(u32::try_from(s.len()).unwrap())
+                };
+                out.push((axis, left.len(), side(&left) + side(&right)));
+            }
+        }
+        out
+    }
+
+    /// The surface area heuristic takes the cut of least cost, the first of equal ones,
+    /// on scattered triangles and on each half of them, as a cost found from every cut's
+    /// own triangles says.
+    #[test]
+    fn surface_split_takes_the_least_cost() {
+        let mut next = sequence();
+        let mesh = scattered(&mut next);
+        let corners = corners(&mesh).unwrap();
+        let all: Vec<u32> = (0..u32::try_from(corners.len()).unwrap()).collect();
+        for ids in [&all[..], &all[..150], &all[150..], &all[..9]] {
+            let (axis, n, cost) = surface_split(ids, &corners).unwrap();
+            let cuts = every_cut(ids, &corners);
+            let least = cuts.iter().map(|c| c.2).fold(f64::INFINITY, f64::min);
+            assert!((cost - least).abs() <= 1e-9 * least, "{cost} {least}");
+            let first = cuts.iter().find(|c| (c.2 - least).abs() <= 1e-9 * least).unwrap();
+            assert_eq!((axis, n), (first.0, first.1));
+        }
+    }
+
+    /// Two rows of triangles, long along y and apart along x, are cut between the rows,
+    /// where a median of the longest side would cut both across.
+    #[test]
+    fn surface_split_parts_two_rows() {
+        let (mut vertices, mut triangles) = (Vec::new(), Vec::new());
+        for i in 0..40_u32 {
+            let x = if i % 2 == 0 { 0.0 } else { 30.0 };
+            let y = f64::from(i) * 4.0;
+            vertices.extend([[x, y, 0.0], [x + 1.0, y, 0.0], [x, y + 1.0, 0.0]]);
+            triangles.push([3 * i, 3 * i + 1, 3 * i + 2]);
+        }
+        let mesh = Mesh { vertices, triangles, ..Mesh::default() };
+        let bvh = Bvh::new(&mesh).unwrap();
+        let root = &bvh.nodes[0];
+        assert_eq!(longest(&root.bounds), 1);
+        for child in [root.children, root.children + 1] {
+            let node = &bvh.nodes[child];
+            let held = &bvh.order[node.first..node.first + node.count];
+            assert_eq!(held.len(), 20);
+            assert!(held.windows(2).all(|w| w[0] % 2 == w[1] % 2));
+        }
+    }
+
+    /// Triangles sharing one centre leave no cut by bins, and are split at the median.
+    #[test]
+    fn shared_centres_split_at_the_median() {
+        let (mut vertices, mut triangles) = (Vec::new(), Vec::new());
+        for i in 0..10_u32 {
+            let s = f64::from(i + 1);
+            vertices.extend([[-s, -s, 0.0], [2.0 * s, -s, 0.0], [-s, 2.0 * s, 0.0]]);
+            triangles.push([3 * i, 3 * i + 1, 3 * i + 2]);
+        }
+        let mesh = Mesh { vertices, triangles, ..Mesh::default() };
+        let corners = corners(&mesh).unwrap();
+        let ids: Vec<u32> = (0..10).collect();
+        assert!(surface_split(&ids, &corners).is_none());
+        let bvh = Bvh::new(&mesh).unwrap();
+        let root = &bvh.nodes[0];
+        assert_eq!(bvh.nodes[root.children].count, 5);
+        assert_eq!(bvh.nearest([0.0, 0.0, 3.0]).unwrap().1, 0);
+    }
+
     /// Scattered triangles, every seventh repeated so that distances tie, every
     /// seventeenth with no area.
     fn scattered(next: &mut impl FnMut() -> f64) -> Mesh {
@@ -670,10 +843,13 @@ mod tests {
             [7.0, 0.0, 1.0],
         ];
         let mut triangles = vec![[0, 1, 2], [3, 4, 5]];
-        // Three far triangles each side, so that the two lie in different leaves.
-        for x in [-100.0, -101.0, -102.0, 100.0, 101.0, 102.0] {
+        // Three far triangles each side, and three beside the small one off the segment, so
+        // that the two lie in different leaves.
+        let far = [-100.0, -101.0, -102.0, 100.0, 101.0, 102.0].map(|x| [x, 50.0, 50.0]);
+        let beside = [3.0, 6.0, 9.0].map(|y| [7.0, y, 0.0]);
+        for [x, y, z] in far.into_iter().chain(beside) {
             let base = u32::try_from(vertices.len()).unwrap();
-            vertices.extend([[x, 50.0, 50.0], [x, 51.0, 50.0], [x, 50.0, 51.0]]);
+            vertices.extend([[x, y, z], [x, y + 1.0, z], [x, y, z + 1.0]]);
             triangles.push([base, base + 1, base + 2]);
         }
         let bvh = Bvh::new(&Mesh { vertices, triangles, ..Mesh::default() }).unwrap();

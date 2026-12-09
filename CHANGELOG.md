@@ -49,6 +49,14 @@ are recorded here when they change (V6).
   `surface_area` its surface's area, and finds its closed voids,
   `pentola::voids::voids` (ADR-0064).
 
+### Changed
+
+- colino's tree over a mesh's triangles cuts each node by the surface area heuristic,
+  binned by 16 per axis, where it cut at the median (issue 29, ADR-0027): a conversion
+  and Hermite data of thin triangles take less time, building the tree more. Distances
+  and crossings are unchanged; a sign by winding number may differ where the number lies
+  near 1/2, on an open mesh, and with it the bytes of the grid or Hermite data written.
+
 ## 1.5.0 (2026-12-08)
 
 Closes P14: faster and smaller across brodo and colino without breaking a user or

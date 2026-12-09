@@ -2,6 +2,9 @@ doc colino crates/colino/src/lib.rs - #1
 lib colino bvh::tests::a_box_entered_first_does_not_hide_a_nearer_crossing
 lib colino bvh::tests::a_stack_gives_back_what_it_held_past_its_places
 lib colino bvh::tests::searching_a_tetrahedron_ends_in_time
+lib colino bvh::tests::shared_centres_split_at_the_median
+lib colino bvh::tests::surface_split_parts_two_rows
+lib colino bvh::tests::surface_split_takes_the_least_cost
 lib colino bvh::tests::the_first_crossing_of_a_segment_is_the_scans
 lib colino bvh::tests::the_first_crossing_passes_the_boxes_beyond_it
 lib colino bvh::tests::the_nearest_to_a_point_is_the_scans
