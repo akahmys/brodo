@@ -94,6 +94,12 @@ pub enum SdfError {
     /// its format: a band too narrow to hold the offset's sign beside a tile.
     #[error("the surface between two offsets broke the Hermite format")]
     Rebuilt,
+    /// The SDF holds nothing inside, so has no centroid.
+    #[error("the SDF holds nothing inside")]
+    Empty,
+    /// Labelling the voxels outside the solid was refused.
+    #[error(transparent)]
+    Analysis(#[from] AnalysisError),
     /// brodo refused the metadata.
     #[error(transparent)]
     Meta(#[from] brodo::error::MetaError),

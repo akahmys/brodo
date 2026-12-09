@@ -166,3 +166,19 @@ took leaf-sized tiles alone, as Booleans' amendment of 2026-12-09 records.
 Set aside: Hermite data required, as brought in, which would refuse an offset of a Boolean's
 result; and the SDF alone, by surface nets, which would cut every sharp edge of a converted
 part by up to a voxel.
+
+## Amendment: mass properties integrate Hermite data's mesh if given
+
+The brought-in mass properties counted each voxel's share inside the plane at its value,
+clamp(½ − φ/h, 0, 1). A voxel on a convex edge counts half its cube where a quarter lies
+inside, and the edges lie farthest from the centroid: a box of sides 2, 3 and 4 at
+h = 0.25 came out 0.8 % over in volume and 2.9 % to 3.6 % over in its moments of inertia
+(2026-12-09). On 2026-12-09 the owner chose that mass properties take Hermite data as an
+`Option`, as offsets do: given, the volume and its first and second moments are integrated
+over Dual Contouring's closed mesh by the divergence theorem, a signed tetrahedron from a
+point to each triangle, so that the sharp edges the data describes are kept; not given,
+the voxels' shares are summed as brought in. Self-intersections the repair leaves, which
+it does not promise to remove, count twice or not at all where they lie.
+
+Set aside: the voxels' shares alone, its bias written down; and sampling each voxel finer,
+which shrinks the bias at a cost and does not remove it.

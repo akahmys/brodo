@@ -44,6 +44,10 @@ are recorded here when they change (V6).
   and `closing`, and hollows it to a wall, `shell`, by the distance to Dual Contouring's mesh of its Hermite data when given
   and to its surface nets mesh otherwise (`pentola::offset::Options`); more regions than
   allowed are refused as `SdfError::OverBudget` (ADR-0064).
+- pentola measures an SDF, `pentola::mass::mass_properties` giving its volume, centroid
+  and inertia, from Dual Contouring's mesh of its Hermite data when given, and
+  `surface_area` its surface's area, and finds its closed voids,
+  `pentola::voids::voids` (ADR-0064).
 
 ## 1.5.0 (2026-12-08)
 

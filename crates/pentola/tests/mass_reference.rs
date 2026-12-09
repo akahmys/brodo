@@ -1,0 +1,174 @@
+//! Reference tier (TESTING.md §1) for `pentola::mass` and `pentola::voids` (ARCHITECTURE.md
+//! §8.7, ADR-0064): a sphere's and a box's volume, centroid, inertia and area against their
+//! formulas, a void a difference or a shell leaves against the cavity's, and each refusal.
+
+#[path = "../../colino/tests/common/mod.rs"]
+mod common;
+mod sdfs;
+
+use colino::convert::{Options as Convert, convert};
+use colino::hermite::hermite;
+use colino::mesh::Mesh;
+use common::{sphere, torus};
+use pentola::csg::{Options as Join, difference};
+use pentola::error::SdfError;
+use pentola::mass::{mass_properties, surface_area};
+use pentola::offset::{Options, shell};
+use pentola::sdf::Sdf;
+use pentola::voids::voids;
+use sdfs::{Result, grid, meta};
+
+const PI: f64 = std::f64::consts::PI;
+
+/// The box from `lo` to `hi`, its triangles counter-clockwise seen from outside.
+fn cuboid(lo: [f64; 3], hi: [f64; 3]) -> Mesh {
+    let corner = |k: usize| [0, 1, 2].map(|a| if k >> a & 1 == 0 { lo[a] } else { hi[a] });
+    let triangles = vec![
+        [0, 2, 1],
+        [1, 2, 3],
+        [4, 5, 6],
+        [5, 7, 6],
+        [0, 1, 4],
+        [1, 5, 4],
+        [2, 6, 3],
+        [3, 6, 7],
+        [0, 4, 2],
+        [2, 4, 6],
+        [1, 3, 5],
+        [3, 7, 5],
+    ];
+    Mesh::new((0..8).map(corner).collect(), triangles).with_unit(Some("mm".to_owned()))
+}
+
+/// `mesh` converted at voxel size `h`, and its Hermite data.
+fn converted(mesh: &Mesh, h: f64) -> Result<(Sdf, brodo::hermite::Hermite)> {
+    let c = convert(mesh, &Convert::new(h))?;
+    let set = hermite(mesh, &c)?.set;
+    Ok((Sdf::from_converted(c)?, set))
+}
+
+/// Whether `got` lies within `part` of `want`.
+fn near(got: f64, want: f64, part: f64) -> bool {
+    (got - want).abs() <= part * want.abs()
+}
+
+/// A sphere of radius 4 at h = 0.25: its volume within 1 %, its centroid within 0.01 of
+/// its centre, its moments of inertia 2/5·V·r² within 1 % and its products below 0.1 % of
+/// them, and its area 4πr² within 1 %, with Hermite data and without (at most 0.5 %,
+/// 0.8 % and 0.6 % under, the mesh's facets inside the sphere among the cause, 2026-12-09).
+#[test]
+fn a_sphere_s_properties_are_its_formulas() -> Result {
+    let (r, centre) = (4.0, [0.1, 0.2, 0.3]);
+    let (sdf, set) = converted(&sphere(4, r, centre).with_unit(Some("mm".to_owned())), 0.25)?;
+    let volume = 4.0 / 3.0 * PI * r * r * r;
+    let moment = 0.4 * volume * r * r;
+    for given in [Some(&set), None] {
+        let m = mass_properties(&sdf, given)?;
+        assert!(near(m.volume, volume, 0.01), "{} for {volume}", m.volume);
+        for (c, want) in m.centroid.iter().zip(centre) {
+            assert!((c - want).abs() < 0.01, "{:?}", m.centroid);
+        }
+        for (i, row) in m.inertia.iter().enumerate() {
+            for (j, x) in row.iter().enumerate() {
+                let fits = if i == j { near(*x, moment, 0.01) } else { x.abs() < 1e-3 * moment };
+                assert!(fits, "({i}, {j}): {x} for {moment}");
+            }
+        }
+        let a = surface_area(&sdf, given)?;
+        assert!(near(a, 4.0 * PI * r * r, 0.01), "{a}");
+    }
+    Ok(())
+}
+
+/// A box of sides 2, 3 and 4: with Hermite data, its volume and inertia V·(b² + c²)/12
+/// within 10⁻⁹ of the formulas, its centroid within 10⁻⁶ and its area within 0.5 % (within
+/// 10⁻¹⁴, the centroid 3 × 10⁻⁹ off by the crossings' `f32`, 2026-12-09); without, its volume within 1 %, its centroid within 0.01, its
+/// moments within 4 % and its area within 10 % (0.8 % over; 2.9 %, 3.3 % and 3.6 % over,
+/// a voxel on a convex edge counting half its cube inside, not a quarter, and the edges
+/// lying farthest from the centroid; 8.3 % under). Products of inertia stay below 0.1 % of
+/// the moments.
+#[test]
+fn a_box_s_properties_are_its_formulas() -> Result {
+    let (lo, sides) = ([-1.05, -1.45, -2.1], [2.0, 3.0, 4.0]);
+    let hi = [0, 1, 2].map(|k| lo[k] + sides[k]);
+    let (sdf, set) = converted(&cuboid(lo, hi), 0.25)?;
+    let volume = 24.0;
+    let middle = [0, 1, 2].map(|k| 0.5 * (lo[k] + hi[k]));
+    let sq = sides.map(|s| s * s);
+    let moments = [sq[1] + sq[2], sq[0] + sq[2], sq[0] + sq[1]].map(|s| volume * s / 12.0);
+    let area = 2.0 * (6.0 + 8.0 + 12.0);
+    for (given, part, place, inertia, surface) in
+        [(Some(&set), 1e-9, 1e-6, 1e-9, 0.005), (None, 0.01, 0.01, 0.04, 0.10)]
+    {
+        let m = mass_properties(&sdf, given)?;
+        assert!(near(m.volume, volume, part), "{}", m.volume);
+        for (c, want) in m.centroid.iter().zip(middle) {
+            assert!((c - want).abs() < place, "{:?}", m.centroid);
+        }
+        for (i, row) in m.inertia.iter().enumerate() {
+            for (j, x) in row.iter().enumerate() {
+                let want = moments[i];
+                let fits = if i == j { near(*x, want, inertia) } else { x.abs() < 1e-3 * want };
+                assert!(fits, "({i}, {j}): {x} for {moments:?}");
+            }
+        }
+        let got = surface_area(&sdf, given)?;
+        assert!(near(got, area, surface), "{got}");
+    }
+    Ok(())
+}
+
+/// A box of side 4 with a box of side 2 taken out of its middle has one void, the inner
+/// box's volume within 2 %, its bounds within a voxel of the inner box's and its point
+/// inside it; the box alone has none; a sphere hollowed to a wall 1 thick has one, the
+/// ball of radius 3's volume within 2 % (0.0 % and 0.8 % under, 2026-12-09).
+#[test]
+fn a_cavity_is_one_void() -> Result {
+    let lo = [-2.05, -1.95, -2.1];
+    let (outer, _) = converted(&cuboid(lo, lo.map(|x| x + 4.0)), 0.25)?;
+    assert!(voids(&outer)?.is_empty());
+    let (inner, _) = converted(&cuboid(lo.map(|x| x + 1.0), lo.map(|x| x + 3.0)), 0.25)?;
+    let found = voids(&difference(outer, &inner, &Join::new())?)?;
+    assert_eq!(found.len(), 1);
+    let v = found[0];
+    assert!(near(v.volume, 8.0, 0.02), "{}", v.volume);
+    assert!(near(v.voxels as f64 * 0.25_f64.powi(3), v.volume, 1e-12));
+    for (k, l) in lo.iter().enumerate() {
+        assert!((v.bounds[0][k] - (l + 1.0)).abs() <= 0.25, "{:?}", v.bounds);
+        assert!((v.bounds[1][k] - (l + 3.0)).abs() <= 0.25, "{:?}", v.bounds);
+        assert!(v.point[k] > l + 1.0 && v.point[k] < l + 3.0, "{:?}", v.point);
+    }
+    let (ball, set) =
+        converted(&sphere(4, 4.0, [0.1, 0.2, 0.3]).with_unit(Some("mm".to_owned())), 0.25)?;
+    let found = voids(&shell(ball, Some(&set), 1.0, &Options::new())?)?;
+    assert_eq!(found.len(), 1);
+    let want = 4.0 / 3.0 * PI * 27.0;
+    assert!(near(found[0].volume, want, 0.02), "{} for {want}", found[0].volume);
+    Ok(())
+}
+
+/// A torus of radii 4 and 1.5 holds 2π²·4·1.5² within 1 %, with Hermite data and without
+/// (0.4 % and 0.3 % under, 2026-12-09), and has no void: its hole reaches the outside.
+#[test]
+fn a_torus_holds_its_volume_and_no_void() -> Result {
+    let (sdf, set) = converted(&torus(4.0, 1.5, 48).with_unit(Some("mm".to_owned())), 0.25)?;
+    let want = 2.0 * PI * PI * 4.0 * 1.5 * 1.5;
+    for given in [Some(&set), None] {
+        let got = mass_properties(&sdf, given)?.volume;
+        assert!(near(got, want, 0.01), "{got} for {want}");
+    }
+    assert!(voids(&sdf)?.is_empty());
+    Ok(())
+}
+
+/// An SDF holding nothing inside has no mass properties, its area is zero, and it has no
+/// void.
+#[test]
+fn nothing_inside_is_refused() -> Result {
+    let g = grid(1.0, &[[0, 0, 0]], &[], &[])?;
+    let empty = Sdf::from_parts(g, meta(1.0, [0.0; 3]))?;
+    assert!(matches!(mass_properties(&empty, None), Err(SdfError::Empty)));
+    assert!(surface_area(&empty, None)?.abs() < f64::MIN_POSITIVE);
+    assert!(voids(&empty)?.is_empty());
+    Ok(())
+}

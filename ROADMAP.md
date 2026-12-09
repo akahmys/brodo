@@ -8,9 +8,9 @@ the design is in [ARCHITECTURE.md](ARCHITECTURE.md); versions are in
 
 Overwritten at the end of every unit of work (PLANNING.md §1). History is in git.
 
-- **Done**: shells in `pentola`, Hermite data taken if given (ADR-0064, amended
-  2026-12-09). Before it, offsets, openings and closings (1e3eb4f).
-- **Next**: mass properties and closed voids, from `target/incoming/grid/`.
+- **Done**: mass properties, surface area and closed voids in `pentola`, the last of the
+  brought-in operations (ADR-0064). Before it, shells (ddfb0cc).
+- **Next**: colino's `Bvh::new` cut by the surface area heuristic (issue 29).
 
 ## 2. Milestones
 
@@ -79,7 +79,7 @@ output and command options are updated
 - [x] Offsets, openings and closings, Hermite data taken if given, surface nets otherwise
       (ADR-0064, amended 2026-12-09)
 - [x] Shells, the cavity's tiles removed (ADR-0064, amended 2026-12-09)
-- [ ] Mass properties and closed voids (no minimum wall thickness: ADR-0064's amendment
+- [x] Mass properties and closed voids (no minimum wall thickness: ADR-0064's amendment
       of 2026-12-09)
 - [ ] colino's `Bvh::new` cutting each node by the surface area heuristic, binned by 16,
       as `spikes/sah/sah.patch` (issue 29), with a test holding the cut to its least cost

@@ -711,3 +711,21 @@ Topology analysis and morphology on `brodo`'s sparse tree, the topology report o
   in, the cavity, is removed.
 - Refused: a distance not finite, a radius or a thickness not finite and positive, more
   regions made leaves than the options allow, and what meshing refuses.
+
+### 8.7 Mass properties and voids (ADR-0064)
+
+- An `Sdf`'s volume, centroid and inertia tensor about the centroid at unit density.
+  Given Hermite data, taken on the caller's word to be its surface on its lattice, they
+  are integrated over Dual Contouring's closed mesh by the divergence theorem, a signed
+  tetrahedron from a point to each triangle, so that sharp edges are kept. Otherwise each
+  leaf voxel counts the share clamp(½ − φ/h, 0, 1) of its cube, a plane's at φ from its
+  centre, a tile by the same share of its value, the background nothing, each cube with
+  its own second moment; a voxel on a convex edge counts more than lies inside it, so a
+  sharp part's inertia comes out a few per cent over. One holding nothing inside is
+  refused.
+- Its surface's area: of Dual Contouring's mesh of Hermite data when given, taken on the
+  caller's word to be its surface on its lattice, and of its surface nets mesh otherwise.
+- Its closed voids: the components of the voxels with φ ≥ 0 under 6-connectivity (§8.1)
+  that do not reach the unbounded background, each with its voxels, of leaves, tiles and
+  the background alike, their volume, the box they fill and a voxel's centre in it, in
+  the components' order.
