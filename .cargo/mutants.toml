@@ -395,4 +395,29 @@ exclude_re = [
     'dual\.rs:247:27: replace \+ with \* in rotate$',
     # As above.
     'dual\.rs:\d+:33: replace \* with (\+|/) in rotate$',
+    # The branch runs only for a distance other than zero.
+    # [same]
+    'offset\.rs:.*: replace > with >= in shifted$',
+    # A leaf reaching this holds no value within the band, so none of zero.
+    # [same]
+    'offset\.rs:.*: replace > with >= in prune$',
+    # Each axis runs from -k to k, so the regions visited are the same.
+    # [same]
+    'offset\.rs:.*: replace \+ with - in grown$',
+    # A greater bound on the reach inwards only visits more regions, none past the tiles'
+    # extent a tile.
+    # [same]
+    'offset\.rs:.*: replace / with \* in extent$',
+    # The same eight values, summed in order of value.
+    # [same]
+    'rebuild\.rs:.*: replace == with != in around$',
+    # Only the mean's sign is read, the same for eight times the sum.
+    # [same]
+    'rebuild\.rs:.*: replace / with \* in around$',
+    # A normal across its edge is kept either way, and Dual Contouring reads a normal only
+    # through n nᵀ and n (n·x), the same for -n.
+    # [same]
+    'rebuild\.rs:\d+:29: replace < with <= in Edge<.+>::crossing$',
+    # As above.
+    'rebuild\.rs:\d+:57: replace > with >= in Edge<.+>::crossing$',
 ]

@@ -138,6 +138,10 @@ gone with their code were removed with it.
   holding a crossing; and fourteen as `[open]`, where Dual Contouring's vertex sits within
   or near its cell and the rounding of its eigensolver, which ARCHITECTURE.md §8.5 leaves
   not promised.
+- 2026-12-10: ten more of P15's, as `[same]`: an offset's tests where no value lies at
+  zero, its regions visited from either side, a bound on them only ever greater, and the
+  sign of an opening's rebuilt points and a normal across its edge, neither of which Dual
+  Contouring tells apart.
 
 ## Amendment: the gate's tests behind the guard, with a CPU time limit
 

@@ -393,17 +393,58 @@ fn an_offset_reaches_a_voxel_past_its_leafs_end() -> Result {
 /// §8.6): a cube from 0.2 to 5.4 at h = 0.05, band 0.15, its faces four voxels into their
 /// leaves and tiles within, offset by −2.1 holds −0.125 at a voxel 2.225 inside a face, and
 /// a shell of thickness 2.1 holds 0.125 there; the voxel lies in a region six leaves in, the
-/// least that holds it.
+/// least that holds it. So too for a cube from −5 to −0.2, below the origin.
 #[test]
 fn an_inward_offset_and_a_shell_reach_into_the_tiles() -> Result {
-    let (sdf, _) = converted(&cuboid([0.2; 3], [5.4; 3]), 0.05)?;
-    assert!(sdf.grid().topology().tile_count() > 0);
-    let at = [48, 55, 55];
-    let moved = offset(sdf.clone(), None, -2.1, &Options::new())?;
-    let v = moved.grid().value_at(at)?;
-    assert!((f64::from(v) + 0.125).abs() < 0.005, "offset {v}");
-    let walled = shell(sdf, None, 2.1, &Options::new())?;
-    let v = walled.grid().value_at(at)?;
-    assert!((f64::from(v) - 0.125).abs() < 0.005, "shell {v}");
+    for (lo, hi, at) in [(0.2, 5.4, [48, 55, 55]), (-5.0, -0.2, [-56, -52, -52])] {
+        let (sdf, _) = converted(&cuboid([lo; 3], [hi; 3]), 0.05)?;
+        assert!(sdf.grid().topology().tile_count() > 0);
+        let moved = offset(sdf.clone(), None, -2.1, &Options::new())?;
+        let v = moved.grid().value_at(at)?;
+        assert!((f64::from(v) + 0.125).abs() < 0.005, "offset {v} at {at:?}");
+        let walled = shell(sdf, None, 2.1, &Options::new())?;
+        let v = walled.grid().value_at(at)?;
+        assert!((f64::from(v) - 0.125).abs() < 0.005, "shell {v} at {at:?}");
+    }
+    Ok(())
+}
+
+/// A leaf holding no voxel within the band is pruned (ARCHITECTURE.md §8.6), its values at
+/// the band's edge exactly: a small cube's leaf and a leaf of +3 everywhere 32 voxels away,
+/// band 3, offset by zero, keep the cube's leaf alone.
+#[test]
+fn a_leaf_at_the_bands_edge_is_pruned() -> Result {
+    let cube = small_cube([0, 0, 0], 1.0, &[])?;
+    let far: Vec<([i32; 3], f32)> =
+        (0..512).map(|i| ([32 + i % 8, i / 8 % 8, i / 64], 3.0)).collect();
+    let mut values: Vec<([i32; 3], f32)> = Vec::new();
+    let g = cube.grid();
+    for n in g.topology().leaf_numbers() {
+        let leaf = g.field().leaf(g.topology(), n)?;
+        values.extend(g.topology().leaf_voxels(n)?.zip(leaf.iter().copied()));
+    }
+    values.extend(far);
+    let both =
+        Sdf::from_parts(grid(3.0, &[[0, 0, 0], [32, 0, 0]], &[], &values)?, meta(1.0, [0.0; 3]))?;
+    assert_eq!(both.grid().topology().leaf_count(), 2);
+    let moved = offset(both, None, 0.0, &Options::new())?;
+    assert_eq!(moved.grid().topology().leaf_count(), 1);
+    Ok(())
+}
+
+/// An inward offset makes leaves of a large tile's regions within its reach however far the
+/// tile extends (ARCHITECTURE.md §8.6): a leaf whose voxels from x = 124 are inside, and an
+/// upper node's tile of −3 beyond it with no leaf past it, band 3, offset by −2, hold at the
+/// tile's first voxel a value within the band, not the tile's.
+#[test]
+fn an_inward_offset_reaches_into_a_tile_at_the_grids_end() -> Result {
+    use brodo::tree::TileLevel;
+    let set: Vec<([i32; 3], f32)> = (0..512)
+        .map(|i| ([120 + i % 8, i / 8 % 8, i / 64], if i % 8 < 4 { 3.0 } else { -3.0 }))
+        .collect();
+    let g = grid(3.0, &[[120, 0, 0]], &[(TileLevel::Upper, [128, 0, 0])], &set)?;
+    let moved = offset(Sdf::from_parts(g, meta(1.0, [0.0; 3]))?, None, -2.0, &Options::new())?;
+    let v = moved.grid().value_at([128, 4, 4])?;
+    assert!(v > -2.9 && v < 0.0, "{v}");
     Ok(())
 }

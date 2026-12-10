@@ -200,45 +200,53 @@ fn two_voxels_give_their_hand_worked_mass_properties() -> Result {
 /// beside it in y holding no node, the background, and a region beside that in x holding a
 /// leaf of outside voxels or a tile of a positive value. The void counts 256 + 512 + 512
 /// voxels and fills the box from (4, 8, 8) to (16, 24, 16), the background counted where
-/// its region lies within the box its leaf and tile give.
+/// its region lies within the box its leaf and tile give; so too moved 64 voxels below the
+/// origin along each axis.
 #[test]
 fn a_void_counts_its_background_and_its_tiles() -> Result {
     use brodo::topology::Location;
     use brodo::tree::TileLevel;
-    let (part, empty, last) = ([0, 8, 8], [0, 16, 8], [8, 16, 8]);
-    let mut solid = Vec::new();
-    for x in [-8, 0, 8, 16] {
-        for y in [0, 8, 16, 24] {
-            for z in [0, 8, 16] {
-                if ![part, empty, last].contains(&[x, y, z]) {
-                    solid.push([x, y, z]);
+    for shift in [0, -64] {
+        let at = |o: [i32; 3]| o.map(|c| c + shift);
+        let (part, empty, last) = (at([0, 8, 8]), at([0, 16, 8]), at([8, 16, 8]));
+        let mut solid = Vec::new();
+        for x in [-8, 0, 8, 16] {
+            for y in [0, 8, 16, 24] {
+                for z in [0, 8, 16] {
+                    let o = at([x, y, z]);
+                    if ![part, empty, last].contains(&o) {
+                        solid.push(o);
+                    }
                 }
             }
         }
-    }
-    for tile in [false, true] {
-        let mut leaves = [solid.clone(), vec![part]].concat();
-        if !tile {
-            leaves.push(last);
-        }
-        let tiles = if tile { vec![(TileLevel::Lower, last)] } else { Vec::new() };
-        let mut g = grid(1.0, &leaves, &tiles, &[])?;
-        for o in &leaves {
-            let Location::Leaf(n) = g.topology().locate(*o) else { panic!("no leaf at {o:?}") };
-            let voxels: Vec<_> = g.topology().leaf_voxels(n)?.collect();
-            let outside = |v: [i32; 3]| (*o == part && v[0] >= 4) || *o == last;
-            for (value, v) in g.leaf_mut(n)?.iter_mut().zip(voxels) {
-                *value = if outside(v) { 1.0 } else { -1.0 };
+        for tile in [false, true] {
+            let mut leaves = [solid.clone(), vec![part]].concat();
+            if !tile {
+                leaves.push(last);
             }
+            let tiles = if tile { vec![(TileLevel::Lower, last)] } else { Vec::new() };
+            let mut g = grid(1.0, &leaves, &tiles, &[])?;
+            for o in &leaves {
+                let Location::Leaf(n) = g.topology().locate(*o) else { panic!("no leaf at {o:?}") };
+                let voxels: Vec<_> = g.topology().leaf_voxels(n)?.collect();
+                let outside = |v: [i32; 3]| (*o == part && v[0] >= 4 + shift) || *o == last;
+                for (value, v) in g.leaf_mut(n)?.iter_mut().zip(voxels) {
+                    *value = if outside(v) { 1.0 } else { -1.0 };
+                }
+            }
+            if tile {
+                let Location::Tile(n, _) = g.topology().locate(last) else { panic!("no tile") };
+                g.set_tile(n, 1.0)?;
+            }
+            let found = voids(&Sdf::from_parts(g, meta(1.0, [0.0; 3]))?)?;
+            let case = format!("tile {tile}, shift {shift}");
+            assert_eq!(found.len(), 1, "{case}");
+            assert_eq!(found[0].voxels, 256 + 512 + 512, "{case}");
+            let d = f64::from(shift);
+            let want = [[4.0 + d, 8.0 + d, 8.0 + d], [16.0 + d, 24.0 + d, 16.0 + d]];
+            assert_eq!(found[0].bounds, want, "{case}");
         }
-        if tile {
-            let Location::Tile(n, _) = g.topology().locate(last) else { panic!("no tile") };
-            g.set_tile(n, 1.0)?;
-        }
-        let found = voids(&Sdf::from_parts(g, meta(1.0, [0.0; 3]))?)?;
-        assert_eq!(found.len(), 1, "tile {tile}");
-        assert_eq!(found[0].voxels, 256 + 512 + 512, "tile {tile}");
-        assert_eq!(found[0].bounds, [[4.0, 8.0, 8.0], [16.0, 24.0, 16.0]], "tile {tile}");
     }
     Ok(())
 }

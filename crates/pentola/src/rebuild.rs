@@ -54,17 +54,19 @@ pub(crate) fn rebuilt(
 }
 
 /// The mean of `grid`'s values at the eight voxels around lattice point `v`, whose centres
-/// lie half a voxel from it along each axis.
+/// lie half a voxel from it along each axis, summed in order of value.
 fn around(grid: &Grid<f32>, v: Coord) -> Result<f64, SdfError> {
-    let mut sum = 0.0;
-    for k in 0..8 {
+    let mut values = [0.0; 8];
+    for (k, value) in values.iter_mut().enumerate() {
         let w = [0, 1, 2].map(|a| if k >> a & 1 == 0 { v[a].checked_sub(1) } else { Some(v[a]) });
         let [Some(x), Some(y), Some(z)] = w else {
             return Ok(f64::from(grid.field().background()));
         };
-        sum += f64::from(grid.value_at([x, y, z])?);
+        *value = f64::from(grid.value_at([x, y, z])?);
     }
-    Ok(sum / 8.0)
+    // Summed in order of value, so that which voxel comes first never rounds the sign.
+    values.sort_by(f64::total_cmp);
+    Ok(values.iter().sum::<f64>() / 8.0)
 }
 
 /// What finds a crossing on an edge: the mesh, the lattice and the offset.
