@@ -17,8 +17,8 @@ use brodo::tree::Coord;
 use rayon::prelude::*;
 
 use crate::error::SdfError;
-use crate::offset::{Near, signs, world};
-use crate::sdf::Sdf;
+use crate::offset::{Near, signs};
+use crate::sdf::{Sdf, world};
 
 /// How many times an edge is halved to find its crossing: a fraction's `f32` holds 24 bits.
 const HALVINGS: usize = 24;

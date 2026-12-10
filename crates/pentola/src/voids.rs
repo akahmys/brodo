@@ -9,8 +9,8 @@ use brodo::tree::Coord;
 
 use crate::analysis::{Connectivity, Label, Labels, label};
 use crate::error::SdfError;
-use crate::offset::{LEAF_EDGE, world};
-use crate::sdf::Sdf;
+use crate::offset::LEAF_EDGE;
+use crate::sdf::{Sdf, world};
 
 /// A closed void: a region outside the solid, φ ≥ 0, that no path across voxel faces
 /// joins to the unbounded background.

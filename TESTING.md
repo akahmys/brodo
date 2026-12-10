@@ -152,7 +152,7 @@ opt-level 1 (run 42690297612, 2026-11-10; ADR-0023).
 
 | Check | Requirement |
 | :--- | :--- |
-| `./scripts/audit/verify_compliance.sh` | ends `=== AUDIT PASSED ===`. It runs the tests as its last step, each test binary behind `scripts/audit/rss_guard.py`, killed with its descendants past the memory and CPU time `scripts/audit/project.py` sets, its doctests unguarded (ADR-0023). Run it with no edit in flight: only a run on a clean tree records the pass at HEAD that `scripts/hooks/pre-push` asks of every commit pushed (ADR-0003) |
+| `./scripts/audit/verify_compliance.sh` | ends `=== AUDIT PASSED ===`. It holds the test list (T2) and then runs the tests as its last steps, a list not kept ending it before the tests (ADR-0022), each test binary behind `scripts/audit/rss_guard.py`, killed with its descendants past the memory and CPU time `scripts/audit/project.py` sets, its doctests unguarded (ADR-0023). Run it once a change is committed, with no edit in flight: only a run on a clean tree records the pass at HEAD that `scripts/hooks/pre-push` asks of every commit pushed, and a failure is mended by a further commit, gated again, before the push (ADR-0003) |
 | ROADMAP.md §1 | updated (PLANNING.md §1) |
 | The last push's run on GitHub Actions | read before the next commit lands, every job; one failed is fixed first, the failure recorded where its cause's rule lives (ADR-0034). Held by **nothing**: the gate needs no GitHub access |
 

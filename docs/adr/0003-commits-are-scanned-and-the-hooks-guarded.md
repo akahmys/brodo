@@ -136,3 +136,16 @@ would be cut off midway; refusing and naming the command keeps the push quick. S
 step of the gate moves to the version step: none runs at a push. `selftest.py` holds the
 hook to a clean tree with a pass, which it lets through, a file not committed and a commit
 with no pass, each refused. On GitHub nothing is pushed, and the record is not read.
+
+## Amendment: the gate run once, after the commit
+
+- **Date**: 2026-12-10
+
+P15's retrospective found the gate run twice for most commits, once on the tree with the
+change uncommitted and again on the clean tree the push asks for, about 15 minutes each
+(2026-12-10, Apple M5). The owner decided, on 2026-12-10, that the gate runs once a change
+is committed, on the clean tree, and that a failure is mended by a further commit gated
+again before the push: what lands is what is pushed (TESTING.md §4), and `pre-push`
+already refuses a commit with no pass. Before committing, the formatter, the linters and
+the tests of the crates changed are run, as the hooks do not run them. Nothing new
+enforces it; the hook's refusal is what holds it.

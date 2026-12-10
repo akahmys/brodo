@@ -23,7 +23,7 @@ use colino::mesh::Mesh;
 
 use crate::error::SdfError;
 use crate::repair::repaired;
-use crate::sdf::voxel_size;
+use crate::sdf::{voxel_size, world};
 
 /// The eigenvalue threshold relative to the largest eigenvalue, 0.1², a singular value of
 /// 0.1.
@@ -68,8 +68,7 @@ pub fn dual_contour(set: &Hermite, meta: &GridMeta) -> Result<Mesh, SdfError> {
     voxel_size(meta)?;
     let Cells { vertices, mass, quads } = cells(set)?;
     let mesh = repaired(vertices, &mass, &quads);
-    let world = |p: [f64; 3]| meta.transform.map(|[a, b, c, t]| a * p[0] + b * p[1] + c * p[2] + t);
-    let vertices = mesh.vertices.into_iter().map(world).collect();
+    let vertices = mesh.vertices.into_iter().map(|p| world(&meta.transform, p)).collect();
     Ok(Mesh::new(vertices, mesh.triangles).with_unit(Some(meta.unit.clone())))
 }
 

@@ -111,3 +111,9 @@ pub(crate) fn voxel_size(meta: &GridMeta) -> Result<f64, SdfError> {
     let translated = meta.transform.iter().all(|row| row.get(3).is_some_and(|t| t.is_finite()));
     if uniform && translated && h > 0.0 && h.is_finite() { Ok(h) } else { Err(SdfError::Transform) }
 }
+
+/// The image of `v` under `transform`, `v` given in lattice indices: a voxel's corner at its
+/// index, its centre, where the SDF convention samples it, at the index and ½.
+pub(crate) fn world(transform: &[[f64; 4]; 3], v: [f64; 3]) -> [f64; 3] {
+    transform.map(|[a, b, c, t]| a * v[0] + b * v[1] + c * v[2] + t)
+}

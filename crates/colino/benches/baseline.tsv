@@ -1,10 +1,10 @@
 name	fastest_ns	date	model
 convert_holed_r50_parity	119463083	2026-12-05	Apple M5
 convert_slab_320	189539417	2026-12-05	Apple M5
-convert_slivers_r40	49029171709	2026-12-09	Apple M5
+convert_slivers_r10	1806423583	2026-12-10	Apple M5
 convert_sphere_r50	232132334	2026-12-05	Apple M5
 hermite_holed_r50	167098667	2026-12-05	Apple M5
 hermite_holed_r50_parity	60101667	2026-12-05	Apple M5
-hermite_slivers_r40	47240580791	2026-12-09	Apple M5
+hermite_slivers_r10	1763826166	2026-12-10	Apple M5
 hermite_sphere_r50	168880709	2026-12-05	Apple M5
 stl_write_sphere_r50_x100	9304792	2026-12-08	Apple M5

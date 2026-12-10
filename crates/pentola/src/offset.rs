@@ -31,7 +31,7 @@ use crate::contour::{dual_contour, surface_nets};
 use crate::edit::{Edit, apply};
 use crate::error::SdfError;
 use crate::rebuild::rebuilt;
-use crate::sdf::{Sdf, voxel_size};
+use crate::sdf::{Sdf, voxel_size, world};
 
 /// A leaf's edge, in voxels: brodo's `TileLevel::Lower.edge()`, which is no `const`.
 pub(crate) const LEAF_EDGE: i64 = 8;
@@ -237,11 +237,6 @@ impl Near {
         let d = self.nearest(p).map_or(f64::INFINITY, |(d, _)| d);
         if phi < 0.0 { -d } else { d }
     }
-}
-
-/// The image of `v` under `transform`, `v` given in lattice indices.
-pub(crate) fn world(transform: &[[f64; 4]; 3], v: [f64; 3]) -> [f64; 3] {
-    transform.map(|[a, b, c, t]| a * v[0] + b * v[1] + c * v[2] + t)
 }
 
 /// `value` clamped to the band, as the grid's `f32`.

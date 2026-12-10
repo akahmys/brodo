@@ -273,6 +273,14 @@ fi
 [ $ERROR -eq 0 ] && echo "  PASS"
 [ $ERROR_BEFORE -eq 0 ] || ERROR=1
 
+# The list is held before the tests run, and its failure ends the gate there: building the
+# test binaries takes a minute, running them the most of the gate (ADR-0022).
+echo "[T2] Every test is in its crate's test-list.txt, and every listed test exists..."
+if ! python3 scripts/audit/tests.py; then
+    echo "  The tests are not run until the list is mended: python3 scripts/audit/tests.py --update"
+    echo "=== AUDIT FAILED ==="; exit 1
+fi
+
 # Each test binary behind `rss_guard.py`, as the mutation run's are, so that a test that
 # runs away is killed rather than taking the machine down; doctests run without it, rustdoc
 # taking no runner (ADR-0023).
@@ -289,9 +297,6 @@ if out=$(env "CARGO_TARGET_${host}_RUNNER=$PWD/scripts/audit/rss_guard.py" \
     elif [ "$passed" -eq 0 ]; then fail "cargo test passed no test"
     else echo "  PASS ($passed tests, $guarded binaries guarded)"; fi
 else echo "$out" | grep -E "^test .* FAILED|^error|panicked|^rss_guard" | head -20; fail "cargo test"; fi
-
-echo "[T2] Every test is in its crate's test-list.txt, and every listed test exists..."
-python3 scripts/audit/tests.py || ERROR=1
 
 if [ $ERROR -ne 0 ]; then echo "=== AUDIT FAILED ==="; exit 1; fi
 if [ -z "$clean_at_start" ] && [ -n "$head_at_start" ] && [ -z "$(git status --porcelain)" ] \

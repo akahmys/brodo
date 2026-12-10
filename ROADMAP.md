@@ -8,11 +8,10 @@ the design is in [ARCHITECTURE.md](ARCHITECTURE.md); versions are in
 
 Overwritten at the end of every unit of work (PLANNING.md §1). History is in git.
 
-- **Done**: T14's survey (2026-12-10), its gaps taken: a set read from a file made a
-  `Hermite`, an SDF read from and written as a cache file's entry, and mestolo quiet when
-  its reader closes; Hermite data through the operations recorded in §4. Before it,
-  mestolo's `info` and option structs (f250905).
-- **Next**: the retrospective and refactoring (PLANNING.md §7).
+- **Done**: the retrospective and refactoring (PLANNING.md §7): the gate run once, after
+  the commit (ADR-0003), the test list held before the tests run (ADR-0022), and colino's
+  thin-triangle items a fortieth of their time. Before it, T14's survey (73d6942).
+- **Next**: the closing checks, Miri (TESTING.md T7) and mutation testing (T11).
 
 ## 2. Milestones
 
@@ -91,7 +90,7 @@ output and command options are updated
       command options moved out of `Output` into `#[non_exhaustive]` option structs per
       `Command` variant, keeping the library API (issue 31, ADR-0050 amended)
 - [x] T14 API survey across all four crates and `mestolo`'s command line (TESTING.md T14)
-- [ ] The retrospective and refactoring (PLANNING.md §7)
+- [x] The retrospective and refactoring (PLANNING.md §7)
 - [ ] Closing checks chosen by the owner: Miri (TESTING.md T7) and mutation testing
       (TESTING.md T11); fuzzing (T6) omitted as no untrusted-input parser changes
 - [ ] Version 2.0.0 of every crate, CHANGELOG.md telling a user each moved path, each

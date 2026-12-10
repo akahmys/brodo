@@ -17,21 +17,21 @@ use crate::load::Grid;
 /// The most pixels a slice is drawn with: 2²⁶, a 256 MiB image of four bytes a pixel.
 pub const MOST_PIXELS: i64 = 1 << 26;
 
-/// Writes grid `g`'s plane perpendicular to `drawing.axis` at `drawing.at` as PNG at
-/// `drawing.output`, as `drawing`'s options say, refusing a plane beyond the grid's leaves
+/// Writes grid `g`'s plane perpendicular to `request.axis` at `request.at` as PNG at
+/// `request.output`, as `request`'s options say, refusing a plane beyond the grid's leaves
 /// and tiles along the axis, a vector grid with no component named and a scalar grid with
 /// one.
-pub fn slice(g: &Grid, drawing: &args::Slice) -> Result<(), MestoloError> {
-    let (axis, at, path) = (drawing.axis, drawing.at, drawing.output.path.as_path());
+pub fn slice(g: &Grid, request: &args::Slice) -> Result<(), MestoloError> {
+    let (axis, at, path) = (request.axis, request.at, request.output.path.as_path());
     let level_set = level_set(g);
     let t = &g.topology;
-    let image = match (&g.field, drawing.component) {
-        (AnyField::F32(f), None) => draw(g, f, axis, at, drawing, level_set)?,
-        (AnyField::F64(f), None) => draw(g, f, axis, at, drawing, level_set)?,
-        (AnyField::U8(f), None) => draw(g, f, axis, at, drawing, level_set)?,
-        (AnyField::U32(f), None) => draw(g, f, axis, at, drawing, level_set)?,
-        (AnyField::F32x3(f), Some(c)) => draw(g, &component(t, f, c)?, axis, at, drawing, false)?,
-        (AnyField::F64x3(f), Some(c)) => draw(g, &component(t, f, c)?, axis, at, drawing, false)?,
+    let image = match (&g.field, request.component) {
+        (AnyField::F32(f), None) => draw(g, f, axis, at, request, level_set)?,
+        (AnyField::F64(f), None) => draw(g, f, axis, at, request, level_set)?,
+        (AnyField::U8(f), None) => draw(g, f, axis, at, request, level_set)?,
+        (AnyField::U32(f), None) => draw(g, f, axis, at, request, level_set)?,
+        (AnyField::F32x3(f), Some(c)) => draw(g, &component(t, f, c)?, axis, at, request, false)?,
+        (AnyField::F64x3(f), Some(c)) => draw(g, &component(t, f, c)?, axis, at, request, false)?,
         (AnyField::F32x3(_) | AnyField::F64x3(_), None) => {
             return Err(MestoloError::NotScalar(g.field.value_type()));
         }
@@ -77,7 +77,7 @@ fn draw<T>(
     f: &Field<T>,
     axis: Axis,
     at: i32,
-    drawing: &args::Slice,
+    request: &args::Slice,
     level_set: bool,
 ) -> Result<Image, MestoloError>
 where
@@ -96,9 +96,9 @@ where
         let grid = g.meta.name.clone();
         return Err(MestoloError::OutsideGrid { grid, axis, at, min: span.0, max: span.1 });
     }
-    let [min, max] = drawing.region.unwrap_or([min, max]);
+    let [min, max] = request.region.unwrap_or([min, max]);
     size(min, max)?;
-    let map = match drawing.range {
+    let map = match request.range {
         Some([min, max]) => ColorMap::Sequential { min, max },
         None => colors(level_set, g, f)?,
     };

@@ -1,6 +1,6 @@
 # ADR-0022: Every test is listed, so that a deleted test needs an ADR
 
-- **Status**: Accepted
+- **Status**: Amended
 - **Date**: 2026-10-17
 
 ## Context
@@ -28,3 +28,14 @@ a line passed.
 A renamed test needs an ADR, as a deleted one does. Adding a test takes one more command.
 Benchmarks and doc tests are not listed: brodo has no doc tests, and benchmarks are not
 tests. A loosened tolerance is still held by review alone.
+
+## Amendment: the list held before the tests run
+
+- **Date**: 2026-12-10
+
+P15's retrospective found a gate failing on a test left out of its list only after running
+every test, about 15 minutes in (2026-12-10, Apple M5). The owner decided, on 2026-12-10,
+that `verify_compliance.sh` holds the list before it runs the tests, and ends there, failed,
+when the list and the tests differ, naming `--update`; `tests.py` builds the test binaries
+without running them, so the step takes the build alone. Shown to fire: with one test's
+line taken out of its list, the gate failed at its T2 step and ran no test.

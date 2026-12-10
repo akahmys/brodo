@@ -19,7 +19,7 @@ use colino::mesh::Mesh;
 
 pub use crate::dual::dual_contour;
 use crate::error::SdfError;
-use crate::sdf::Sdf;
+use crate::sdf::{Sdf, world};
 
 /// The unit steps along x, y and z.
 const AXES: [Coord; 3] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
@@ -131,7 +131,9 @@ impl Nets<'_> {
         let n = f64::from(crossings.max(1));
         let index: [f64; 3] = [0, 1, 2].map(|k| f64::from(cell[k]) + sum[k] / n);
         let next = u32::try_from(self.vertices.len()).map_err(|_| SdfError::MeshTooLarge)?;
-        self.vertices.push(world(self.transform, index));
+        // Voxel `i`'s sample lies at index `i` here and at its centre, `i` and ½, in the
+        // transform's lattice (the SDF convention).
+        self.vertices.push(world(self.transform, index.map(|i| i + 0.5)));
         self.cells.insert(cell, next);
         Ok(next)
     }
@@ -149,12 +151,4 @@ fn step(v: Coord, offset: Coord) -> Result<Coord, SdfError> {
         *c = c.checked_add(d).ok_or(SdfError::MeshTooLarge)?;
     }
     Ok(out)
-}
-
-/// A point in voxel indices, voxel `i`'s sample at `i`, in world coordinates: the image
-/// under the transform, which takes a voxel's corner, of the point moved by ½ (the SDF
-/// convention's centre).
-fn world(transform: &Transform, index: [f64; 3]) -> [f64; 3] {
-    let [x, y, z] = index.map(|i| i + 0.5);
-    transform.map(|[a, b, c, t]| a * x + b * y + c * z + t)
 }

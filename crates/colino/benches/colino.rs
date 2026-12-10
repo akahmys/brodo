@@ -17,7 +17,7 @@
 //! The holed sphere is also converted, and its Hermite data made, with the parity sign
 //! (ADR-0027), whose three line queries per point the winding number's items do not time.
 //!
-//! A cylinder of radius 40 and height 80 voxels in halves, its side 8192 slivers of aspect
+//! A cylinder of radius 10 and height 20 voxels in halves, its side 8192 slivers of aspect
 //! near 1300 and its caps fans of slivers from the axis, is converted and its Hermite data
 //! made: thin triangles, as meshes of machined parts often have, which the tree's cut
 //! decides the speed of (B-030, `spikes/sah/`).
@@ -161,7 +161,7 @@ impl Data {
         let holed = capless(&mesh, 49.0);
         let holed_converted = convert(&holed, &o)?;
         let holed_parity = convert(&holed, &o.with_sign(Sign::Parity))?;
-        let slivers = cylinder(40.0, 80.0, 4096);
+        let slivers = cylinder(10.0, 20.0, 4096);
         let slivers_converted = convert(&slivers, &Options::new(0.5))?;
         Ok(Data {
             mesh,
@@ -230,14 +230,14 @@ impl Data {
     fn sliver_items(&self) -> Vec<Item<'_>> {
         vec![
             repeated(
-                "convert_slivers_r40",
+                "convert_slivers_r10",
                 1,
                 Box::new(|| {
                     Ok(convert(&self.slivers, &Options::new(0.5))?.topology.leaf_count() as f64)
                 }),
             ),
             repeated(
-                "hermite_slivers_r40",
+                "hermite_slivers_r10",
                 1,
                 Box::new(|| Ok(hermite(&self.slivers, &self.slivers_converted)?.unhit as f64)),
             ),

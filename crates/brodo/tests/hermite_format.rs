@@ -563,6 +563,17 @@ fn a_table_naming_group_0_alone_is_kept_empty_as_a_file_reads_it() {
     assert!(HermiteView::find(&f, "s").unwrap().group_names().is_empty());
 }
 
+/// A set whose leaf holds no point inside has no crossing, and reads back as empty.
+#[test]
+fn a_set_with_no_crossing_reads_back_empty() {
+    let set = parts_at(&[[0; 3]], |_| false).make().unwrap();
+    assert!(set.crossings().is_empty());
+    let f = file(&set.entries("none", &meta("n")).unwrap());
+    let read = HermiteView::find(&f, "none").unwrap();
+    assert_eq!((read.len(), read.is_empty()), (0, true));
+    assert!(read.to_hermite().unwrap().crossings().is_empty());
+}
+
 #[test]
 fn a_set_round_trips_through_a_file_among_others() {
     let set = valid().make().unwrap();
