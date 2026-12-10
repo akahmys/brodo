@@ -401,6 +401,8 @@ exclude_re = [
     # A leaf reaching this holds no value within the band, so none of zero.
     # [same]
     'offset\.rs:.*: replace > with >= in prune$',
+    # As above.
+    'offset\.rs:\d+:37: replace < with <= in prune$',
     # Each axis runs from -k to k, so the regions visited are the same.
     # [same]
     'offset\.rs:.*: replace \+ with - in grown$',

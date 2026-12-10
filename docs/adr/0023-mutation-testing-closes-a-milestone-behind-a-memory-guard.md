@@ -142,6 +142,8 @@ gone with their code were removed with it.
   zero, its regions visited from either side, a bound on them only ever greater, and the
   sign of an opening's rebuilt points and a normal across its edge, neither of which Dual
   Contouring tells apart.
+- 2026-12-11: one more of P15's, as `[same]`: an offset's test for a leaf all inside, where
+  no value lies at zero.
 
 ## Amendment: the gate's tests behind the guard, with a CPU time limit
 
