@@ -103,12 +103,12 @@ fn background(
     for (id, f) in found.iter_mut() {
         let lo = f.lo.map(|c| i64::from(c).div_euclid(step) * step);
         let hi = f.hi.map(|c| i64::from(c).div_euclid(step) * step);
-        let mut z = lo[2];
-        while z <= hi[2] {
-            let mut y = lo[1];
-            while y <= hi[1] {
-                let mut x = lo[0];
-                while x <= hi[0] {
+        // A leaf's edge, 8, fits a usize.
+        let by = usize::try_from(step).unwrap_or(1);
+        let regions = |k: usize| (lo[k]..=hi[k]).step_by(by);
+        for z in regions(2) {
+            for y in regions(1) {
+                for x in regions(0) {
                     let o = [x, y, z].map(i32::try_from);
                     if let [Ok(ox), Ok(oy), Ok(oz)] = o
                         && matches!(t.locate([ox, oy, oz]), Location::Background)
@@ -116,11 +116,8 @@ fn background(
                     {
                         f.voxels += 512;
                     }
-                    x += step;
                 }
-                y += step;
             }
-            z += step;
         }
     }
     Ok(())

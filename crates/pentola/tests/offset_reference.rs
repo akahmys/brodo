@@ -6,6 +6,7 @@
 #[path = "../../colino/tests/common/mod.rs"]
 mod common;
 mod meshes;
+mod sdfs;
 
 use colino::convert::{Options as Convert, convert};
 use colino::hermite::hermite;
@@ -18,7 +19,7 @@ use pentola::offset::{Options, closing, offset, opening, shell};
 use pentola::sdf::Sdf;
 use pentola::surface::Surface;
 
-type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
+use sdfs::{Result, grid, meta};
 
 const PI: f64 = std::f64::consts::PI;
 
@@ -65,8 +66,9 @@ fn rounded(s: f64, r: f64) -> f64 {
     s.powi(3) + 6.0 * s * s * r + 3.0 * PI * s * r * r + 4.0 / 3.0 * PI * r.powi(3)
 }
 
-/// A sphere of radius 4 at h = 0.25 offset by ±1 holds, at every leaf voxel within the
-/// band of its new surface, its distance to that surface within 0.03 (the mesh's facets
+/// A sphere of radius 4 at h = 0.25 offset by ±1 keeps only leaves holding a value within
+/// the band, holds, at every leaf voxel within the band of its new surface, its distance to
+/// that surface within 0.03 (the mesh's facets
 /// lie up to 0.012 inside the sphere, 2026-12-09), and encloses a sphere's volume of radius
 /// 5 and 3 within 2.5 % (2.2 % under at most, 2026-12-09).
 #[test]
@@ -83,6 +85,8 @@ fn a_sphere_offset_holds_its_distance() -> Result {
             let mut worst = 0.0_f64;
             for n in g.topology().leaf_numbers() {
                 let values = g.field().leaf(g.topology(), n)?;
+                // The band narrowed: every leaf left holds a value within it.
+                assert!(values.iter().any(|x| f64::from(*x).abs() < band), "{n:?}");
                 for (v, value) in g.topology().leaf_voxels(n)?.zip(values) {
                     let p = [0, 1, 2].map(|k| (f64::from(v[k]) + 0.5) * 0.25 - centre[k]);
                     let want = (p[0] * p[0] + p[1] * p[1] + p[2] * p[2]).sqrt() - r;
@@ -257,5 +261,149 @@ fn each_refusal_holds_at_its_ends() -> Result {
     let added = allowed;
     assert!(matches!(at(0), Err(SdfError::OverBudget { regions: 1, most: 0 })));
     assert!(added > 0);
+    Ok(())
+}
+
+/// A cube of side 3 in the leaf at `origin`, voxel size `h`, its values the distance
+/// outside its faces, band 3h; with each of `set` given its value instead.
+fn small_cube(origin: [i32; 3], h: f64, set: &[([i32; 3], f32)]) -> Result<Sdf> {
+    let mut values = Vec::new();
+    for i in 0..512 {
+        let v = [i % 8, i / 8 % 8, i / 64];
+        let d = v.map(|c| (f64::from(c) + 0.5 - 4.0).abs()).into_iter().fold(0.0, f64::max);
+        #[expect(clippy::cast_possible_truncation, reason = "a few voxels from the cube")]
+        let d = ((d - 1.5) * h) as f32;
+        let w = [0, 1, 2].map(|k| origin[k] + v[k]);
+        values.push((w, set.iter().find(|(x, _)| *x == v).map_or(d, |(_, x)| *x)));
+    }
+    #[expect(clippy::cast_possible_truncation, reason = "a band of 3 or 1.5")]
+    let band = (3.0 * h) as f32;
+    Ok(Sdf::from_parts(grid(band, &[origin], &[], &values)?, meta(h, [0.0; 3]))?)
+}
+
+/// An offset's values and leaves move with its operand (ARCHITECTURE.md §8.6): a small cube
+/// at the origin, far along x and in the last leaf brodo's coordinates hold, offset by 1,
+/// makes as many leaves and the same values about it, within the rounding of coordinates
+/// near 2³¹ (1e-5).
+#[test]
+fn an_offset_moves_with_its_operand() -> Result {
+    let made = |origin: [i32; 3]| -> Result<(usize, Vec<f32>)> {
+        let moved = offset(small_cube(origin, 1.0, &[])?, None, 1.0, &Options::new())?;
+        let g = moved.grid();
+        let mut values = Vec::new();
+        for x in 0..8 {
+            values.push(g.value_at([origin[0] + x, origin[1] + 4, origin[2] + 4])?);
+        }
+        Ok((g.topology().leaf_count(), values))
+    };
+    let here = made([0, 0, 0])?;
+    assert!(here.0 > 1, "{here:?}");
+    for origin in [[1 << 29, 0, 0], [i32::MAX - 15, 0, 0]] {
+        let there = made(origin)?;
+        assert_eq!(there.0, here.0, "{origin:?}");
+        assert!(
+            there.1.iter().zip(&here.1).all(|(a, b)| (a - b).abs() < 1e-5),
+            "{origin:?} {there:?}"
+        );
+    }
+    Ok(())
+}
+
+/// An offset far beyond its operand's extent makes the leaves it reaches (ARCHITECTURE.md
+/// §8.6): a cube of side 3 voxels offset by 20 voxels holds, 21 voxels past its face, a
+/// value within the band, not the background, at voxel sizes 1 and 0.5; and offset by 60,
+/// 61 voxels past it.
+#[test]
+fn a_far_offset_reaches_past_its_operand() -> Result {
+    for (h, r, x) in [(1.0, 20.0, 26), (0.5, 20.0, 26), (1.0, 60.0, 66)] {
+        let moved = offset(small_cube([0, 0, 0], h, &[])?, None, r * h, &Options::new())?;
+        let v = moved.grid().value_at([x, 4, 4])?;
+        assert!(f64::from(v).abs() < moved.band(), "{v} at h = {h}, r = {r}");
+    }
+    Ok(())
+}
+
+/// A zero is outside (ARCHITECTURE.md §8.3): a voxel of zero apart from the surface keeps,
+/// offset by zero and in a shell, its distance to the surface positive.
+#[test]
+fn a_zero_is_offset_as_outside() -> Result {
+    let cube = small_cube([0, 0, 0], 1.0, &[([4, 4, 0], 0.0)])?;
+    let moved = offset(cube.clone(), None, 0.0, &Options::new())?;
+    let v = moved.grid().value_at([4, 4, 0])?;
+    assert!(v > 0.0, "{v}");
+    let walled = shell(cube, None, 1.0, &Options::new())?;
+    let v = walled.grid().value_at([4, 4, 0])?;
+    assert!(v > 0.0, "{v}");
+    Ok(())
+}
+
+/// A shell keeps the operand's value within a thousandth of its thickness inside the
+/// surface, and the wall's elsewhere (ARCHITECTURE.md §8.6): of thickness 2, a voxel at
+/// −0.001 keeps it, and one at −1 takes max(d, −d − 2), d its signed distance near −1, not
+/// its own value.
+#[test]
+fn a_shell_keeps_a_thin_layer_inside_its_surface() -> Result {
+    let mut set = Vec::new();
+    for i in 0..512 {
+        let v = [i % 8, i / 8 % 8, i / 64];
+        let value = match v[0] {
+            0..=2 => -1.0,
+            3 => -0.001,
+            _ => 1.0,
+        };
+        set.push((v, value));
+    }
+    let sdf = Sdf::from_parts(grid(3.0, &[[0, 0, 0]], &[], &set)?, meta(1.0, [0.0; 3]))?;
+    let walled = shell(sdf, None, 2.0, &Options::new())?;
+    let g = walled.grid();
+    assert_eq!(g.value_at([3, 4, 4])?.to_bits(), (-0.001_f32).to_bits());
+    assert_ne!(g.value_at([2, 4, 4])?.to_bits(), (-1.0_f32).to_bits());
+    Ok(())
+}
+
+/// An offset no grid's coordinates could hold is refused as over any budget, before any
+/// region is made (ARCHITECTURE.md §8.6): a cube, band 3, offset by 2³¹ − 4 voxels reaches
+/// 2³¹ − 1 voxels, as far as brodo's coordinates go, and is refused so.
+#[test]
+fn an_offset_past_every_coordinate_is_refused() -> Result {
+    let far =
+        offset(small_cube([0, 0, 0], 1.0, &[])?, None, f64::from(i32::MAX) - 3.0, &Options::new());
+    assert!(
+        matches!(far, Err(SdfError::OverBudget { regions: u64::MAX, most: 262_144 })),
+        "{far:?}"
+    );
+    Ok(())
+}
+
+/// The regions within an offset's reach of a leaf are made leaves (ARCHITECTURE.md §8.6),
+/// the surface lying at most at the leaf's end: a leaf of −3 everywhere, band 3, offset by
+/// 6 reaches 9 voxels, so a voxel whose centre lies 8.5 past the leaf holds 2.5.
+#[test]
+fn an_offset_reaches_a_voxel_past_its_leafs_end() -> Result {
+    let values: Vec<([i32; 3], f32)> =
+        (0..512).map(|i| ([i % 8, i / 8 % 8, i / 64], -3.0)).collect();
+    let block = Sdf::from_parts(grid(3.0, &[[0, 0, 0]], &[], &values)?, meta(1.0, [0.0; 3]))?;
+    let moved = offset(block, None, 6.0, &Options::new())?;
+    let v = moved.grid().value_at([16, 4, 4])?;
+    assert!((v - 2.5).abs() < 1e-6, "{v}");
+    Ok(())
+}
+
+/// An inward offset and a shell make leaves of the tiles within their reach (ARCHITECTURE.md
+/// §8.6): a cube from 0.2 to 5.4 at h = 0.05, band 0.15, its faces four voxels into their
+/// leaves and tiles within, offset by −2.1 holds −0.125 at a voxel 2.225 inside a face, and
+/// a shell of thickness 2.1 holds 0.125 there; the voxel lies in a region six leaves in, the
+/// least that holds it.
+#[test]
+fn an_inward_offset_and_a_shell_reach_into_the_tiles() -> Result {
+    let (sdf, _) = converted(&cuboid([0.2; 3], [5.4; 3]), 0.05)?;
+    assert!(sdf.grid().topology().tile_count() > 0);
+    let at = [48, 55, 55];
+    let moved = offset(sdf.clone(), None, -2.1, &Options::new())?;
+    let v = moved.grid().value_at(at)?;
+    assert!((f64::from(v) + 0.125).abs() < 0.005, "offset {v}");
+    let walled = shell(sdf, None, 2.1, &Options::new())?;
+    let v = walled.grid().value_at(at)?;
+    assert!((f64::from(v) - 0.125).abs() < 0.005, "shell {v}");
     Ok(())
 }

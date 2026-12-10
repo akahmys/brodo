@@ -172,3 +172,73 @@ fn nothing_inside_is_refused() -> Result {
     assert!(voids(&empty)?.is_empty());
     Ok(())
 }
+
+/// Two unit voxels wholly inside, at (0, 0, 0) and (1, 1, 0), on a lattice moved by
+/// (10, −4, 0.5), worked out by hand (ARCHITECTURE.md §8.7): volume 2, centroid their
+/// centres' mean moved with the lattice, and an inertia whose product xy is −Σ x·y about
+/// the centroid, −2 · ½ · ½, each cube adding 1/12 of its edge squared about its own axes.
+#[test]
+fn two_voxels_give_their_hand_worked_mass_properties() -> Result {
+    let at = [10.0, -4.0, 0.5];
+    let g = grid(3.0, &[[0, 0, 0]], &[], &[([0, 0, 0], -1.0), ([1, 1, 0], -1.0)])?;
+    let m = mass_properties(&Sdf::from_parts(g, meta(1.0, at))?, None)?;
+    let near = |a: f64, b: f64| (a - b).abs() <= 1e-12;
+    assert!(near(m.volume, 2.0), "{}", m.volume);
+    assert!(m.centroid.iter().zip([11.0, -3.0, 1.0]).all(|(a, b)| near(*a, b)), "{:?}", m.centroid);
+    // About the centroid: Σ x² = Σ y² = 2 (¼ + 1/12), Σ z² = 2/12, Σ x·y = ½.
+    let (xx, zz, xy) = (2.0 * (0.25 + 1.0 / 12.0), 2.0 / 12.0, 0.5);
+    let trace = 2.0 * xx + zz;
+    let want = [[trace - xx, -xy, 0.0], [-xy, trace - xx, 0.0], [0.0, 0.0, trace - zz]];
+    for (got, want) in m.inertia.iter().flatten().zip(want.iter().flatten()) {
+        assert!(near(*got, *want), "{:?}", m.inertia);
+    }
+    Ok(())
+}
+
+/// A void reaching past its leaves, worked out by hand (ARCHITECTURE.md §8.7): solid leaves
+/// close in three leaf-sized regions, a leaf whose voxels from x = 4 are outside, a region
+/// beside it in y holding no node, the background, and a region beside that in x holding a
+/// leaf of outside voxels or a tile of a positive value. The void counts 256 + 512 + 512
+/// voxels and fills the box from (4, 8, 8) to (16, 24, 16), the background counted where
+/// its region lies within the box its leaf and tile give.
+#[test]
+fn a_void_counts_its_background_and_its_tiles() -> Result {
+    use brodo::topology::Location;
+    use brodo::tree::TileLevel;
+    let (part, empty, last) = ([0, 8, 8], [0, 16, 8], [8, 16, 8]);
+    let mut solid = Vec::new();
+    for x in [-8, 0, 8, 16] {
+        for y in [0, 8, 16, 24] {
+            for z in [0, 8, 16] {
+                if ![part, empty, last].contains(&[x, y, z]) {
+                    solid.push([x, y, z]);
+                }
+            }
+        }
+    }
+    for tile in [false, true] {
+        let mut leaves = [solid.clone(), vec![part]].concat();
+        if !tile {
+            leaves.push(last);
+        }
+        let tiles = if tile { vec![(TileLevel::Lower, last)] } else { Vec::new() };
+        let mut g = grid(1.0, &leaves, &tiles, &[])?;
+        for o in &leaves {
+            let Location::Leaf(n) = g.topology().locate(*o) else { panic!("no leaf at {o:?}") };
+            let voxels: Vec<_> = g.topology().leaf_voxels(n)?.collect();
+            let outside = |v: [i32; 3]| (*o == part && v[0] >= 4) || *o == last;
+            for (value, v) in g.leaf_mut(n)?.iter_mut().zip(voxels) {
+                *value = if outside(v) { 1.0 } else { -1.0 };
+            }
+        }
+        if tile {
+            let Location::Tile(n, _) = g.topology().locate(last) else { panic!("no tile") };
+            g.set_tile(n, 1.0)?;
+        }
+        let found = voids(&Sdf::from_parts(g, meta(1.0, [0.0; 3]))?)?;
+        assert_eq!(found.len(), 1, "tile {tile}");
+        assert_eq!(found[0].voxels, 256 + 512 + 512, "tile {tile}");
+        assert_eq!(found[0].bounds, [[4.0, 8.0, 8.0], [16.0, 24.0, 16.0]], "tile {tile}");
+    }
+    Ok(())
+}

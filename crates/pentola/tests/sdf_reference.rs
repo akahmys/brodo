@@ -127,6 +127,40 @@ fn one_voxel_inside_is_a_cube_worked_out_by_hand() -> Result {
     Ok(())
 }
 
+/// A zero is outside, φ ≥ 0 (ARCHITECTURE.md §8.3): a voxel of zero among positive ones
+/// gives no surface, and one voxel inside whose six neighbours across its faces are zero,
+/// worked out by hand, crosses zero at those neighbours, so each cell's vertex is the mean
+/// of three of them, a third of a voxel from the inside voxel's centre along each axis
+/// beyond the cell's corner, and the cube 2/3 of a voxel wide faces out.
+#[test]
+fn a_zero_is_outside() -> Result {
+    let lone =
+        Sdf::from_parts(grid(1.0, &[[0, 0, 0]], &[], &[([2, 2, 2], 0.0)])?, meta(1.0, [0.0; 3]))?;
+    assert!(surface_nets(&lone)?.triangles.is_empty());
+    let mut set = vec![([2, 2, 2], -1.0)];
+    for d in [[1, 0, 0], [0, 1, 0], [0, 0, 1]] {
+        for sign in [-1, 1] {
+            set.push(([0, 1, 2].map(|k| 2 + sign * d[k]), 0.0));
+        }
+    }
+    let sdf = Sdf::from_parts(grid(1.0, &[[0, 0, 0]], &[], &set)?, meta(1.0, [0.0; 3]))?;
+    let m = surface_nets(&sdf)?;
+    // Cell 1's vertex lies at 1 + (0 + 1 + 1)/3, cell 2's at 2 + (1 + 0 + 0)/3, in indices,
+    // as the code sums them, and a voxel's centre half a voxel on.
+    let (lo, hi): (f64, f64) = (1.0 + 2.0 / 3.0 + 0.5, 2.0 + 1.0 / 3.0 + 0.5);
+    let mut want: Vec<[u64; 3]> = (0..8)
+        .map(|c: usize| [0, 1, 2].map(|k| (if c >> k & 1 == 0 { lo } else { hi }).to_bits()))
+        .collect();
+    let mut got: Vec<[u64; 3]> = m.vertices.iter().map(|p| p.map(f64::to_bits)).collect();
+    want.sort_unstable();
+    got.sort_unstable();
+    assert_eq!(got, want);
+    let s = Surface::of(&m)?;
+    assert_eq!((s.faces, s.open_edges, s.misoriented_edges), (12, 0, 0));
+    assert!((volume(&m) - (hi - lo).powi(3)).abs() < 1e-12, "{}", volume(&m));
+    Ok(())
+}
+
 /// A sphere and a torus, converted and meshed back, are closed surfaces of Euler
 /// characteristic 2 and 0, facing out, each vertex within a quarter of a voxel of the
 /// shape's surface and the volume within 2 % of the mesh's (the largest seen 0.083 h and

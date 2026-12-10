@@ -133,6 +133,11 @@ gone with their code were removed with it.
   of `Bvh::touches`'s pruning margin.
 - 2026-12-10: three of P15's, as `[same]`: `||` to `&&` in the surface area heuristic's
   cut, where the centres are finite and every bin from the first to the last holds one.
+- 2026-12-10: twenty-one more of P15's: seven as `[same]`, of surface nets' corner
+  numbering, the mass properties' voxels of no share and Dual Contouring's cells, each
+  holding a crossing; and fourteen as `[open]`, where Dual Contouring's vertex sits within
+  or near its cell and the rounding of its eigensolver, which ARCHITECTURE.md §8.5 leaves
+  not promised.
 
 ## Amendment: the gate's tests behind the guard, with a CPU time limit
 

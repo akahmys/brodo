@@ -14,6 +14,7 @@
 //! A shell by t is max(d, −d − t), the surface and its inward offset by t, with the
 //! regions an inward offset by t makes leaves, and the tiles left farther in removed.
 
+use std::cmp::Ordering;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
@@ -93,6 +94,11 @@ pub fn offset(
 /// `sdf` opened by `radius`: offset by −`radius`, then by `radius`, so that what a ball of
 /// the radius cannot reach from inside is taken away and a convex edge is rounded. Refused
 /// as `BadOption` when `radius` is not finite and positive, and as [`offset`] refuses.
+///
+/// With `hermite`, the first offset's surface is meshed again from crossings found by
+/// halving each edge 24 times (ARCHITECTURE.md §8.6); where a crossing falls within its
+/// last halving, and so where the mesh between the offsets lies within that, is not
+/// promised. So for [`closing`].
 pub fn opening(
     sdf: Sdf,
     hermite: Option<&Hermite>,
@@ -302,13 +308,12 @@ pub(crate) fn prune(grid: &mut Grid<f32>, band: f64) -> Result<(), SdfError> {
     Ok(())
 }
 
-/// A leaf-sized region's origin, if all of its voxels lie in brodo's coordinates.
+/// A leaf-sized region's origin, if it lies in brodo's coordinates: a multiple of a leaf's
+/// edge that fits an `i32` does with all of its region's voxels.
 fn region_origin(o: [i64; 3]) -> Option<Coord> {
     let mut out = [0; 3];
     for (c, o) in out.iter_mut().zip(o) {
-        *c = i32::try_from(o)
-            .ok()
-            .filter(|c| i64::from(*c) + LEAF_EDGE - 1 <= i64::from(i32::MAX))?;
+        *c = i32::try_from(o).ok()?;
     }
     Some(out)
 }
@@ -324,9 +329,10 @@ pub(crate) fn grown(
 ) -> Result<Vec<Edit>, SdfError> {
     let over = |regions| SdfError::OverBudget { regions, most: max_regions };
     // A voxel needing a value lies within `reach` of the surface, which lies within a voxel
-    // of a leaf's voxels: the regions within that many leaf edges, and one more.
-    let cells = (reach / h + 1.0) / 8.0;
-    if cells.is_nan() || cells >= f64::from(i32::MAX) / 8.0 {
+    // of a leaf's voxels, so within `reach` + 1 of them; the region k leaf edges away lies
+    // 8k − 7 voxels from them, so those to ⌈reach / 8⌉ voxels are the ones wanted.
+    let cells = reach / h / 8.0;
+    if cells.partial_cmp(&(f64::from(i32::MAX) / 8.0)) != Some(Ordering::Less) {
         return Err(over(u64::MAX));
     }
     #[expect(clippy::cast_possible_truncation, reason = "a positive value checked to fit an i32")]

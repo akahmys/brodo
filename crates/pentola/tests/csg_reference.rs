@@ -134,6 +134,34 @@ fn blends_and_bevels_give_their_known_values() -> Result {
     assert_eq!(value(2.0, 2.0, &|a, b| union(a, b, &bevel))?, 2.0_f32.to_bits());
     let wide = Options::new().with_round(3.0);
     assert_eq!(value(-3.0, -3.0, &|a, b| union(a, b, &wide))?, (-3.0_f32).to_bits(), "clamped");
+    // Values unlike under a swap and a sign: the round difference is −round(−a, b) and the
+    // intersection −round(−a, −b), round(a, b) = max(r, min(a, b)) − |(max(r − a, 0),
+    // max(r − b, 0))|; the bevel of c1 = 1 and c2 = 2 is (c1·a + c2·b − c1·c2) / √(c1² + c2²).
+    let r = |a: f64, b: f64| 1.0_f64.max(a.min(b)) - (1.0 - a).max(0.0).hypot((1.0 - b).max(0.0));
+    let (a, b) = (0.25, -0.5);
+    #[expect(clippy::cast_possible_truncation, reason = "the stored f32 of a quarter and a half")]
+    let (fa, fb) = (a as f32, b as f32);
+    assert_eq!(value(fa, fb, &|x, y| difference(x, y, &round))?, f32_of(-r(-a, b)));
+    assert_eq!(value(fa, fb, &|x, y| intersection(x, y, &round))?, f32_of(-r(-a, -b)));
+    let skew = Options::new().with_bevel(1.0, 2.0);
+    let (a, b) = (0.5, 0.25);
+    let plane = (a + 2.0 * b - 2.0) / 5.0_f64.sqrt();
+    assert_eq!(value(0.5, 0.25, &|x, y| union(x, y, &skew))?, f32_of(plane));
+    Ok(())
+}
+
+/// A hard Boolean gives the smaller or larger value as it is, unclamped, where values beyond
+/// the band are given (ARCHITECTURE.md §8.4: only a blend's value is clamped).
+#[test]
+fn a_hard_boolean_keeps_values_beyond_the_band() -> Result {
+    let hard = Options::new();
+    let value = |a: f32,
+                 b: f32,
+                 f: &dyn Fn(Sdf, &Sdf, &Options) -> std::result::Result<Sdf, SdfError>|
+     -> Result<u32> { Ok(at(&f(constant(a)?, &constant(b)?, &hard)?, [3, 3, 3])) };
+    assert_eq!(value(5.0, 4.0, &union)?, 4.0_f32.to_bits());
+    assert_eq!(value(5.0, -4.0, &difference)?, 5.0_f32.to_bits());
+    assert_eq!(value(5.0, 4.0, &intersection)?, 5.0_f32.to_bits());
     Ok(())
 }
 
@@ -237,5 +265,18 @@ fn each_refusal_holds_at_its_ends() -> Result {
     assert_eq!(values, [0.5, -1.0, -1.0, 1.0_f32].map(f32::to_bits));
     let t = d.grid().topology();
     assert_eq!((t.leaf_count(), t.tile_count()), (2, 4094));
+    Ok(())
+}
+
+/// A tile both operands hold is joined as a voxel is (ARCHITECTURE.md §8.4): `a`'s tile
+/// of −0.5 and `b`'s of −1 give their union −1, the smaller.
+#[test]
+fn a_tile_both_hold_is_joined() -> Result {
+    let mut g = grid(1.0, &[], &[(LOWER, [8, 0, 0])], &[])?;
+    let Location::Tile(n, _) = g.topology().locate([8, 0, 0]) else { panic!("no tile") };
+    g.set_tile(n, -0.5)?;
+    let b = sdf(grid(1.0, &[], &[(LOWER, [8, 0, 0])], &[])?);
+    let u = union(sdf(g), &b, &Options::new())?;
+    assert_eq!(at(&u, [8, 0, 0]), (-1.0_f32).to_bits());
     Ok(())
 }

@@ -352,4 +352,47 @@ exclude_re = [
     # rn == 0` passes over the same cuts. No cut is made that the code does not make.
     # [same]
     'bvh\.rs:.*: replace \|\| with && in surface_split$',
+    # `corner` numbers a cell's corners for both the values read and the places the
+    # crossings are put at, so a corner renumbered by a flipped bit is renumbered in both.
+    # [same]
+    'contour\.rs:\d+:32: replace & with \^ in corner$',
+    # As above.
+    'contour\.rs:.*: replace == with != in corner$',
+    # A voxel of no share adds a volume of 0 to every sum.
+    # [same]
+    'mass\.rs:.*: replace > with >= in summed$',
+    # Every cell holds a crossing, each of a quad's cells given the quad's, so the count of
+    # its samples is never 0; and at a largest eigenvalue of 0 no eigenvalue passes the
+    # threshold either way.
+    # [same]
+    'dual\.rs:.*: replace > with >= in mass_point$',
+    # As above.
+    'dual\.rs:\d+:16: replace > with >= in solve$',
+    # As above.
+    'dual\.rs:.*: replace > with >= in rms$',
+    # Where the vertex sits once its planes' point is found: kept or clamped into its cell
+    # by its distance to the planes, or an eigenvalue at the threshold kept or dropped.
+    # [open: ARCHITECTURE.md §8.5]
+    'dual\.rs:\d+:22: replace > with >= in solve$',
+    # As above.
+    'dual\.rs:.*: replace && with \|\| in solve$',
+    # As above.
+    'dual\.rs:.*: replace rms -> f64 with (0\.0|-1\.0)$',
+    # As above.
+    'dual\.rs:.*: replace \+= with \*= in rms$',
+    # As above.
+    'dual\.rs:.*: replace > with (<|==) in rms$',
+    # As above.
+    'dual\.rs:.*: replace / with (%|\*) in rms$',
+    # A Jacobi rotation's angle, or which of equal entries it zeroes and when it stops at
+    # the tolerance: the sweeps reach the same eigenvectors within their rounding, the
+    # vertex where the planes meet best moved by that rounding.
+    # [open: ARCHITECTURE.md §8.5]
+    'dual\.rs:.*: replace > with >= in jacobi$',
+    # As above.
+    'dual\.rs:.*: replace < with <= in jacobi$',
+    # As above.
+    'dual\.rs:247:27: replace \+ with \* in rotate$',
+    # As above.
+    'dual\.rs:\d+:33: replace \* with (\+|/) in rotate$',
 ]
