@@ -593,6 +593,12 @@ fn a_set_round_trips_through_a_file_among_others() {
     assert!(seen > 0);
     assert_eq!((read.len(), read.is_empty()), (seen, false));
     assert_eq!(HermiteView::names(&f), ["small", "box"]);
+    let owned = read.to_hermite().unwrap();
+    assert_eq!(owned.group_names(), set.group_names());
+    assert_eq!(owned.crossings().len(), set.crossings().len());
+    let again = owned.entries("box", &meta("b")).unwrap();
+    let first = set.entries("box", &meta("b")).unwrap();
+    assert_eq!(brodo::cache::to_bytes(&again).unwrap(), brodo::cache::to_bytes(&first).unwrap());
     assert_eq!(HermiteView::find(&f, "small").unwrap().signs().get([2, 2, 2]).unwrap(), 1);
     assert!(matches!(HermiteView::find(&f, "none"), Err(HermiteError::Missing("sign"))));
 }

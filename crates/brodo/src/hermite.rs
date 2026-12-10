@@ -834,6 +834,30 @@ impl<'a> HermiteView<'a> {
         self.crossings.items.len() / CROSSING_BYTES
     }
 
+    /// The set as a [`Hermite`], which [`Hermite::entries`] wrote: its signs thawed, its
+    /// crossings and group table copied. A set `find` accepted is refused only where thawing
+    /// its signs is (`HermiteError::Format`).
+    pub fn to_hermite(&self) -> Result<Hermite, HermiteError> {
+        let (t, signs) = self.signs.thaw()?;
+        let c = &self.crossings;
+        let mut built = Crossings::builder(&t);
+        for n in t.leaf_numbers() {
+            let mut axes: [Vec<(usize, Crossing)>; 3] = Default::default();
+            for (axis, held) in axes.iter_mut().enumerate() {
+                for place in 0..LEAF_VOXELS {
+                    if let Some(x) =
+                        sparse_crossing(c.masks, c.items, &c.starts, n.get(), axis, place)?
+                    {
+                        held.push((place, x));
+                    }
+                }
+            }
+            let [x, y, z] = &axes;
+            built.leaf(n, [x, y, z])?;
+        }
+        Hermite::new(t, signs, built.build()?, self.group_names.clone())
+    }
+
     /// Whether the set holds no crossing.
     pub fn is_empty(&self) -> bool {
         self.crossings.items.is_empty()

@@ -5,7 +5,7 @@
 use colino::convert::{Options, convert};
 use colino::mesh::Mesh;
 use pentola::analysis::Connectivity;
-use pentola::error::{AnalysisError, ReportError, SdfError};
+use pentola::error::{AnalysisError, EntryError, ReportError, SdfError};
 use pentola::report::{Check, Place, Reference, ThinKind, report};
 use pentola::surface::Surface;
 
@@ -16,6 +16,15 @@ fn analysis_error(e: &AnalysisError) -> &'static str {
         AnalysisError::TooLarge => "TooLarge",
         AnalysisError::Unlabelled(..) => "Unlabelled",
         AnalysisError::Unbounded => "Unbounded",
+        _ => "later",
+    }
+}
+
+fn entry_error(e: &EntryError) -> &'static str {
+    match e {
+        EntryError::Cache(..) => "Cache",
+        EntryError::ValueType(..) => "ValueType",
+        EntryError::Sdf(..) => "Sdf",
         _ => "later",
     }
 }
@@ -110,6 +119,7 @@ fn every_pentola_enum_that_may_grow_is_matched_with_a_wildcard() {
     assert_eq!(connectivity(Connectivity::Six), "Six");
     assert_eq!(report_error(&ReportError::Transform), "Transform");
     assert_eq!(sdf_error(&SdfError::Band), "Band");
+    assert_eq!(entry_error(&EntryError::Sdf(SdfError::Band)), "Sdf");
     assert_eq!(thin_kind(&ThinKind::Gap), "Gap");
     assert_eq!(check(&Check::Unchecked), "Unchecked");
     let mesh = tetrahedron().with_unit(Some("mm".to_owned()));

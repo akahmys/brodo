@@ -1,7 +1,8 @@
 //! Errors returned by topology analysis, the topology report and the operations on signed
 //! distance fields (ADR-0058, ADR-0063, ADR-0064).
 
-use brodo::error::{FieldError, TreeError};
+use brodo::error::{CacheError, FieldError, TreeError};
+use brodo::field::ValueType;
 use brodo::tree::Coord;
 
 /// Why an analysis failed.
@@ -112,4 +113,19 @@ pub enum SdfError {
     /// brodo refused an access to the topology.
     #[error(transparent)]
     Tree(#[from] TreeError),
+}
+
+/// Why a cache file's grid was not read as an SDF (`pentola::sdf::Sdf::from_entry`).
+#[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
+pub enum EntryError {
+    /// Thawing the grid was refused, or passed its limit.
+    #[error(transparent)]
+    Cache(#[from] CacheError),
+    /// The grid's values are not `f32`, an SDF's.
+    #[error("an SDF holds f32 values, not {0}")]
+    ValueType(ValueType),
+    /// The grid is not an SDF.
+    #[error(transparent)]
+    Sdf(#[from] SdfError),
 }

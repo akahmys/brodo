@@ -7,13 +7,15 @@ mod common;
 mod meshes;
 mod sdfs;
 
+use brodo::cache::CacheEntry;
+use brodo::field::{Field, ValueType};
 use brodo::grid::Grid;
 use brodo::meta::{GridMeta, SDF_KEY};
 use brodo::tree::TileLevel;
 use colino::convert::{Options, convert};
 use common::{sphere, torus};
 use pentola::contour::surface_nets;
-use pentola::error::SdfError;
+use pentola::error::{EntryError, SdfError};
 use pentola::sdf::Sdf;
 use pentola::surface::Surface;
 
@@ -32,6 +34,35 @@ fn a_conversion_is_taken_with_its_voxel_size_and_band() -> Result {
     let (g, m) = sdf.into_parts();
     assert_eq!(g.topology().leaf_count(), leaves);
     assert!(Sdf::from_parts(g, m).is_ok());
+    Ok(())
+}
+
+/// An SDF written as a cache file's entry reads back whole; a grid of another value type,
+/// one not marked as an SDF and one past the limit are each refused as itself.
+#[test]
+fn an_sdf_is_written_to_a_cache_file_and_read_back() -> Result {
+    let mesh = sphere(3, 4.0, [0.1, 0.2, 0.3]).with_unit(Some("mm".to_owned()));
+    let sdf = Sdf::from_converted(convert(&mesh, &Options::new(0.5))?)?;
+    let mut unmarked = sdf.meta().clone();
+    unmarked.extra.clear();
+    unmarked.name = "plain".to_owned();
+    let t = sdf.grid().topology();
+    let entries = [
+        sdf.entry()?,
+        CacheEntry::new(&unmarked, t, sdf.grid().field())?,
+        CacheEntry::new(&unmarked, t, &Field::new(t, 0_u8))?,
+    ];
+    let file = brodo::cache::from_bytes(&brodo::cache::to_bytes(&entries)?)?;
+    let grids = file.grids();
+    let back = Sdf::from_entry(&grids[0], u64::MAX)?;
+    assert_eq!(back.meta(), sdf.meta());
+    assert_eq!(back.grid().topology().leaf_count(), t.leaf_count());
+    let bytes = |e: &CacheEntry| brodo::cache::to_bytes(std::slice::from_ref(e));
+    assert_eq!(bytes(&back.entry()?)?, bytes(&entries[0])?);
+    let refused = |i: usize, limit: u64| Sdf::from_entry(&grids[i], limit).err();
+    assert!(matches!(refused(1, u64::MAX), Some(EntryError::Sdf(SdfError::NotSdf))));
+    assert!(matches!(refused(2, u64::MAX), Some(EntryError::ValueType(ValueType::U8))));
+    assert!(matches!(refused(0, 1), Some(EntryError::Cache(_))));
     Ok(())
 }
 

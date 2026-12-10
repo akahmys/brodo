@@ -1,3 +1,4 @@
+bin mestolo tests::only_a_broken_pipe_is_taken_for_the_reader_closing
 doc mestolo crates/mestolo/src/lib.rs - #1
 lib mestolo args::tests::a_slice_equals_one_of_the_same_parts
 lib mestolo args::tests::every_option_is_taken_by_its_commands_and_no_other

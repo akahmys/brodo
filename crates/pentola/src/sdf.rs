@@ -5,12 +5,14 @@
 use std::cmp::Ordering::Equal;
 use std::sync::Arc;
 
-use brodo::field::uniform;
+use brodo::cache::{CacheEntry, GridEntry};
+use brodo::error::CacheError;
+use brodo::field::{AnyField, uniform};
 use brodo::grid::Grid;
 use brodo::meta::{GridMeta, SDF_KEY, SDF_VERSION};
 use colino::convert::Converted;
 
-use crate::error::SdfError;
+use crate::error::{EntryError, SdfError};
 
 /// A narrow-band SDF: its grid of `f32` distances, negative inside, and its metadata, whose
 /// transform is one voxel size along x, y and z and a translation, and whose background is
@@ -50,6 +52,24 @@ impl Sdf {
     pub fn from_converted(converted: Converted) -> Result<Sdf, SdfError> {
         let grid = Grid::from_parts(converted.topology, converted.field, Arc::new(uniform))?;
         Sdf::from_parts(grid, converted.meta)
+    }
+
+    /// A cache file's or an archive's grid read as an SDF, thawed within `limit` bytes
+    /// (`GridEntry::thaw`): refused as `Cache` where thawing is, as `ValueType` where its
+    /// values are not `f32`, and as `Sdf` where [`Sdf::from_parts`] refuses it.
+    pub fn from_entry(entry: &GridEntry<'_>, limit: u64) -> Result<Sdf, EntryError> {
+        let (topology, field) = entry.thaw(limit)?;
+        let AnyField::F32(field) = field else {
+            return Err(EntryError::ValueType(field.value_type()));
+        };
+        let grid = Grid::from_parts(topology, field, Arc::new(uniform)).map_err(SdfError::from)?;
+        Ok(Sdf::from_parts(grid, entry.meta().clone())?)
+    }
+
+    /// The SDF as a cache file's entry, to write with `brodo::cache::write` or
+    /// `brodo::archive::write`, which [`Sdf::from_entry`] reads back.
+    pub fn entry(&self) -> Result<CacheEntry, CacheError> {
+        CacheEntry::new(&self.meta, self.grid.topology(), self.grid.field())
     }
 
     /// Its grid.

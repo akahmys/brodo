@@ -197,3 +197,12 @@ approved on 2026-12-10:
 The test `args::tests::a_drawing_equals_one_of_the_same_parts` went with `Drawing`; its
 place is taken by `a_slice_equals_one_of_the_same_parts`, which holds `Slice`'s equality,
 a range's values bit for bit, part by part.
+
+## Amendment: a closed reader
+
+- **Date**: 2026-12-10
+
+T14's survey before 2.0.0 found `mestolo info <file> | head` reporting a broken pipe and
+failing. The owner decided, on 2026-12-10, that standard output closed by its reader ends
+the program quietly with status 0, as other programs whose output is read in part do; a
+broken pipe writing the output file is an error as before.

@@ -565,7 +565,8 @@ Rust. It uses no GPU and no window.
   input is read, unless `--force` is given for the first; the file is written by brodo's
   writers, whole (§4.7). A
   command line refused, none given among them, exits with status 2, a command failing
-  with 1, its error on standard error; `help` writes the usage to standard output, `help`
+  with 1, its error on standard error, and standard output closed by its reader, as by
+  `head`, ends it quietly with status 0; `help` writes the usage to standard output, `help`
   with a command's name, or `-h` or `--help` among its arguments before `--`, that
   command's usage, and `--version` or `-V` `mestolo` and its version (ADR-0050).
 - **Library**: `parse` gives a `Command`, each command's variant holding a

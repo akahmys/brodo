@@ -182,3 +182,24 @@ it does not promise to remove, count twice or not at all where they lie.
 
 Set aside: the voxels' shares alone, its bias written down; and sampling each voxel finer,
 which shrinks the bias at a cost and does not remove it.
+
+## Amendment: what T14's survey before 2.0.0 found
+
+- **Date**: 2026-12-10
+
+T14's survey ran, on 2026-12-10, a mesh converted and its Hermite data made, both written
+to a cache file, read back and taken through an offset, a mass measure, Dual Contouring, a
+Boolean and STL. Two uses needed what only the format's internals gave, and the owner
+decided, on 2026-12-10, to take them before 2.0.0:
+
+- A set read in place, `HermiteView`, had no way to the `Hermite` pentola's operations
+  take but rebuilding it crossing by crossing from the sign grid found by the format's
+  key; brodo gained `HermiteView::to_hermite`, the counterpart of `Hermite::entries`.
+- An SDF read from a cache file took a thaw, a match on the value type, a grid made with
+  the uniform merge rule and `Sdf::from_parts`; pentola gained `Sdf::from_entry`, refused
+  as `EntryError`, of its own since brodo's `CacheError` is neither cloned nor compared as
+  `SdfError` is, and `Sdf::entry` to write one.
+
+A third, Hermite data carried through the offsets, Booleans and shells, so that their
+result keeps sharp edges when meshed, adds a capability, and is recorded for a later
+MINOR (ROADMAP.md §4).

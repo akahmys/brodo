@@ -35,7 +35,11 @@ are recorded here when they change (V6).
 ### Added
 
 - brodo lists the sets of Hermite data a file holds, `HermiteView::names`, and counts a
-  set's crossings, `HermiteView::len` and `is_empty` (ADR-0050).
+  set's crossings, `HermiteView::len` and `is_empty` (ADR-0050); a set read in place is
+  made a `Hermite`, which pentola's operations take, by `HermiteView::to_hermite`.
+- pentola reads a cache file's or an archive's grid as an SDF, `Sdf::from_entry`, refused
+  as `pentola::error::EntryError`, and gives an SDF as an entry to write, `Sdf::entry`
+  (ADR-0064).
 - colino writes a mesh as binary STL, `colino::stl::to_bytes` and `write`, under the
   `stl` feature, its bytes docs/formats.md §10's; a vertex it cannot write is refused by
   the new `colino::error::WriteError` (ADR-0064).
@@ -61,6 +65,8 @@ are recorded here when they change (V6).
 
 ### Changed
 
+- mestolo ends quietly, with status 0, when its standard output is closed by its reader,
+  as by `head`, where it reported a broken pipe and failed (ADR-0050).
 - colino's tree over a mesh's triangles cuts each node by the surface area heuristic,
   binned by 16 per axis, where it cut at the median (issue 29, ADR-0027): a conversion
   and Hermite data of thin triangles take less time, building the tree more. Distances

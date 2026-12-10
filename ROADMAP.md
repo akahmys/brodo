@@ -8,10 +8,11 @@ the design is in [ARCHITECTURE.md](ARCHITECTURE.md); versions are in
 
 Overwritten at the end of every unit of work (PLANNING.md §1). History is in git.
 
-- **Done**: mestolo's `info` showing Hermite data and an archive's encodings (issue 30),
-  and option structs per `Command` variant (issue 31; ADR-0050's amendment of
-  2026-12-10). Before it, colino's tree cut by the surface area heuristic (f849671).
-- **Next**: T14 API survey across all four crates and `mestolo`'s command line.
+- **Done**: T14's survey (2026-12-10), its gaps taken: a set read from a file made a
+  `Hermite`, an SDF read from and written as a cache file's entry, and mestolo quiet when
+  its reader closes; Hermite data through the operations recorded in §4. Before it,
+  mestolo's `info` and option structs (f250905).
+- **Next**: the retrospective and refactoring (PLANNING.md §7).
 
 ## 2. Milestones
 
@@ -89,7 +90,7 @@ output and command options are updated
 - [x] mestolo's `info` showing Hermite data and an archive's encodings (issue 30), and
       command options moved out of `Output` into `#[non_exhaustive]` option structs per
       `Command` variant, keeping the library API (issue 31, ADR-0050 amended)
-- [ ] T14 API survey across all four crates and `mestolo`'s command line (TESTING.md T14)
+- [x] T14 API survey across all four crates and `mestolo`'s command line (TESTING.md T14)
 - [ ] The retrospective and refactoring (PLANNING.md §7)
 - [ ] Closing checks chosen by the owner: Miri (TESTING.md T7) and mutation testing
       (TESTING.md T11); fuzzing (T6) omitted as no untrusted-input parser changes
@@ -187,6 +188,10 @@ No spike is running.
   (2026-11-05), split by the owner (2026-11-08): those that round off what is there were
   P10's, released in 1.1.0; those that add a capability are GitHub issues 1 to 12, taken as any issue
   is (AGENTS.md S5).
+- A gap T14's survey found before 2.0.0 (2026-12-10) that a later MINOR adds without
+  breaking a user, the owner deciding to record it (2026-12-10): Hermite data carried
+  through pentola's offsets, Booleans and shells, so that the result of an operation can
+  be meshed by Dual Contouring with its sharp edges; the operations give an SDF alone.
 - Changes that break a user, held for a later MAJOR made for a reason of its own, since
   the workspace crates share one version (TESTING.md V1): the remaining GitHub issues of
   the milestone "Next MAJOR", issues 33 to 37 (the owner, 2026-11-18, 2026-11-19 and
