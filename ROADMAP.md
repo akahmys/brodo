@@ -191,6 +191,10 @@ No spike is running.
   breaking a user, the owner deciding to record it (2026-12-10): Hermite data carried
   through pentola's offsets, Booleans and shells, so that the result of an operation can
   be meshed by Dual Contouring with its sharp edges; the operations give an SDF alone.
+- A consideration for the future, recorded by the owner (2026-12-10), outside
+  ARCHITECTURE.md §1's scope (AGENTS.md S4): transferring a grid to GPU buffers, its tree
+  and its values, with the leaves an edit changes sent again rather than the whole grid.
+  Neither planned nor decided.
 - Changes that break a user, held for a later MAJOR made for a reason of its own, since
   the workspace crates share one version (TESTING.md V1): the remaining GitHub issues of
   the milestone "Next MAJOR", issues 33 to 37 (the owner, 2026-11-18, 2026-11-19 and

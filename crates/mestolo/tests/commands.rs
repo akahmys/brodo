@@ -928,3 +928,19 @@ fn what_a_slice_does_not_draw_is_refused() {
     let one = parse(args(&[&slice[..], &["--region", "0,0,0,0"]].concat()));
     assert!(matches!(&one, Ok(Command::Slice(s)) if s.region == Some([[0, 0], [0, 0]])), "{one:?}");
 }
+
+/// The program ends with 0, writing nothing to standard error, when standard output is
+/// closed by its reader before it writes (ARCHITECTURE.md §6.3).
+#[test]
+fn the_program_ends_quietly_when_its_reader_has_closed() {
+    let exe = env!("CARGO_BIN_EXE_mestolo");
+    let (reader, writer) = std::io::pipe().unwrap();
+    drop(reader);
+    let run = Process::new(exe)
+        .args(["info", brodo_file("cache_v2.bin").to_str().unwrap()])
+        .stdout(writer)
+        .output()
+        .unwrap();
+    assert_eq!(run.status.code(), Some(0), "{}", String::from_utf8_lossy(&run.stderr));
+    assert!(run.stderr.is_empty());
+}

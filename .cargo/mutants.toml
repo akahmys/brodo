@@ -345,4 +345,11 @@ exclude_re = [
     'bvh\.rs:.*: replace > with == in Bvh::touches$',
     # As above.
     'bvh\.rs:.*: replace > with >= in Bvh::touches$',
+    # The centres are finite, `corners` refusing a vertex that is not, so `is_nan` is false
+    # and either `&&` changes only `hi <= lo`, every centre in one place: all fall in the
+    # last bin and no cut leaves triangles on both sides. The least centre lies in the
+    # first bin and the greatest in the last, so no cut leaves a side empty and `n == 0 &&
+    # rn == 0` passes over the same cuts. No cut is made that the code does not make.
+    # [same]
+    'bvh\.rs:.*: replace \|\| with && in surface_split$',
 ]

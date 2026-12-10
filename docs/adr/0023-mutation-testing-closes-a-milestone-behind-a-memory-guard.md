@@ -131,6 +131,8 @@ gone with their code were removed with it.
 - 2026-12-08: six of P14's, as `[same]`: `>` in `Stream::to` (at equality `more` reads
   zero bytes), `+` in `components` (undirected edges walked from the other end), and four
   of `Bvh::touches`'s pruning margin.
+- 2026-12-10: three of P15's, as `[same]`: `||` to `&&` in the surface area heuristic's
+  cut, where the centres are finite and every bin from the first to the last holds one.
 
 ## Amendment: the gate's tests behind the guard, with a CPU time limit
 

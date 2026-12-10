@@ -397,13 +397,21 @@ fn an_unhit_edge_takes_the_triangle_with_area_nearest_it() {
     assert!(checked > 10, "{checked} unhit edges");
 }
 
+/// A transform is refused unless axis-aligned with each voxel size positive and finite and
+/// the origin finite, each of these broken alone.
 #[test]
 fn a_transform_not_axis_aligned_is_refused() {
     let m = common::sphere(1, 5.0, [0.0; 3]);
     let o = Options::new(1.0);
-    let mut c = convert(&m, &o).unwrap();
-    c.meta.transform[0][1] = 0.5;
-    assert!(matches!(hermite(&m, &c), Err(colino::error::HermiteError::Transform)));
+    let given = convert(&m, &o).unwrap();
+    let broken: [(usize, f64); 6] =
+        [(1, 0.5), (0, 0.0), (0, -1.0), (0, f64::INFINITY), (3, f64::INFINITY), (3, f64::NAN)];
+    for (col, x) in broken {
+        let mut c = given.clone();
+        c.meta.transform[0][col] = x;
+        let refused = hermite(&m, &c);
+        assert!(matches!(refused, Err(colino::error::HermiteError::Transform)), "[0][{col}] = {x}");
+    }
 }
 
 #[test]

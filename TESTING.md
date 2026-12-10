@@ -95,12 +95,15 @@ grid, a set of Hermite data, a 3MF package, starts from the committed files unde
 `fuzz/corpus/<target>/` before the run.
 
 Miri (T7) needs `rustup +nightly component add miri`. Isolation is off, since the tests
-read files; the leak check is off for the threaded test, since rayon's threads outlive it:
+read files; the leak check is off for the threaded tests, since rayon's threads outlive
+them. pentola's take hours, its labelling about 10 minutes, its opening about 45 and its
+report the most (2026-12-10, Apple M5):
 
 ```bash
 MIRIFLAGS="-Zmiri-disable-isolation" cargo +nightly miri test -p brodo --test miri_paths -- miri_a_
 MIRIFLAGS="-Zmiri-disable-isolation -Zmiri-tree-borrows -Zmiri-ignore-leaks" cargo +nightly miri test -p brodo --test miri_paths -- miri_the_
 cargo +nightly miri test -p colino --test miri_paths -- miri_
+MIRIFLAGS="-Zmiri-tree-borrows -Zmiri-ignore-leaks" cargo +nightly miri test -p pentola --test miri_paths -- miri_
 ```
 
 Mutation testing (T11) needs `cargo-mutants`, which the audit also needs, at the version

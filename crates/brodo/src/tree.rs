@@ -852,6 +852,21 @@ mod tests {
         assert_eq!(t.activate([-8, -2, -5]), Ok(Activation::Existing));
     }
 
+    /// An upper node's places, x fastest, read from its masks: the order pentola's `label`
+    /// walks an upper node in, on which its labels rest.
+    #[test]
+    fn an_upper_nodes_places_run_x_fastest() {
+        let mut t = Tree::new();
+        assert_eq!(t.activate([128, 256, 384]), Ok(Activation::Created));
+        assert_eq!(t.add_tile(TileLevel::Upper, [640, 0, 0]), Ok(()));
+        let places = t.upper_places([0, 0, 0]);
+        assert_eq!(places.len(), 32 * 32 * 32);
+        assert_eq!(places[1 + 32 * (2 + 32 * 3)], Place::Child);
+        assert_eq!(places[5], Place::Tile);
+        assert_eq!(places.iter().filter(|p| **p != Place::Empty).count(), 2);
+        assert!(t.upper_places([4096, 0, 0]).is_empty());
+    }
+
     #[test]
     fn leaves_either_side_of_a_root_boundary_differ() {
         let mut t = Tree::new();

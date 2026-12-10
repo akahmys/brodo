@@ -614,6 +614,43 @@ mod tests {
         }
     }
 
+    /// The pieces the surface area heuristic is priced by, each against a figure worked
+    /// out by hand: a box's half area, the bins' bounds and the longest side, the first of
+    /// equal ones, on which the cut ADR-0027 records rests.
+    #[test]
+    fn a_cuts_pieces_hold_their_hand_worked_values() {
+        let b = Aabb::EMPTY.grow([1.0, 1.0, 1.0]).grow([3.0, 4.0, 6.0]);
+        assert_eq!(b.half_area().to_bits(), 31.0_f64.to_bits());
+        assert_eq!(Aabb::EMPTY.half_area().to_bits(), 0.0_f64.to_bits());
+        let edges: Vec<f64> = (3..18).map(f64::from).collect();
+        assert_eq!(bin_edges(2.0, 18.0).to_vec(), edges);
+        for (side, axis) in [
+            ([1.0, 1.0, 1.0], 0),
+            ([3.0, 2.0, 1.0], 0),
+            ([3.0, 2.0, 3.0], 0),
+            ([1.0, 3.0, 2.0], 1),
+            ([1.0, 2.0, 2.0], 1),
+            ([1.0, 2.0, 3.0], 2),
+        ] {
+            assert_eq!(longest(&Aabb::EMPTY.grow([0.0; 3]).grow(side)), axis, "{side:?}");
+        }
+    }
+
+    /// Four triangles at a square's corners, alike under a swap of x and y, cost the same
+    /// cut along x and along y, and along each at every bin between them: the first is taken,
+    /// along x, before the second bin.
+    #[test]
+    fn surface_split_takes_the_first_of_equal_costs() {
+        let mut corners = Vec::new();
+        for [x, y] in [[0.0, 0.0], [10.0, 0.0], [0.0, 10.0], [10.0, 10.0]] {
+            corners.push([[x, y, 0.0], [x + 1.0, y, 0.0], [x, y + 1.0, 0.0]]);
+        }
+        let (axis, n, _) = surface_split(&[0, 1, 2, 3], &corners).unwrap();
+        assert_eq!((axis, n), (0, 2));
+        let cuts = every_cut(&[0, 1, 2, 3], &corners);
+        assert!(cuts.iter().all(|c| c.2.to_bits() == cuts[0].2.to_bits()) && cuts.len() == 30);
+    }
+
     /// Two rows of triangles, long along y and apart along x, are cut between the rows,
     /// where a median of the longest side would cut both across.
     #[test]
@@ -691,15 +728,20 @@ mod tests {
         assert_eq!((stack.pop(), stack.pop(), stack.pop()), (Some(8), Some(7), None));
     }
 
-    #[test]
-    fn the_nearest_to_a_segment_is_the_scans() {
+    /// The tree's nearest triangle to each of 400 segments is the scan's, on the scattered
+    /// triangles at `scale`; gives how many were decided between equal distances.
+    fn nearest_segments_are_the_scans(scale: f64) -> usize {
         let mut next = sequence();
-        let bvh = Bvh::new(&scattered(&mut next)).unwrap();
+        let mut mesh = scattered(&mut next);
+        for v in &mut mesh.vertices {
+            *v = v.map(|x| x * scale);
+        }
+        let bvh = Bvh::new(&mesh).unwrap();
         let bits = |(s, d, i): (f64, f64, u32)| (s.to_bits(), d.to_bits(), i);
         let mut ties = 0;
         for _ in 0..400 {
-            let a = [next(), next(), next()].map(|x| x * 1.5);
-            let b = [0, 1, 2].map(|k| a[k] + next() / 10.0);
+            let a = [next(), next(), next()].map(|x| x * 1.5 * scale);
+            let b = [0, 1, 2].map(|k| a[k] + next() / 10.0 * scale);
             let mut scan: Option<(f64, f64, u32)> = None;
             for i in 0..bvh.len() {
                 let Some(t) = bvh.corners(i).filter(|t| has_area(*t)) else { continue };
@@ -709,14 +751,23 @@ mod tests {
                 }
             }
             let found = bvh.nearest_segment(a, b, has_area);
-            assert_eq!(found.map(bits), scan.map(bits), "{a:?} {b:?}");
+            assert_eq!(found.map(bits), scan.map(bits), "{scale} {a:?} {b:?}");
             let (_, d, i) = found.unwrap();
             ties += usize::from((0..bvh.len()).any(|j| {
                 let equal = |t: [Point; 3]| nearest(a, b, t).1.to_bits() == d.to_bits();
                 j != i && bvh.corners(j).is_some_and(|t| has_area(t) && equal(t))
             }));
         }
-        assert!(ties > 0, "no tie was decided");
+        ties
+    }
+
+    /// At the triangles' own size, where boxes lie apart by more than a unit, and at a
+    /// twentieth of it, where they lie within one, so that a gap between boxes is measured
+    /// by its squares on each side of 1.
+    #[test]
+    fn the_nearest_to_a_segment_is_the_scans() {
+        assert!(nearest_segments_are_the_scans(1.0) > 0, "no tie was decided");
+        nearest_segments_are_the_scans(0.05);
     }
 
     /// The tree's nearest triangle to a point is the one a scan of every triangle in

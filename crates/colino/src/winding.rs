@@ -268,7 +268,9 @@ impl Winding {
                     }
                 }
             } else {
-                stack.extend([node.children + 1, node.children]);
+                let (a, b) = (node.children, node.children + 1);
+                debug_assert!(a > id && b > id, "a child lies after its parent");
+                stack.extend([b, a]);
             }
         }
         w

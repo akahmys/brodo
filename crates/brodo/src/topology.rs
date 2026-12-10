@@ -754,6 +754,19 @@ mod tests {
         e.commit().unwrap()
     }
 
+    /// The places of the upper node a topology holds are its tree's, the order pentola's
+    /// `label` walks them in.
+    #[test]
+    fn a_topology_gives_its_upper_nodes_places() {
+        let (t, _) = commit_with(&Topology::new(), |e| {
+            e.activate([128, 0, 0]).unwrap();
+        });
+        let places = t.upper_places([0, 0, 0]);
+        assert_eq!(places.len(), 32 * 32 * 32);
+        assert_eq!(places[1], crate::tree::Place::Child);
+        assert_eq!(places.iter().filter(|p| **p != crate::tree::Place::Empty).count(), 1);
+    }
+
     #[test]
     fn what_an_edit_puts_where_it_removed_a_leaf_holds_the_background() {
         // The leaf at the regions' origin, where each new tile's source is looked for.
