@@ -1,6 +1,6 @@
 [package]
 name = "colino"
-description = "Converts triangle meshes to narrow-band signed distance fields (SDF) on brodo's sparse volumes, and reports topology changes"
+description = "Converts triangle meshes to narrow-band signed distance fields (SDF) on brodo's sparse volumes, with Hermite data, and writes meshes"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

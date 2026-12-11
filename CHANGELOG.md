@@ -4,7 +4,13 @@ Each version, newest first, with the milestones it closed and every change that 
 user (TESTING.md V2, V3). Format versions of the `GridView` layout and the file profiles
 are recorded here when they change (V6).
 
-## Unreleased
+## 2.0.0 (2026-12-11)
+
+Closes P15: topology analysis, morphology and the topology report move to a fourth crate,
+`pentola`, which gains operations on signed distance fields; colino's tree cuts by
+surface area; mestolo's `info` and command options change (TESTING.md V2). It breaks
+users, by the moved paths and the changes below, and so raises MAJOR. No format version
+changes; colino writes binary STL, docs/formats.md §10.
 
 ### Breaking
 

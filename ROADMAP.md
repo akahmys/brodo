@@ -12,7 +12,9 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   pentola's report on a slab moved within one leaf to finish, and the workspace's
   mutation run on GitHub Actions misses none, its last timeout, in colino's tree, now
   caught (T11; runs 48647983083 and 48729166665, 2026-12-11).
-- **Next**: version 2.0.0 of every crate, with its CHANGELOG.md section (TESTING.md V2–V4).
+- **Next**: P15's closing checks are done, and the version is 2.0.0. Its tag, GitHub
+  release and publication on crates.io follow (TESTING.md V4), pentola's for the first
+  time.
 
 ## 2. Milestones
 
@@ -94,7 +96,7 @@ output and command options are updated
 - [x] The retrospective and refactoring (PLANNING.md §7)
 - [x] Closing checks chosen by the owner: Miri (TESTING.md T7) and mutation testing
       (TESTING.md T11); fuzzing (T6) omitted as no untrusted-input parser changes
-- [ ] Version 2.0.0 of every crate, CHANGELOG.md telling a user each moved path, each
+- [x] Version 2.0.0 of every crate, CHANGELOG.md telling a user each moved path, each
       breaking API or output change, and the bytes the cut by surface area may change,
       signs and Hermite data by winding number near w = 1/2 on open meshes (TESTING.md
       V2–V4)

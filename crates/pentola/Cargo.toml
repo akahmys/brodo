@@ -1,6 +1,6 @@
 [package]
 name = "pentola"
-description = "Topology analysis and morphology on brodo's sparse volumes"
+description = "Operations on signed distance fields on brodo's sparse volumes: Booleans, offsets, meshing, mass properties, topology analysis and morphology"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
