@@ -20,9 +20,10 @@ When an instruction conflicts with a rule here, say so before acting on it.
 **Measurement outranks documentation.** A claim about the code is established by running
 something, not by reading a document, a name or a comment. A claim about anything outside
 the repository (a library, a format, a paper) is established by its documentation, its
-output or the paper itself, read within the limits of "Sources" below, never by recollection.
-A document that disagrees with a measurement is corrected, but for docs/formats.md: it
-specifies the bytes brodo writes, and code that disagrees with it is corrected (ADR-0037).
+output or the paper itself, read within the limits of "Sources" below, never by
+recollection. A document that disagrees with a measurement is corrected, but for
+docs/formats.md: it specifies the bytes brodo writes, and code that disagrees with it is
+corrected (ADR-0037).
 
 The phase documents state rules; `ARCHITECTURE.md` states the design. They do not overlap.
 If a rule and the design seem to conflict, stop and ask the human.
@@ -46,15 +47,16 @@ If a rule and the design seem to conflict, stop and ask the human.
 | [docs/adr/](docs/adr/README.md) | Why is a rule or the design the way it is? | The present design |
 | [crates/brodo/README.md](crates/brodo/README.md) | What does the crate do, and how is it used? | Rules, design |
 | [crates/colino/README.md](crates/colino/README.md) | What does the crate do, and how is it used? | Rules, design |
+| [crates/pentola/README.md](crates/pentola/README.md) | What does the crate do, and how is it used? | Rules, design |
 | [crates/mestolo/README.md](crates/mestolo/README.md) | What does the crate do, and how is it used? | Rules, design |
 
 A promise to a user, what the code may be held to by a test or an excluded mutant
 (TESTING.md T11, T12), has three homes: ARCHITECTURE.md for behaviour, docs/formats.md for
 bytes, and a public item's rustdoc for its API, what it takes, gives and refuses, each
 fact in one of them and the others linking to it. How the code works, where a module's
-documentation or a private item's tells it, describes the code and promises nothing. A public item under `#[doc(hidden)]` promises
-nothing either, so no promise's home names it, nor another file's doc comment;
-`scripts/audit/documents.py` checks that.
+documentation or a private item's tells it, describes the code and promises nothing. A
+public item under `#[doc(hidden)]` promises nothing either, so no promise's home names it,
+nor another file's doc comment; `scripts/audit/documents.py` checks that.
 
 A crate's README is its documentation's front page, read in by `include_str!` in a
 `#![doc]` attribute of its `lib.rs`, so that its code runs as a doctest in the gate's
@@ -91,8 +93,9 @@ not even as a translation or a memory of how something was written (ADR-0007).
 7. **Concise.** Say the rule and its reason; leave out history and alternatives (they
    belong in an ADR).
 
-`scripts/audit/documents.py` checks rules 1 (links and `NAME.md §N` references resolve), 2 (dated past tense in the two
-present-tense documents) and 6, and the ADR index. The rest are held by review.
+`scripts/audit/documents.py` checks rules 1 (links and `NAME.md §N` references resolve), 2
+(dated past tense in the two present-tense documents) and 6, and the ADR index. The rest
+are held by review.
 
 ## The gate
 
@@ -107,10 +110,10 @@ It runs every check and then the tests. Read its last line, not the first.
 
 A rule is anything that states or enforces one: this file, the phase documents, the lint
 levels in `Cargo.toml`, `clippy.toml`, `rustfmt.toml`, `rust-toolchain.toml`, `deny.toml`,
-`.betterleaks.toml`, `.claude/settings.json`, `.agents/hooks.json`, the workflows in `.github/workflows/`, the
-mutants excluded in `.cargo/mutants.toml`, and
-everything in `scripts/audit/` and `scripts/hooks/`, `scripts/audit/project.py` and
-exemption lists included.
+`.betterleaks.toml`, `.claude/settings.json`, `.agents/hooks.json`, the workflows in
+`.github/workflows/`, the mutants excluded in `.cargo/mutants.toml`, and everything in
+`scripts/audit/` and `scripts/hooks/`, `scripts/audit/project.py` and exemption lists
+included.
 
 1. **The human decides.** An agent proposes a change, tightening or loosening, and makes
    it only once the human approves it in the session.

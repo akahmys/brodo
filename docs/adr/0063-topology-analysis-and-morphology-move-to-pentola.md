@@ -83,3 +83,10 @@ level sets of the owner's own come into the repository, in `pentola`, not in bro
 stays a store of sparse volumes. The order of the crates is `brodo`, `colino`, `pentola`,
 `mestolo`: colino is the way meshes come in and depends on brodo alone, and `pentola`,
 holding the operations on volumes, depends on both.
+
+## Amendment: pentola's README listed
+
+- **Date**: 2026-12-12
+
+AGENTS.md's table of documents names `crates/pentola/README.md`, the crate's
+documentation's front page, left out when the crate was added (owner, 2026-12-12).

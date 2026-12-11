@@ -111,3 +111,14 @@ on P12's retrospective, that TESTING.md V4 say so: once the tag is made, `SET_AS
 its entries for the tag before, with the human's approval, and the gate passes again before
 the next push. No check is added: the gate already fails on such an entry, and that it runs
 between the tag and the push is held by nothing.
+
+## Amendment: every crate the workspace depends on states its version
+
+- **Date**: 2026-12-12
+
+From 2.0.0, `pentola` depends on colino as well as brodo, so TESTING.md V8 says that the
+workspace's dependency on each of its crates states the workspace version, not on brodo
+alone (owner, 2026-12-12). No check is added: cargo holds the rest. With colino's stated
+as `1.5.0`, cargo refused to resolve pentola's dependency on it, and with none stated,
+`cargo package -p pentola` refused, "all dependencies must have a version requirement
+specified when packaging" (2026-12-12, in a worktree of `f0f42ec`).

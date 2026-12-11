@@ -115,3 +115,11 @@ rest of S1, the list staying on the owner's machine; the run before a push holds
 
 A file planted with a name of a scratch list, and a scratch list naming a phrase found only
 in one commit message, each failed the scan, reported by path and by commit (TESTING.md T3).
+
+## Amendment: the gate's tools named whole
+
+- **Date**: 2026-12-12
+
+AUDITING.md's list of the tools the gate needs now names `cargo-nextest`, which the
+gate's `[Tools]` step fails without, though it was left out of the list (owner,
+2026-12-12).

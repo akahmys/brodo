@@ -3,19 +3,21 @@
 > **Phase: audit.** What is checked mechanically, and by what. The rules themselves are in
 > [CODING.md](CODING.md) and [TESTING.md](TESTING.md).
 
-One script runs every check, then the tests, then the check that every test is listed: [`scripts/audit/verify_compliance.sh`](scripts/audit/verify_compliance.sh).
-It must end `=== AUDIT PASSED ===`. It needs `cargo`, `cargo-deny`, `cargo-mutants`,
-`cargo-semver-checks`, `betterleaks`, `python3` and `git`, and stops if one is missing.
-It runs with `RUSTFLAGS` empty, which overrides `rustflags` in any cargo configuration, so
-no configuration outside the repository can switch a lint off.
+One script runs every check, then the tests, then the check that every test is listed:
+[`scripts/audit/verify_compliance.sh`](scripts/audit/verify_compliance.sh). It must end
+`=== AUDIT PASSED ===`. It needs `cargo`, `cargo-deny`, `cargo-mutants`, `cargo-nextest`,
+`cargo-semver-checks`, `betterleaks`, `python3` and `git`, and stops if one is missing. It
+runs with `RUSTFLAGS` empty, which overrides `rustflags` in any cargo configuration, so no
+configuration outside the repository can switch a lint off.
 
 Not in it: the fuzzer and Miri, which build on nightly, and the mutation run, which takes
-hours, its verdict by `scripts/audit/mutants.py` holding a run's or a sharded run's reports
-to every mutant `cargo mutants --list` gives, to a baseline that passed, its tests built
-at opt-level 1, and to the log of the memory guard, `scripts/audit/rss_guard.py`; TESTING.md T6, T7 and T11 say when they run.
-Nor the benchmark harness, which runs its children on as many threads as the machine has
-performance cores and refuses a pair of runs that disagree on an item by more than 10 %
-(TESTING.md T5); it runs with the benchmarks, under TESTING.md T10.
+hours, its verdict by `scripts/audit/mutants.py` holding a run's or a sharded run's
+reports to every mutant `cargo mutants --list` gives, to a baseline that passed, its tests
+built at opt-level 1, and to the log of the memory guard, `scripts/audit/rss_guard.py`;
+TESTING.md T6, T7 and T11 say when they run. Nor the benchmark harness, which runs its
+children on as many threads as the machine has performance cores and refuses a pair of
+runs that disagree on an item by more than 10 % (TESTING.md T5); it runs with the
+benchmarks, under TESTING.md T10.
 
 The project's own settings are in [`scripts/audit/project.py`](scripts/audit/project.py),
 read by the script and by the checks it runs.
@@ -75,11 +77,11 @@ holds a change, tracked or not ignored, or while a commit pushed has no pass the
 recorded at it, `target/gate-passed/<sha>`, which the gate writes only when the tree held
 no change from its start to its end and HEAD did not move (TESTING.md §4).
 
-**On GitHub Actions** (`.github/workflows/audit.yml`, started by each push to `main` and by hand) the gate skips the
-local list of forbidden sources and the personal rules, which stay on the owner's machine,
-and says so; the gate on that machine before every push runs them (ADR-0034). The same
-workflow runs the gate's tests on macOS and Windows, where the rest of the gate, which does
-not depend on the platform, is not run.
+**On GitHub Actions** (`.github/workflows/audit.yml`, started by each push to `main` and
+by hand) the gate skips the local list of forbidden sources and the personal rules, which
+stay on the owner's machine, and says so; the gate on that machine before every push runs
+them (ADR-0034). The same workflow runs the gate's tests on macOS and Windows, where the
+rest of the gate, which does not depend on the platform, is not run.
 
 **Getting round the hooks.** The audit fails while `core.hooksPath` is not `scripts/hooks`.
 In Claude Code, [`.claude/settings.json`](.claude/settings.json), and in Antigravity,
@@ -96,18 +98,19 @@ way can pass the guard. The backstop is the audit: each commit not yet pushed, a
 GitHub each commit a push brought (`COMMIT_RANGE`), is held to `commit_msg_check.py
 --commits`, and every commit message to the project's rules.
 
-**Forbidden sources.** The same hook files run `scripts/hooks/provenance_guard.py` before every
-tool call (Read, Grep, Glob, WebFetch, WebSearch, NotebookEdit, Bash, Antigravity built-ins
-and MCP tools, a terminal's or a browser's among them), reading every string of the call's input, which blocks a path,
-URL or command naming a source AGENTS.md S1 forbids: OpenVDB but at a tag from `v12.0.0` on, OpenFOAM, and the names in the owner's local
-list, kept outside the repository so that it names no other project of the owner's. It
-matches names only, so no directory on any machine is written into the repository: a name
-after a `/`, or after a `:` or `=` joining a path (`<tag>:<name>/…`, `--dir=<name>`).
+**Forbidden sources.** The same hook files run `scripts/hooks/provenance_guard.py` before
+every tool call (Read, Grep, Glob, WebFetch, WebSearch, NotebookEdit, Bash, Antigravity
+built-ins and MCP tools, a terminal's or a browser's among them), reading every string of
+the call's input, which blocks a path, URL or command naming a source AGENTS.md S1
+forbids: OpenVDB but at a tag from `v12.0.0` on, OpenFOAM, and the names in the owner's
+local list, kept outside the repository so that it names no other project of the owner's.
+It matches names only, so no directory on any machine is written into the repository: a
+name after a `/`, or after a `:` or `=` joining a path (`<tag>:<name>/…`, `--dir=<name>`).
 OpenVDB passes where a path or URL names a tag from `v12.0.0` on, a segment `vX.Y.Z` among
 the two after its name or a directory `openvdb-vX.Y.Z`, the repository's own directories
 under it included; a path that climbs with `..` is judged segment by segment, and a path
-ends at white space, a quote or a shell's punctuation (ADR-0044).
-Nothing backs it up: what was read leaves no trace in the tree.
+ends at white space, a quote or a shell's punctuation (ADR-0044). Nothing backs it up:
+what was read leaves no trace in the tree.
 
 Install the hooks once per clone:
 
@@ -121,8 +124,9 @@ the commit and fails the audit; nothing is skipped silently.
 **`.betterleaks.toml` extends the default rules** (`[extend] useDefault = true`); without
 that line the file's own rules are the only ones. betterleaks reads the file only when
 given it, `-c .betterleaks.toml`, from 1.10.0, so every scan by the project's rules names
-it, and the audit fails unless more rules load from it than betterleaks' default holds. It adds one rule, `path-outside-project`, for absolute paths into a home or
-temporary directory. A relative path that leads outside the root is found by
+it, and the audit fails unless more rules load from it than betterleaks' default holds. It
+adds one rule, `path-outside-project`, for absolute paths into a home or temporary
+directory. A relative path that leads outside the root is found by
 `scripts/audit/paths.py`, which resolves each relative path against the file holding it.
 The file's path allow-list skips what `.gitignore` ignores at the root: `target/` and
 `out/`, the directories of CODING.md L2, the spikes' and the fuzzer's `target/`, `.git/`

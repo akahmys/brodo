@@ -155,3 +155,13 @@ Once `v1.3.0` was tagged and became the baseline, the five entries failed the ch
 it meant them to, and were removed on 2026-11-12 with the owner's approval, the table left
 empty. Shown to fire again (T3, 2026-11-12): one of them put back failed against `v1.3.0`,
 and the empty table passed.
+
+## Amendment: what ended with 1.0
+
+- **Date**: 2026-12-12
+
+Reviewing the rules after 2.0.0, the owner decided, on 2026-12-12, that TESTING.md keep
+no text that applied only before 1.0: V1's form `0.MINOR.PATCH`, V2's examples of P0 and
+P1 and its leave for a MINOR to break the API, and §3's example baseline `v0.9.0`. V5,
+that 1.0 is the owner's decision in an ADR, is retired, met by ADR-0061; its number is
+left a gap.

@@ -54,19 +54,19 @@ A spike is a throwaway prototype that answers an open question by measurement. I
 only when the human asks, lives in `spikes/`, and is never imported by `crates/`. Its
 deliverables are a measurement report and the ADR built on it. A report that weighs a
 method's cost measures it at the size and on the shapes the method will meet: for a mesh,
-one of about 10⁵ triangles and one of slivers (ADR-0001). Before it times a case, a spike asserts that
-the case holds what its report says is measured, such as the chunks a region reads, so
-that a timing of nothing stops the run. A spike that decides how a format is read measures,
-from what the producers to be read write, the inputs the reader will refuse or skip as well
-as those it reads. Its run's output is committed as `output.txt` beside its report, and
-every figure the report quotes is found in it, so that a figure copied wrong, or kept from
-a run before the last, is caught; a figure derived from others, a ratio or a difference,
-is printed by the run too. An ADR or a commit quoting a spike quotes its report.
-Enforced by `scripts/audit/documents.py`: the output exists and holds every figure of the
-report outside code, a number with a unit or a decimal point, but for the spikes run
-before the rule, listed in `SPIKES_WITHOUT_OUTPUT` in `scripts/audit/project.py`, whose
-figures stand as recorded; that the output is the run's, and the rest, review alone
-(ADR-0001).
+one of about 10⁵ triangles and one of slivers (ADR-0001). Before it times a case, a spike
+asserts that the case holds what its report says is measured, such as the chunks a region
+reads, so that a timing of nothing stops the run. A spike that decides how a format is
+read measures, from what the producers to be read write, the inputs the reader will refuse
+or skip as well as those it reads. Its run's output is committed as `output.txt` beside
+its report, and every figure the report quotes is found in it, so that a figure copied
+wrong, or kept from a run before the last, is caught; a figure derived from others, a
+ratio or a difference, is printed by the run too. An ADR or a commit quoting a spike
+quotes its report. Enforced by `scripts/audit/documents.py`: the output exists and holds
+every figure of the report outside code, a number with a unit or a decimal point, but for
+the spikes run before the rule, listed in `SPIKES_WITHOUT_OUTPUT` in
+`scripts/audit/project.py`, whose figures stand as recorded; that the output is the run's,
+and the rest, review alone (ADR-0001).
 
 ## 4. Keeping it small
 

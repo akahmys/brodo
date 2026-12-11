@@ -10,7 +10,9 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
 
 - **Done**: P15 released as 2.0.0 (2026-12-11, `5e49eb5`): brodo, colino, pentola and
   mestolo published on crates.io by the owner, pentola's first, tag `v2.0.0` and its
-  GitHub release made, and P15's issues (29 to 32) closed.
+  GitHub release made, and P15's issues (29 to 32) closed. The rules and this file were
+  then reviewed (2026-12-12): what held only before 1.0 taken out, TESTING.md V5 retired,
+  and what 2.0.0 left behind brought up to date.
 - **Next**: none set; the next MAJOR's issues (33 to 37) wait for the owner to open a
   milestone.
 
@@ -63,15 +65,17 @@ Questions decided "not now", each revisited only when what it names happens:
 
 | # | Question | Decision |
 | :--- | :--- | :--- |
-| B-019 | Does `colino` move to a repository of its own? | Not now (owner, 2026-10-23; ADR-0012 keeps two crates in one repository): changes span both, as P3's Hermite format and producer did, and before 1.0 a split would turn each into two releases, duplicate the rules and their audit, and take colino's tests out of brodo's gate. Revisited when brodo's API and formats settle (1.0), both are on crates.io, colino needs what brodo's rules forbid, or others maintain it. Publishing does not split them: both crates are published from this repository (owner, 2026-10-29). A split waits for colino needing what brodo's rules forbid, or for others maintaining it, and is then a milestone of its own that gives colino its own rules, audit and CI (owner, 2026-10-29). Kept before 1.0 (owner, 2026-11-04) |
+| B-019 | Does `colino` move to a repository of its own? | Not now (owner, 2026-10-23; ADR-0012): changes span the crates, as P3's Hermite format and producer did, and a split would duplicate the rules and their audit and take colino's tests out of the gate. Every crate is published to crates.io from this repository (owner, 2026-10-29). A split waits for colino needing what brodo's rules forbid, or for others maintaining it, and is then a milestone of its own that gives colino its own rules, audit and CI (owner, 2026-10-29, kept at 1.0 on 2026-11-04) |
 | B-021 | Does brodo build `piatto`? | Not now (owner, 2026-10-24; ADR-0018): no user has asked for a viewer, the slice as PNG and VTK for ParaView serve checking, `.vdb` from P7 would open in common tools, and a GPU, window and GUI stack is costly. Revisited when a user asks for a viewer or for drawing to embed, or grids too large for VTK and `.vdb` must be looked at |
 | B-013 | Which crates handle `piatto`'s window, input and GUI parts? | Left with B-021: `winit` and `egui`, to be measured against Rules 12 and 13 if `piatto` is built (ADR-0018) |
-| B-018 | Does model checking with Kani join the closing checks? | Not now (owner, 2026-10-23, kept 2026-11-02 and before 1.0 on 2026-11-04): it fits only integer bit work and `view.rs`'s small helpers, already fuzzed and mutation-tested, and cannot reach rayon or the memory mapping; this milestone's defects were numeric and in design claims. Revisited by a spike if Miri-unreachable unsafe code grows, an integer coordinate bug escapes the tests, or before 1.0 |
-| B-031 | Does brodo hold a field's frames over time in one file? | Not now (owner, 2026-11-19, from a study in the session against 1.4.0): a sequence of files, one frame each, already works, each frame replaced whole by the writer, topologies shared by `thaw_on` and moved between by `Remap::between`, a time kept in `GridMeta::extra`. One file of many frames would need a format version written without a count of entries and its directory last (ADR-0038), recovery from a file cut short, a new untrusted reader, and decoding back to a key frame on a random read. It pays only if coding along time, an exclusive or with the frame before compressed by LZ4, stores real sequences much smaller than LZ4 frame by frame; sharing a topology saves about 3 % of an `f32` field by its leaves' masks alone. Measured by nothing. A structural identity in place of the stamp was rejected: a leaf removed and made again leaves the structure as it was, so an unremapped field would keep the removed leaf's values silently (ADR-0014). Revisited when a user asks for frames in one file, or when B-029's spike or issue 36 measures codes along time; a writer needing no count is [Issue 37](https://github.com/akahmys/brodo/issues/37), a format with the directory last, held for the next MAJOR |
+| B-018 | Does model checking with Kani join the closing checks? | Not now (owner, 2026-10-23, kept 2026-11-02 and at 1.0 on 2026-11-04): it fits only integer bit work and `view.rs`'s small helpers, already fuzzed and mutation-tested, and cannot reach rayon or the memory mapping; the defects found up to then were numeric and in design claims. Revisited by a spike if Miri-unreachable unsafe code grows, or an integer coordinate bug escapes the tests |
+| B-031 | Does brodo hold a field's frames over time in one file? | Not now (owner, 2026-11-19, from a study in the session against 1.4.0): a sequence of files, one frame each, already works, each frame replaced whole by the writer, topologies shared by `thaw_on` and moved between by `Remap::between`, a time kept in `GridMeta::extra`. One file of many frames would need a format version written without a count of entries and its directory last (ADR-0038), recovery from a file cut short, a new untrusted reader, and decoding back to a key frame on a random read. It pays only if coding along time, an exclusive or with the frame before compressed by LZ4, stores real sequences much smaller than LZ4 frame by frame; sharing a topology saves about 3 % of an `f32` field by its leaves' masks alone. Measured by nothing. A structural identity in place of the stamp was rejected: a leaf removed and made again leaves the structure as it was, so an unremapped field would keep the removed leaf's values silently (ADR-0014). Revisited when a user asks for frames in one file, or when issue 36 measures codes along time; a writer needing no count is [Issue 37](https://github.com/akahmys/brodo/issues/37), a format with the directory last, held for the next MAJOR |
 
 Questions answered, each by its spike and ADR:
 
 - `spikes/remap/`: B-001 and B-008 (ADR-0014)
+- `spikes/rootsparse/`: B-025, the root's empty regions without a grid (ADR-0013's
+  amendment of 2026-11-11)
 - `spikes/merge/`: B-010 (ADR-0014)
 - `spikes/ghost/`: B-002, one to three layers (ADR-0015)
 - `spikes/threads/`: B-014, rayon kept (ADR-0015)
@@ -101,8 +105,12 @@ Questions answered, each by its spike and ADR:
 - `spikes/sign/`: B-016 (ADR-0027)
 - `spikes/thin/` and `spikes/recheck/`: B-020 (ADR-0028)
 - `spikes/value/`: B-017 (ADR-0029)
+- `spikes/thawmemory/`: the memory mestolo's thawing makes (ADR-0050)
+- `spikes/hermitesparse/`: B-023, Hermite data held sparsely (ADR-0051)
 - No spike: B-006, by measurement of `vdb-rs`'s dependencies (ADR-0045)
 - `spikes/vdb/`: the writing step (ADR-0046)
+- `spikes/vdbvec/`: vector, `u8` and `u32` grids in `.vdb` files (ADR-0046's amendment on
+  vector grids, ADR-0047)
 - `spikes/vdbread/`: the reading step (ADR-0047)
 - `spikes/vdbmemory/`: the memory `vdb::read` makes (ADR-0047's amendment of 2026-11-02)
 - `spikes/vdbclass/`: a `.vdb` level set read as an SDF (ADR-0047's amendment of
@@ -114,24 +122,21 @@ No spike is running.
 
 ## 4. Administrative items still open
 
-- Dependencies, each to be approved before it is added (CODING.md Rule 20): after
-  P1, for `piatto` if it is built: a GPU, window and GUI stack (B-013).
-- The repository is public, since 2026-10-25 (the owner; ADR-0034). Kept so: every
-  author and committer the noreply address, no path into a home directory and no name of
-  the owner's local list of forbidden sources in any commit (the gate's S1 step, ADR-0034), the gate's history scans passing, `main`
-  protected against force pushes and deletion, and workflows from an outside
-  contributor's pull request held for approval. Patents and licences were judged by the
-  owner on a preliminary search (ADR-0007), and again for crates.io, unchanged
-  (2026-11-04); they are asked again when the form of distribution changes.
+- Dependencies, each to be approved before it is added (CODING.md Rule 20): for
+  `piatto` if it is built: a GPU, window and GUI stack (B-013).
+- The repository is public, since 2026-10-25 (the owner; ADR-0034). Kept so: every author
+  and committer the noreply address, no path into a home directory and no name of the
+  owner's local list of forbidden sources in any commit (the gate's S1 step, ADR-0034),
+  the gate's history scans passing, `main` protected against force pushes and deletion,
+  and workflows from an outside contributor's pull request held for approval. Patents and
+  licences were judged by the owner on a preliminary search (ADR-0007), and again for
+  crates.io, unchanged (2026-11-04); they are asked again when the form of distribution
+  changes.
 - `scripts/hooks/provenance_guard.py` blocks a spike's C++ `#include` of OpenVDB's main
   header, a path naming OpenVDB at no tag, though building against the installed library
   reads none of its source; `spikes/vdbclass/`'s line was added by the owner by hand
   (2026-11-06). Letting such a line pass is a change to a rule, the owner's to decide
   (AGENTS.md, "Changing the rules"), with ADR-0044 amended and the check shown to fire.
-- Gaps T14's survey found before 1.0 that a later MINOR adds without breaking a user
-  (2026-11-05), split by the owner (2026-11-08): those that round off what is there were
-  P10's, released in 1.1.0; those that add a capability are GitHub issues 1 to 12, taken as any issue
-  is (AGENTS.md S5).
 - A gap T14's survey found before 2.0.0 (2026-12-10) that a later MINOR adds without
   breaking a user, the owner deciding to record it (2026-12-10): Hermite data carried
   through pentola's offsets, Booleans and shells, so that the result of an operation can
@@ -148,30 +153,14 @@ No spike is running.
 - Requests from users. Held until one asks: a measure of wall thickness on an SDF, the
   Euclidean depth of each voxel or a local thickness on the medial axis, for a user to
   compare with a thickness of their own, the brought-in check of a minimum left out
-  (ADR-0064, amended 2026-12-09); merging into a root tile (ADR-0014);
-  labelling many lone leaves faster, each one's upper node costing `label` about 1.3 ms
-  and 0.4 MiB of empty places under 6-connectivity (`spikes/rootsparse/REPORT.md`,
-  Finding 5; ADR-0013); a public
-  way to read a bare frozen buffer, a file of its own, into an aligned buffer, which only
-  tests now do (P5's review, S1, 2026-10-27); a bound on a conversion's leaves, refused
-  with a typed error before memory runs out, where now the caller bounds the cost by
-  choosing h (the review of the promises, 2026-10-28). From a
-  user keeping time-stepped fields on brodo's tree, received 2026-10-20 against v0.2.0,
-  highest priority first, each with its proposed answer:
-  - R2, `[f64; 3]` as a value type, frozen files included: done (ADR-0029).
-  - R9, ghost data up to three voxels away: done, `gather_wide`, one to three layers,
-    decided by B-002's spike (ADR-0015); reads beyond the window through `ValueAccessor`.
-  - R4, two dimensions: answered, no mode of its own; a grid one leaf thick is the
-    supported way and is not expected to change (ARCHITECTURE.md §1, ADR-0012).
-  - R8, splitting every tile in a region in one edit: answered, met by `split_tile` per leaf
-    origin within one `TopologyEditor`, one `Remap` at `commit`; shown by a test and
-    documented (ARCHITECTURE.md §4.2). An operation of its own only if a benchmark shows
-    the calls cost.
-  - R7, vector fields in VTK output: done, `[f32; 3]` and `[f64; 3]` as three-component
-    `Vectors` (ADR-0018).
-  - R10, several fields of one leaf gathered at once: declined. Looking up the neighbours
-    took 1.2 to 2.9 % of a gather, and sharing it gained nothing beyond the pairs' spread
-    (`spikes/ghost/REPORT.md`, ADR-0015).
+  (ADR-0064, amended 2026-12-09); merging into a root tile (ADR-0014); labelling many lone
+  leaves faster, each one's upper node costing `label` about 1.3 ms and 0.4 MiB of empty
+  places under 6-connectivity (`spikes/rootsparse/REPORT.md`, Finding 5; ADR-0013); a
+  public way to read a bare frozen buffer, a file of its own, into an aligned buffer,
+  which only tests now do (P5's review, S1, 2026-10-27); a bound on a conversion's leaves,
+  refused with a typed error before memory runs out, where now the caller bounds the cost
+  by choosing h (the review of the promises, 2026-10-28). From a user keeping time-stepped
+  fields on brodo's tree (2026-10-20), beside its requests met, answered or declined:
   - Asked, not requested: grids of several resolutions with a defined relation between
     coarse and fine voxels. The design does not decide it: a cache file holds several
     grids, each with its own affine transform, and nothing relates their voxels. The owner
@@ -189,16 +178,8 @@ No spike is running.
     coordinates within `i32`; and the check of a set of levels read as untrusted, its
     cost, its limit and its fuzz target (TESTING.md T6). Whether it is within
     ARCHITECTURE.md §1 is the owner's.
-  From a user building cut cells on brodo's grid, received 2026-10-20, answered the same
-  day:
-  - R11, a group per triangle read from OBJ, STL and 3MF, and Hermite data on the corners
-    of an SDF's voxels (signs, and per crossed edge a fraction, normal and group):
-    accepted, ADR-0030, stored as `f32`, `[f32; 3]`, `u32` and `u8` fields.
+  From a user building cut cells on brodo's grid (2026-10-20), its request R11 accepted
+  (ADR-0030):
   - Held until asked: a per-triangle table in the cache file, for exact `f64` crossings;
     every crossing along an edge, which the user measured at 0.3 to 1.2 % of crossed
     edges on a turned box (2026-10-20).
-  From a user's solver reading callers' cache files as untrusted, received 2026-10-26
-  against v0.5.0:
-  - R12, a grid read from a cache file turned back into an owned topology and field, at a
-    cost that follows the file, not the grid's bounds: accepted, ADR-0042, `GridView::thaw`,
-    `thaw_on` and a public `same_topology`, in 0.6.0.

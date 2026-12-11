@@ -85,3 +85,11 @@ The owner decided, on 2026-11-05, that before 1.0 a format's earlier versions ma
 unread, the decision recorded in an ADR, so that a change made once before 1.0 need not
 be carried by every release after it. TESTING.md V6 says so. It was used once, for Hermite
 data and the SDF convention, whose keys moved under `brodo.` (ADR-0053).
+
+## Amendment: the set-aside ended with 1.0
+
+- **Date**: 2026-12-12
+
+The leave of the amendment before, which held only before 1.0, is taken out of TESTING.md
+V6 (owner, 2026-12-12; ADR-0011). Every format version is now read by the release after
+it.
