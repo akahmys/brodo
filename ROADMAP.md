@@ -8,10 +8,11 @@ the design is in [ARCHITECTURE.md](ARCHITECTURE.md); versions are in
 
 Overwritten at the end of every unit of work (PLANNING.md §1). History is in git.
 
-- **Done**: the retrospective and refactoring (PLANNING.md §7): the gate run once, after
-  the commit (ADR-0003), the test list held before the tests run (ADR-0022), and colino's
-  thin-triangle items a fortieth of their time. Before it, T14's survey (73d6942).
-- **Next**: the closing checks, Miri (TESTING.md T7) and mutation testing (T11).
+- **Done**: the closing checks: every `miri_*` test passes under Miri (TESTING.md T7),
+  pentola's report on a slab moved within one leaf to finish, and the workspace's
+  mutation run on GitHub Actions misses none, its last timeout, in colino's tree, now
+  caught (T11; runs 48647983083 and 48729166665, 2026-12-11).
+- **Next**: version 2.0.0 of every crate, with its CHANGELOG.md section (TESTING.md V2–V4).
 
 ## 2. Milestones
 
@@ -91,7 +92,7 @@ output and command options are updated
       `Command` variant, keeping the library API (issue 31, ADR-0050 amended)
 - [x] T14 API survey across all four crates and `mestolo`'s command line (TESTING.md T14)
 - [x] The retrospective and refactoring (PLANNING.md §7)
-- [ ] Closing checks chosen by the owner: Miri (TESTING.md T7) and mutation testing
+- [x] Closing checks chosen by the owner: Miri (TESTING.md T7) and mutation testing
       (TESTING.md T11); fuzzing (T6) omitted as no untrusted-input parser changes
 - [ ] Version 2.0.0 of every crate, CHANGELOG.md telling a user each moved path, each
       breaking API or output change, and the bytes the cut by surface area may change,
