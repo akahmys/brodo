@@ -8,13 +8,11 @@ the design is in [ARCHITECTURE.md](ARCHITECTURE.md); versions are in
 
 Overwritten at the end of every unit of work (PLANNING.md §1). History is in git.
 
-- **Done**: the closing checks: every `miri_*` test passes under Miri (TESTING.md T7),
-  pentola's report on a slab moved within one leaf to finish, and the workspace's
-  mutation run on GitHub Actions misses none, its last timeout, in colino's tree, now
-  caught (T11; runs 48647983083 and 48729166665, 2026-12-11).
-- **Next**: P15's closing checks are done, and the version is 2.0.0. Its tag, GitHub
-  release and publication on crates.io follow (TESTING.md V4), pentola's for the first
-  time.
+- **Done**: P15 released as 2.0.0 (2026-12-11, `5e49eb5`): brodo, colino, pentola and
+  mestolo published on crates.io by the owner, pentola's first, tag `v2.0.0` and its
+  GitHub release made, and P15's issues (29 to 32) closed.
+- **Next**: none set; the next MAJOR's issues (33 to 37) wait for the owner to open a
+  milestone.
 
 ## 2. Milestones
 
@@ -22,7 +20,7 @@ Named after the project group's phases (ADR-0011); the checks a milestone closes
 TESTING.md §2's and its checklist lists them (ADR-0033). A closed milestone leaves this
 file: what it brought is in its version's CHANGELOG.md section, and its checklist in git,
 in this file as of `53f69d5` (P0 to P9), `711cf5b` (P10), `e27fd49` (P11), `6f1140a`
-(P12), `f0a9c44` (P13) and `4d22b4a` (P14).
+(P12), `f0a9c44` (P13), `4d22b4a` (P14) and `5e49eb5` (P15).
 
 | Milestone | Version | Closed |
 | :--- | :--- | :--- |
@@ -43,63 +41,7 @@ in this file as of `53f69d5` (P0 to P9), `711cf5b` (P10), `e27fd49` (P11), `6f11
 | A fix of 1.3.0, no milestone | 1.3.1 | 2026-11-18 |
 | P13, reading only what is needed, and rounding off the issues | 1.4.0 | 2026-11-18 |
 | P14, speed and memory, outputs unchanged | 1.5.0 | 2026-12-08 |
-
-### P15 — `pentola`, SAH split, and 2.0.0
-
-Opened by the owner on 2026-12-08: topology analysis and morphology move from brodo to a
-fourth crate, `pentola` (ADR-0063), `AnalysisError::TooSpread` is removed
-([Issue 32](https://github.com/akahmys/brodo/issues/32), `owner-approved` checked
-2026-12-08), colino's tree cuts by surface area (B-030, ADR-0027's amendment of
-2026-12-03, [Issue 29](https://github.com/akahmys/brodo/issues/29)), and mestolo's `info`
-output and command options are updated
-([Issue 30](https://github.com/akahmys/brodo/issues/30) and
-[Issue 31](https://github.com/akahmys/brodo/issues/31), `owner-approved` checked
-2026-12-08; ADR-0050). Operations on level sets of the owner's own, brought in on
-2026-12-08, join `pentola`, and colino becomes the way meshes come in (ADR-0064).
-
-- [x] ADR-0063 accepted by the owner, ADR-0012 amended to name it
-- [x] brodo's internals that `pentola` needs given as public items under `#[doc(hidden)]`
-- [x] `analysis` and `morphology` moved whole to `pentola` with `AnalysisError::TooSpread`
-      removed (issue 32), with their tests, PROVENANCE.md rows, mutant exclusions and
-      benchmark items; every reference test passing unchanged but for the crate it calls,
-      and each moved item held to its brodo baseline
-- [x] colino depending on `pentola`; ARCHITECTURE.md §1, §2 and §4.5 naming it
-- [x] ADR-0064 accepted by the owner, ADR-0012 and ADR-0063 amended to name it, B-003
-      answered by it; ARCHITECTURE.md follows each step as it lands
-- [x] The order `brodo`, `colino`, `pentola`, `mestolo`: colino's topology report and
-      check of thin places moved to `pentola` with their tests, rows and benchmark items;
-      colino depending on brodo alone; its tree of boxes, distances, intersections and
-      winding number given to `pentola` as items under `#[doc(hidden)]`
-- [x] colino writing binary STL, from the owner's code brought in on 2026-12-08
-- [x] The brought-in grid operations' base in `pentola`: the `Sdf` type, `SdfError`, and
-      a grid's zero set as a colino `Mesh` by surface nets; no sources, `Dual`, `Probe`
-      or `Sens`, and no word of the original project (ADR-0064 and its amendment of
-      2026-12-09)
-- [x] Booleans: hard, blended by a rolling ball and chamfered, an upper node's tiles split
-      and a root's refused (ADR-0064, amended 2026-12-09)
-- [x] Hermite data's surface by Dual Contouring (Ju et al. 2002) with its repair of
-      self-intersections; colino's nearest-point search kept, by a benchmark of both
-      (ADR-0064, amended 2026-12-09)
-- [x] Offsets, openings and closings, Hermite data taken if given, surface nets otherwise
-      (ADR-0064, amended 2026-12-09)
-- [x] Shells, the cavity's tiles removed (ADR-0064, amended 2026-12-09)
-- [x] Mass properties and closed voids (no minimum wall thickness: ADR-0064's amendment
-      of 2026-12-09)
-- [x] colino's `Bvh::new` cutting each node by the surface area heuristic, binned by 16,
-      as `spikes/sah/sah.patch` (issue 29), with a test holding the cut to its least cost
-      on known cases, and colino's benchmark items held to their baselines, an item on a
-      mesh of thin triangles added first
-- [x] mestolo's `info` showing Hermite data and an archive's encodings (issue 30), and
-      command options moved out of `Output` into `#[non_exhaustive]` option structs per
-      `Command` variant, keeping the library API (issue 31, ADR-0050 amended)
-- [x] T14 API survey across all four crates and `mestolo`'s command line (TESTING.md T14)
-- [x] The retrospective and refactoring (PLANNING.md §7)
-- [x] Closing checks chosen by the owner: Miri (TESTING.md T7) and mutation testing
-      (TESTING.md T11); fuzzing (T6) omitted as no untrusted-input parser changes
-- [x] Version 2.0.0 of every crate, CHANGELOG.md telling a user each moved path, each
-      breaking API or output change, and the bytes the cut by surface area may change,
-      signs and Hermite data by winding number near w = 1/2 on open meshes (TESTING.md
-      V2–V4)
+| P15, `pentola`, SAH split, and 2.0.0 | 2.0.0 | 2026-12-11 |
 
 ### Held — `piatto`
 
