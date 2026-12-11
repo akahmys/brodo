@@ -46,13 +46,13 @@ A record is `Proposed` until the human accepts it.
 | [0009](0009-indexing-is-banned-in-parsing-modules.md) | Indexing is banned, and fuzzing required, per parsing module rather than per crate |
 | [0010](0010-the-licence-is-mit-or-apache-2.md) | brodo is licensed MIT OR Apache-2.0 |
 | [0011](0011-milestones-follow-the-project-group-and-versions-are-in-the-changelog.md) | Milestones are the project group's phases, and versions are recorded in CHANGELOG.md |
-| [0012](0012-brodo-is-a-standalone-sparse-volume-base.md) | brodo is a standalone sparse-volume base, in two crates |
+| [0012](0012-brodo-is-a-standalone-sparse-volume-base.md) | brodo is a standalone sparse-volume base, its crates in one repository |
 | [0013](0013-the-tree-has-four-levels-with-tiles-in-arenas.md) | The tree has four fixed levels with tiles, nodes in arenas, and a BTreeMap root |
 | [0014](0014-topology-and-values-are-separate.md) | Topology and values are separate, and a topology edit returns a remap |
 | [0015](0015-parallel-updates-and-gather-work-per-leaf.md) | Parallel updates and stencil gathers work per leaf, with a fixed-order mode |
 | [0016](0016-a-frozen-view-and-two-file-profiles.md) | A frozen grid is one aligned byte buffer, stored by two file profiles |
 | [0017](0017-colino-reports-topology-changes-and-does-not-repair.md) | colino converts meshes to narrow-band SDFs and reports topology changes without repairing them |
-| [0018](0018-visualisation-is-checking-output-in-brodo-and-a-viewer-in-piatto.md) | Visualisation is checking output in brodo and a viewer in a third crate, `piatto` |
+| [0018](0018-visualisation-is-checking-output-in-brodo-and-a-viewer-in-piatto.md) | Visualisation is checking output in brodo and a viewer in a crate of its own, `piatto` |
 | [0019](0019-benchmarks-run-on-a-std-only-harness-of-brodos-own.md) | Benchmarks run on a std-only harness of brodo's own, and fail 10 % behind their baseline |
 | [0020](0020-tests-are-shown-to-reach-and-catch-what-they-guard.md) | Tests are shown to reach the cases they are meant for, and to fail where they guard |
 | [0021](0021-the-gate-covers-every-target-feature-set-and-way-to-ignore-a-test.md) | The gate covers every target, every feature set, and every way to ignore a test |

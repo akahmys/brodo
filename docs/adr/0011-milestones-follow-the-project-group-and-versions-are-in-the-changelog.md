@@ -130,7 +130,7 @@ status for a refused command line changed from 2 to 3 failed in the tag's tests,
 the current tests changed to agree; `### Breaking` under `## Unreleased` skipped the
 check; 1.1.0 whose section has `### Breaking` failed; 2.0.0 skipped it; the pin set to
 0.50.0 failed on the tool and on `audit.yml`; with tag `v1.0.0` removed, 1.0.0 over
-`v0.9.0` skipped it. Unchanged, it passed, in 2 min with nothing built and 20 s built.
+`v0.9.0` skipped it. Unchanged, it passed.
 
 ## Amendment: a baseline test set aside
 
@@ -149,12 +149,10 @@ misspelt one is found. A break, rather than an addition, still declares `### Bre
 
 Shown to fire (TESTING.md T3, 2026-11-10): an entry's tag changed to `v1.1.0`, its name
 misspelt, an entry removed, and an extra entry of no test or of another tag each failed;
-unchanged, it passed against `v1.2.0` in 35 s.
+unchanged, it passed against `v1.2.0`.
 
-Once `v1.3.0` was tagged and became the baseline, the five entries failed the check as
-it meant them to, and were removed on 2026-11-12 with the owner's approval, the table left
-empty. Shown to fire again (T3, 2026-11-12): one of them put back failed against `v1.3.0`,
-and the empty table passed.
+What is done once a tag makes the table's entries another tag's is TESTING.md V4's
+(ADR-0040's amendment of 2026-11-12).
 
 ## Amendment: what ended with 1.0
 
@@ -164,4 +162,6 @@ Reviewing the rules after 2.0.0, the owner decided, on 2026-12-12, that TESTING.
 no text that applied only before 1.0: V1's form `0.MINOR.PATCH`, V2's examples of P0 and
 P1 and its leave for a MINOR to break the API, and §3's example baseline `v0.9.0`. V5,
 that 1.0 is the owner's decision in an ADR, is retired, met by ADR-0061; its number is
-left a gap.
+left a gap. The record's run results, the check's times and the removal of the entries
+once `v1.3.0` was tagged, were taken out the same day, as reports of runs rather than
+decisions; the text before is in git, this file as of `a53f106`.

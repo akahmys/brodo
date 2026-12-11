@@ -5,6 +5,8 @@
 
 Condensed on 2026-11-08 (ADR-0001): each decision is kept with its reason and what it set
 aside; the runs that led to them are in git, this file as of `53f69d5`.
+The account of a run under 2026-11-18's exclusions was taken out on 2026-12-12, a report
+of a run rather than a decision (owner); the text before is in git, as of `a53f106`.
 
 ## Context
 
@@ -114,9 +116,7 @@ gone with their code were removed with it.
   one of them only slower, and two of a `.vdb` reader's default for a value's distance.
 - 2026-11-18: four of P13's: three of an archive's read at an offset on Windows and on
   other platforms, as `[same]` on the Linux the run is made on, and one of a path's span of
-  an entry of bytes, as `[open]`. Three timeouts with no failed test before them were
-  labelling looping for ever, its tests that end in time started after four that wait on
-  GitHub Actions' four threads; they were renamed to sort, and so start, first.
+  an entry of bytes, as `[open]`.
 - 2026-11-26: none new; the exclusion of `+` in the candidate cells' reach, approved on
   2026-10-22, renamed from `candidates` to `near`, the function its line moved to when the
   candidates were found in parallel (issue 22).

@@ -1,6 +1,6 @@
 # ADR-0064: Operations on level sets join `pentola`, and `colino` is the way meshes come in
 
-- **Status**: Accepted
+- **Status**: Amended
 - **Date**: 2026-12-08
 
 ## Context

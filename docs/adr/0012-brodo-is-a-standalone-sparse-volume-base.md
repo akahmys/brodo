@@ -1,4 +1,4 @@
-# ADR-0012: brodo is a standalone sparse-volume base, in two crates
+# ADR-0012: brodo is a standalone sparse-volume base, its crates in one repository
 
 - **Status**: Amended
 - **Date**: 2026-10-16
@@ -74,3 +74,11 @@ level sets of the owner's own come into the repository, in `pentola`, not in bro
 stays a store of sparse volumes. The order of the crates is `brodo`, `colino`, `pentola`,
 `mestolo`: colino is the way meshes come in and depends on brodo alone, and `pentola`,
 holding the operations on volumes, depends on both.
+
+## Amendment: the title
+
+- **Date**: 2026-12-12
+
+The title said "in two crates". From 2.0.0 there are four, brodo, colino, `pentola` and
+mestolo (ADR-0063, ADR-0064), so it names what still holds, the crates kept in one
+repository (B-019), not their number (owner, 2026-12-12).

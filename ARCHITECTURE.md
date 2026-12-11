@@ -38,8 +38,8 @@ a discretisation, its user's.
 | Crate | Contents |
 | :--- | :--- |
 | `brodo` | The sparse tree, `Topology`, `Field<T>`, `Grid<T>`, topology editing and `Remap`, `LeafManifest`, `ValueAccessor`, leaf-parallel updates and gather, `GridView`, the file profiles, the Hermite data format, OpenVDB files, checking output (slice PNG, VTK) |
-| `colino` | The way meshes come in: `Mesh`, reading STL, OBJ and 3MF, and a mesh's conversion to a narrow-band SDF and to Hermite data on brodo's tree (ADR-0064) |
-| `pentola` | Topology analysis (connected-component labelling, flood fill, Euler characteristic), morphology (dilation and erosion of topology and values), the topology report of a conversion, and signed distance fields and their surfaces, on brodo's tree (ADR-0063, ADR-0064) |
+| `colino` | The way meshes come in: `Mesh`, reading STL, OBJ and 3MF, a mesh's conversion to a narrow-band SDF and to Hermite data on brodo's tree, and writing a mesh as binary STL (ADR-0064) |
+| `pentola` | Topology analysis (connected-component labelling, flood fill, Euler characteristic), morphology (dilation and erosion of topology and values), the topology report of a conversion, and operations on signed distance fields: their surfaces by surface nets and Dual Contouring, Booleans, offsets, openings, closings and shells, and mass properties and voids, on brodo's tree (ADR-0063, ADR-0064) |
 | `piatto` | A viewer of cache-profile files, as a library and a thin windowed program; built only when needed (ADR-0018) |
 | `mestolo` | A command that looks inside brodo's files: what they hold, a slice as PNG, a conversion to `.vdb` or `.vtu` (ADR-0050) |
 
@@ -576,7 +576,7 @@ Rust. It uses no GPU and no window.
 ## 7. Compatibility
 
 - A promise breaks only in a release raising MAJOR (TESTING.md V2), and users
-  depend on a version from crates.io, `brodo = "1"`, within which cargo resolves one copy
+  depend on a version from crates.io, `brodo = "2"`, within which cargo resolves one copy
   for every crate of a program; brodo, colino, pentola and mestolo share one version (TESTING.md
   V1), and `rust-version` rises only with MAJOR or MINOR (V7; ADR-0011, ADR-0040).
 - The `GridView` layout and each file profile have their own format version (TESTING.md
@@ -585,7 +585,8 @@ Rust. It uses no GPU and no window.
 ## 8. `pentola` (ADR-0063)
 
 Topology analysis and morphology on `brodo`'s sparse tree, the topology report of a
-`colino` conversion, and signed distance fields and their surfaces.
+`colino` conversion, and operations on signed distance fields: their surfaces, Booleans,
+Dual Contouring, offsets and shells, and mass properties (§8.3 to §8.7).
 
 ### 8.1 Analysis and morphology
 

@@ -13,10 +13,13 @@ fields, and find out whether the voxelisation changed the shape's topology.
 - **[brodo](crates/brodo/README.md)**: the sparse tree, in the style of VDB, with many
   fields sharing one topology; its own file formats and OpenVDB's `.vdb`; Hermite data; and a slice as PNG
   or a field for ParaView, to check a result by eye.
-- **[colino](crates/colino/README.md)**: reads STL, OBJ and 3MF meshes and converts them
-  to narrow-band signed distance fields and Hermite data on brodo's tree.
-- **[pentola](crates/pentola/README.md)**: connected components, the Euler characteristic,
-  dilation and erosion on brodo's tree, and a report of the holes, cavities, thin walls
+- **[colino](crates/colino/README.md)**: reads STL, OBJ and 3MF meshes, converts them to
+  narrow-band signed distance fields and Hermite data on brodo's tree, and writes a mesh as
+  binary STL.
+- **[pentola](crates/pentola/README.md)**: operations on signed distance fields on brodo's
+  tree: Booleans, offsets, openings, closings and shells, a surface as a mesh by surface
+  nets or Dual Contouring, and mass properties; connected components, the Euler
+  characteristic, dilation and erosion; and a report of the holes, cavities, thin walls
   and narrow gaps a conversion may have closed or opened.
 - **[mestolo](crates/mestolo/README.md)**: a command that shows what a cache file, an
   archive or a `.vdb` holds, draws a slice of a grid as PNG, and converts grids to `.vdb`
@@ -30,9 +33,9 @@ Depend on the crates from crates.io:
 
 ```toml
 [dependencies]
-brodo = "1"
-colino = "1"
-pentola = "1"
+brodo = "2"
+colino = "2"
+pentola = "2"
 ```
 
 - zerocopy 0.8 is a public dependency: a type of your own that a field holds implements
@@ -123,8 +126,8 @@ To set up a clone that can land a change:
    ```
 
 2. Install what the gate needs: `rustup` (it selects the toolchain pinned in
-   `rust-toolchain.toml`), `cargo-deny`, `cargo-mutants`, `cargo-semver-checks` and
-   `betterleaks` at the versions `.github/workflows/audit.yml` installs, `python3` and
+   `rust-toolchain.toml`), `cargo-deny`, `cargo-mutants`, `cargo-nextest`,
+   `cargo-semver-checks` and `betterleaks` at the versions `.github/workflows/audit.yml` installs, `python3` and
    `git`; for the fuzzer and Miri, a nightly toolchain, `cargo-fuzz` and the `miri`
    component (TESTING.md §3).
 3. Write the personal rules, which match the owner's name and stay outside the repository

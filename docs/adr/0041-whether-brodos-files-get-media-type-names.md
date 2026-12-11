@@ -1,6 +1,6 @@
 # ADR-0041: brodo's files get media type names, stated but not registered
 
-- **Status**: Accepted
+- **Status**: Amended
 - **Date**: 2026-10-25
 
 ## Context

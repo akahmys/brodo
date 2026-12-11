@@ -1,4 +1,4 @@
-# ADR-0018: Visualisation is checking output in brodo and a viewer in a third crate, `piatto`
+# ADR-0018: Visualisation is checking output in brodo and a viewer in a crate of its own, `piatto`
 
 - **Status**: Amended
 - **Date**: 2026-10-17
@@ -59,3 +59,10 @@ The human decided, on 2026-10-17 unless dated otherwise.
 
 The crate list (ARCHITECTURE.md §2) and README name `piatto` before it exists; it joins
 `LAYERS` in `scripts/audit/project.py` when it is created.
+
+## Amendment: the title
+
+- **Date**: 2026-12-12
+
+The title said "a third crate". From 2.0.0 the workspace holds four (ADR-0063, ADR-0064),
+so it says that `piatto`, if built, is a crate of its own (owner, 2026-12-12).

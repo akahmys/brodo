@@ -1,6 +1,6 @@
 # ADR-0046: How brodo writes `.vdb` files
 
-- **Status**: Accepted
+- **Status**: Amended
 - **Date**: 2026-10-31
 
 ## Context
