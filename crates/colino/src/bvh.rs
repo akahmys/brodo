@@ -418,7 +418,9 @@ impl Bvh {
         let meets = |x: &Aabb| (0..3).all(|k| x.lo[k] <= query.hi[k] && query.lo[k] <= x.hi[k]);
         let mut out = Vec::new();
         let mut stack = Stack::root();
-        while let Some(id) = stack.pop() {
+        // Each node is taken at most once, so the walk takes at most as many as there are.
+        for _ in 0..self.nodes.len() {
+            let Some(id) = stack.pop() else { break };
             let Some(node) = self.nodes.get(id) else { continue };
             if !meets(&node.bounds) {
                 continue;

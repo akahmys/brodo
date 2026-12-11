@@ -82,11 +82,11 @@ fn miri_the_labels_of_three_leaves_are_found_on_four_threads() -> Result {
     Ok(())
 }
 
-/// A slab 0.4 thick at voxel size 0.25 is reported thin: under 2h, the least thickness a
-/// voxel resolves.
+/// A slab 0.4 thick at voxel size 0.5 is reported thin: under 2h, the least thickness a
+/// voxel resolves. It lies within one leaf, so that Miri labels no more.
 #[test]
 fn miri_a_slab_is_reported_thin_on_four_threads() -> Result {
-    let slab = cuboid([0.0; 3], [2.0, 2.0, 0.8]);
+    let slab = cuboid([1.5; 3], [2.5, 2.5, 1.9]);
     let c = convert(&slab, &Convert::new(0.5))?;
     let r = four_threads(|| report(&slab, &c, &[]))?;
     assert!(r.thin.iter().any(|p| p.kind == ThinKind::Wall), "{:?}", r.thin);
