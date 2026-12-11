@@ -115,3 +115,15 @@ The first spike held to its output, `spikes/codegen/` (B-033), quoted `109.699` 
 on 2026-12-06, that the output's numbers are read both ways, grouped and each apart. The
 check without the change failed on that spike, and with it passed; `selftest.py`'s case
 of a figure one digit off still fails.
+
+## Amendment: a phase document holds no results
+
+- **Date**: 2026-12-11
+
+TESTING.md §3, which says how each check is run, had gathered what runs had measured:
+each of pentola's Miri tests in minutes, a local and a GitHub Actions mutation run's
+hours, mutants and job-minutes, by date, commit and run, and the version of each tool,
+which `.github/workflows/audit.yml` already held. The owner approved, on 2026-12-11, that
+a phase document states what to run and how long to expect in words, not what a run gave,
+and names a tool's version only by its home; those figures were taken out, as was its
+account of which checks closed each milestone through P4, which ADR-0033 records.
