@@ -1,7 +1,7 @@
 //! Fuzzes `vdb::from_bytes` and `vdb::from_bytes_named`, the readers of OpenVDB files
-//! (`crates/brodo/src/vdb_read.rs`), and reads of each grid they accept, at the shared
-//! probes: no input may panic (TESTING.md T6), and a file read whole reads each of its names
-//! as the grids of that name it read.
+//! (`crates/brodo/src/vdb_read.rs` and `vdb_read/`), and reads of each grid they accept, at
+//! the shared probes: no input may panic (TESTING.md T6), and a file read whole reads each of
+//! its names as the grids of that name it read.
 //! The limit keeps what a file may make within the fuzzer's memory (ADR-0047).
 
 #![no_main]

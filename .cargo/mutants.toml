@@ -135,7 +135,7 @@ exclude_re = [
     # Only slower (ADR-0023): the result is unchanged and the tests pass under the patient run's
     # 1800 s; a search or partition is only made less selective.
     # [same]
-    'topology\.rs:.*: replace match guard !old\.tree\.has_lower_node\(origin\) with false in tile_source$',
+    'topology/edit\.rs:.*: replace match guard !old\.tree\.has_lower_node\(origin\) with false in tile_source$',
     # As above.
     'bvh\.rs:.*: replace <= with > in Bvh::nearest_where$',
     # Only slower, beyond the patient run's 1800 s (ADR-0023): a margin as wide as the tree,
@@ -152,21 +152,21 @@ exclude_re = [
     # As above.
     'bvh\.rs:.*: replace \+ with \- in Aabb::squared_to$',
     # As above.
-    'bvh\.rs:.*: replace centre \-> Point with Default::default\(\)$',
+    'bvh/build\.rs:.*: replace centre \-> Point with Default::default\(\)$',
     # As above.
-    'bvh\.rs:.*: replace longest \-> usize with 0$',
+    'bvh/build\.rs:.*: replace longest \-> usize with 0$',
     # As above.
-    'bvh\.rs:.*: replace longest \-> usize with 1$',
+    'bvh/build\.rs:.*: replace longest \-> usize with 1$',
     # As above.
-    'bvh\.rs:.*: replace \- with \+ in longest$',
+    'bvh/build\.rs:.*: replace \- with \+ in longest$',
     # As above.
-    'bvh\.rs:.*: replace \- with / in longest$',
+    'bvh/build\.rs:.*: replace \- with / in longest$',
     # As above.
-    'bvh\.rs:\d+:17: replace >= with < in longest$',
+    'bvh/build\.rs:\d+:17: replace >= with < in longest$',
     # The tree's partition changes, not its answer: every node's box still holds its triangles,
     # and ties go to the lowest triangle number.
     # [same]
-    'bvh\.rs:.*: replace \&\& with \|\| in longest$',
+    'bvh/build\.rs:.*: replace \&\& with \|\| in longest$',
     # More cells are scanned at the range's ends, each held to the band or the winding number.
     # [same]
     'convert\.rs:\d+:31: replace \- with \+ in cell_range$',
@@ -242,7 +242,7 @@ exclude_re = [
     # The blocks start at one or more, so growing them by two rather than doubling reads the
     # same bytes, only more slowly.
     # [same]
-    'cache\.rs:.*: replace \* with \+ in fill$',
+    'cache/read\.rs:.*: replace \* with \+ in fill$',
     # The ray's start moves by at most a factor of two, still far above the rounding and far
     # below the reach; the distance measured does not depend on it but for rounding, within
     # the 2⁻⁸ h a thin place's least is measured to.
@@ -256,7 +256,7 @@ exclude_re = [
     # whose edge beyond the range is passed over is still refused, at another point; which
     # of its broken rules is named is not promised.
     # [open: ARCHITECTURE.md §4.9]
-    'hermite\.rs:.*: replace match guard sign != 0 with false in check_tile_faces$',
+    'hermite/check\.rs:.*: replace match guard sign != 0 with false in check_tile_faces$',
     # A voxel size of 0, below 0 or infinite passed over here is refused by the checks
     # after, of f32's normal range and of the band's half-width, for another reason; the
     # reason's words are not promised.
@@ -281,12 +281,12 @@ exclude_re = [
     # Indicator 0 stores no inactive value, so the last arm's `first` is the background,
     # which arm 0 gives.
     # [same]
-    'vdb_read\.rs:.*: delete match arm 0 in values$',
+    'vdb_read/nodes\.rs:.*: delete match arm 0 in values$',
     # The arms of indicators 2 and 4 give `first`, as the last arm does.
     # [same]
-    'vdb_read\.rs:.*: delete match arm 2 in values$',
+    'vdb_read/nodes\.rs:.*: delete match arm 2 in values$',
     # As above.
-    'vdb_read\.rs:.*: delete match arm 4 in values$',
+    'vdb_read/nodes\.rs:.*: delete match arm 4 in values$',
     # The default serves the types that never state the SDF convention; a background of 0
     # or -1 fails the positive background `is_sdf` asks for, so it answers false as for None.
     # [same]
@@ -294,25 +294,25 @@ exclude_re = [
     # Room for a block fewer is grown by `fill` as room for a file longer than it reported
     # is, and the same bytes are read.
     # [same]
-    'cache\.rs:.*: replace \+ with \* in read$',
+    'cache/read\.rs:.*: replace \+ with \* in read$',
     # `check_links` runs first and holds the root keys strictly ascending, and distinct keys
     # have distinct Morton codes, so no two upper nodes' are equal here.
     # [same]
-    'view\.rs:.*: replace < with <= in GridView<.*>::check_order$',
+    'view/check\.rs:.*: replace < with <= in GridView<.*>::check_order$',
     # An index equal to its section's count is refused later as `"root"` by the writer's
     # rules, an upper node's having no root entry to hold it and a root tile's not being
     # the next number; only with other damage, which of several is named being not
     # promised, does another check speak first.
     # [open: `brodo::view::GridView::new`]
-    'view\.rs:\d+:73: replace < with <= in GridView<.a, T>::check_links$',
+    'view/check\.rs:\d+:73: replace < with <= in GridView<.a, T>::check_links$',
     # A box whose least corner passes its greatest never equals the bounds a grid's leaves
     # and tiles cover, so it is refused as `"bounds"` once the grid is checked; only with
     # other damage, which of several is named being not promised, does another check speak
     # first.
     # [open: `brodo::cache::from_bytes`]
-    'cache\.rs:.*: replace match guard x0 <= x1 && y0 <= y1 && z0 <= z1 with true in decode_meta$',
+    'cache/read\.rs:.*: replace match guard x0 <= x1 && y0 <= y1 && z0 <= z1 with true in decode_meta$',
     # As above.
-    'cache\.rs:.*: replace && with \|\| in decode_meta$',
+    'cache/read\.rs:.*: replace && with \|\| in decode_meta$',
     # Compiled on Windows alone: on Linux, where the run is made, the mutant is the code
     # unchanged, and audit.yml's Windows job runs the tests through it.
     # [same]
@@ -351,7 +351,7 @@ exclude_re = [
     # first bin and the greatest in the last, so no cut leaves a side empty and `n == 0 &&
     # rn == 0` passes over the same cuts. No cut is made that the code does not make.
     # [same]
-    'bvh\.rs:.*: replace \|\| with && in surface_split$',
+    'bvh/build\.rs:.*: replace \|\| with && in surface_split$',
     # `corner` numbers a cell's corners for both the values read and the places the
     # crossings are put at, so a corner renumbered by a flipped bit is renumbered in both.
     # [same]

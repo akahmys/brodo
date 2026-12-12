@@ -1,4 +1,4 @@
-//! Fuzzes `cache::from_bytes`, the reader of cache files (`crates/brodo/src/cache.rs`),
+//! Fuzzes `cache::from_bytes`, the reader of cache files (`crates/brodo/src/cache/read.rs`),
 //! and the reads of any file it accepts, every grid as every value type: no input may panic
 //! (TESTING.md T6).
 

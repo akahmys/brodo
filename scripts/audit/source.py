@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks on code that clippy has no lint for (CODING.md Rules 2, 4, 8, 9, 15, 18 and 19,
+"""Checks on code that clippy has no lint for (CODING.md Rules 2, 4, 8, 9, 15, 18, 19 and 23,
 TESTING.md T1 and T15).
 
 Production code is each `src/` file up to its test module, an unindented `#[cfg(test)]`
@@ -23,14 +23,16 @@ production code.
    most one entry; in a file `UNSAFE_CALLERS` lists, it appears only as
    `unsafe { CacheFile::map(`, a call of the one `unsafe fn` brodo offers (ADR-0036).
    rustc's `unsafe_code = "deny"` holds the rest: unsafe code without the `#[expect]` fails.
+5. Rule 23: each `src/` file is at most `MAX_LINES` lines, every line counted, its comments,
+   blank lines and test module among them.
 
-5. Rule 8, with `--errors`: in a library crate's `src/`, no `Result` whose error is
+6. Rule 8, with `--errors`: in a library crate's `src/`, no `Result` whose error is
    `String`, however its types nest or its lines break, and no `anyhow`.
-6. Rule 9, with `--errors`: no `filter_map` or `flat_map` of `Result::ok`, by any path, or
+7. Rule 9, with `--errors`: no `filter_map` or `flat_map` of `Result::ok`, by any path, or
    of a closure giving its argument's `.ok()`, however its lines break.
-7. T1, with `--ignores`: in every target, an attribute naming `ignore`, directly or under
+8. T1, with `--ignores`: in every target, an attribute naming `ignore`, directly or under
    `cfg_attr`, however its lines break, is `ignore = "needs …"`.
-8. T15, with `--ignores`: no file of any target names `CARGO_TARGET_TMPDIR` or calls
+9. T15, with `--ignores`: no file of any target names `CARGO_TARGET_TMPDIR` or calls
    `temp_dir(` but `TEST_SCRATCH` (`project.py`), whose `scratch::dir` gives each test a
    directory of its own; a comment naming either counts too.
 
@@ -70,6 +72,8 @@ PRINTING = {"clippy::print_stdout", "clippy::print_stderr"}  # Rule 18
 APPLICATION_CRATES = set(APPLICATIONS)
 UNSAFE_LINT = "unsafe_code"  # Rule 4, in UNSAFE_MODULES only
 UNSAFE = re.compile(r"\bunsafe\b")
+# Rule 23: the most lines a `src/` file holds, every line counted.
+MAX_LINES = 800
 CALL = re.compile(r"(?:(?<![\w.:])|(?<=self\.)|(?<=Self::))(\w+)\s*\(")
 
 
@@ -415,6 +419,16 @@ def scratches(files: list[Path]) -> list[str]:
     return out
 
 
+def lengths(files: list[Path]) -> list[str]:
+    """Rule 23: each file at most `MAX_LINES` lines, every line counted."""
+    out = []
+    for path in files:
+        n = len(path.read_text().splitlines())
+        if n > MAX_LINES:
+            out.append(f"  {path.relative_to(ROOT)}: {n} lines; Rule 23 allows {MAX_LINES}")
+    return out
+
+
 def every_target(crate: Path) -> list[Path]:
     """Every `.rs` file of the crate git would commit, by `paths.committable`: a directory
     named as an output's but within `src/` is read, and no build output is."""
@@ -445,6 +459,7 @@ def main() -> int:
     for crate in crates():
         files = sources(crate)
         failures += asserts(files)
+        failures += lengths(files)
         # Rule 19 holds in every target: tests, examples and benchmarks too.
         failures += exceptions(crate, every_target(crate))
         failures += recursion(crate)

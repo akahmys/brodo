@@ -1,8 +1,9 @@
 //! Fuzzes `HermiteView::find`, the reader of Hermite data in a cache file
-//! (`crates/brodo/src/hermite.rs`), for every set a file names and for one it does not, and
-//! the reads of each set it finds, its signs and the crossings of its first and last leaves'
-//! first and last points on every axis; the sets are named by its grids and its entries of
-//! bytes, by this version's keys or an earlier one's: no input may panic (TESTING.md T6).
+//! (`crates/brodo/src/hermite.rs`, its checks in `hermite/check.rs`), for every set a file
+//! names and for one it does not, and the reads of each set it finds, its signs and the
+//! crossings of its first and last leaves' first and last points on every axis; the sets are
+//! named by its grids and its entries of bytes, by this version's keys or an earlier one's:
+//! no input may panic (TESTING.md T6).
 
 #![no_main]
 

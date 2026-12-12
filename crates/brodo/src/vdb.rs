@@ -182,7 +182,7 @@ pub fn to_bytes(entries: &[VdbEntry]) -> Result<Vec<u8>, VdbError> {
 pub fn write(path: &Path, entries: &[VdbEntry]) -> Result<(), VdbError> {
     use std::io::Write;
     let bytes = to_bytes(entries)?;
-    crate::cache::replace(path, |out| Ok::<(), VdbError>(out.write_all(&bytes)?))
+    crate::cache::write::replace(path, |out| Ok::<(), VdbError>(out.write_all(&bytes)?))
 }
 
 /// A lower node's leaves and tiles, by place.

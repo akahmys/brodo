@@ -5,7 +5,9 @@ use std::ops::Range;
 
 use super::source::Source;
 use super::{CHUNK_LEAVES, CODEC, ENTRY, Encoding, MAGIC, VERSION};
-use crate::cache::{Cursor, KIND_BYTES, KIND_GRID, magic_and_version, range, u32_of, zero};
+use crate::cache::read::{Cursor, magic_and_version, range, zero};
+use crate::cache::write::u32_of;
+use crate::cache::{KIND_BYTES, KIND_GRID};
 use crate::error::CacheError;
 use crate::frozen::BLOCK;
 use crate::quantise::{self, Kind, Quantised};

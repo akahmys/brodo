@@ -34,6 +34,7 @@ The crates, modules and directories the rules name are listed once, in
 | **20** | Every dependency is declared once in `[workspace.dependencies]` and inherited with `workspace = true`. A new external dependency is approved by the human before it is added | `scripts/audit/workspace.py`; the approval, **nothing** |
 | **21** | Input or an option the project does not support is a typed error that names it, never a silent default | nothing |
 | **22** | A public function or method added from 1.4.0 on that takes a setting, a value choosing how it works rather than what it works on, takes its settings as one `#[non_exhaustive]` struct made by `new` or `Default` and changed by `with_*` methods, as colino's `Options` and `Limits` are, so that a setting is added later without a new function or a broken call. Exception: a setting a family of published functions already takes as an argument, such as brodo's readers' `limit`, is taken the same way by a new member of the family. A published function is kept as it is (ADR-0035) | nothing |
+| **23** | A file under `crates/*/src/` is at most 800 lines, every line counted, its comments, blank lines and test module among them, so that it is read whole. A longer one is cut into files by role, its module's directory holding them, its public items re-exported where they were. No exception (ADR-0065) | `scripts/audit/source.py` |
 
 ## 2. Where files go
 

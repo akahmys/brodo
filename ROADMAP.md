@@ -14,7 +14,9 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   improvement that promises no end, and colino's ASCII STL reader no longer naming
   `usize::MAX` as the place a text cut short ends: released as 2.0.1, tag `v2.0.1` and
   its GitHub release made and the crates published on crates.io by the owner. The owner
-  then decided that brodo builds no viewer, `piatto` (ADR-0018's amendment of 2026-12-12).
+  then decided that brodo builds no viewer, `piatto` (ADR-0018's amendment of 2026-12-12),
+  and that a source file is at most 800 lines (CODING.md Rule 23, ADR-0065): the seven files
+  over it were cut into files by role, their API unchanged (2026-12-13).
 - **Next**: P16 (§2), opened by the owner on 2026-12-12: its ADRs first, each put to the
   owner, then issue 33, 35, 34 and 37 in turn; issue 36 stays held (§4).
 

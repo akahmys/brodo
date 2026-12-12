@@ -234,7 +234,7 @@ pub fn to_bytes(image: &Image) -> Result<Vec<u8>, SliceError> {
 /// encoder refuses is refused before the file is made.
 pub fn write(path: &Path, image: &Image) -> Result<(), SliceError> {
     let bytes = to_bytes(image)?;
-    crate::cache::replace(path, |out| out.write_all(&bytes).map_err(SliceError::Io))
+    crate::cache::write::replace(path, |out| out.write_all(&bytes).map_err(SliceError::Io))
 }
 
 #[cfg(test)]

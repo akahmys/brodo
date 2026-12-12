@@ -13,9 +13,9 @@ use zerocopy::{FromZeros, IntoBytes};
 use super::check::{Found, directory_end, find, grid, header, size, span, within};
 use super::source::Source;
 use super::{BYTES_CHUNK, Piece, cut};
-use crate::cache::{
-    CacheFile, Cursor, KIND_BYTES, KIND_GRID, Part, Storage, head, index, read_within,
-};
+use crate::cache::read::{Cursor, index, read_within};
+use crate::cache::write::{Part, head};
+use crate::cache::{CacheFile, KIND_BYTES, KIND_GRID, Storage};
 use crate::error::CacheError;
 use crate::frozen::{BLOCK, Block};
 use crate::quantise::{self};

@@ -1,4 +1,4 @@
-//! Fuzzes `GridView::new`, the reader of frozen grids (`crates/brodo/src/view.rs`), and the
+//! Fuzzes `GridView::new`, the reader of frozen grids (`crates/brodo/src/view/check.rs`), and the
 //! reads, thawing and comparison of any view it accepts, of every value type: no input may
 //! panic (TESTING.md T6).
 

@@ -193,7 +193,7 @@ pub fn write<T: VtkValue>(
     name: &str,
 ) -> Result<(), VtkError> {
     let cells = checked(t, f, name)?;
-    crate::cache::replace(path, |out| emit(&cells, name, out))
+    crate::cache::write::replace(path, |out| emit(&cells, name, out))
 }
 
 /// The cells of `f` on `t`, with `name` checked.

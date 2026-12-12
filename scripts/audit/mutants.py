@@ -9,8 +9,9 @@ T11, ADR-0043): `[same]`, `[open: WHERE]` or `[unreached: WHERE]`, or `As above.
 comment before. WHERE is a promise's home: `ARCHITECTURE.md §N` or `docs/formats.md §N`,
 a section that exists, or a public item by its path in backticks, `crate::module::Item`
 or `crate::module::Type::member`, in a public module, the member in the type's definition
-or an `impl` of it; and its text says so in words, "not promised" for `open`, "refused" for
-`unreached`. The pattern excludes at least one mutant,
+or an `impl` of it, in the module's file or a file of its directory; and its text says so
+in words, "not promised" for `open`, "refused" for `unreached`. The pattern excludes at
+least one mutant,
 by cargo-mutants' own regex engine. A pattern that matches nothing is stale, like an
 unfulfilled `#[expect]`.
 
@@ -138,10 +139,11 @@ def patterns() -> tuple[list[str], list[str]]:
     return found, errors + ["  .cargo/mutants.toml: 'exclude_re' is not closed"]
 
 
-def owned(lines: list[str], defined: int, name: str) -> list[int]:
-    """The lines of a type's own blocks, its definition at `defined` and each `impl` of it,
-    wherever in the file, each up to the unindented `}` closing it."""
-    starts = [defined] + [i for i, l in enumerate(lines) if re.match(IMPL.format(re.escape(name)), l)]
+def owned(lines: list[str], defined: Optional[int], name: str) -> list[int]:
+    """The lines of a type's own blocks, its definition at `defined`, if in this file, and
+    each `impl` of it, wherever in the file, each up to the unindented `}` closing it."""
+    impls = [i for i, l in enumerate(lines) if re.match(IMPL.format(re.escape(name)), l)]
+    starts = ([] if defined is None else [defined]) + impls
     out: list[int] = []
     for start in starts:
         end = start if lines[start].rstrip().endswith(";") else next(
@@ -173,9 +175,17 @@ def documented(path: str) -> Optional[str]:
         return None
     if len(parts) == 4:
         member = MEMBER.format(re.escape(parts[3]))
-        at = next((i for i in owned(lines, at, parts[2]) if re.match(member, lines[i])), None)
-        if at is None:
+        found = next((i for i in owned(lines, at, parts[2]) if re.match(member, lines[i])), None)
+        # Or in an `impl` of it in a child file, the module's directory.
+        for child in sorted((src / parts[1]).glob("*.rs")) if found is None else []:
+            other = child.read_text().splitlines()
+            found = next((i for i in owned(other, None, parts[2]) if re.match(member, other[i])), None)
+            if found is not None:
+                lines = other
+                break
+        if found is None:
             return None
+        at = found
     doc = []
     for line in reversed(lines[:at]):
         stripped = line.strip()

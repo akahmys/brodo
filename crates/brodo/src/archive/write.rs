@@ -6,7 +6,8 @@ use std::path::Path;
 use rayon::prelude::*;
 
 use super::{BYTES_CHUNK, CHUNK_LEAVES, CODEC, Encoding, MAGIC, Piece, VERSION, cuts};
-use crate::cache::{CacheEntry, Hidden, Part, Payload, Sink, put_u32, u32_of, zeros};
+use crate::cache::write::{Hidden, Part, Sink, put_u32, u32_of, zeros};
+use crate::cache::{CacheEntry, Payload};
 use crate::error::CacheError;
 use crate::field::ValueType;
 use crate::frozen::BLOCK;
