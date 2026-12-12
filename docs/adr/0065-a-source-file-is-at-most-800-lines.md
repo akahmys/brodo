@@ -1,6 +1,6 @@
 # ADR-0065: A source file is at most 800 lines
 
-- **Status**: Accepted
+- **Status**: Amended
 - **Date**: 2026-12-13
 
 ## Context
@@ -43,3 +43,11 @@ directories of `UNTRUSTED_INPUT`, the fuzz targets' comments and PROVENANCE.md's
 The mutants check, which reads a public member's documentation to see that an exclusion's
 reason is promised, finds the member in an `impl` in a file of its module's directory too,
 since `GridView::new` is now defined in `view/check.rs`.
+
+## Amendment: tests in a file of their own
+
+- **Date**: 2026-12-13
+
+A module's unit tests moved to a file of their own, its `tests.rs` (ADR-0066, TESTING.md
+T1). A module's file no longer holds its test module, and a `tests.rs` is held to the 800
+lines as any `src/` file; a file cut by role takes its tests' file with it.

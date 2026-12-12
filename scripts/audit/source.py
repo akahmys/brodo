@@ -2,10 +2,8 @@
 """Checks on code that clippy has no lint for (CODING.md Rules 2, 4, 8, 9, 15, 18, 19 and 23,
 TESTING.md T1 and T15).
 
-Production code is each `src/` file up to its test module, an unindented `#[cfg(test)]`
-followed by `mod tests`, which clippy's `items_after_test_module` keeps at the end of the
-file.
-An item gated by `#[cfg(test)]` before it, such as a helper the tests call, is read as
+Production code is each `src/` file but a `tests.rs`, a module's tests (T1). An item gated
+by `#[cfg(test)]` in a module's own file, such as a helper the tests call, is read as
 production code.
 
 1. Rule 2: no `assert!`, `assert_eq!` or `assert_ne!`. `debug_assert!` is allowed.
@@ -31,7 +29,11 @@ production code.
 7. Rule 9, with `--errors`: no `filter_map` or `flat_map` of `Result::ok`, by any path, or
    of a closure giving its argument's `.ok()`, however its lines break.
 8. T1, with `--ignores`: in every target, an attribute naming `ignore`, directly or under
-   `cfg_attr`, however its lines break, is `ignore = "needs …"`.
+   `cfg_attr`, however its lines break, is `ignore = "needs …"`. In `src/`, a module's
+   tests are its `tests.rs`, `<module>/tests.rs` for `<module>.rs` and `src/tests.rs` for
+   a crate root, declared by the module as its last item, `#[cfg(test)]` and `mod tests;`
+   on two lines: no other file holds `#[test]`, none declares `mod tests` with a body, and
+   no `tests.rs` is declared otherwise or by no module.
 9. T15, with `--ignores`: no file of any target names `CARGO_TARGET_TMPDIR` or calls
    `temp_dir(` but `TEST_SCRATCH` (`project.py`), whose `scratch::dir` gives each test a
    directory of its own; a comment naming either counts too.
@@ -78,12 +80,7 @@ CALL = re.compile(r"(?:(?<![\w.:])|(?<=self\.)|(?<=Self::))(\w+)\s*\(")
 
 
 def production(path: Path) -> list[str]:
-    lines = path.read_text().split("\n")
-    for i, line in enumerate(lines):
-        following = lines[i + 1 : i + 2]
-        if line == "#[cfg(test)]" and following and re.match(r"mod tests\b", following[0]):
-            return lines[:i]
-    return lines
+    return [] if path.name == "tests.rs" else path.read_text().split("\n")
 
 
 def crates() -> list[Path]:
@@ -419,6 +416,41 @@ def scratches(files: list[Path]) -> list[str]:
     return out
 
 
+TEST_ATTRIBUTE = re.compile(r"#\[\s*test\s*\]")
+INLINE_TESTS = re.compile(r"\bmod\s+tests\s*\{")
+DECLARED = ["#[cfg(test)]", "mod tests;"]
+
+
+def declarers(tests: Path, crate: Path) -> list[Path]:
+    """The files that would declare `tests`: its module's file, or a crate root's."""
+    folder = tests.parent
+    if folder == crate / "src":
+        return [folder / "lib.rs", folder / "main.rs"]
+    return [folder.with_suffix(".rs"), folder / "mod.rs"]
+
+
+def test_places(crate: Path, files: list[Path]) -> list[str]:
+    """T1: a module's tests are its `tests.rs`, declared last by the module."""
+    out = []
+    for path in files:
+        where, code = path.relative_to(ROOT), code_lines(path)
+        if path.name != "tests.rs":
+            out += [f"  {where}:{n}: a test outside its module's tests.rs (T1)"
+                    for n, line in enumerate(code, 1) if TEST_ATTRIBUTE.search(line)]
+        out += [f"  {where}:{n}: a test module written in place; put it in tests.rs (T1)"
+                for n, line in enumerate(code, 1) if INLINE_TESTS.search(line)]
+        last = [line.strip() for line in code if line.strip()][-2:]
+        if path.name == "tests.rs":
+            if not any(d in files and
+                       [l.strip() for l in code_lines(d) if l.strip()][-2:] == DECLARED
+                       for d in declarers(path, crate)):
+                out.append(f"  {where}: no module declares it last as `#[cfg(test)]` "
+                           f"`mod tests;` (T1)")
+        elif any(re.search(r"\bmod\s+tests\s*;", line) for line in code) and last != DECLARED:
+            out.append(f"  {where}: `mod tests;` is not its last item under `#[cfg(test)]` (T1)")
+    return out
+
+
 def lengths(files: list[Path]) -> list[str]:
     """Rule 23: each file at most `MAX_LINES` lines, every line counted."""
     out = []
@@ -448,6 +480,7 @@ def main() -> int:
                 found += errors(crate, sources(crate))
             else:
                 found += ignores(every_target(crate))
+                found += test_places(crate, sources(crate))
                 found += scratches(every_target(crate))
         print("\n".join(found) if found else "  PASS")
         return 1 if found else 0
