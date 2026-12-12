@@ -15,8 +15,8 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   `usize::MAX` as the place a text cut short ends: released as 2.0.1, tag `v2.0.1` and
   its GitHub release made and the crates published on crates.io by the owner. The owner
   then decided that brodo builds no viewer, `piatto` (ADR-0018's amendment of 2026-12-12).
-- **Next**: none set; issues 33 to 37, in the milestone "Next MAJOR", wait for a MAJOR
-  (§4).
+- **Next**: P16 (§2), opened by the owner on 2026-12-12: its ADRs first, each put to the
+  owner, then issue 33, 35, 34 and 37 in turn; issue 36 stays held (§4).
 
 ## 2. Milestones
 
@@ -46,6 +46,44 @@ in this file as of `53f69d5` (P0 to P9), `711cf5b` (P10), `e27fd49` (P11), `6f11
 | P13, reading only what is needed, and rounding off the issues | 1.4.0 | 2026-11-18 |
 | P14, speed and memory, outputs unchanged | 1.5.0 | 2026-12-08 |
 | P15, `pentola`, SAH split, and 2.0.0 | 2.0.0 | 2026-12-11 |
+
+### P16 — settings as structs, a smaller manifest, value morphology by axis, writers needing no count, and 3.0.0
+
+Opened by the owner on 2026-12-12, for a MAJOR: brodo's and pentola's published functions
+take their settings as structs ([Issue 33](https://github.com/akahmys/brodo/issues/33)),
+a leaf's table of neighbours is made smaller
+([Issue 34](https://github.com/akahmys/brodo/issues/34)), values are dilated and eroded
+along each axis in turn ([Issue 35](https://github.com/akahmys/brodo/issues/35)), and the
+cache and archive profiles put their directory last, so that a writer takes no count of
+entries ([Issue 37](https://github.com/akahmys/brodo/issues/37)); `owner-approved` checked
+2026-12-12 for each. Issue 36, a smaller archive codec, stays in "Next MAJOR" until
+`ruzstd` compresses above its fastest level (§4).
+
+- [ ] Issue 33: ADR-0035 amended, the owner deciding which arguments are settings; the
+      readers taking `limit` (and `.vdb`'s `unit` and `name`), the archive writers taking
+      an `Encoding`, and pentola's morphology taking `Connectivity` given structs as
+      colino's `Limits` and `Options` are, their `_with` and `_named` variants folded in;
+      every reference test passing with only its calls changed
+- [ ] Issue 35: the speed of the 27-voxel maximum against one along each axis measured
+      first, for 26-connectivity, which alone is separable; ADR-0025 amended with which
+      NaN, and which of +0 and −0, a voxel ends with; a reference test against the
+      27-voxel maximum on random values with NaNs and signed zeros
+- [ ] Issue 34: a topology's memory a leaf and `Location`'s size measured first;
+      ADR-0014 amended with the table's encoding and what `neighbours` returns;
+      `manifest_reference` passing unchanged but for that return, and the benchmark items
+      on gather and the Euler characteristic held to their baselines
+- [ ] Issue 37: ADR-0038 amended, or an ADR of its own, with the owner deciding that the
+      archive profile's version is raised again when issue 36 lands; docs/formats.md §3,
+      §4 and §8 at version 3, the directory last; `Writer::create` taking no count and
+      `EntryCount` removed; version 2 still read and written on request (TESTING.md V6);
+      committed version 3 test vectors (docs/formats.md §7), a write to a pipe, and the
+      version 3 readers fuzzed
+- [ ] T14 API survey across all four crates and `mestolo`'s command line (TESTING.md T14)
+- [ ] The retrospective and refactoring (PLANNING.md §7)
+- [ ] Closing checks chosen by the owner, fuzzing (TESTING.md T6) among them since
+      untrusted-input readers change
+- [ ] Version 3.0.0 of every crate, CHANGELOG.md telling a user each changed signature,
+      the bytes of version 3 and how to write version 2 (TESTING.md V2–V4)
 
 ## 3. Open questions and spikes
 
@@ -132,11 +170,11 @@ No spike is running.
   ARCHITECTURE.md §1's scope (AGENTS.md S4): transferring a grid to GPU buffers, its tree
   and its values, with the leaves an edit changes sent again rather than the whole grid.
   Neither planned nor decided.
-- Changes that break a user, held for a later MAJOR made for a reason of its own, since
-  the workspace crates share one version (TESTING.md V1): the remaining GitHub issues of
-  the milestone "Next MAJOR", issues 33 to 37 (the owner, 2026-11-18, 2026-11-19 and
-  2026-12-08), among them a smaller archive codec once `ruzstd` implements levels above
-  its fastest (0.9.1 does not; ADR-0016, 2026-10-29).
+- A change that breaks a user, held for a later MAJOR, since the workspace crates share
+  one version (TESTING.md V1): issue 36 of the milestone "Next MAJOR", a smaller archive
+  codec, once `ruzstd` implements levels above its fastest (0.9.1 does not, nor its
+  repository on 2026-12-12; ADR-0016, 2026-10-29). The milestone's other issues are
+  P16's (§2).
 - Requests from users. Held until one asks: a measure of wall thickness on an SDF, the
   Euclidean depth of each voxel or a local thickness on the medial axis, for a user to
   compare with a thickness of their own, the brought-in check of a minimum left out
