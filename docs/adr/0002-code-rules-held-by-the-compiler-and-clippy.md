@@ -58,3 +58,23 @@ The owner decided, on 2026-10-16 unless dated otherwise.
 The gate is one command, the tests included. The project's own lists (layers, application
 crates, modules that read untrusted input, targets) live in one file, so a new crate is
 placed before it is built.
+
+## Amendment: a bounded improvement that promises no end
+
+- **Date**: 2026-12-12
+
+A review of the code after 2.0.0 found that pentola's repair of a Dual Contouring mesh
+moves the vertices of triangles with no area or that cross for at most eight passes and
+then gives the mesh as it stands, crossings left or not, with no typed result, against
+Rule 16's letter. ARCHITECTURE.md §8.5 and ADR-0064's amendment of 2026-12-09 had already
+set that the repair is bounded and that no crossing left is promised, the passes and the
+last snap having changed no result on 6000 random tetrahedra. A typed result would have
+changed `dual_contour`'s return type, a break held for a MAJOR, and given a caller nothing
+to act on.
+
+The owner decided, on 2026-12-12, that Rule 16 except a loop improving a result whose
+promise, in its home, says the loop is bounded and does not include reaching its
+condition: its bound is a named constant, its result what it holds at the bound, and its
+documentation names the promise. The rule's aim, that no loop runs on by chance or ends
+unseen against what it promises, still holds of it. Nothing checks the exception, as
+nothing checks the bound.

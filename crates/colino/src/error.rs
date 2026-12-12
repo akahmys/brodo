@@ -15,7 +15,8 @@ pub enum ReadError {
     Unexpected {
         /// What was expected.
         expected: &'static str,
-        /// The word's place in the text, from 0.
+        /// The word's place in the text, from 0; at the text's end, the place after its last
+        /// word, the count of its words.
         at: usize,
         /// What was found; empty at the end.
         found: String,

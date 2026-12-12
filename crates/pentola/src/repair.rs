@@ -6,6 +6,8 @@
 //! triangles with no area and the pairs that cross, by binning the triangles' boxes in cubes
 //! of two voxels and testing each pair once, in the lowest cube both boxes share; each
 //! vertex of one is moved halfway to its cell's mass point, and onto it in the last pass.
+//! The passes are bounded and leave the mesh as it stands, crossings left or not, as §8.5
+//! promises (CODING.md Rule 16's exception).
 
 use colino::distance::{cross, dot, length, sub};
 use colino::mesh::Mesh;

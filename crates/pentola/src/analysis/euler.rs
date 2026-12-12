@@ -1,4 +1,4 @@
-//! The Euler characteristic (ARCHITECTURE.md §4.5, ADR-0024) of the voxels whose value
+//! The Euler characteristic (ARCHITECTURE.md §8.1, ADR-0024) of the voxels whose value
 //! meets a condition: χ = n₀ − n₁ + n₂ − n₃ over the cells of their closed unit cubes
 //! (26-connectivity), or of the dual complex of their open cubes (6-connectivity).
 //!

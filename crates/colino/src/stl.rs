@@ -123,31 +123,41 @@ struct Words<'a, I: Iterator<Item = Word<'a>>> {
     ahead: std::collections::VecDeque<Word<'a>>,
     /// The line of the word taken last.
     line: usize,
+    /// How many words have been read from the text: once it ends, the place after its last.
+    read: usize,
 }
 
 impl<'a, I: Iterator<Item = Word<'a>>> Words<'a, I> {
     /// The word `n` places ahead, not taken.
     fn peek(&mut self, n: usize) -> Option<Word<'a>> {
         while self.ahead.len() <= n {
-            let w = self.words.next()?;
+            let w = self.pull()?;
             self.ahead.push_back(w);
         }
         self.ahead.get(n).copied()
     }
 
+    /// The text's next word, counted as read.
+    fn pull(&mut self) -> Option<Word<'a>> {
+        let w = self.words.next()?;
+        self.read = w.0 + 1;
+        Some(w)
+    }
+
     /// Takes the next word.
     fn advance(&mut self) -> Option<(usize, &'a str)> {
-        let (at, line, w) = self.ahead.pop_front().or_else(|| self.words.next())?;
+        let (at, line, w) = self.ahead.pop_front().or_else(|| self.pull())?;
         self.line = line;
         Some((at, w))
     }
 
+    /// Takes the next word, refused as `Unexpected` at the text's end, the place after its
+    /// last word.
     fn next(&mut self, expected: &'static str) -> Result<(usize, &'a str), ReadError> {
-        self.advance().ok_or(ReadError::Unexpected {
-            expected,
-            at: usize::MAX,
-            found: String::new(),
-        })
+        match self.advance() {
+            Some(word) => Ok(word),
+            None => Err(ReadError::Unexpected { expected, at: self.read, found: String::new() }),
+        }
     }
 
     /// Takes the next word, which must be `keyword`.
@@ -213,7 +223,7 @@ fn words(text: &str) -> Words<'_, impl Iterator<Item = Word<'_>>> {
         .enumerate()
         .flat_map(|(line, l)| l.split_ascii_whitespace().map(move |w| (line, w)));
     let words = words.enumerate().map(|(at, (line, w))| (at, line, w));
-    Words { words, ahead: std::collections::VecDeque::new(), line: 0 }
+    Words { words, ahead: std::collections::VecDeque::new(), line: 0, read: 0 }
 }
 
 fn read_ascii(bytes: &[u8], limits: Limits) -> Result<Mesh, ReadError> {

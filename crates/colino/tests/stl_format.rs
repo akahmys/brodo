@@ -212,11 +212,12 @@ fn each_damage_to_ascii_is_its_own_error() {
             Err(debug(ReadError::BadNumber { at: 7, found: bad.to_owned() }))
         );
     }
+    // Cut short, the text's end is the place after its last word, the twelfth.
     let cut = "solid facet outer loop vertex 0 0 0 vertex 1 0 0";
-    assert!(matches!(
-        from_bytes(cut.as_bytes(), ROOMY),
-        Err(ReadError::Unexpected { expected: "endloop", .. })
-    ));
+    assert_eq!(
+        from_bytes(cut.as_bytes(), ROOMY).map_err(debug),
+        Err(debug(ReadError::Unexpected { expected: "endloop", at: 12, found: String::new() }))
+    );
     let after = "solid\nendsolid trailing words";
     assert!(from_bytes(after.as_bytes(), ROOMY).is_ok(), "a name may follow endsolid");
     // The words after endsolid, to the end of its line, are its name, whatever they are.

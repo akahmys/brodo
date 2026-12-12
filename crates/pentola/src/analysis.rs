@@ -1,4 +1,4 @@
-//! Topology analysis (ARCHITECTURE.md §4.5, ADR-0013): connected components of the voxels
+//! Topology analysis (ARCHITECTURE.md §8.1, ADR-0013): connected components of the voxels
 //! whose value meets a condition, tiles and the background included, flood fill, and the
 //! Euler characteristic (`euler`, ADR-0024).
 //!

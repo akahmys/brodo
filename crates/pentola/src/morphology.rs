@@ -1,4 +1,4 @@
-//! Dilation and erosion of a topology (ARCHITECTURE.md §4.5, ADR-0025), on whole leaves:
+//! Dilation and erosion of a topology (ARCHITECTURE.md §8.1, ADR-0025), on whole leaves:
 //! a leaf holds no per-voxel mask, so every voxel of a leaf or tile is active.
 //!
 //! The space is cut into leaf-sized cells, each wholly a leaf, part of a tile, or the
