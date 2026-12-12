@@ -6,7 +6,7 @@ exclude = ["spikes", "fuzz"]
 resolver = "3"
 
 [workspace.package]
-version = "2.0.0"
+version = "2.0.1"
 edition = "2024"
 rust-version = "1.98"
 license = "MIT OR Apache-2.0"
@@ -18,9 +18,9 @@ publish = ["crates-io"]
 # `name.workspace = true` (CODING.md Rule 20).
 [workspace.dependencies]
 # By version as well as path, the version the workspace's own (TESTING.md V8, ADR-0040).
-brodo = { path = "crates/brodo", version = "2.0.0", default-features = false }
-pentola = { path = "crates/pentola", version = "2.0.0" }
-colino = { path = "crates/colino", version = "2.0.0", default-features = false }
+brodo = { path = "crates/brodo", version = "2.0.1", default-features = false }
+pentola = { path = "crates/pentola", version = "2.0.1" }
+colino = { path = "crates/colino", version = "2.0.1", default-features = false }
 lz4_flex = { version = "0.14.0", default-features = false, features = ["std", "safe-encode", "safe-decode", "checked-decode"] }
 memmap2 = "0.9.11"
 miniz_oxide = "0.9.1"

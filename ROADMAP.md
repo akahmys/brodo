@@ -8,12 +8,13 @@ the design is in [ARCHITECTURE.md](ARCHITECTURE.md); versions are in
 
 Overwritten at the end of every unit of work (PLANNING.md §1). History is in git.
 
-- **Done**: P15 released as 2.0.0 (2026-12-11, `5e49eb5`): brodo, colino, pentola and
-  mestolo published on crates.io by the owner, pentola's first, tag `v2.0.0` and its
-  GitHub release made, and P15's issues (29 to 32) closed. The rules and this file were
-  then reviewed (2026-12-12): what held only before 1.0 taken out, TESTING.md V5 retired,
-  and what 2.0.0 left behind brought up to date.
-- **Next**: none set; the next MAJOR's issues (33 to 37) wait for the owner to open a
+- **Done**: P15 released as 2.0.0 (2026-12-11), then the rules, the decision records, the
+  documents and the code reviewed (2026-12-12): what held only before 1.0 taken out of the
+  rules, TESTING.md V5 retired, CODING.md Rule 16 given an exception for a bounded
+  improvement that promises no end, and colino's ASCII STL reader no longer naming
+  `usize::MAX` as the place a text cut short ends, the version 2.0.1.
+- **Next**: 2.0.1's tag, GitHub release and publication on crates.io (TESTING.md V4);
+  then none set, the next MAJOR's issues (33 to 37) waiting for the owner to open a
   milestone.
 
 ## 2. Milestones

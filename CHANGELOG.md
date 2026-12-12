@@ -4,6 +4,16 @@ Each version, newest first, with the milestones it closed and every change that 
 user (TESTING.md V2, V3). Format versions of the `GridView` layout and the file profiles
 are recorded here when they change (V6).
 
+## 2.0.1 (2026-12-12)
+
+Closes no milestone: a fix of 2.0.0 alone (TESTING.md V2). Nothing breaks a user, and no
+format version changes.
+
+- `colino::stl::from_bytes` and `read` refused an ASCII STL text cut short with
+  `ReadError::Unexpected` at word `usize::MAX`, 18446744073709551615, a place no text
+  has. The place is now the one after the text's last word, the count of its words, as
+  `Unexpected`'s documentation says. Affects 0.3.0 to 2.0.0.
+
 ## 2.0.0 (2026-12-11)
 
 Closes P15: topology analysis, morphology and the topology report move to a fourth crate,
