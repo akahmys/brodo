@@ -126,3 +126,46 @@ unless a family of published functions already takes that setting as an argument
 brodo's readers take `limit`, so that a family stays one shape. The published functions
 are kept, since changing them breaks users (TESTING.md V9); the next MAJOR may reshape them.
 Nothing checks it: which argument is a setting is a judgement of review.
+
+## Amendment: the older functions reshaped in 3.0.0
+
+- **Date**: 2026-12-13
+
+Issue 33 asked that the functions published before 1.4.0 take their settings as structs,
+which the amendment of 2026-11-17 left to the next MAJOR. P16 is that MAJOR (ROADMAP.md
+§2). A survey of the public functions of brodo, colino and pentola (2026-12-13) found the
+settings still taken as arguments: the byte `limit` of brodo's readers and of
+pentola's `Sdf::from_entry`; `.vdb`'s `unit` and grid `name`, in four functions; the
+archive's `Encoding`, in `to_bytes_with`, `write_with` and `Writer::push_with`; and
+pentola's `Connectivity` and step count, in its four morphology functions, and
+`Connectivity` in `label`, `flood_fill` and `euler`.
+
+The owner decided, on 2026-12-13, as proposed:
+
+- **A byte limit is a struct, `brodo::Limits`**, `#[non_exhaustive]`, made by
+  `Limits::new(bytes)` and with no `Default`: how much a reader may take stays the
+  caller's choice, as it was. Every reader taking `limit` takes it: `cache::read`, the
+  archive's `read`, `from_bytes`, `list`, `read_region` and `region_from_bytes`,
+  `GridEntry::thaw`, `vdb::read` and `vdb::from_bytes`, and `Sdf::from_entry`.
+- **`.vdb`'s settings are `vdb::Options`**, made by `Options::new(unit, limits)`, the unit
+  required since a `.vdb` file holds none, a grid chosen by name with `with_name`.
+  `read_named` and `from_bytes_named` are folded into `read` and `from_bytes`.
+- **An archive entry's settings are `archive::EntryOptions`**, its encoding, `Exact` by
+  `Default`, so that a setting of a codec to come (issue 36) has a place: `Writer::push`,
+  `to_bytes` and `write` take one per entry, and `push_with`, `to_bytes_with` and
+  `write_with` are folded into them. A file's settings are a `WriteOptions`, taken by the
+  cache's and the archive's `Writer::create`, `to_bytes` and `write`; its fields, the
+  version written among them, come with issue 37 (TESTING.md V6).
+- **Morphology's settings are `Morphology`**, made by `Morphology::new(connectivity,
+  steps)`, taken by `dilate`, `erode`, `dilate_values` and `erode_values`, as a shape of
+  structuring element or a rule at the border would be added there.
+- **`Connectivity` stays an argument of `label`, `flood_fill` and `euler`.** It names
+  which labelling or which characteristic is taken, a closed set (point b), not how; a
+  struct holding it alone would lengthen every call for nothing.
+- **A name, a unit given to a grid, a region read and a gather's width are not
+  settings**: they say what a function works on or gives.
+
+CODING.md Rule 22 holds every public function to it from 3.0.0, its exception for the
+older families gone; a value naming which operation is done is an argument. Nothing
+checks it; review does. The reference tests pass with only their calls changed, and each
+crate's `api_growth.rs` builds the new structs as a user's crate does.

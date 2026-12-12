@@ -22,7 +22,8 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   agents that read a file whole (ADR-0065's amendment), the six files over it cut by role
   (2026-12-13).
 - **Next**: P16 (§2), opened by the owner on 2026-12-12: its ADRs first, each put to the
-  owner, then issue 33, 35, 34 and 37 in turn; issue 36 stays held (§4).
+  owner, issue 33's decided (ADR-0035's amendment of 2026-12-13), then issue 33, 35, 34
+  and 37 in turn; issue 36 stays held (§4).
 
 ## 2. Milestones
 
