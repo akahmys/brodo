@@ -12,7 +12,6 @@
 | **Reference** | Property tests against a dense reference implementation written in the test itself: random activation and writes give the same values; topology edits keep every field's values through `Remap`; every leaf's 26 neighbours match those computed from coordinates | `crates/*/tests/` | exact |
 | **Format** | `freeze` and each file profile: a write then a read gives the same bits, and the same input gives the same bytes at any thread count | `crates/*/tests/` | exact, by bits |
 | **Image** | The checking output (ARCHITECTURE.md §6.1): slices of a sphere's SDF, a torus's SDF and a field with tiles, compared with committed golden images as decoded pixels, so that a change of encoder does not fail them; the same input gives the same PNG bytes | `crates/brodo/tests/` | exact, by pixel |
-| **GPU** | `piatto`, if built (ARCHITECTURE.md §6.2): a `GridView` buffer copied to the GPU as it is, values at known voxels read back by a shader and compared; `#[ignore = "needs a GPU"]` where none is | `crates/piatto/tests/` | exact, by bits |
 | **Benchmark** | Activation, random access, the leaf-parallel update, gather, `freeze`, file I/O; their baselines are kept with the benchmarks, dated, with the hardware model they ran on (never a host name) | `crates/*/benches/` | T5 |
 
 The shapes colino is checked on (sphere, torus, double torus, holed meshes, walls thinner

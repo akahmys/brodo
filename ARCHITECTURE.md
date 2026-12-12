@@ -20,13 +20,12 @@ own and knows nothing of its users.
 | a producer of Hermite data, such as one building from analytic shapes, and a reader building cut cells | writing and reading signs and edge crossings without knowing each other | the Hermite data format (§4.9) |
 | a developer or agent checking a change | seeing a field | a slice as PNG, a field for ParaView (§6.1) |
 | someone who receives a grid file and writes no Rust | seeing what it holds, a slice of it, or it converted for another tool | `mestolo` (§6.3) |
-| a process inspecting grids | viewing a grid file as an external program | `piatto`'s program, if built (§6.2) |
-| an application with its own interface | showing grids inside it | `piatto`'s drawing library, if built (§6.2) |
 
 **Out of scope**: in `brodo`, operations on level sets and meshes, which are `pentola`'s
 and `colino`'s (ADR-0064); redistancing; solvers,
 discretisation and linear algebra; an application's own interface (choosing faces,
-labelling, showing provenance), which belongs to the application (ADR-0018).
+labelling, showing provenance), which belongs to the application, and a viewer of grids
+(§6.2, ADR-0018).
 
 Two-dimensional fields are kept on a grid one leaf thick: a leaf of 8³ is fixed
 (ADR-0013), so a field one voxel thick in z still takes a leaf's eight layers. brodo has
@@ -40,7 +39,6 @@ a discretisation, its user's.
 | `brodo` | The sparse tree, `Topology`, `Field<T>`, `Grid<T>`, topology editing and `Remap`, `LeafManifest`, `ValueAccessor`, leaf-parallel updates and gather, `GridView`, the file profiles, the Hermite data format, OpenVDB files, checking output (slice PNG, VTK) |
 | `colino` | The way meshes come in: `Mesh`, reading STL, OBJ and 3MF, a mesh's conversion to a narrow-band SDF and to Hermite data on brodo's tree, and writing a mesh as binary STL (ADR-0064) |
 | `pentola` | Topology analysis (connected-component labelling, flood fill, Euler characteristic), morphology (dilation and erosion of topology and values), the topology report of a conversion, and operations on signed distance fields: their surfaces by surface nets and Dual Contouring, Booleans, offsets, openings, closings and shells, and mass properties and voids, on brodo's tree (ADR-0063, ADR-0064) |
-| `piatto` | A viewer of cache-profile files, as a library and a thin windowed program; built only when needed (ADR-0018) |
 | `mestolo` | A command that looks inside brodo's files: what they hold, a slice as PNG, a conversion to `.vdb` or `.vtu` (ADR-0050) |
 
 The dependency order between crates is CODING.md Rule 11, listed in
@@ -64,7 +62,7 @@ The dependency order between crates is CODING.md Rule 11, listed in
 ├── docs/logo/                   # the logo, light and dark, and the icons, as SVG and PNG
 ├── scripts/audit/               # the audit, and project.py, its settings
 ├── scripts/hooks/               # git and agent hooks
-├── crates/brodo/, crates/colino/, crates/pentola/, crates/mestolo/, crates/piatto/ (if built)
+├── crates/brodo/, crates/colino/, crates/pentola/, crates/mestolo/
 │                                # each crate's LICENSE-MIT and LICENSE-APACHE link to the root's
 ├── spikes/                      # throwaway prototypes, never in the build
 ├── fuzz/                        # cargo-fuzz targets, outside the workspace (ADR-0006)
@@ -498,20 +496,11 @@ In `brodo`, each behind a cargo feature:
   `out/vtk-venv/bin/python -I spikes/vtk/check.py out/vtk/brodo`. Binary data waits for
   its header's documentation.
 
-### 6.2 `piatto`
+### 6.2 No viewer
 
-Not built until a user asks for a viewer or for drawing to embed, or grids too large for VTK and `.vdb` must be looked at (ADR-0018); the slice as PNG and VTK serve meanwhile. The design
-it would follow:
-
-- Reads a cache-profile file (§4.7) by memory mapping.
-- Its first version draws only: an isosurface by ray marching (zero by default); a slice,
-  with its position moved by the user; a choice among the file's grids.
-- Its drawing is a library that applications embed; its windowed program is a thin user
-  of it. Window, input and GUI parts are chosen by B-013.
-- It reads a `GridView` buffer on the GPU as it is (§4.6); what cannot be read there is
-  recorded as a question on the frozen layout.
-- Not in it: an application's own interface (§1), and fields' own kinds of drawing (stream
-  lines and the like), for now.
+brodo builds no viewer (ADR-0018). A grid is seen as a slice in PNG or a field in ParaView
+(§6.1), through `mestolo` (§6.3), or as `.vdb` in the tools that read it (§4.7); an
+application shows grids in its own interface (§1).
 
 ### 6.3 `mestolo`
 

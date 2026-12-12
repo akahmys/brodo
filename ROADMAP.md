@@ -13,9 +13,10 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   rules, TESTING.md V5 retired, CODING.md Rule 16 given an exception for a bounded
   improvement that promises no end, and colino's ASCII STL reader no longer naming
   `usize::MAX` as the place a text cut short ends: released as 2.0.1, tag `v2.0.1` and
-  its GitHub release made and the crates published on crates.io by the owner.
-- **Next**: none set; the next MAJOR's issues (33 to 37) wait for the owner to open a
-  milestone.
+  its GitHub release made and the crates published on crates.io by the owner. The owner
+  then decided that brodo builds no viewer, `piatto` (ADR-0018's amendment of 2026-12-12).
+- **Next**: none set; issues 33 to 37, in the milestone "Next MAJOR", wait for a MAJOR
+  (§4).
 
 ## 2. Milestones
 
@@ -46,17 +47,6 @@ in this file as of `53f69d5` (P0 to P9), `711cf5b` (P10), `e27fd49` (P11), `6f11
 | P14, speed and memory, outputs unchanged | 1.5.0 | 2026-12-08 |
 | P15, `pentola`, SAH split, and 2.0.0 | 2.0.0 | 2026-12-11 |
 
-### Held — `piatto`
-
-Not built for now (owner, 2026-10-24; ADR-0018; §3, B-021). If it is, then:
-
-- [ ] Its dependencies approved and measured against CODING.md Rules 12 and 13 on every
-      target (§4); B-013 answered first
-- [ ] The first version, and no more (ARCHITECTURE.md §6.2): an isosurface by ray marching,
-      a slice moved by the user, a choice of grid; a library and a thin windowed program
-- [ ] A `GridView` buffer read on the GPU as it is (TESTING.md §1); what cannot be read is
-      recorded as a question on the frozen layout
-
 ## 3. Open questions and spikes
 
 Each question is answered by a spike's measurement and an ADR, never in passing by an
@@ -67,8 +57,6 @@ Questions decided "not now", each revisited only when what it names happens:
 | # | Question | Decision |
 | :--- | :--- | :--- |
 | B-019 | Does `colino` move to a repository of its own? | Not now (owner, 2026-10-23; ADR-0012): changes span the crates, as P3's Hermite format and producer did, and a split would duplicate the rules and their audit and take colino's tests out of the gate. Every crate is published to crates.io from this repository (owner, 2026-10-29). A split waits for colino needing what brodo's rules forbid, or for others maintaining it, and is then a milestone of its own that gives colino its own rules, audit and CI (owner, 2026-10-29, kept at 1.0 on 2026-11-04) |
-| B-021 | Does brodo build `piatto`? | Not now (owner, 2026-10-24; ADR-0018): no user has asked for a viewer, the slice as PNG and VTK for ParaView serve checking, `.vdb` from P7 would open in common tools, and a GPU, window and GUI stack is costly. Revisited when a user asks for a viewer or for drawing to embed, or grids too large for VTK and `.vdb` must be looked at |
-| B-013 | Which crates handle `piatto`'s window, input and GUI parts? | Left with B-021: `winit` and `egui`, to be measured against Rules 12 and 13 if `piatto` is built (ADR-0018) |
 | B-018 | Does model checking with Kani join the closing checks? | Not now (owner, 2026-10-23, kept 2026-11-02 and at 1.0 on 2026-11-04): it fits only integer bit work and `view.rs`'s small helpers, already fuzzed and mutation-tested, and cannot reach rayon or the memory mapping; the defects found up to then were numeric and in design claims. Revisited by a spike if Miri-unreachable unsafe code grows, or an integer coordinate bug escapes the tests |
 | B-031 | Does brodo hold a field's frames over time in one file? | Not now (owner, 2026-11-19, from a study in the session against 1.4.0): a sequence of files, one frame each, already works, each frame replaced whole by the writer, topologies shared by `thaw_on` and moved between by `Remap::between`, a time kept in `GridMeta::extra`. One file of many frames would need a format version written without a count of entries and its directory last (ADR-0038), recovery from a file cut short, a new untrusted reader, and decoding back to a key frame on a random read. It pays only if coding along time, an exclusive or with the frame before compressed by LZ4, stores real sequences much smaller than LZ4 frame by frame; sharing a topology saves about 3 % of an `f32` field by its leaves' masks alone. Measured by nothing. A structural identity in place of the stamp was rejected: a leaf removed and made again leaves the structure as it was, so an unremapped field would keep the removed leaf's values silently (ADR-0014). Revisited when a user asks for frames in one file, or when issue 36 measures codes along time; a writer needing no count is [Issue 37](https://github.com/akahmys/brodo/issues/37), a format with the directory last, held for the next MAJOR |
 
@@ -123,8 +111,6 @@ No spike is running.
 
 ## 4. Administrative items still open
 
-- Dependencies, each to be approved before it is added (CODING.md Rule 20): for
-  `piatto` if it is built: a GPU, window and GUI stack (B-013).
 - The repository is public, since 2026-10-25 (the owner; ADR-0034). Kept so: every author
   and committer the noreply address, no path into a home directory and no name of the
   owner's local list of forbidden sources in any commit (the gate's S1 step, ADR-0034),

@@ -1,4 +1,4 @@
-# ADR-0018: Visualisation is checking output in brodo and a viewer in a crate of its own, `piatto`
+# ADR-0018: Visualisation is checking output in brodo, and no viewer
 
 - **Status**: Amended
 - **Date**: 2026-10-17
@@ -66,3 +66,16 @@ The crate list (ARCHITECTURE.md §2) and README name `piatto` before it exists; 
 
 The title said "a third crate". From 2.0.0 the workspace holds four (ADR-0063, ADR-0064),
 so it says that `piatto`, if built, is a crate of its own (owner, 2026-12-12).
+
+## Amendment: no viewer
+
+- **Date**: 2026-12-12
+
+The owner decided, on 2026-12-12, that `piatto` is not built, nor held for a user to ask:
+brodo builds no viewer. A grid is seen as a slice in PNG, a field in ParaView, through
+`mestolo` (ADR-0050), or as `.vdb` in the tools that read it; an application shows grids
+in its own interface, as this record already left to it. ROADMAP.md's questions B-021 and
+B-013 and its held milestone went, ARCHITECTURE.md §6.2 says there is no viewer, and
+TESTING.md's GPU tier, held only for `piatto`, went with it. The title, which named
+`piatto`, says so; the file keeps its name, so that links to it hold. The frozen layout
+keeps its `u32` words on 32-byte boundaries (ADR-0016), which nothing reads on a GPU.
