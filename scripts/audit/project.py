@@ -34,6 +34,7 @@ UNTRUSTED_INPUT = [
     "crates/colino/src/obj.rs",
     "crates/colino/src/stl.rs",
     "crates/colino/src/threemf.rs",
+    "crates/colino/src/threemf",
 ]
 
 # The one file allowed to contain `unsafe` (Rule 4, ADR-0008): brodo's memory-mapping

@@ -1,4 +1,4 @@
-doc brodo crates/brodo/src/field.rs - field::Stored #1
+doc brodo crates/brodo/src/field/value.rs - field::value::Stored #1
 doc brodo crates/brodo/src/grid.rs - grid::Grid<T>::edit #1
 doc brodo crates/brodo/src/lib.rs - #1
 example diffusion tests::the_gaussian_is_followed_to_second_order_and_its_sum_kept

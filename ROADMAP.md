@@ -18,7 +18,9 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   and that a source file is at most 800 lines (CODING.md Rule 23, ADR-0065): the seven files
   over it were cut into files by role, their API unchanged (2026-12-13); and that a
   module's unit tests are a file of their own, its `tests.rs` (TESTING.md T1, ADR-0066),
-  to which the 40 test modules moved (2026-12-13).
+  to which the 40 test modules moved, and the limit lowered to 500 lines for the coding
+  agents that read a file whole (ADR-0065's amendment), the six files over it cut by role
+  (2026-12-13).
 - **Next**: P16 (§2), opened by the owner on 2026-12-12: its ADRs first, each put to the
   owner, then issue 33, 35, 34 and 37 in turn; issue 36 stays held (§4).
 

@@ -22,8 +22,12 @@ use crate::tree::{LEAF_LOG2, LOWER_DIM_LOG2, LOWER_SPAN_LOG2, UPPER_DIM_LOG2, UP
 use crate::vdb::{ACTIVE_MASK, MAGIC, VdbValue};
 
 mod compression;
+mod cursor;
+mod meta;
 mod nodes;
 
+use cursor::{Cursor, bit, utf8};
+use meta::{metadata, transform, voxel_size};
 use nodes::{LeafMask, topology, values};
 
 /// The file versions read (ADR-0047).
@@ -260,70 +264,6 @@ impl Budget {
     }
 }
 
-/// The bytes of a file, read from `at` on.
-struct Cursor<'a> {
-    bytes: &'a [u8],
-    at: usize,
-}
-
-impl<'a> Cursor<'a> {
-    fn take(&mut self, n: usize, what: &'static str) -> Result<&'a [u8], VdbError> {
-        let end = self.at.checked_add(n).ok_or(VdbError::Malformed(what))?;
-        let out = self.bytes.get(self.at..end).ok_or(VdbError::Malformed(what))?;
-        self.at = end;
-        Ok(out)
-    }
-
-    fn array<const N: usize>(&mut self, what: &'static str) -> Result<[u8; N], VdbError> {
-        self.take(N, what)?.try_into().map_err(|_| VdbError::Malformed(what))
-    }
-
-    fn u8(&mut self, what: &'static str) -> Result<u8, VdbError> {
-        Ok(u8::from_le_bytes(self.array(what)?))
-    }
-
-    fn u32(&mut self, what: &'static str) -> Result<u32, VdbError> {
-        Ok(u32::from_le_bytes(self.array(what)?))
-    }
-
-    fn i32(&mut self, what: &'static str) -> Result<i32, VdbError> {
-        Ok(i32::from_le_bytes(self.array(what)?))
-    }
-
-    fn i64(&mut self, what: &'static str) -> Result<i64, VdbError> {
-        Ok(i64::from_le_bytes(self.array(what)?))
-    }
-
-    fn f64(&mut self, what: &'static str) -> Result<f64, VdbError> {
-        Ok(f64::from_le_bytes(self.array(what)?))
-    }
-
-    fn value<T: Value>(&mut self, what: &'static str) -> Result<T, VdbError> {
-        T::get(self.take(T::SIZE, what)?).ok_or(VdbError::Malformed(what))
-    }
-
-    /// A string's bytes: a `u32` length and that many bytes.
-    fn string(&mut self, what: &'static str) -> Result<&'a [u8], VdbError> {
-        let len = usize::try_from(self.u32(what)?).map_err(|_| VdbError::Malformed(what))?;
-        self.take(len, what)
-    }
-
-    /// A mask of `places` places, as `u64` words.
-    fn mask(&mut self, places: usize, what: &'static str) -> Result<Vec<u64>, VdbError> {
-        let bytes = self.take(places / 8, what)?;
-        Ok(bytes.as_chunks::<8>().0.iter().map(|w| u64::from_le_bytes(*w)).collect())
-    }
-}
-
-/// Whether place `p` of a mask is set.
-fn bit(mask: &[u64], p: usize) -> bool {
-    mask.get(p / 64).is_some_and(|w| w >> (p % 64) & 1 == 1)
-}
-
-fn utf8(bytes: &[u8], what: &'static str) -> Result<String, VdbError> {
-    String::from_utf8(bytes.to_vec()).map_err(|_| VdbError::Malformed(what))
-}
-
 /// The header (docs/formats.md §9.1, §9.7 rule 1), and the grid count.
 fn header(c: &mut Cursor<'_>) -> Result<usize, VdbError> {
     if c.i64("magic")? != MAGIC {
@@ -496,80 +436,4 @@ fn build<T: Value>(
         f.set_tile(&t, n, *value)?;
     }
     Ok((t, f))
-}
-
-/// A grid's free pairs.
-type Pairs = BTreeMap<String, String>;
-
-/// The grid's metadata (docs/formats.md §9.7 rule 4): its string entries kept, but `name`
-/// and those beginning `file_`.
-fn metadata(c: &mut Cursor<'_>) -> Result<Pairs, VdbError> {
-    let mut extra = BTreeMap::new();
-    for _ in 0..c.u32("metadata count")? {
-        let key = c.string("metadata name")?;
-        let kind = c.string("metadata type")?;
-        let value = c.string("metadata value")?;
-        if kind == b"string" && key != b"name" && !key.starts_with(b"file_") {
-            extra.insert(utf8(key, "metadata name")?, utf8(value, "metadata value")?);
-        }
-    }
-    Ok(extra)
-}
-
-/// The transform (docs/formats.md §9.7 rule 5) as brodo's 3×4 map.
-fn transform(c: &mut Cursor<'_>) -> Result<[[f64; 4]; 3], VdbError> {
-    let kind = c.string("map")?;
-    let mut f = |n: usize| (0..n).map(|_| c.f64("map")).collect::<Result<Vec<f64>, VdbError>>();
-    let m = match kind {
-        b"AffineMap" => {
-            let v = f(16)?;
-            let row = |r: usize| -> [f64; 4] {
-                let mut out = [0.0; 4];
-                for (o, x) in out.iter_mut().zip(v.iter().skip(4 * r)) {
-                    *o = *x;
-                }
-                out
-            };
-            let m = [row(0), row(1), row(2), row(3)];
-            let [[_, _, _, a], [_, _, _, b], [_, _, _, d], [_, _, _, one]] = m;
-            if [a, b, d].iter().any(|x| x.abs().to_bits() != 0)
-                || one.to_bits() != 1.0_f64.to_bits()
-            {
-                return Err(VdbError::Malformed("AffineMap"));
-            }
-            m
-        }
-        b"ScaleMap" | b"UniformScaleMap" => scaled(&f(15)?, [0.0; 3]),
-        b"UniformScaleTranslateMap" => {
-            let v = f(18)?;
-            let t = three(&v, 0);
-            scaled(v.get(3..).unwrap_or_default(), t)
-        }
-        _ => return Err(VdbError::Map(String::from_utf8_lossy(kind).into_owned())),
-    };
-    let [[a, b, cc, _], [d, e, g, _], [h, i, j, _], [x, y, z, _]] = m;
-    let row = |p: f64, q: f64, r: f64, t: f64| [p, q, r, t - 0.5 * (p + q + r)];
-    Ok([row(a, d, h, x), row(b, e, i, y), row(cc, g, j, z)])
-}
-
-fn three(v: &[f64], from: usize) -> [f64; 3] {
-    let mut out = [0.0; 3];
-    for (o, x) in out.iter_mut().zip(v.iter().skip(from)) {
-        *o = *x;
-    }
-    out
-}
-
-/// OpenVDB's matrix of a scale, the first three of `fields`, and a translation `t`.
-fn scaled(fields: &[f64], t: [f64; 3]) -> [[f64; 4]; 4] {
-    let [sx, sy, sz] = three(fields, 0);
-    let [tx, ty, tz] = t;
-    [[sx, 0.0, 0.0, 0.0], [0.0, sy, 0.0, 0.0], [0.0, 0.0, sz, 0.0], [tx, ty, tz, 1.0]]
-}
-
-/// The length of each of a map's first three columns.
-fn voxel_size(a: &[[f64; 4]; 3]) -> [f64; 3] {
-    let [[a0, a1, a2, _], [b0, b1, b2, _], [c0, c1, c2, _]] = *a;
-    let len = |x: f64, y: f64, z: f64| (x * x + y * y + z * z).sqrt();
-    [len(a0, b0, c0), len(a1, b1, c1), len(a2, b2, c2)]
 }

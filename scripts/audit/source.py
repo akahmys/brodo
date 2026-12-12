@@ -75,7 +75,7 @@ APPLICATION_CRATES = set(APPLICATIONS)
 UNSAFE_LINT = "unsafe_code"  # Rule 4, in UNSAFE_MODULES only
 UNSAFE = re.compile(r"\bunsafe\b")
 # Rule 23: the most lines a `src/` file holds, every line counted.
-MAX_LINES = 800
+MAX_LINES = 500
 CALL = re.compile(r"(?:(?<![\w.:])|(?<=self\.)|(?<=Self::))(\w+)\s*\(")
 
 
