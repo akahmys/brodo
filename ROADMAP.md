@@ -12,9 +12,9 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   documents and the code reviewed (2026-12-12): what held only before 1.0 taken out of the
   rules, TESTING.md V5 retired, CODING.md Rule 16 given an exception for a bounded
   improvement that promises no end, and colino's ASCII STL reader no longer naming
-  `usize::MAX` as the place a text cut short ends, the version 2.0.1.
-- **Next**: 2.0.1's tag, GitHub release and publication on crates.io (TESTING.md V4);
-  then none set, the next MAJOR's issues (33 to 37) waiting for the owner to open a
+  `usize::MAX` as the place a text cut short ends: released as 2.0.1, tag `v2.0.1` and
+  its GitHub release made and the crates published on crates.io by the owner.
+- **Next**: none set; the next MAJOR's issues (33 to 37) wait for the owner to open a
   milestone.
 
 ## 2. Milestones
