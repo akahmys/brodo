@@ -26,7 +26,8 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   2026-12-13, 2026-12-13); issue 35: values' extremes by a total order, along each axis
   for 26-connectivity (ADR-0025's amendment of 2026-12-13, 2026-12-13); and issue 34: a
   leaf's neighbours in 112 bytes, `neighbours` returning them by value (ADR-0014's
-  amendment of 2026-12-13, 2026-12-13); issue 36 stays held (§4).
+  amendment of 2026-12-13, 2026-12-13); issue 37's version 3 decided (ADR-0067); issue
+  36 stays held (§4).
 
 ## 2. Milestones
 
