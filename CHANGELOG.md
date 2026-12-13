@@ -22,6 +22,11 @@ are recorded here when they change (V6).
     `archive::write_with` and `Writer::push_with` are removed.
   - pentola's `dilate`, `erode`, `dilate_values` and `erode_values` take a
     `morphology::Morphology`, made by `Morphology::new(connectivity, steps)`.
+- A leaf's table of neighbours holds 112 bytes, not 208 (issue 34; ADR-0014's amendment
+  of 2026-12-13), a topology about a third smaller (`spikes/manifest/REPORT.md`):
+  - `Topology::neighbours` returns `[Location; 26]` by value, not `&[Location; 26]`.
+  - `Topology::manifest` and `manifest::LeafManifest` are removed; `Topology::neighbour`
+    gives what lies in one direction, as `LeafManifest::neighbour` did.
 - pentola's `dilate_values` and `erode_values` take the extreme by a total order (issue
   35; ADR-0025's amendment of 2026-12-13): a NaN above every number when dilating and
   below when eroding, of two NaNs the one of larger bits, −0 below +0. A voxel among

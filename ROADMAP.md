@@ -22,11 +22,11 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   agents that read a file whole (ADR-0065's amendment), the six files over it cut by role
   (2026-12-13).
 - **Next**: P16 (§2), opened by the owner on 2026-12-12: its ADRs first, each put to the
-  owner, then issue 34 and 37 in turn, issue 33 done: every setting a struct
-  (ADR-0035's amendment of 2026-12-13, 2026-12-13), and issue 35: values' extremes by a
-  total order, along each axis for 26-connectivity (ADR-0025's amendment of 2026-12-13,
-  2026-12-13); issue 34's encoding decided (ADR-0014's amendment of 2026-12-13); issue 36
-  stays held (§4).
+  owner, then issue 37, issue 33 done: every setting a struct (ADR-0035's amendment of
+  2026-12-13, 2026-12-13); issue 35: values' extremes by a total order, along each axis
+  for 26-connectivity (ADR-0025's amendment of 2026-12-13, 2026-12-13); and issue 34: a
+  leaf's neighbours in 112 bytes, `neighbours` returning them by value (ADR-0014's
+  amendment of 2026-12-13, 2026-12-13); issue 36 stays held (§4).
 
 ## 2. Milestones
 
@@ -78,7 +78,7 @@ entries ([Issue 37](https://github.com/akahmys/brodo/issues/37)); `owner-approve
       first, for 26-connectivity, which alone is separable; ADR-0025 amended with which
       NaN, and which of +0 and −0, a voxel ends with; a reference test against the
       27-voxel maximum on random values with NaNs and signed zeros
-- [ ] Issue 34: a topology's memory a leaf and `Location`'s size measured first;
+- [x] Issue 34: a topology's memory a leaf and `Location`'s size measured first;
       ADR-0014 amended with the table's encoding and what `neighbours` returns;
       `manifest_reference` passing unchanged but for that return, and the benchmark items
       on gather and the Euler characteristic held to their baselines

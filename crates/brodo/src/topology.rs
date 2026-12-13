@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::error::TreeError;
-use crate::manifest::{DIRECTIONS, LeafManifest};
+use crate::manifest::{DIRECTIONS, LeafManifest, Neighbour, Offset};
 use crate::tree::{
     Activation, Coord, Deactivation, LOWER_DIM_LOG2, LeafId, Probe, Step, TileLevel, Tree,
     UPPER_DIM_LOG2,
@@ -233,14 +233,35 @@ impl Topology {
         self.tiles.get(to_usize(n.0)).copied().ok_or(TreeError::UnknownTile(n.0))
     }
 
-    /// The leaf manifest: what lies next to each leaf (§4.3).
-    pub fn manifest(&self) -> &LeafManifest {
-        &self.manifest
+    /// What lies next to a leaf, by direction number (`Offset`), made from the leaf's row of
+    /// the manifest (§4.3).
+    pub fn neighbours(&self, n: LeafNumber) -> Result<[Location; DIRECTIONS], TreeError> {
+        let row = self.manifest.row(n)?;
+        let mut out = [Location::Background; DIRECTIONS];
+        for (o, d) in out.iter_mut().zip(Offset::all()) {
+            *o = self.neighbour_of(row.at(d));
+        }
+        Ok(out)
     }
 
-    /// What lies next to a leaf, by direction number (`Offset`).
-    pub fn neighbours(&self, n: LeafNumber) -> Result<&[Location; DIRECTIONS], TreeError> {
-        self.manifest.neighbours(n)
+    /// A leaf's row of the manifest, as it keeps it.
+    pub(crate) fn row(&self, n: LeafNumber) -> Result<&crate::manifest::Row, TreeError> {
+        self.manifest.row(n)
+    }
+
+    /// What lies next to a leaf in one direction.
+    pub fn neighbour(&self, n: LeafNumber, d: Offset) -> Result<Location, TreeError> {
+        Ok(self.neighbour_of(self.manifest.row(n)?.at(d)))
+    }
+
+    /// A row's neighbour as a `Location`, a tile's level its tile's.
+    fn neighbour_of(&self, k: Neighbour) -> Location {
+        match k {
+            Neighbour::Leaf(m) => Location::Leaf(LeafNumber(m)),
+            // Every tile a row numbers is one of this topology's, numbered by `from_tree`.
+            Neighbour::Tile(m) => Location::Tile(TileNumber(m), self.tiles[to_usize(m)].0),
+            Neighbour::Background => Location::Background,
+        }
     }
 
     /// What holds the voxel.

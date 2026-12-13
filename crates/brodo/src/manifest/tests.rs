@@ -42,7 +42,14 @@ fn a_step_beyond_the_coordinate_range_is_nothing() {
 
 #[test]
 fn a_location_is_eight_bytes() {
-    // The figure ADR-0014's amendment of 2026-10-17 quotes for a leaf's row.
+    // The figure ADR-0014's amendment of 2026-12-13 quotes: 26 `Location`s are 208 bytes.
     assert_eq!(size_of::<Location>(), 8);
     assert_eq!(size_of::<[Location; DIRECTIONS]>(), 208);
+}
+
+#[test]
+fn a_row_is_112_bytes() {
+    // The figure ADR-0014's amendment of 2026-12-13 quotes for a row: 26 numbers of 4
+    // bytes and a `u64` of their kinds.
+    assert_eq!(size_of::<Row>(), 112);
 }

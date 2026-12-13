@@ -78,7 +78,7 @@ fn tiles_are_numbered_in_morton_order_across_levels() {
 fn neighbour(t: &Topology, at: Coord, d: [i32; 3]) -> Location {
     let Location::Leaf(n) = t.locate(at) else { panic!("no leaf at {at:?}") };
     let o = crate::manifest::Offset::all().find(|o| o.delta() == d).unwrap();
-    t.manifest().neighbour(n, o).unwrap()
+    t.neighbour(n, o).unwrap()
 }
 
 #[test]

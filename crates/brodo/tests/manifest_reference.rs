@@ -111,7 +111,7 @@ proptest! {
                 let got = row[d.index()];
                 prop_assert_eq!(got, want.at(origin, d.delta()), "leaf {:?} towards {:?}", origin, d.delta());
                 if let Location::Leaf(m) = got {
-                    prop_assert_eq!(t.manifest().neighbour(m, d.opposite()).unwrap(), Location::Leaf(n));
+                    prop_assert_eq!(t.neighbour(m, d.opposite()).unwrap(), Location::Leaf(n));
                 }
             }
         }

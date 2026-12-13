@@ -1,5 +1,8 @@
 //! The leaf manifest (ARCHITECTURE.md §4.3, ADR-0014): what lies one leaf away from each
-//! leaf in each of the 26 directions, rebuilt with its topology at each commit.
+//! leaf in each of the 26 directions, rebuilt with its topology at each commit. A row is 26
+//! numbers and a `u64` of what each numbers, 112 bytes: a leaf, a tile, or the background,
+//! whose number is never read. A tile's level is its topology's, so the topology makes a
+//! row's `Location`s; the directions, `Offset`, are public.
 
 use crate::error::TreeError;
 use crate::topology::{LeafNumber, Location};
@@ -64,12 +67,6 @@ impl Offset {
     }
 }
 
-/// What lies next to each leaf, in leaf-number order.
-#[derive(Debug, Clone)]
-pub struct LeafManifest {
-    neighbours: Vec<[Location; DIRECTIONS]>,
-}
-
 /// The origin of the leaf one step away, or nothing beyond the `i32` range.
 fn step(origin: Coord, d: [i32; 3]) -> Option<Coord> {
     let mut out = origin;
@@ -79,38 +76,89 @@ fn step(origin: Coord, d: [i32; 3]) -> Option<Coord> {
     Some(out)
 }
 
+/// What lies one leaf away in one direction, as a row keeps it: a tile's level left out.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Neighbour {
+    Leaf(u32),
+    Tile(u32),
+    Background,
+}
+
+/// A leaf's row: what lies in each direction, a number and what it numbers.
+#[derive(Debug, Clone)]
+pub(crate) struct Row {
+    numbers: [u32; DIRECTIONS],
+    /// Bit `d` set for a leaf in direction `d`, bit `TILES + d` for a tile; neither for the
+    /// background.
+    kinds: u64,
+}
+
+/// The first of the tiles' bits in `Row::kinds`.
+const TILES: usize = 32;
+
+impl Row {
+    fn new(locations: impl Iterator<Item = Location>) -> Row {
+        let mut row = Row { numbers: [0; DIRECTIONS], kinds: 0 };
+        for ((number, d), l) in row.numbers.iter_mut().zip(0..DIRECTIONS).zip(locations) {
+            match l {
+                Location::Leaf(m) => {
+                    *number = m.get();
+                    row.kinds |= 1 << d;
+                }
+                Location::Tile(m, _) => {
+                    *number = m.get();
+                    row.kinds |= 1 << (TILES + d);
+                }
+                Location::Background => {}
+            }
+        }
+        row
+    }
+
+    /// What lies in direction `d`.
+    pub(crate) fn at(&self, d: Offset) -> Neighbour {
+        let i = d.index();
+        if self.kinds >> i & 1 == 1 {
+            Neighbour::Leaf(self.numbers[i])
+        } else if self.kinds >> (TILES + i) & 1 == 1 {
+            Neighbour::Tile(self.numbers[i])
+        } else {
+            Neighbour::Background
+        }
+    }
+}
+
+/// What lies next to each leaf, in leaf-number order.
+#[derive(Debug, Clone)]
+pub(crate) struct LeafManifest {
+    rows: Vec<Row>,
+}
+
 impl LeafManifest {
     /// The manifest of a topology of no leaves.
     pub(crate) const fn empty() -> Self {
-        Self { neighbours: Vec::new() }
+        Self { rows: Vec::new() }
     }
 
     /// Builds the manifest of the leaves at `origins`, in leaf-number order, locating each
     /// neighbour with `locate`, in turn, so that it may keep the path of the last. A
     /// neighbour beyond the `i32` range is the background.
     pub(crate) fn build(origins: &[Coord], mut locate: impl FnMut(Coord) -> Location) -> Self {
-        let neighbours = origins
+        let rows = origins
             .iter()
             .map(|o| {
-                let mut row = [Location::Background; DIRECTIONS];
-                for (cell, d) in row.iter_mut().zip(Offset::all()) {
-                    *cell = step(*o, d.delta()).map_or(Location::Background, &mut locate);
-                }
-                row
+                Row::new(
+                    Offset::all()
+                        .map(|d| step(*o, d.delta()).map_or(Location::Background, &mut locate)),
+                )
             })
             .collect();
-        Self { neighbours }
+        Self { rows }
     }
 
-    /// What lies next to a leaf, by direction number.
-    pub fn neighbours(&self, n: LeafNumber) -> Result<&[Location; DIRECTIONS], TreeError> {
-        self.neighbours.get(n.get() as usize).ok_or(TreeError::UnknownLeaf(n.get()))
-    }
-
-    /// What lies next to a leaf in one direction.
-    pub fn neighbour(&self, n: LeafNumber, d: Offset) -> Result<Location, TreeError> {
-        let row = self.neighbours(n)?;
-        row.get(d.index()).copied().ok_or(TreeError::UnknownLeaf(n.get()))
+    /// A leaf's row.
+    pub(crate) fn row(&self, n: LeafNumber) -> Result<&Row, TreeError> {
+        self.rows.get(n.get() as usize).ok_or(TreeError::UnknownLeaf(n.get()))
     }
 }
 

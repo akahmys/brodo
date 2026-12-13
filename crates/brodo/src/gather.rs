@@ -6,8 +6,8 @@
 
 use crate::error::FieldError;
 use crate::field::{Field, LEAF_VOXELS, Value, local_index};
-use crate::manifest::Offset;
-use crate::topology::{LeafNumber, Location, Topology};
+use crate::manifest::{Neighbour, Offset};
+use crate::topology::{LeafNumber, TileNumber, Topology};
 
 /// Voxels along a gathered array's edge: a leaf's 8 and one ghost voxel each side.
 pub const GATHER_EDGE: usize = 10;
@@ -36,12 +36,13 @@ fn sources<'a, T: Value>(
 ) -> Result<[Source<'a, T>; 27], FieldError> {
     let mut out = [Source::Value(f.background()); 27];
     out[block([0, 0, 0])] = Source::Leaf(f.leaf(t, n)?);
-    let row = t.neighbours(n).map_err(|_| FieldError::UnknownLeaf(n.get()))?;
+    // The row as the manifest keeps it: a gather needs no tile's level.
+    let row = t.row(n).map_err(|_| FieldError::UnknownLeaf(n.get()))?;
     for d in Offset::all() {
-        out[block(d.delta())] = match row[d.index()] {
-            Location::Leaf(m) => Source::Leaf(f.leaf(t, m)?),
-            Location::Tile(tile, _) => Source::Value(f.tile(t, tile)?),
-            Location::Background => Source::Value(f.background()),
+        out[block(d.delta())] = match row.at(d) {
+            Neighbour::Leaf(m) => Source::Leaf(f.leaf(t, LeafNumber::new(m))?),
+            Neighbour::Tile(m) => Source::Value(f.tile(t, TileNumber::new(m))?),
+            Neighbour::Background => Source::Value(f.background()),
         };
     }
     Ok(out)

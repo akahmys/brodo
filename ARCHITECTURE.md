@@ -174,12 +174,15 @@ pub struct Field<T> {
 
 ### 4.3 Leaf manifest (ADR-0014)
 
-`LeafManifest` is part of a topology, derived from its tree and rebuilt at each `commit`;
-the tree is the only source of truth. It holds, in leaf-number order (§4.2), what lies one
-leaf away from each leaf in each of the 26 directions: a leaf, a tile with its level, or
-the background, as a `Location` (CODING.md Rule 5). Directions are numbered with x
-fastest, and an `Offset` is made from its number or its step as from what gives them
-(ADR-0062). A neighbour beyond the `i32` coordinate range is the background.
+The leaf manifest is part of a topology, derived from its tree and rebuilt at each
+`commit`; the tree is the only source of truth. It holds, in leaf-number order (§4.2),
+what lies one leaf away from each leaf in each of the 26 directions: a leaf, a tile, or
+the background. A leaf's row is 26 numbers of 4 bytes and a `u64` of what each numbers,
+112 bytes; a background neighbour is told by that alone, its number never read (CODING.md
+Rule 5). `Topology::neighbours` and `neighbour` make a row's `Location`s, a tile with its
+level taken from the topology's tiles. Directions are numbered with x fastest, and an
+`Offset` is made from its number or its step as from what gives them (ADR-0062). A
+neighbour beyond the `i32` coordinate range is the background.
 
 ### 4.4 Access and parallel work (ADR-0015)
 

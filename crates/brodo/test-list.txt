@@ -27,6 +27,7 @@ lib brodo grid::tests::an_edit_keeps_the_values_and_a_refused_one_changes_nothin
 lib brodo kind::tests::each_kind_is_told_by_its_magic_number_and_no_other_bytes_are
 lib brodo manifest::tests::a_direction_is_made_from_its_number_and_its_step
 lib brodo manifest::tests::a_location_is_eight_bytes
+lib brodo manifest::tests::a_row_is_112_bytes
 lib brodo manifest::tests::a_step_beyond_the_coordinate_range_is_nothing
 lib brodo manifest::tests::directions_cover_the_block_but_its_centre
 lib brodo parallel::tests::a_stale_field_is_refused
