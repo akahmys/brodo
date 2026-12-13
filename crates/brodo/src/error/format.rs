@@ -177,15 +177,10 @@ pub enum CacheError {
     /// brodo's formats built on the cache profile.
     #[error("the metadata holds the key {0:?}, which brodo's formats reserve")]
     ReservedKey(String),
-    /// A writer was given more entries than it was made for, or finished with fewer
-    /// (`cache::Writer`, `archive::Writer`).
-    #[error("a writer made for {stated} entries was given {written}")]
-    EntryCount {
-        /// The entries the writer was made for.
-        stated: usize,
-        /// The entries it was given, the one refused counted.
-        written: usize,
-    },
+    /// A writer taking entries one by one was asked for a version it cannot write, one
+    /// whose directory comes before the entries: version 2 (docs/formats.md §3.5, §8.8).
+    #[error("a writer taking entries one by one cannot write version {0}")]
+    Streamed(u32),
     /// A writer's writing failed earlier, and it writes no more.
     #[error("the writer failed earlier, and writes no more")]
     WriterFailed,

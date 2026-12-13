@@ -13,8 +13,8 @@ mod scratch;
 use std::collections::BTreeMap;
 
 use brodo::archive::{
-    Encoding, EntryOptions, Listing, Writer, from_bytes, list, list_from_bytes, read, read_region,
-    region_from_bytes, to_bytes, write,
+    Encoding, EntryOptions, Listing, StreamWriter, Version, Writer, from_bytes, list,
+    list_from_bytes, read, read_region, region_from_bytes, to_bytes, write,
 };
 use brodo::cache::{self, CacheEntry, CacheFile};
 use brodo::error::{CacheError, FormatError};
@@ -72,8 +72,8 @@ fn meta(name: &str, extra: &[(&str, &str)]) -> GridMeta {
     m
 }
 
-/// The grids of the committed files `archive_v2_grids.bin` and `archive_v2_quantised.bin`:
-/// those of `cache_v2.bin`.
+/// The grids of the committed files `archive_v3_grids.bin` and `archive_v3_quantised.bin`,
+/// and of their version 2: those of `cache_v3.bin`.
 fn golden_entries() -> Vec<CacheEntry> {
     let t = build(
         &[[-1, 0, 0], [4096, 7, 9]],
@@ -87,7 +87,7 @@ fn golden_entries() -> Vec<CacheEntry> {
     ]
 }
 
-const GOLDEN: &[u8] = include_bytes!("data/archive_v2_grids.bin");
+const GOLDEN: &[u8] = include_bytes!("data/archive_v3_grids.bin");
 
 /// Fails unless `bytes` are the committed file `name`'s, writing them beside the target
 /// for a look when they are not.
@@ -101,18 +101,70 @@ fn keeps(bytes: &[u8], golden: &[u8], name: &str) {
         );
     }
 }
-const GOLDEN_2: &[u8] = include_bytes!("data/archive_v2.bin");
+const GOLDEN_2: &[u8] = include_bytes!("data/archive_v3.bin");
+const V2_ALL: &[u8] = include_bytes!("data/archive_v2.bin");
+const V2_GRIDS: &[u8] = include_bytes!("data/archive_v2_grids.bin");
+const V2_QUANTISED: &[u8] = include_bytes!("data/archive_v2_quantised.bin");
 
-/// An archive of version 2 keeps its bytes, holds an entry of bytes cut every 256 KiB, and
-/// reads back as the cache file of the same entries (docs/formats.md §8); one of more
-/// than a chunk is cut so too.
-#[test]
-fn format_version_2_keeps_its_bytes() {
+/// The entries of the committed files `archive_v3.bin` and `archive_v2.bin`: the grids, and
+/// an entry of bytes between them.
+fn all_entries() -> Vec<CacheEntry> {
     let mut e = golden_entries();
     let extra = std::collections::BTreeMap::from([("kind".to_owned(), "notes".to_owned())]);
     e.insert(1, CacheEntry::bytes("readme", extra, b"brodo, 2026".to_vec()).unwrap());
+    e
+}
+
+/// The options writing version 2.
+fn version_2() -> archive::WriteOptions {
+    archive::WriteOptions::new().with_version(Version::Two)
+}
+
+/// Version 2 keeps its bytes, written on request by `to_bytes` and `write` (docs/formats.md
+/// §8.8), and reads back as version 3 does, entry for entry, whole, at a path and listed.
+#[test]
+fn format_version_2_keeps_its_bytes() {
+    let (e, g) = (all_entries(), golden_entries());
+    let v2 = [
+        (to_bytes(&exact(&e), version_2()).unwrap(), V2_ALL, GOLDEN_2, "archive_v2.bin"),
+        (to_bytes(&exact(&g), version_2()).unwrap(), V2_GRIDS, GOLDEN, "archive_v2_grids.bin"),
+        (
+            to_bytes(&encoded(&quantised(&g)), version_2()).unwrap(),
+            V2_QUANTISED,
+            QUANTISED,
+            "archive_v2_quantised.bin",
+        ),
+    ];
+    for (bytes, golden, three, name) in v2 {
+        keeps(&bytes, golden, name);
+        let (a, b) = (
+            from_bytes(golden, Limits::new(u64::MAX)).unwrap(),
+            from_bytes(three, Limits::new(u64::MAX)).unwrap(),
+        );
+        assert_eq!((a.version(), a.grids().len()), (b.version(), b.grids().len()));
+        for (x, y) in a.grids().iter().zip(b.grids()) {
+            assert_eq!((x.meta(), x.bounds(), x.encoding()), (y.meta(), y.bounds(), y.encoding()));
+        }
+        let path = scratch::dir().join(name);
+        std::fs::write(&path, golden).unwrap();
+        let at = read(&path, Limits::new(u64::MAX)).unwrap();
+        assert_eq!(at.grids().len(), b.grids().len());
+        assert_eq!(list(&path, Limits::new(u64::MAX)).unwrap().grids().len(), b.grids().len());
+        read_both(golden, u64::MAX, true).unwrap();
+    }
+    let path = scratch::dir().join("written_v2.brda");
+    write(&path, &exact(&e), version_2()).unwrap();
+    assert!(std::fs::read(&path).unwrap() == V2_ALL);
+}
+
+/// An archive of version 3 keeps its bytes, holds an entry of bytes cut every 256 KiB, and
+/// reads back as the cache file of the same entries (docs/formats.md §8); one of more
+/// than a chunk is cut so too.
+#[test]
+fn format_version_3_keeps_its_bytes() {
+    let e = all_entries();
     let bytes = to_bytes(&exact(&e), archive::WriteOptions::new()).unwrap();
-    assert!(bytes == GOLDEN_2, "the bytes of archive format version 2 changed; raise the version");
+    keeps(&bytes, GOLDEN_2, "archive_v3.bin");
     let file = from_bytes(GOLDEN_2, Limits::new(u64::MAX)).unwrap();
     let cached =
         brodo::cache::from_bytes(&cache::to_bytes(&e, cache::WriteOptions::new()).unwrap())
@@ -131,9 +183,8 @@ fn format_version_2_keeps_its_bytes() {
     )
     .unwrap();
     assert!(read.bytes_entries()[0].bytes == large.as_slice());
-    let word = |b: &[u8], at: usize| u32::from_le_bytes(b[at..at + 4].try_into().unwrap());
     let packed = to_bytes(&exact(&big), archive::WriteOptions::new()).unwrap();
-    assert_eq!(word(&packed, 44), 3, "chunks of 8192, 8192 and the rest");
+    assert_eq!(word(&packed, dir(&packed, 0) + 3), 3, "chunks of 8192, 8192 and the rest");
     let encoded =
         to_bytes(&encoded(&[(&big[0], Encoding::Binary16)]), archive::WriteOptions::new());
     assert!(matches!(encoded, Err(CacheError::NotQuantised { index: 0, value_type: None })));
@@ -144,7 +195,7 @@ fn format_version_2_keeps_its_bytes() {
         Err(CacheError::UnsupportedVersion(1))
     ));
 }
-const QUANTISED: &[u8] = include_bytes!("data/archive_v2_quantised.bin");
+const QUANTISED: &[u8] = include_bytes!("data/archive_v3_quantised.bin");
 
 /// How far a binary16 value restores from x (docs/formats.md §8.5): 2⁻¹¹ × |x| + 2⁻²⁵.
 const BINARY16_RELATIVE: f32 = 1.0 / 2048.0;
@@ -234,7 +285,7 @@ fn an_archive_of_grids_keeps_its_bytes_and_a_file_round_trips() {
     keeps(
         &to_bytes(&exact(&golden_entries()), archive::WriteOptions::new()).unwrap(),
         GOLDEN,
-        "archive_v2_grids.bin",
+        "archive_v3_grids.bin",
     );
     let path = scratch::dir().join("archive_grids.brda");
     // A file an earlier run left must not stand in for this one's.
@@ -321,11 +372,30 @@ fn word(bytes: &[u8], w: usize) -> u32 {
     u32::from_le_bytes(bytes[w * 4..w * 4 + 4].try_into().unwrap())
 }
 
+/// The count of entries of an archive, in its last block (docs/formats.md §8.1).
+fn count(bytes: &[u8]) -> usize {
+    word(bytes, bytes.len() / 4 - 8) as usize
+}
+
+/// The word where directory entry `e` of an archive starts: the directory lies before the
+/// last block, a block for each entry (docs/formats.md §8.1).
+fn dir(bytes: &[u8], e: usize) -> usize {
+    bytes.len() / 4 - 8 * (count(bytes) + 1 - e)
+}
+
+/// An archive with the block before its directory cut out: its last entry's last part
+/// runs into the directory.
+fn cut_short(bytes: &[u8]) -> Vec<u8> {
+    let at = dir(bytes, 0) * 4;
+    [&bytes[..at - 32], &bytes[at..]].concat()
+}
+
 /// A file of no grid is its header alone (docs/formats.md §8), and is read as such.
 #[test]
 fn a_file_of_no_grid_is_its_header() {
+    assert_eq!(to_bytes(&exact(&[]), version_2()).unwrap().len(), 32);
     let bytes = to_bytes(&exact(&[]), archive::WriteOptions::new()).unwrap();
-    assert_eq!(bytes.len(), 32);
+    assert_eq!(bytes.len(), 64);
     assert_eq!(from_bytes(&bytes, Limits::new(u64::MAX)).unwrap().grids().len(), 0);
     let mut longer = bytes.clone();
     longer.extend([0; 32]);
@@ -349,9 +419,9 @@ fn the_limit_bounds_the_file_and_what_it_decompresses_into() {
     ));
     // A frozen buffer said to be 2²⁴ blocks, 512 MiB, its first chunk the more: refused by
     // the limit, not made.
-    let table = word(&g, 10) as usize * 8;
-    let first = (1 << 24) - (word(&g, 12) - word(&g, table));
-    let huge = with_word(&with_word(&g, 12, 1 << 24), table, first);
+    let table = word(&g, dir(&g, 0) + 2) as usize * 8;
+    let first = (1 << 24) - (word(&g, dir(&g, 0) + 4) - word(&g, table));
+    let huge = with_word(&with_word(&g, dir(&g, 0) + 4, 1 << 24), table, first);
     assert!(matches!(
         from_bytes(&huge, Limits::new(1 << 20)),
         Err(CacheError::FileTooLarge { .. })
@@ -421,49 +491,53 @@ fn an_archive_longer_than_the_limit_is_refused_whatever_length_it_reports() {
 #[test]
 fn each_check_refuses_its_damage() {
     let g = GOLDEN.to_vec();
+    let d = dir(&g, 0);
     let read = |b: &[u8]| read_both(b, u64::MAX, true).map(|_| ());
     let cache_file = cache::to_bytes(&golden_entries(), cache::WriteOptions::new()).unwrap();
     assert!(matches!(read(&cache_file), Err(CacheError::BadMagic(_))));
-    assert!(matches!(read(&with_word(&g, 1, 3)), Err(CacheError::UnsupportedVersion(3))));
+    assert!(matches!(read(&with_word(&g, 1, 4)), Err(CacheError::UnsupportedVersion(4))));
     assert!(matches!(read(&with_word(&g, 3, 2)), Err(CacheError::Inconsistent("header"))));
     assert!(matches!(read(&with_word(&g, 4, 256)), Err(CacheError::Inconsistent("header"))));
     assert!(matches!(read(&with_word(&g, 5, 1)), Err(CacheError::Inconsistent("header"))));
-    assert!(matches!(read(&g[..g.len() - 32]), Err(CacheError::Truncated("chunk"))));
+    // Version 3 states no count in its header (docs/formats.md §8.1).
+    assert!(matches!(read(&with_word(&g, 2, 1)), Err(CacheError::Inconsistent("header"))));
+    assert!(matches!(read(&cut_short(&g)), Err(CacheError::Truncated("chunk"))));
+    assert!(matches!(read(&g[..g.len() - 32]), Err(CacheError::Inconsistent("last block"))));
     assert!(matches!(read(&g[..g.len() - 1]), Err(CacheError::Inconsistent("length"))));
-    // Directory of grid 0 is words 8..16: metadata at, length, table at, chunks, blocks,
-    // type, encoding, then one unused.
-    assert!(matches!(read(&with_word(&g, 15, 1)), Err(CacheError::Inconsistent("directory"))));
-    assert!(matches!(read(&with_word(&g, 14, 3)), Err(CacheError::UnknownEncoding(3))));
+    // Grid 0's directory entry, from word d: metadata at, length, table at, chunks,
+    // blocks, type, encoding, then one unused.
+    assert!(matches!(read(&with_word(&g, d + 7, 1)), Err(CacheError::Inconsistent("directory"))));
+    assert!(matches!(read(&with_word(&g, d + 6, 3)), Err(CacheError::UnknownEncoding(3))));
     // Exact chunks said to be binary16: the first leaf chunk does not decompress to half
     // its length.
     assert!(matches!(
-        read(&with_word(&g, 14, 1)),
+        read(&with_word(&g, d + 6, 1)),
         Err(CacheError::Decompress { index: 0, chunk: 1 })
     ));
     // Eight bits want ranges after the table, which then holds what is not one.
-    assert!(read(&with_word(&g, 14, 2)).is_err());
-    assert!(matches!(read(&with_word(&g, 8, 4)), Err(CacheError::Inconsistent("metadata"))));
+    assert!(read(&with_word(&g, d + 6, 2)).is_err());
+    assert!(matches!(read(&with_word(&g, d, 4)), Err(CacheError::Inconsistent("metadata"))));
     assert!(matches!(
-        read(&with_word(&g, 10, word(&g, 10) + 1)),
+        read(&with_word(&g, d + 2, word(&g, d + 2) + 1)),
         Err(CacheError::Inconsistent("chunk table"))
     ));
     assert!(matches!(
-        read(&with_word(&g, 12, word(&g, 12) + 1)),
+        read(&with_word(&g, d + 4, word(&g, d + 4) + 1)),
         Err(CacheError::Inconsistent("chunk table"))
     ));
     assert!(matches!(
-        read(&with_word(&g, 13, 5)),
+        read(&with_word(&g, d + 5, 5)),
         Err(CacheError::Grid { index: 0, error: FormatError::WrongValueType { .. } })
     ));
     // Grid 0's first chunk said one block longer before compression, its second one
     // shorter: they add up, and neither decompresses to its length.
-    let table = word(&g, 10) as usize * 8;
-    let (first, second, chunks) = (word(&g, table), word(&g, table + 2), word(&g, 11) as usize);
+    let table = word(&g, d + 2) as usize * 8;
+    let (first, second, chunks) = (word(&g, table), word(&g, table + 2), word(&g, d + 3) as usize);
     let moved = with_word(&with_word(&g, table, first + 1), table + 2, second - 1);
     assert!(matches!(read(&moved), Err(CacheError::Decompress { index: 0, chunk: 0 })));
-    // The same of grid 1, whose directory entry is words 16..24: an error names a grid by
-    // its number among the grids.
-    let later = word(&g, 18) as usize * 8;
+    // The same of grid 1, whose directory entry follows: an error names a grid by its
+    // number among the grids.
+    let later = word(&g, dir(&g, 1) + 2) as usize * 8;
     let (one, two) = (word(&g, later), word(&g, later + 2));
     let moved_later = with_word(&with_word(&g, later, one + 1), later + 2, two - 1);
     assert!(matches!(read(&moved_later), Err(CacheError::Decompress { index: 1, chunk: 0 })));
@@ -556,7 +630,7 @@ fn each_grid_read_gives_the_encoding_it_was_written_with() {
 fn quantised_values_keep_their_bytes_and_read_back_within_their_bounds() {
     let e = golden_entries();
     let bytes = to_bytes(&encoded(&quantised(&e)), archive::WriteOptions::new()).unwrap();
-    keeps(&bytes, QUANTISED, "archive_v2_quantised.bin");
+    keeps(&bytes, QUANTISED, "archive_v3_quantised.bin");
     assert!(bytes.len() < GOLDEN.len(), "quantised is smaller");
     let path = scratch::dir().join("archive_q.brda");
     let _absent = std::fs::remove_file(&path);
@@ -689,8 +763,8 @@ fn an_eight_bit_grids_ranges_are_checked() {
     let q = QUANTISED.to_vec();
     let read = |b: &[u8]| from_bytes(b, Limits::new(u64::MAX)).map(|_| ());
     assert!(read(&q).is_ok());
-    // Grid 1's directory is words 16..24; its ranges follow its table's entries.
-    let ranges = word(&q, 18) as usize * 8 + word(&q, 19) as usize * 2;
+    // Grid 1's directory entry is the second; its ranges follow its table's entries.
+    let ranges = word(&q, dir(&q, 1) + 2) as usize * 8 + word(&q, dir(&q, 1) + 3) as usize * 2;
     let lo = f64::from_le_bytes(q[ranges * 4..ranges * 4 + 8].try_into().unwrap());
     let hi = f64::from_le_bytes(q[ranges * 4 + 8..ranges * 4 + 16].try_into().unwrap());
     assert!(lo < hi, "the x component spans {lo}..{hi}");
@@ -701,7 +775,10 @@ fn an_eight_bit_grids_ranges_are_checked() {
     }
     // Ranges said to be binary16's: the table is then shorter than its part, the padding
     // not zero.
-    assert!(matches!(read(&with_word(&q, 22, 1)), Err(CacheError::Inconsistent("padding"))));
+    assert!(matches!(
+        read(&with_word(&q, dir(&q, 1) + 6, 1)),
+        Err(CacheError::Inconsistent("padding"))
+    ));
 }
 
 /// The leaves of `row`'s grids, their numbers being the frozen buffer's (docs/formats.md §2).
@@ -808,11 +885,11 @@ fn same_within(bytes: &[u8], whole: &CacheFile, t: &Topology, min: Coord, max: C
     ));
 }
 
-/// The byte range of chunk `k` of the grid whose directory entry is at word `dir`, in an
-/// exact archive.
-fn chunk_at(bytes: &[u8], dir: usize, k: usize) -> std::ops::Range<usize> {
-    let table = word(bytes, dir + 2) as usize * 32;
-    let count = word(bytes, dir + 3) as usize;
+/// The byte range of chunk `k` of the grid of directory entry `e`, in an exact archive.
+fn chunk_at(bytes: &[u8], e: usize, k: usize) -> std::ops::Range<usize> {
+    let d = dir(bytes, e);
+    let table = word(bytes, d + 2) as usize * 32;
+    let count = word(bytes, d + 3) as usize;
     let mut at = (table + 8 * count).next_multiple_of(32);
     for j in 0..k {
         at = (at + word(bytes, table / 4 + 2 * j + 1) as usize).next_multiple_of(32);
@@ -828,8 +905,8 @@ fn a_region_holds_and_checks_only_the_chunks_it_needs() {
     let e = row(1300);
     let bytes = to_bytes(&exact(&e), archive::WriteOptions::new()).unwrap();
     // Grid 0: the nodes, three chunks of leaves, the tiles.
-    assert_eq!(word(&bytes, 11), 5);
-    let table = word(&bytes, 10) as usize * 8;
+    assert_eq!(word(&bytes, dir(&bytes, 0) + 3), 5);
+    let table = word(&bytes, dir(&bytes, 0) + 2) as usize * 8;
     let raw = |k: usize| u64::from(word(&bytes, table + 2 * k)) * 32;
     let near = Bounds::Box { min: [0; 3], max: [7; 3] };
     let held = raw(0) + raw(1) + raw(4);
@@ -839,7 +916,7 @@ fn a_region_holds_and_checks_only_the_chunks_it_needs() {
         Err(CacheError::FileTooLarge { length, .. }) if length == held
     ));
     let mut broken = bytes.clone();
-    broken[chunk_at(&bytes, 8, 3)].fill(0xff);
+    broken[chunk_at(&bytes, 0, 3)].fill(0xff);
     assert!(matches!(
         from_bytes(&broken, Limits::new(u64::MAX)),
         Err(CacheError::Decompress { index: 0, chunk: 3 })
@@ -869,22 +946,22 @@ fn a_refused_grid_is_named_by_its_place_among_the_grids() {
     let extent = Bounds::Box { min: [0; 3], max: [9; 3] };
     let whole = |b: &[u8]| from_bytes(b, Limits::new(u64::MAX)).map(|_| ());
     let region = |b: &[u8]| region_from_bytes(b, 0, extent, Limits::new(u64::MAX)).map(|_| ());
-    // The grid is directory entry 1, words 16..24: metadata at, length, table at, chunks,
+    // The grid is directory entry 1: metadata at, length, table at, chunks,
     // blocks, type, encoding, kind. Its chunks: the nodes, the leaves, the tile.
-    assert_eq!(word(&g, 19), 3);
+    assert_eq!(word(&g, dir(&g, 1) + 3), 3);
     type Read<'a> = &'a dyn Fn(&[u8]) -> Result<(), CacheError>;
     let reads: [Read<'_>; 2] = [&whole, &region];
     for read in reads {
         assert!(matches!(
-            read(&with_word(&g, 21, 5)),
+            read(&with_word(&g, dir(&g, 1) + 5, 5)),
             Err(CacheError::Grid { index: 0, error: FormatError::WrongValueType { .. } })
         ));
         let mut broken = g.clone();
-        broken[chunk_at(&g, 16, 0)].fill(0xff);
+        broken[chunk_at(&g, 1, 0)].fill(0xff);
         assert!(matches!(read(&broken), Err(CacheError::Decompress { index: 0, chunk: 0 })));
         // A block moved from the leaf chunk to the tile chunk: they add up, the nodes'
         // chunk decompresses, and the cut is not the format's.
-        let table = word(&g, 18) as usize * 8;
+        let table = word(&g, dir(&g, 1) + 2) as usize * 8;
         let (leaf, tile) = (word(&g, table + 2), word(&g, table + 4));
         let moved = with_word(&with_word(&g, table + 2, leaf - 1), table + 4, tile + 1);
         assert!(matches!(read(&moved), Err(CacheError::Chunks(0))));
@@ -897,7 +974,7 @@ fn a_refused_grid_is_named_by_its_place_among_the_grids() {
     ];
     let g2 = to_bytes(&exact(&two), archive::WriteOptions::new()).unwrap();
     let mut broken2 = g2.clone();
-    broken2[chunk_at(&g2, 24, 0)].fill(0xff);
+    broken2[chunk_at(&g2, 2, 0)].fill(0xff);
     assert!(matches!(
         region_from_bytes(&broken2, 1, extent, Limits::new(u64::MAX)),
         Err(CacheError::Decompress { index: 1, chunk: 0 })
@@ -922,11 +999,11 @@ fn a_refused_entry_of_bytes_is_named_by_its_place_among_them() {
     assert!(read(&g).is_ok());
     // "b" is directory entry 2, words 24..32: metadata at, length, table at, chunks, ...
     // Its chunks: 512 × 512 bytes, as many again, the rest.
-    assert_eq!(word(&g, 27), 3);
+    assert_eq!(word(&g, dir(&g, 2) + 3), 3);
     let mut broken = g.clone();
-    broken[chunk_at(&g, 24, 0)].fill(0xff);
+    broken[chunk_at(&g, 2, 0)].fill(0xff);
     assert!(matches!(read(&broken), Err(CacheError::BytesDecompress { index: 1, chunk: 0 })));
-    let table = word(&g, 26) as usize * 8;
+    let table = word(&g, dir(&g, 2) + 2) as usize * 8;
     let (second, third) = (word(&g, table + 2), word(&g, table + 4));
     let moved = with_word(&with_word(&g, table + 2, second - 1), table + 4, third + 1);
     assert!(matches!(read(&moved), Err(CacheError::BytesChunks(1))));
@@ -950,14 +1027,18 @@ fn a_region_checks_the_archives_structure() {
         Err(CacheError::BadMagic(_))
     ));
     assert!(matches!(region(&with_word(&g, 4, 256)), Err(CacheError::Inconsistent("header"))));
-    assert!(matches!(region(&with_word(&g, 15, 1)), Err(CacheError::Inconsistent("directory"))));
-    assert!(matches!(region(&g[..g.len() - 32]), Err(CacheError::Truncated(_))));
     assert!(matches!(
-        region(&with_word(&g, 13, 5)),
+        region(&with_word(&g, dir(&g, 0) + 7, 1)),
+        Err(CacheError::Inconsistent("directory"))
+    ));
+    assert!(matches!(region(&cut_short(&g)), Err(CacheError::Truncated(_))));
+    assert!(matches!(region(&g[..g.len() - 32]), Err(CacheError::Inconsistent("last block"))));
+    assert!(matches!(
+        region(&with_word(&g, dir(&g, 0) + 5, 5)),
         Err(CacheError::Grid { index: 0, error: FormatError::WrongValueType { .. } })
     ));
     // Grid 1's damage is found by grid 0's region: its padding is checked.
-    let table = word(&g, 18) as usize * 32 + word(&g, 19) as usize * 8;
+    let table = word(&g, dir(&g, 1) + 2) as usize * 32 + word(&g, dir(&g, 1) + 3) as usize * 8;
     let mut padded = g.clone();
     padded[table] = 1;
     assert!(matches!(region(&padded), Err(CacheError::Inconsistent("padding"))));
@@ -1001,8 +1082,8 @@ fn a_region_of_a_grid_of_one_chunk_holds_that_chunk_alone() {
     let t = build(&[], &[]);
     let e = CacheEntry::new(&meta("g", &[]), &t, &Field::new(&t, 2.0_f32)).unwrap();
     let bytes = to_bytes(&exact(std::slice::from_ref(&e)), archive::WriteOptions::new()).unwrap();
-    assert_eq!(word(&bytes, 11), 1, "one chunk");
-    let held = u64::from(word(&bytes, word(&bytes, 10) as usize * 8)) * 32;
+    assert_eq!(word(&bytes, dir(&bytes, 0) + 3), 1, "one chunk");
+    let held = u64::from(word(&bytes, word(&bytes, dir(&bytes, 0) + 2) as usize * 8)) * 32;
     let extent = Bounds::Box { min: [0; 3], max: [9; 3] };
     let r = region_from_bytes(&bytes, 0, extent, Limits::new(held)).unwrap();
     assert_eq!(r.view::<f32>().unwrap().get([1, 2, 3]).unwrap().to_bits(), 2.0_f32.to_bits());
@@ -1078,7 +1159,7 @@ fn lists(listing: &Listing, file: &CacheFile) {
 }
 
 /// An archive of two grids and an entry of bytes, the bytes between them, as the committed
-/// `archive_v2.bin` holds them.
+/// `archive_v3.bin` holds them.
 fn with_bytes() -> Vec<u8> {
     let mut e = golden_entries();
     let extra = BTreeMap::from([("kind".to_owned(), "notes".to_owned())]);
@@ -1108,8 +1189,8 @@ fn a_listing_gives_what_a_whole_read_gives_without_decompressing() {
     let mut broken = g.clone();
     // Grid 0 is directory entry 0, the entry of bytes 1, grid 1 entry 2: each one's first
     // chunk filled with what decompresses to nothing.
-    for dir in [8, 16, 24] {
-        broken[chunk_at(&g, dir, 0)].fill(0xff);
+    for e in 0..3 {
+        broken[chunk_at(&g, e, 0)].fill(0xff);
     }
     assert!(from_bytes(&broken, Limits::new(u64::MAX)).is_err());
     lists(&list_from_bytes(&broken).unwrap(), &from_bytes(&g, Limits::new(u64::MAX)).unwrap());
@@ -1129,19 +1210,19 @@ fn a_listing_gives_what_a_whole_read_gives_without_decompressing() {
     ));
 }
 
-/// The bytes a read at a path takes before any chunk: the header, the directory, and each
-/// entry's metadata and chunk table with their padding (docs/formats.md §8.6), for an
-/// archive of exact grids and entries of bytes.
+/// The bytes a read at a path takes before any chunk: the header, the last block, the
+/// directory, and each entry's metadata and chunk table with their padding
+/// (docs/formats.md §8.6), for an archive of exact grids and entries of bytes.
 fn structure_len(bytes: &[u8]) -> u64 {
-    let count = word(bytes, 2) as usize;
-    let tables: usize = (1..=count)
+    let count = count(bytes);
+    let tables: usize = (0..count)
         .map(|e| {
-            let dir = 8 * e;
-            let table = word(bytes, dir + 2) as usize * 32 + 8 * word(bytes, dir + 3) as usize;
-            table.next_multiple_of(32) - word(bytes, dir) as usize * 32
+            let d = dir(bytes, e);
+            let table = word(bytes, d + 2) as usize * 32 + 8 * word(bytes, d + 3) as usize;
+            table.next_multiple_of(32) - word(bytes, d) as usize * 32
         })
         .sum();
-    (32 + 32 * count + tables) as u64
+    (64 + 32 * count + tables) as u64
 }
 
 /// `row(1300)`'s archive, written at a path of its own under `name`.
@@ -1182,15 +1263,15 @@ fn a_region_read_at_a_path_takes_only_what_it_needs() {
         same_region::<f32>(&read(0), &of_bytes(0), |v| vec![u64::from(v.to_bits())]);
         same_region::<[f64; 3]>(&read(1), &of_bytes(1), |v| v.map(f64::to_bits).to_vec());
     }
-    // Grid 0, directory entry at word 8: the nodes, three chunks of leaves, the tiles; the
+    // Grid 0, directory entry 0: the nodes, three chunks of leaves, the tiles; the
     // near box needs the nodes, the first leaf chunk and the tiles.
-    assert_eq!(word(&bytes, 11), 5);
+    assert_eq!(word(&bytes, dir(&bytes, 0) + 3), 5);
     let padded = |k: usize| {
-        let r = chunk_at(&bytes, 8, k);
+        let r = chunk_at(&bytes, 0, k);
         (r.end.next_multiple_of(32) - r.start) as u64
     };
     let read_len = structure_len(&bytes) + padded(0) + padded(1) + padded(4);
-    let table = word(&bytes, 10) as usize * 8;
+    let table = word(&bytes, dir(&bytes, 0) + 2) as usize * 8;
     let raw = |k: usize| u64::from(word(&bytes, table + 2 * k)) * 32;
     let limit = read_len.max(raw(0) + raw(1) + raw(4));
     assert!(limit < bytes.len() as u64);
@@ -1210,9 +1291,10 @@ fn a_region_read_at_a_path_checks_the_padding_it_reads() {
     let near = Bounds::Box { min: [0; 3], max: [7; 3] };
     // After grid 0's leaf chunk 3, which the near box does not need, and its chunk 1,
     // which it does; after grid 1's chunk table, which every read at a path takes.
-    let table1 = word(&bytes, 18) as usize * 32 + word(&bytes, 19) as usize * 8;
+    let table1 = word(&bytes, dir(&bytes, 1) + 2) as usize * 32
+        + word(&bytes, dir(&bytes, 1) + 3) as usize * 8;
     for (at, answered) in
-        [(chunk_at(&bytes, 8, 3).end, true), (chunk_at(&bytes, 8, 1).end, false), (table1, false)]
+        [(chunk_at(&bytes, 0, 3).end, true), (chunk_at(&bytes, 0, 1).end, false), (table1, false)]
     {
         assert!(!at.is_multiple_of(32), "padding at {at}");
         let mut damaged = bytes.clone();
@@ -1252,25 +1334,29 @@ fn a_listing_checks_the_structure_and_every_entrys_metadata() {
     ));
     assert!(matches!(listed(&with_word(&g, 1, 1)), Err(CacheError::UnsupportedVersion(1))));
     assert!(matches!(listed(&with_word(&g, 4, 256)), Err(CacheError::Inconsistent("header"))));
-    assert!(matches!(listed(&with_word(&g, 15, 2)), Err(CacheError::Inconsistent("directory"))));
-    assert!(matches!(listed(&g[..g.len() - 32]), Err(CacheError::Truncated(_))));
+    assert!(matches!(
+        listed(&with_word(&g, dir(&g, 0) + 7, 2)),
+        Err(CacheError::Inconsistent("directory"))
+    ));
+    assert!(matches!(listed(&cut_short(&g)), Err(CacheError::Truncated(_))));
+    assert!(matches!(listed(&g[..g.len() - 32]), Err(CacheError::Inconsistent("last block"))));
     assert!(matches!(listed(&g[..g.len() - 1]), Err(CacheError::Inconsistent("length"))));
     let mut longer = g.clone();
     longer.extend([0; 32]);
     assert!(matches!(listed(&longer), Err(CacheError::Inconsistent("end"))));
-    // The chunks of the entry of bytes, directory words 16..24, add up to less than its
+    // The chunks of the entry of bytes, directory entry 1, add up to less than its
     // payload.
     assert!(matches!(
-        listed(&with_word(&g, 20, word(&g, 20) + 1)),
+        listed(&with_word(&g, dir(&g, 1) + 4, word(&g, dir(&g, 1) + 4) + 1)),
         Err(CacheError::Inconsistent("chunk table"))
     ));
-    let table = word(&g, 18) as usize * 32 + word(&g, 19) as usize * 8;
+    let table = word(&g, dir(&g, 1) + 2) as usize * 32 + word(&g, dir(&g, 1) + 3) as usize * 8;
     let mut padded = g.clone();
     padded[table] = 1;
     assert!(matches!(listed(&padded), Err(CacheError::Inconsistent("padding"))));
     // The last grid's metadata, at directory words 24..32: its name "velocity" and unit
     // "mm" take 20 bytes, its voxel size and transform 120, then its bounds' kind.
-    let meta = word(&g, 24) as usize * 8;
+    let meta = word(&g, dir(&g, 2)) as usize * 8;
     assert!(matches!(
         listed(&with_word(&g, meta + 35, 2)),
         Err(CacheError::Inconsistent("bounds"))
@@ -1280,7 +1366,7 @@ fn a_listing_checks_the_structure_and_every_entrys_metadata() {
     negative[meta * 4 + 27] ^= 0x80;
     assert!(listed(&negative).is_err());
     // The entry of bytes' length, after its name "readme", said to be past its block.
-    let bytes_meta = word(&g, 16) as usize * 8;
+    let bytes_meta = word(&g, dir(&g, 1)) as usize * 8;
     assert!(matches!(
         listed(&with_word(&g, bytes_meta + 3, 40)),
         Err(CacheError::Inconsistent("entry of bytes"))
@@ -1322,26 +1408,25 @@ fn grids_are_found_by_name_every_match_in_order() {
     assert_eq!(region.meta(), found.meta());
 }
 
-/// An archive written entry by entry holds the bytes `to_bytes_with` gives for them (issue
-/// 4), the committed files' among them; an entry refused for itself is not written, the
-/// writer going on, and one past the count is refused, the old file kept.
+/// An archive written entry by entry holds the bytes `to_bytes` gives for them (issue 4),
+/// the committed files' among them; an entry refused for itself is not written, the writer
+/// going on; version 2 is refused before a hidden file is made, and a writer dropped
+/// unfinished keeps the old file (ADR-0067).
 #[test]
 fn an_archive_written_entry_by_entry_is_the_one_written_at_once() {
     let dir = scratch::dir().join("archive_by_entry");
     let _fresh = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("grids.brda");
-    let mut e = golden_entries();
-    let extra = BTreeMap::from([("kind".to_owned(), "notes".to_owned())]);
-    e.insert(1, CacheEntry::bytes("readme", extra, b"brodo, 2026".to_vec()).unwrap());
-    let mut w = Writer::create(&path, e.len(), archive::WriteOptions::new()).unwrap();
+    let e = all_entries();
+    let mut w = Writer::create(&path, archive::WriteOptions::new()).unwrap();
     for x in &e {
         w.push(x, EntryOptions::default()).unwrap();
     }
     w.finish().unwrap();
     assert!(std::fs::read(&path).unwrap() == GOLDEN_2);
     let g = golden_entries();
-    let mut w = Writer::create(&path, 2, archive::WriteOptions::new()).unwrap();
+    let mut w = Writer::create(&path, archive::WriteOptions::new()).unwrap();
     for (x, encoding) in quantised(&g) {
         w.push(x, EntryOptions::new(encoding)).unwrap();
     }
@@ -1349,17 +1434,13 @@ fn an_archive_written_entry_by_entry_is_the_one_written_at_once() {
     assert!(std::fs::read(&path).unwrap() == QUANTISED);
     let t = build(&[[0, 0, 0]], &[]);
     let bytes = CacheEntry::new(&meta("g", &[]), &t, &Field::new(&t, 3_u8)).unwrap();
-    let mut w = Writer::create(&path, 2, archive::WriteOptions::new()).unwrap();
+    let mut w = Writer::create(&path, archive::WriteOptions::new()).unwrap();
     w.push(&g[0], EntryOptions::default()).unwrap();
     assert!(matches!(
         w.push(&bytes, EntryOptions::new(Encoding::Binary16)),
         Err(CacheError::NotQuantised { index: 1, value_type: Some(ValueType::U8) })
     ));
     w.push(&g[1], EntryOptions::new(Encoding::EightBit)).unwrap();
-    assert!(matches!(
-        w.push(&g[0], EntryOptions::default()),
-        Err(CacheError::EntryCount { stated: 2, written: 3 })
-    ));
     w.finish().unwrap();
     let want = to_bytes(
         &encoded(&[(&g[0], Encoding::Exact), (&g[1], Encoding::EightBit)]),
@@ -1367,12 +1448,35 @@ fn an_archive_written_entry_by_entry_is_the_one_written_at_once() {
     )
     .unwrap();
     assert_eq!(std::fs::read(&path).unwrap(), want);
-    let mut w = Writer::create(&path, 3, archive::WriteOptions::new()).unwrap();
+    assert!(matches!(Writer::create(&path, version_2()), Err(CacheError::Streamed(2))));
+    assert!(matches!(StreamWriter::new(Vec::new(), version_2()), Err(CacheError::Streamed(2))));
+    let mut w = Writer::create(&path, archive::WriteOptions::new()).unwrap();
     w.push(&g[0], EntryOptions::default()).unwrap();
-    assert!(matches!(w.finish(), Err(CacheError::EntryCount { stated: 3, written: 1 })));
+    drop(w);
     assert_eq!(std::fs::read(&path).unwrap(), want);
     let names: Vec<_> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().file_name()).collect();
     assert_eq!(names, ["grids.brda"]);
+}
+
+/// An archive streamed to a writer that cannot seek, a pipe, holds the bytes `to_bytes`
+/// gives (ADR-0067), and reads back.
+#[test]
+fn an_archive_streamed_to_a_pipe_is_the_one_written_at_once() {
+    let (mut reader, writer) = std::io::pipe().unwrap();
+    let read_all = std::thread::spawn(move || {
+        let mut bytes = Vec::new();
+        std::io::Read::read_to_end(&mut reader, &mut bytes).unwrap();
+        bytes
+    });
+    let g = golden_entries();
+    let mut w = StreamWriter::new(writer, archive::WriteOptions::new()).unwrap();
+    for (x, encoding) in quantised(&g) {
+        w.push(x, EntryOptions::new(encoding)).unwrap();
+    }
+    drop(w.finish().unwrap());
+    let bytes = read_all.join().unwrap();
+    assert!(bytes == QUANTISED);
+    assert_eq!(from_bytes(&bytes, Limits::new(u64::MAX)).unwrap().grids().len(), 2);
 }
 
 /// Reads an archive of `n` entries of one byte three times, returning the seconds the
@@ -1430,8 +1534,9 @@ fn a_paths_listing_and_region_read_what_the_bytes_do() {
         std::fs::write(&path, bytes).unwrap();
         list(&path, Limits::new(u64::MAX)).map(|_| ())
     };
-    assert!(matches!(refused(&g[..64]), Err(CacheError::Truncated("directory"))));
-    let table_beyond = with_word(&g, 10, 1 << 20);
+    assert!(matches!(refused(&g[..32]), Err(CacheError::Truncated("last block"))));
+    assert!(matches!(refused(&g[..64]), Err(CacheError::Inconsistent("last block"))));
+    let table_beyond = with_word(&g, dir(&g, 0) + 2, 1 << 20);
     assert!(matches!(refused(&table_beyond), Err(CacheError::Inconsistent("chunk table"))));
     std::fs::write(&path, to_bytes(&exact(&[]), archive::WriteOptions::new()).unwrap()).unwrap();
     assert_eq!(list(&path, Limits::new(u64::MAX)).unwrap().grids().len(), 0);
@@ -1457,11 +1562,14 @@ fn a_chunk_ending_at_the_end_of_the_file_is_read() {
 
     let e = CacheEntry::bytes("b", BTreeMap::new(), bytes.clone()).unwrap();
     let written = to_bytes(&exact(&[e]), archive::WriteOptions::new()).unwrap();
-    let table = word(&written, 10) as usize * 8;
+    let table = word(&written, dir(&written, 0) + 2) as usize * 8;
     let start = (table * 4 + 8).next_multiple_of(32);
     let mut file = with_word(&written, table + 1, 32);
+    let tail = file[dir(&file, 0) * 4..].to_vec();
     file.truncate(start);
     file.extend(&block);
+    file.resize(file.len().next_multiple_of(32), 0);
+    file.extend(&tail);
     let read = from_bytes(&file, Limits::new(u64::MAX)).unwrap();
     assert_eq!(read.bytes_entries()[0].bytes, &bytes[..]);
     let path = scratch::dir().join("archive_chunk_at_end.brda");

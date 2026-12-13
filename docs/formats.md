@@ -165,21 +165,24 @@ leaf. A lower node's origin is its upper node's and its place, and a leaf's its 
 node's and its place, so rules 10 and 11 put both in Morton order. Version 1, the same
 bytes with version 1 and rules 7 to 11 left to the writer, is not read (ADR-0054).
 
-## 3. The cache profile, format version 2
+## 3. The cache profile, format version 3
 
 Grids with their metadata in one file (ARCHITECTURE.md §4.7), and **entries of bytes**
 beside them: a name, free pairs, and bytes the profile does not read, for a format built
 on it such as Hermite data (§4, ADR-0051). Media type `application/vnd.brodo.cache;
-version=2`, stated and not registered (ADR-0041). Every part's place follows from those
-before it, with no gap, so that the same entries give the same bytes whoever writes them;
-a file of no entry is its header alone.
+version=3`, stated and not registered (ADR-0041). Every part's place follows from those
+before it, with no gap, so that the same entries give the same bytes whoever writes them.
+The directory and the count of entries come last, so that a writer writes each part once,
+in order, knowing nothing of the entries to come (ADR-0067); a reader reads the last
+block first. A file of no entry is its header and its last block.
 
 | Part | At | Size |
 | :--- | :--- | :--- |
 | header | block 0 | 1 block |
-| directory | block 1 | 1 block per entry |
-| per entry, in directory order: metadata | the block after the previous part | its length, zero-padded to a block |
+| per entry, in directory order: metadata | block 1 for the first, then the block after the previous part | its length, zero-padded to a block |
 | then its payload | the block after its metadata | its blocks |
+| directory | the block after the last entry's payload, or block 1 | 1 block per entry |
+| last block | the block after the directory, the file's last | 1 block |
 
 A grid's payload is its frozen buffer, §2, its metadata §3.3's. An entry of bytes has as
 metadata its name, a string; its byte length, `u64`, its payload's blocks × 32 less fewer
@@ -190,14 +193,20 @@ An entry's name need not be unique among the file's: the profile tells its entri
 by their place in the directory, and a format built on it by its free pairs, as Hermite
 data does (§4.1, ADR-0060).
 
-### 3.1 Header, one block
+### 3.1 Header and last block, one block each
 
 | Byte | Field | Value |
 | :--- | :--- | :--- |
 | 0 | magic | the bytes `BRDC` |
-| 4 | version | `u32` 2 |
-| 8 | entry count | `u32` |
-| 12 | unused | 20 bytes, zero |
+| 4 | version | `u32` 3 |
+| 8 | unused | 24 bytes, zero |
+
+The last block:
+
+| Byte | Field |
+| :--- | :--- |
+| 0 | entry count, `u32` |
+| 4 | unused, 28 bytes, zero |
 
 ### 3.2 Directory entry, one block
 
@@ -231,24 +240,36 @@ unread. Every other key is free.
 A reader refuses a file, before answering anything, unless:
 
 1. its length is a multiple of 32;
-2. the magic and version 2, and the header's unused bytes zero;
+2. the magic and version 3, the header's and the last block's unused bytes zero, and its
+   length at least (count + 2) × 32, so that the directory, the count's blocks before
+   the last block, follows the header;
 3. for each entry: the directory's unused words zero and its kind 0 or 1; its metadata
-   starting at the block right after the previous part, (count + 1) × 32 for the first,
-   and its payload at the block right after the metadata, both ending within the file;
-   the bytes between them zero;
+   starting at the block right after the previous part, 32 for the first, and its payload
+   at the block right after the metadata, both ending at or before the directory; the
+   bytes between them zero;
 4. a grid's metadata: strings valid UTF-8 with zero padding; the bounds kind 0 or 1, an
    empty box's corners zero and a box's least corner at or below its greatest along each
    axis; keys strictly ascending; no byte left over; the unit not empty; the voxel size
    finite and positive; the transform finite;
 5. a grid's frozen buffer passes §2.5 with the directory's value type;
-6. the last entry's payload ends where the file ends, or, with no entry, the header does;
+6. the last entry's payload ends where the directory starts, or, with no entry, the
+   header does;
 7. an entry of bytes' value type is 0, its byte length within its last block, its padding
    zero, and its metadata as above, keys strictly ascending, with no byte left over;
 8. each grid's bounds are those its leaves and tiles cover, by §2.4's tree, an empty one
    with none.
 
-Version 1, which held grids alone, its directory's kind word unused and its bounds not
-checked, is not read (ADR-0054).
+### 3.5 Version 2
+
+Version 2 is still read, and written on request by a writer given every entry at once
+(ADR-0067, TESTING.md V6). It holds the same parts but for where the count and the
+directory are: the header holds the count of entries at byte 8, `u32`, its unused bytes
+20 from byte 12; the directory follows it at block 1; the first entry's metadata follows
+the directory, at (count + 1) × 32; and the last entry's payload ends where the file ends,
+or, with no entry, the header does. It has no last block. A reader checks it as §3.4
+does, with those places, rule 2 without the last block, and rule 6 ending the payload at
+the file's end. Version 1, which held grids alone, its directory's kind word unused and
+its bounds not checked, is not read (ADR-0054).
 
 ## 4. Hermite data, version 3
 
@@ -256,7 +277,8 @@ A sign at each lattice point and, on each edge whose ends differ, where a surfac
 it, its normal there and its group (ARCHITECTURE.md §4.9, ADR-0032), held only on the
 edges that hold one (ADR-0051), in a cache file (§3). Media type
 `application/vnd.brodo.hermite; version=3` for a cache file holding a set, stated and not
-registered (ADR-0041); a reader checks it as a cache file first. Versions 1 and 2, whose
+registered (ADR-0041); a reader checks it as a cache file first, of version 3 or 2, the
+set's bytes the same in either. Versions 1 and 2, whose
 keys began `hermite.`, are not read (ADR-0053).
 
 ### 4.1 The set
@@ -343,10 +365,11 @@ samples shifted by −h/2.
 Each format carries its own version: the frozen layout in its header, the cache profile in
 its header, the archive profile in its header, Hermite data and the SDF convention in free
 pairs; which older versions a release reads is TESTING.md V6's (ADR-0038). The frozen
-layout and the cache and archive profiles are at version 2 (ADR-0051, ADR-0052), Hermite
-data at version 3 and the SDF convention at version 2, their keys under `brodo.`
-(ADR-0053). None of their earlier versions is read: before 1.0, the owner set V6's rule
-aside for them (ADR-0053, ADR-0054).
+layout is at version 2 (ADR-0052); the cache and archive profiles at version 3, their
+directory last, version 2 still read and written on request (§3.5, §8.8, ADR-0067);
+Hermite data at version 3 and the SDF convention at version 2, their keys under `brodo.`
+(ADR-0053). No other earlier version is read: before 1.0, the owner set V6's rule aside
+for them (ADR-0053, ADR-0054).
 
 Within a version only two changes are made, each recorded in CHANGELOG.md: a value type
 code (§1.1) or an archive's value encoding code (§8.5) added, which a reader that does not
@@ -366,40 +389,51 @@ The golden files in `crates/brodo/tests/data/`, written by brodo's Format-tier t
 | :--- | :--- |
 | `frozen_v2_f32.bin` | a bare frozen buffer of `f32`: leaves, and a tile at each level |
 | `frozen_v2_f64x3.bin` | a bare frozen buffer of three `f64`, the same tree |
-| `cache_v2.bin` | a cache file of two grids, `f32` and three `f32`, with bounds and a free pair, and an entry of bytes, `readme`, between them |
-| `archive_v2.bin` | an archive of the same entries as `cache_v2.bin` |
-| `archive_v2_grids.bin` | an archive of `cache_v2.bin`'s two grids alone |
-| `archive_v2_quantised.bin` | an archive of the same two grids, the first in binary16, the second in 8 bits |
+| `cache_v3.bin` | a cache file of two grids, `f32` and three `f32`, with bounds and a free pair, and an entry of bytes, `readme`, between them |
+| `cache_v3_empty.bin` | a cache file of no entry: its header and its last block |
+| `cache_v2.bin` | `cache_v3.bin`'s entries at version 2 |
+| `archive_v3.bin` | an archive of the same entries as `cache_v3.bin` |
+| `archive_v3_grids.bin` | an archive of `cache_v3.bin`'s two grids alone |
+| `archive_v3_quantised.bin` | an archive of the same two grids, the first in binary16, the second in 8 bits |
+| `archive_v2.bin` | `archive_v3.bin`'s entries at version 2 |
+| `archive_v2_grids.bin` | `archive_v3_grids.bin`'s grids at version 2 |
+| `archive_v2_quantised.bin` | `archive_v3_quantised.bin`'s grids at version 2 |
 | `hermite_v2.bin` | a cache file holding one Hermite set of version 2, `golden`, on one leaf, with two named groups: refused by its version (§4.2, rule 1) |
-| `hermite_v3.bin` | `hermite_v2.bin`'s set at version 3: its sign grid and its entry of crossings |
+| `hermite_v3.bin` | `hermite_v2.bin`'s set at version 3: its sign grid and its entry of crossings, in a cache file of version 3 |
+| `hermite_v3_cache_v2.bin` | `hermite_v3.bin`'s set in a cache file of version 2 |
 
-## 8. The archive profile, format version 2
+## 8. The archive profile, format version 3
 
 The entries of a cache file in one file, each payload cut into chunks compressed apart
-(ARCHITECTURE.md §4.7). Media type `application/vnd.brodo.archive; version=2`, stated and
+(ARCHITECTURE.md §4.7). Media type `application/vnd.brodo.archive; version=3`, stated and
 not registered (ADR-0041). It is read back as the cache file (§3) of the same entries: a
 reader decompresses each entry's chunks, in order, into its payload, restoring leaf values
 stored quantised (§8.5), and checks the cache file so made as §3.4 does. Every part's place
-follows from those before it, with no gap.
+follows from those before it, with no gap; the directory and the count of entries come
+last, as in a cache file (ADR-0067). The version is raised again when the codec changes
+(ADR-0067).
 
 | Part | At | Size |
 | :--- | :--- | :--- |
 | header | block 0 | 1 block |
-| directory | block 1 | 1 block per entry |
-| per entry, in directory order: metadata, the cache file's (§3) | the block after the previous part | its length, zero-padded to a block |
+| per entry, in directory order: metadata, the cache file's (§3) | block 1 for the first, then the block after the previous part | its length, zero-padded to a block |
 | then its chunk table, and its ranges for encoding 2 (§8.5) | the block after its metadata | 8 bytes a chunk, then 16 bytes a component for encoding 2, zero-padded to a block |
 | then each chunk, in order | the block after the previous part | its compressed length, zero-padded to a block |
+| directory | the block after the last entry's last chunk, or block 1 | 1 block per entry |
+| last block | the block after the directory, the file's last | 1 block |
 
-### 8.1 Header, one block
+### 8.1 Header and last block, one block each
 
 | Byte | Field | Value |
 | :--- | :--- | :--- |
 | 0 | magic | the bytes `BRDA` |
-| 4 | version | `u32` 2 |
-| 8 | entry count | `u32` |
+| 4 | version | `u32` 3 |
+| 8 | unused | `u32` 0 |
 | 12 | codec | `u32` 1: the LZ4 block format |
 | 16 | leaves a chunk | `u32` 512 |
 | 20 | unused | 12 bytes, zero |
+
+The last block is a cache file's (§3.1): the entry count, `u32`, then 28 bytes of zero.
 
 ### 8.2 Directory entry, one block
 
@@ -433,21 +467,23 @@ every 512 × 512 bytes, its last chunk the rest, each exact.
 A reader refuses a file, before answering anything, unless:
 
 1. its length is a multiple of 32;
-2. the magic and version 2, codec 1, 512 leaves a chunk, and the header's unused bytes zero;
+2. the magic and version 3, codec 1, 512 leaves a chunk, the header's and the last
+   block's unused bytes zero, and its length at least (count + 2) × 32, so that the
+   directory, the count's blocks before the last block, follows the header;
 3. for each entry: its kind 0 or 1, an entry of bytes' value type and encoding 0; a
    grid's value encoding 0, or 1 or 2 with a
    value type of code 1, 2, 5 or 6; for encoding 2, each range's ends finite, the least at
    or below the greatest, and their difference finite; its metadata at the block right after
-   the previous part, (count + 1) × 32 for the first, its chunk table at the block right
-   after the metadata and each chunk at the block right after the part before it, all
-   ending within the file; the bytes between parts zero;
+   the previous part, 32 for the first, its chunk table at the block right after the
+   metadata and each chunk at the block right after the part before it, all ending at or
+   before the directory; the bytes between parts zero;
 4. its chunks' lengths, none zero, add up to its payload's length, and each chunk
    decompresses to exactly its length before compression, which for a leaf chunk follows
    from rule 6's cut, read from the frozen header (§2.1) in the first chunk;
 5. the cache file so made, its leaf values restored as §8.5 says, passes §3.4;
 6. each entry's chunks are cut as §8.3 cuts its payload;
-7. the last entry's last chunk ends, padded, where the file ends, or, with no entry, the
-   header does.
+7. the last entry's last chunk ends, padded, where the directory starts, or, with no
+   entry, the header does.
 
 That a chunk's compressed bytes are those brodo's compressor gives is not checked: another
 compressor's valid LZ4 block of the same bytes is read (ADR-0016). Nor are a quantised
@@ -487,8 +523,8 @@ writer refuses a NaN, an infinity, or hi − lo beyond `f64`'s range; x' is with
 
 A reader of one grid's region, a box of voxels, decompresses that grid's first chunk, its
 last if it holds the tile values, and each leaf chunk holding a leaf whose 8 × 8 × 8 voxels
-meet the box (ADR-0016). Reading a file at a path, it reads the header, the directory,
-every entry's metadata and chunk table, and the chunks it decompresses, each with its
+meet the box (ADR-0016). Reading a file at a path, it reads the header, the last block,
+the directory, every entry's metadata and chunk table, and the chunks it decompresses, each with its
 padding; given the file's bytes whole, it reads them all. It refuses a file, before answering anything, unless:
 
 1. rules 1 to 3 and 7 of §8.4 hold, and, for every entry, its chunks' lengths add up to its
@@ -509,8 +545,9 @@ the frozen buffer does, and refuses any other, though the chunks it holds may co
 
 ### 8.7 Listing
 
-A listing reads each entry's directory entry, metadata and chunk table, and decompresses
-no chunk (ADR-0016); reading a file at a path, it reads nothing else, and given the file's
+A listing reads the header, the last block, and each entry's directory entry, metadata and
+chunk table, and decompresses no chunk (ADR-0016); reading a file at a path, it reads
+nothing else, and given the file's
 bytes whole, it reads them all. It refuses a file, before answering anything, unless:
 
 1. rules 1 to 3 and 7 of §8.4 hold, and, for every entry, its chunks' lengths add up to its
@@ -522,8 +559,16 @@ bytes whole, it reads them all. It refuses a file, before answering anything, un
 A chunk is not checked to decompress, nor a grid's bounds against its leaves and tiles,
 nor an entry of bytes' padding, nor, read at a path, a chunk's padding: a file that a whole read (§8.4) refuses may be listed.
 
-Version 1, which held grids alone, its directory's last word unused, is not read
-(ADR-0054).
+### 8.8 Version 2
+
+Version 2 is still read, and written on request by a writer given every entry at once
+(ADR-0067, TESTING.md V6). As a cache file's version 2 does (§3.5), it holds the count of
+entries in its header, at byte 8, and its directory at block 1, the first entry's
+metadata at (count + 1) × 32, and the last entry's last chunk ending, padded, where the
+file ends; it has no last block. A reader, a region's (§8.6) and a listing (§8.7) check it
+as for version 3, with those places, rule 2 without the last block, and rule 7 ending the
+last chunk at the file's end. Version 1, which held grids alone, its directory's last word
+unused, is not read (ADR-0054).
 
 ## 9. OpenVDB files
 

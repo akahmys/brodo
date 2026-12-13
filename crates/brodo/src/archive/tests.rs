@@ -59,6 +59,7 @@ fn an_archive_reads_back_as_the_cache_file_of_the_same_grids() {
 #[test]
 fn a_grid_cut_otherwise_is_refused() {
     let e = entries();
-    let bytes = bytes_with(&exact(&e), |b| Ok(vec![(b.len() / BLOCK, false)])).unwrap();
+    let one = |b: &[u8]| Ok(vec![(b.len() / BLOCK, false)]);
+    let bytes = bytes_with(&exact(&e), one, Version::Three).unwrap();
     assert!(matches!(from_bytes(&bytes, Limits::new(u64::MAX)), Err(CacheError::Chunks(0))));
 }

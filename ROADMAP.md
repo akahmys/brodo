@@ -21,13 +21,13 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   to which the 40 test modules moved, and the limit lowered to 500 lines for the coding
   agents that read a file whole (ADR-0065's amendment), the six files over it cut by role
   (2026-12-13).
-- **Next**: P16 (§2), opened by the owner on 2026-12-12: its ADRs first, each put to the
-  owner, then issue 37, issue 33 done: every setting a struct (ADR-0035's amendment of
-  2026-12-13, 2026-12-13); issue 35: values' extremes by a total order, along each axis
-  for 26-connectivity (ADR-0025's amendment of 2026-12-13, 2026-12-13); and issue 34: a
+- **Next**: P16 (§2), opened by the owner on 2026-12-12: `mestolo`'s `help`, then the
+  closing items. Done: issue 33, every setting a struct (ADR-0035's amendment of
+  2026-12-13, 2026-12-13); issue 35, values' extremes by a total order, along each axis
+  for 26-connectivity (ADR-0025's amendment of 2026-12-13, 2026-12-13); issue 34, a
   leaf's neighbours in 112 bytes, `neighbours` returning them by value (ADR-0014's
-  amendment of 2026-12-13, 2026-12-13); issue 37's version 3 decided (ADR-0067); issue
-  36 stays held (§4).
+  amendment of 2026-12-13, 2026-12-13); and issue 37, the cache and archive profiles at
+  version 3, the directory last (ADR-0067, 2026-12-14). Issue 36 stays held (§4).
 
 ## 2. Milestones
 
@@ -83,7 +83,7 @@ entries ([Issue 37](https://github.com/akahmys/brodo/issues/37)); `owner-approve
       ADR-0014 amended with the table's encoding and what `neighbours` returns;
       `manifest_reference` passing unchanged but for that return, and the benchmark items
       on gather and the Euler characteristic held to their baselines
-- [ ] Issue 37: ADR-0038 amended, or an ADR of its own, with the owner deciding that the
+- [x] Issue 37: ADR-0038 amended, or an ADR of its own, with the owner deciding that the
       archive profile's version is raised again when issue 36 lands; docs/formats.md §3,
       §4 and §8 at version 3, the directory last; `Writer::create` taking no count and
       `EntryCount` removed; version 2 still read and written on request (TESTING.md V6);

@@ -246,7 +246,7 @@ They are in the `pentola` crate (§8, ADR-0063).
 | **cache** | passing between processes, replaying frame caches | the `GridView` buffer, uncompressed | memory mapping, no copy |
 | **archive** | storing, shipping | metadata, topology and value blocks in chunks of 512 leaves, each compressed by `lz4_flex`'s block format (ADR-0016) | decompressing chunks, in parallel, into a `GridView` (one copy) |
 
-- A cache file holds a header (magic number, format version, entry count) and, per grid, its
+- A cache file holds a header (magic number, format version) and, per grid, its
   name, value type, voxel size and unit, affine transform, bounding box and free
   key-value metadata, the topology and the values; and entries of bytes, each a name,
   free pairs and bytes the profile does not read, for a format built on it,
@@ -267,11 +267,14 @@ They are in the `pentola` crate (§8, ADR-0063).
   does not interpret; the voxel size and unit are always present. The bounding box is
   worked out from the topology when a file is written; a grid with no leaf or tile has an
   empty one, a variant of its own.
-- The cache profile, format version 2: a header, a directory, then each entry's metadata
-  and payload, a grid's frozen buffer (§4.6), on block boundaries; its bytes are in
-  [docs/formats.md](docs/formats.md) §3. A reader checks the whole file, every grid's
-  buffer and bounds included, before it answers, as docs/formats.md §3.4 states (ADR-0016,
-  ADR-0052); version 1 is not read (ADR-0054).
+- The cache profile, format version 3: a header, each entry's metadata and payload, a
+  grid's frozen buffer (§4.6), on block boundaries, then the directory and a last block
+  holding the count of entries, so that a file is written front to back in one pass
+  (ADR-0067); its bytes are in [docs/formats.md](docs/formats.md) §3. A reader checks the
+  whole file, every grid's buffer and bounds included, before it answers, as
+  docs/formats.md §3.4 states (ADR-0016, ADR-0052). Version 2, its directory after the
+  header, is read too, and written by `to_bytes` and `write` when `WriteOptions` asks for
+  it (`cache::Version`); version 1 is not read (ADR-0054).
 - Each format's module reads and writes in one shape (ADR-0055): `from_bytes(bytes, …)`
   reads bytes and `read(path, …)` a file, the limit last wherever reading makes more than
   its input; `to_bytes(…)` makes the bytes and `write(path, …)` a file. colino's mesh
@@ -288,24 +291,30 @@ They are in the `pentola` crate (§8, ADR-0063).
   written whole: to a hidden file beside it, flushed and renamed over it, so that a
   reader, a mapping process among them, sees the old file or the new one; the directory
   must be writable, and a process killed while writing may leave the hidden file behind.
-- A cache file or an archive is also written one entry at a time (`cache::Writer`,
-  `archive::Writer`), holding one entry's memory: made for a count of entries, its
-  directory written last over zeros, and replacing the file whole when finished; one
-  short of its count, or dropped unfinished, leaves the old file. Its bytes are those
-  `to_bytes` gives for the same entries (ADR-0055).
+- A cache file or an archive is also written one entry at a time, holding one entry's
+  memory, each part once and in order: to any `Write`, a pipe among them
+  (`cache::StreamWriter`, `archive::StreamWriter`), or at a path (`cache::Writer`,
+  `archive::Writer`), replacing the file whole when finished, one dropped unfinished
+  leaving the old file. Neither is told a count of entries, and neither writes version 2,
+  whose directory comes first. Its bytes are those `to_bytes` gives for the same entries
+  (ADR-0055, ADR-0067).
 - A cache file is read by copying it into an aligned buffer (`cache::read`) or by
   mapping it into memory without a copy (`CacheFile::map`, under the default feature
   `mmap`); both go through one parser. Mapping is brodo's only unsafe code, in one module
   (ADR-0008); `CacheFile::map` is an `unsafe fn`, its caller promising that the file stays
   unchanged while it is mapped.
-- The archive profile, format version 2, under the feature `archive`, opted into: a
-  header, a directory, then each entry's metadata, its chunk table and its chunks on block
-  boundaries, an entry of bytes cut every 256 KiB; its bytes are in
-  [docs/formats.md](docs/formats.md) §8, and version 1 is not read (ADR-0054). A reader
+- The archive profile, format version 3, under the feature `archive`, opted into: a
+  header, each entry's metadata, its chunk table and its chunks on block boundaries, an
+  entry of bytes cut every 256 KiB, then the directory and a last block holding the count
+  of entries, as a cache file's (ADR-0067); its bytes are in
+  [docs/formats.md](docs/formats.md) §8. Version 2, its directory after the header, is
+  read too, and written on request as a cache file's is (`archive::Version`); version 1 is
+  not read (ADR-0054). A reader
   decompresses the chunks in parallel into the cache file of the same entries and checks it
   as a cache file, so that an archive is read as a `CacheFile` (`archive::read`); at a
   path it reads one entry at a time, holding the cache file and one entry's compressed
-  bytes, a pipe or a device read whole (ADR-0016's amendment of 2026-11-28); it also
+  bytes, the last block and the directory first, a pipe or a device read whole
+  (ADR-0016's amendment of 2026-11-28); it also
   checks the rest docs/formats.md §8.4 states, how each grid is cut into chunks among it,
   but not that a chunk's compressed bytes are brodo's compressor's. It carries no checksum
   (ADR-0016). It is written whole, as a cache file is.
@@ -322,15 +331,16 @@ They are in the `pentola` crate (§8, ADR-0063).
   checked as docs/formats.md §8.6 states; a chunk not decompressed is not checked. Its
   `RegionView` answers every voxel within the box and refuses one outside it, whatever
   the chunks held cover, so that what it answers does not follow from how the grid is cut
-  (ADR-0016). Read at a path, it reads only the header, the directory, every entry's
-  metadata and chunk table, and the chunks it decompresses, one call each in parallel,
+  (ADR-0016). Read at a path, it reads only the header, the last block, the directory,
+  every entry's metadata and chunk table, and the chunks it decompresses, one call each in parallel,
   within the length the file reports, its limit bounding the bytes read; the padding of a
   part it does not read is not checked.
 - An archive is listed without decompressing a chunk (`archive::list`): each grid's
   number, metadata, bounds, value type and encoding, and each entry of bytes' name, pairs
   and length, from its directory and metadata, checked as docs/formats.md §8.7 states; a
   grid found there is read alone as the region of its bounds (ADR-0016). Listed at a path,
-  it reads only the header, the directory and every entry's metadata and chunk table.
+  it reads only the header, the last block, the directory and every entry's metadata and
+  chunk table.
 - Grids are found by name in every file brodo reads, every grid of the name in the file's
   order, since names may repeat: in a file read (`CacheFile::grids_named`), in an
   archive's listing (`Listing::grids_named`), and in a `.vdb` read for one name

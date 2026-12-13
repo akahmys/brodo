@@ -1,6 +1,6 @@
 //! Writing cache files (ARCHITECTURE.md §4.7, docs/formats.md §3): each entry's metadata
-//! encoded, the header and directory first, every grid's buffer on a 32-byte boundary, to
-//! bytes or a path replaced whole.
+//! encoded, every grid's buffer on a 32-byte boundary, the header first and, for version 3,
+//! the directory and the count last, to bytes, a path replaced whole, or any `Write`.
 
 use super::*;
 
@@ -61,27 +61,64 @@ pub(crate) fn encode_meta(m: &GridMeta, b: Bounds) -> Result<Vec<u8>, CacheError
     Ok(out)
 }
 
-/// How a cache file is written (ADR-0035): nothing to choose yet, so that what is chosen
-/// later, such as the version written, is added without breaking a call.
+/// A cache file's format version (docs/formats.md §3, ADR-0067).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 #[non_exhaustive]
-pub struct WriteOptions {}
+pub enum Version {
+    /// Version 2, its directory first (§3.5): written only by `to_bytes` and `write`, which
+    /// are given every entry at once.
+    Two,
+    /// Version 3, its directory last.
+    #[default]
+    Three,
+}
+
+/// How a cache file is written (ADR-0035): its version, 3 by `Default`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[non_exhaustive]
+pub struct WriteOptions {
+    /// The format version written.
+    pub version: Version,
+}
 
 impl WriteOptions {
     /// The options as they are by default.
     pub const fn new() -> WriteOptions {
-        WriteOptions {}
+        WriteOptions { version: Version::Three }
+    }
+
+    /// The same options, writing `version`.
+    #[must_use]
+    pub const fn with_version(self, version: Version) -> WriteOptions {
+        WriteOptions { version, ..self }
     }
 }
 
 /// The bytes of a cache file holding `entries`, in order, written by `options`.
 pub fn to_bytes(entries: &[CacheEntry], options: WriteOptions) -> Result<Vec<u8>, CacheError> {
-    let WriteOptions {} = options;
-    let mut sink = Sink::begin(std::io::Cursor::new(Vec::new()), top(entries.len())?)?;
+    let out = std::io::Cursor::new(Vec::new());
+    Ok(whole(out, entries, options.version)?.into_inner())
+}
+
+/// Writes a cache file of `entries` to `out` at `version`: version 2 seeks back to write
+/// its directory, version 3 writes it last.
+fn whole<W: std::io::Write + std::io::Seek>(
+    out: W,
+    entries: &[CacheEntry],
+    version: Version,
+) -> Result<W, CacheError> {
+    let first = match version {
+        Version::Two => entries.len(),
+        Version::Three => 0,
+    };
+    let mut sink = Sink::begin(out, top(version, first)?, first)?;
     for e in entries {
         push_to(&mut sink, e)?;
     }
-    Ok(sink.end()?.into_inner())
+    match version {
+        Version::Two => sink.end_first(),
+        Version::Three => sink.end(),
+    }
 }
 
 /// An entry as the cache file places it: its metadata's length in bytes, its payload's in
@@ -93,15 +130,21 @@ pub(crate) struct Part {
     pub(crate) kind: u32,
 }
 
-/// The header and directory of a cache file of `parts`, and the block each payload starts
-/// at; each metadata starts at the block after the part before it.
+/// A cache file's header, its directory with its last block, and where each payload starts.
 #[cfg(feature = "archive")]
-pub(crate) fn head(parts: &[Part]) -> Result<(Vec<u8>, Vec<usize>), CacheError> {
+pub(crate) type Head = (Vec<u8>, Vec<u8>, Vec<usize>);
+
+/// The header of a cache file of `parts` at version 3, its directory and last block, and
+/// the block each payload starts at; each metadata starts at the block after the part
+/// before it, the first at block 1.
+#[cfg(feature = "archive")]
+pub(crate) fn head(parts: &[Part]) -> Result<Head, CacheError> {
     let mut head = Vec::new();
-    for x in [MAGIC, VERSION, u32_of(parts.len())?, 0, 0, 0, 0, 0] {
+    for x in [MAGIC, VERSION, 0, 0, 0, 0, 0, 0] {
         put_u32(&mut head, x);
     }
-    let mut at = 1 + parts.len();
+    let mut tail = Vec::new();
+    let mut at = 1;
     let mut places = Vec::new();
     for p in parts {
         let (meta_at, grid_at) = (at, at + p.meta_len.div_ceil(BLOCK));
@@ -116,26 +159,31 @@ pub(crate) fn head(parts: &[Part]) -> Result<(Vec<u8>, Vec<usize>), CacheError> 
             0,
             0,
         ] {
-            put_u32(&mut head, x);
+            put_u32(&mut tail, x);
         }
         places.push(grid_at);
     }
-    u32_of(at)?;
-    Ok((head, places))
+    for x in [u32_of(parts.len())?, 0, 0, 0, 0, 0, 0, 0] {
+        put_u32(&mut tail, x);
+    }
+    u32_of(at + parts.len() + 1)?;
+    Ok((head, tail, places))
 }
 
-/// A cache file's header for `count` entries.
-fn top(count: usize) -> Result<[u32; 8], CacheError> {
-    Ok([MAGIC, VERSION, u32_of(count)?, 0, 0, 0, 0, 0])
+/// A cache file's header at `version`, for version 2 stating `count` entries.
+fn top(version: Version, count: usize) -> Result<[u32; 8], CacheError> {
+    Ok(match version {
+        Version::Two => [MAGIC, VERSION_2, u32_of(count)?, 0, 0, 0, 0, 0],
+        Version::Three => [MAGIC, VERSION, 0, 0, 0, 0, 0, 0],
+    })
 }
 
-/// A file being written entry by entry to `out`: its header and a directory of zeros for
-/// the entries stated, then each entry as it comes, the directory written last.
+/// A file being written entry by entry to `out`: its header, then, for version 2, a
+/// directory of zeros for the entries it states, then each entry as it comes; the
+/// directory is written last, after them or, for version 2, over its zeros.
 #[derive(Debug)]
 pub(crate) struct Sink<W> {
     out: W,
-    /// The entries the directory has room for.
-    stated: usize,
     /// The directory's entries of the entries written.
     directory: Vec<u8>,
     /// The entries written.
@@ -146,32 +194,23 @@ pub(crate) struct Sink<W> {
     failed: bool,
 }
 
-impl<W: std::io::Write + std::io::Seek> Sink<W> {
-    /// Writes `header` and a directory of zeros for the entries it counts, its third word.
-    pub(crate) fn begin(mut out: W, header: [u32; 8]) -> Result<Self, CacheError> {
-        let [_, _, count, ..] = header;
-        let stated = usize::try_from(count).map_err(|_| CacheError::TooLarge)?;
+impl<W: std::io::Write> Sink<W> {
+    /// Writes `header` and `room` blocks of zeros, version 2's directory.
+    pub(crate) fn begin(mut out: W, header: [u32; 8], room: usize) -> Result<Self, CacheError> {
         let mut words = Vec::new();
         for x in header {
             put_u32(&mut words, x);
         }
         out.write_all(&words)?;
-        let zeros = u64::try_from(stated.checked_mul(BLOCK).ok_or(CacheError::TooLarge)?)
-            .map_err(|_| CacheError::TooLarge)?;
-        std::io::copy(&mut std::io::Read::take(std::io::repeat(0), zeros), &mut out)?;
-        let at = stated.checked_add(1).ok_or(CacheError::TooLarge)?;
-        Ok(Self { out, stated, directory: Vec::new(), written: 0, at, failed: false })
+        zeros(&mut out, room.checked_mul(BLOCK).ok_or(CacheError::TooLarge)?)?;
+        let at = room.checked_add(1).ok_or(CacheError::TooLarge)?;
+        Ok(Self { out, directory: Vec::new(), written: 0, at, failed: false })
     }
 
-    /// The place the next entry takes, refused once writing has failed or every entry
-    /// stated is written.
+    /// The place the next entry takes, refused once writing has failed.
     pub(crate) fn next(&self) -> Result<usize, CacheError> {
         if self.failed {
             return Err(CacheError::WriterFailed);
-        }
-        if self.written == self.stated {
-            let written = self.stated.saturating_add(1);
-            return Err(CacheError::EntryCount { stated: self.stated, written });
         }
         Ok(self.written)
     }
@@ -196,16 +235,28 @@ impl<W: std::io::Write + std::io::Seek> Sink<W> {
         Ok(())
     }
 
-    /// Writes the directory over its zeros and gives `out`, refused once writing has
-    /// failed or short of the entries stated.
+    /// Writes the directory and the last block holding the count, version 3's, and gives
+    /// `out`, refused once writing has failed.
     pub(crate) fn end(mut self) -> Result<W, CacheError> {
         if self.failed {
             return Err(CacheError::WriterFailed);
         }
-        if self.written != self.stated {
-            return Err(CacheError::EntryCount { stated: self.stated, written: self.written });
+        // The last block's place, past the directory, is a block number as the others are.
+        u32_of(self.at.checked_add(self.written).ok_or(CacheError::TooLarge)?)?;
+        let mut last = Vec::new();
+        for x in [u32_of(self.written)?, 0, 0, 0, 0, 0, 0, 0] {
+            put_u32(&mut last, x);
         }
-        self.out.seek(std::io::SeekFrom::Start(32))?;
+        self.out.write_all(&self.directory)?;
+        self.out.write_all(&last)?;
+        Ok(self.out)
+    }
+}
+
+impl<W: std::io::Write + std::io::Seek> Sink<W> {
+    /// Writes the directory over its zeros after the header, version 2's, and gives `out`.
+    pub(crate) fn end_first(mut self) -> Result<W, CacheError> {
+        self.out.seek(std::io::SeekFrom::Start(BLOCK as u64))?;
         self.out.write_all(&self.directory)?;
         Ok(self.out)
     }
@@ -219,10 +270,7 @@ pub(crate) fn zeros(out: &mut impl std::io::Write, n: usize) -> std::io::Result<
 
 /// Writes `e` as the next entry of `sink`: its metadata, at the block the part before it
 /// ends at, then its payload at the next block.
-fn push_to<W: std::io::Write + std::io::Seek>(
-    sink: &mut Sink<W>,
-    e: &CacheEntry,
-) -> Result<(), CacheError> {
+fn push_to<W: std::io::Write>(sink: &mut Sink<W>, e: &CacheEntry) -> Result<(), CacheError> {
     sink.next()?;
     let (meta, p) = e.part()?;
     let meta_at = sink.at;
@@ -247,8 +295,47 @@ fn push_to<W: std::io::Write + std::io::Seek>(
     })
 }
 
-/// A cache file being written at a path entry by entry, each entry's memory needed only
-/// while it is written: made for a count of entries, given each in turn by
+/// A cache file of version 3 written to `out` entry by entry, each part once and in order
+/// with no seek, so that `out` may be a pipe (ADR-0067): its header written when it is
+/// made, each entry given in turn by `push`, and its directory and the count of entries by
+/// `finish`. Its bytes are those `to_bytes` gives for the same entries.
+#[derive(Debug)]
+pub struct StreamWriter<W: std::io::Write> {
+    sink: Sink<W>,
+}
+
+impl<W: std::io::Write> StreamWriter<W> {
+    /// Begins a cache file on `out`, written by `options`, its header written. Version 2,
+    /// whose directory comes first, is refused, `CacheError::Streamed`.
+    pub fn new(out: W, options: WriteOptions) -> Result<Self, CacheError> {
+        streamed(options.version)?;
+        Ok(Self { sink: Sink::begin(out, top(Version::Three, 0)?, 0)? })
+    }
+
+    /// Writes `entry` as the next entry. An entry refused for itself, too large for the
+    /// format's fields, is not written, and the writer goes on; after an error writing,
+    /// every call is refused, `WriterFailed`.
+    pub fn push(&mut self, entry: &CacheEntry) -> Result<(), CacheError> {
+        push_to(&mut self.sink, entry)
+    }
+
+    /// Writes the directory and the last block, and gives back `out`, unflushed; a writer
+    /// whose writing failed is refused, `WriterFailed`.
+    pub fn finish(self) -> Result<W, CacheError> {
+        self.sink.end()
+    }
+}
+
+/// Refuses a version a writer taking entries one by one cannot write.
+pub(crate) fn streamed(version: Version) -> Result<(), CacheError> {
+    match version {
+        Version::Two => Err(CacheError::Streamed(VERSION_2)),
+        Version::Three => Ok(()),
+    }
+}
+
+/// A cache file of version 3 being written at a path entry by entry, each entry's memory
+/// needed only while it is written: made with no count of entries, given each in turn by
 /// `push`, and ended by `finish`, which replaces the file at the path whole as `write`
 /// does. Its bytes are those `to_bytes` gives for the same entries.
 ///
@@ -256,33 +343,31 @@ fn push_to<W: std::io::Write + std::io::Seek>(
 /// unfinished, or whose `finish` is refused, removes it and leaves the old file.
 #[derive(Debug)]
 pub struct Writer {
-    sink: Sink<std::io::BufWriter<std::fs::File>>,
+    stream: StreamWriter<std::io::BufWriter<std::fs::File>>,
     file: Hidden,
 }
 
 impl Writer {
-    /// Begins a cache file at `path` for `count` entries, written by `options`: its hidden
-    /// file made new, its header and a directory of zeros written.
-    pub fn create(path: &Path, count: usize, options: WriteOptions) -> Result<Self, CacheError> {
-        let WriteOptions {} = options;
+    /// Begins a cache file at `path`, written by `options`: its hidden file made new and
+    /// its header written. Version 2, whose directory comes first, is refused,
+    /// `CacheError::Streamed`, before the hidden file is made.
+    pub fn create(path: &Path, options: WriteOptions) -> Result<Self, CacheError> {
+        streamed(options.version)?;
         let (file, out) = Hidden::create(path)?;
-        Ok(Self { sink: Sink::begin(out, top(count)?)?, file })
+        Ok(Self { stream: StreamWriter::new(out, options)?, file })
     }
 
-    /// Writes `entry` as the next entry. An entry refused for itself, too large for the
-    /// format's fields, is not written, and the writer goes on; one past the count stated
-    /// is refused, `EntryCount`; after an error writing, every call is refused,
-    /// `WriterFailed`.
+    /// Writes `entry` as the next entry, as `StreamWriter::push` does.
     pub fn push(&mut self, entry: &CacheEntry) -> Result<(), CacheError> {
-        push_to(&mut self.sink, entry)
+        self.stream.push(entry)
     }
 
-    /// Writes the directory, flushes the file to the disk and renames it over the path. A
-    /// writer given fewer entries than its count is refused, `EntryCount`, and one whose
-    /// writing failed, `WriterFailed`; either leaves the old file.
+    /// Writes the directory and the last block, flushes the file to the disk and renames
+    /// it over the path. A writer whose writing failed is refused, `WriterFailed`, and
+    /// leaves the old file.
     pub fn finish(self) -> Result<(), CacheError> {
-        let Self { sink, file } = self;
-        let out = sink.end()?;
+        let Self { stream, file } = self;
+        let out = stream.finish()?;
         file.commit(out)?;
         Ok(())
     }
@@ -298,11 +383,10 @@ static WRITES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(
 /// write that fails leaves the old one. The directory must be writable; a process killed
 /// while writing may leave the hidden file behind.
 pub fn write(path: &Path, entries: &[CacheEntry], options: WriteOptions) -> Result<(), CacheError> {
-    let mut w = Writer::create(path, entries.len(), options)?;
-    for e in entries {
-        w.push(e)?;
-    }
-    w.finish()
+    let (file, out) = Hidden::create(path)?;
+    let out = whole(out, entries, options.version)?;
+    file.commit(out)?;
+    Ok(())
 }
 
 /// A hidden file beside a path, being written to replace it as `write` states: removed

@@ -332,7 +332,7 @@ impl Hermite {
 
     /// The cache entries of the set named `set`: its sign grid, with `meta`, and its entry
     /// of bytes holding the crossings, named as `meta` is (docs/formats.md §4), for a cache
-    /// file of version 2. `meta` may hold no key beginning `brodo.`, and so does not state
+    /// file of version 2 or 3. `meta` may hold no key beginning `brodo.`, and so does not state
     /// the SDF convention (`SDF_KEY`).
     pub fn entries(&self, set: &str, meta: &GridMeta) -> Result<Vec<CacheEntry>, HermiteError> {
         let sign = self.sign_entry(set, meta)?;

@@ -26,9 +26,18 @@ use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout};
 const GOLDEN: &[&str] = &[
     "frozen_v2_f32.bin",
     "frozen_v2_f64x3.bin",
+    "cache_v3.bin",
+    "cache_v3_empty.bin",
     "cache_v2.bin",
     "hermite_v2.bin",
     "hermite_v3.bin",
+    "hermite_v3_cache_v2.bin",
+    #[cfg(feature = "archive")]
+    "archive_v3.bin",
+    #[cfg(feature = "archive")]
+    "archive_v3_grids.bin",
+    #[cfg(feature = "archive")]
+    "archive_v3_quantised.bin",
     #[cfg(feature = "archive")]
     "archive_v2.bin",
     #[cfg(feature = "archive")]
@@ -361,10 +370,20 @@ fn damaged_words(bytes: &[u8]) -> Vec<usize> {
     let word = |at: usize| u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap()) as usize;
     let mut starts = vec![0];
     // A cache file's metadata and buffers; an archive's metadata and chunk tables.
+    // Version 2's directory follows its header, version 3's comes before its last block.
     if bytes.starts_with(b"BRDC") || bytes.starts_with(b"BRDA") {
-        for i in 0..word(8).min(2) {
-            starts.push(word(32 * (1 + i)) * 32);
-            starts.push(word(32 * (1 + i) + 8) * 32);
+        let last = bytes.len().saturating_sub(32).max(32);
+        let (count, listed) = match word(4) {
+            2 => (word(8), 32),
+            _ if bytes.len() >= 64 => (word(last), last.saturating_sub(32 * word(last))),
+            _ => (0, 32),
+        };
+        for i in 0..count.min(2) {
+            let d = listed + 32 * i;
+            if d + 12 <= bytes.len() {
+                starts.push(word(d) * 32);
+                starts.push(word(d + 8) * 32);
+            }
         }
     }
     let mut at: Vec<usize> = starts.iter().flat_map(|s| (*s..*s + 96).step_by(4)).collect();
@@ -546,7 +565,9 @@ fn archive_with_a_shared_leaf() -> Vec<u8> {
     let grids = [(&entry, brodo::archive::EntryOptions::default())];
     let bytes = brodo::archive::to_bytes(&grids, brodo::archive::WriteOptions::new()).unwrap();
     let word = |b: &[u8], at: usize| u32::from_le_bytes(b[at..at + 4].try_into().unwrap()) as usize;
-    let (table, chunks) = (word(&bytes, 40) * 32, word(&bytes, 44));
+    // The one entry's directory entry, before the last block: its chunk table and count.
+    let d = bytes.len() - 64;
+    let (table, chunks) = (word(&bytes, d + 8) * 32, word(&bytes, d + 12));
     assert_eq!(chunks, 2, "the nodes, then the leaves");
     let (raw, len) = (word(&bytes, table) * 32, word(&bytes, table + 4));
     let start = (table + 8 * chunks).next_multiple_of(32);

@@ -8,8 +8,9 @@ use std::path::Path;
 
 use rayon::prelude::*;
 
-use super::check::{directory_end, header, span};
+use super::check::{header, places, span};
 use crate::cache::read::Cursor;
+use crate::cache::read::{VERSION_2_LAYOUT, last_block};
 use crate::error::CacheError;
 use crate::frozen::BLOCK;
 
@@ -46,21 +47,23 @@ pub(super) struct Pieces {
 }
 
 impl Pieces {
-    /// The file at `path` with its header, its directory and every entry's metadata and
-    /// chunk table read: what checking its structure takes (docs/formats.md §8.6, rule 1).
+    /// The file at `path` with its header, its last block, its directory and every entry's
+    /// metadata and chunk table read: what checking its structure takes (docs/formats.md
+    /// §8.6, rule 1).
     pub(super) fn open(path: &Path, limit: u64) -> Result<Self, CacheError> {
         let file = File::open(path)?;
         let total = usize::try_from(file.metadata()?.len()).map_err(|_| CacheError::TooLarge)?;
         let mut p = Self { file, total, held: BTreeMap::new(), read: 0, limit };
         p.fetch(std::slice::from_ref(&(0..total.min(BLOCK))))?;
         let top = p.get(0..BLOCK).ok_or(CacheError::Truncated("header"))?;
-        let end = directory_end(header(&mut Cursor { rest: top, what: "header" })?)?;
-        if end > total {
-            return Err(CacheError::Truncated("directory"));
+        let (version, _) = header(&mut Cursor { rest: top, what: "header" })?;
+        if version != VERSION_2_LAYOUT && total >= 2 * BLOCK {
+            p.fetch(std::slice::from_ref(&last_block(total)))?;
         }
-        p.fetch(std::slice::from_ref(&(BLOCK..end)))?;
-        let listed = p.get(BLOCK..end).ok_or(CacheError::Truncated("directory"))?;
-        let spans = listed.chunks(BLOCK).filter_map(|e| span(e, total)).collect::<Vec<_>>();
+        let l = places(&p)?;
+        p.fetch(std::slice::from_ref(&l.directory))?;
+        let listed = p.get(l.directory.clone()).ok_or(CacheError::Truncated("directory"))?;
+        let spans = listed.chunks(BLOCK).filter_map(|e| span(e, l.end)).collect::<Vec<_>>();
         p.fetch(&spans)?;
         Ok(p)
     }

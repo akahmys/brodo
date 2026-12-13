@@ -4,9 +4,10 @@
 //! listed in `UNTRUSTED_INPUT`, indexes nothing (CODING.md Rule 3), checks what it reads
 //! before it answers, and is fuzzed (TESTING.md T6).
 //!
-//! The bytes are in `docs/formats.md` §8, which this code follows: version 2, which holds
-//! entries of bytes beside grids (ADR-0051); version 1 is neither read nor written
-//! (ADR-0054). A region's read (§8.6) checks the archive's structure and only the chunks
+//! The bytes are in `docs/formats.md` §8, which this code follows: version 3, which puts
+//! its directory last so that an archive is written in one pass (ADR-0067), and version 2
+//! before it, read and written on request (§8.8); both hold entries of bytes beside grids
+//! (ADR-0051); version 1 is neither read nor written (ADR-0054). A region's read (§8.6) checks the archive's structure and only the chunks
 //! it decompresses; a listing (§8.7) checks the structure and every entry's metadata, and
 //! decompresses nothing. Both, at a path, read only what they check (`Pieces`); a whole
 //! read at a path reads one entry at a time (`Stream`); and the structure's checks run over
@@ -27,11 +28,13 @@ mod write;
 pub use list::{ListedBytes, ListedGrid, Listing, list, list_from_bytes};
 pub use read::{from_bytes, read};
 pub use region::{Region, RegionView, read_region, region_from_bytes};
-pub use write::{Writer, to_bytes, write};
+pub use write::{StreamWriter, Writer, to_bytes, write};
 
 use crate::kind::ARCHIVE_MAGIC as MAGIC;
 /// The format version this build reads and writes.
-const VERSION: u32 = 2;
+const VERSION: u32 = 3;
+/// The version before, still read and written on request (docs/formats.md §8.8).
+const VERSION_2: u32 = 2;
 /// Blocks a chunk of an entry of bytes holds, 512 × 512 bytes, but its last (§8.3).
 const BYTES_CHUNK: usize = 512 * 512 / BLOCK;
 /// The LZ4 block format, the only codec (ADR-0016).
@@ -81,16 +84,36 @@ impl EntryOptions {
     }
 }
 
-/// How an archive is written (ADR-0035): nothing to choose yet, so that what is chosen
-/// later, such as the version written, is added without breaking a call.
+/// An archive's format version (docs/formats.md §8, ADR-0067).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 #[non_exhaustive]
-pub struct WriteOptions {}
+pub enum Version {
+    /// Version 2, its directory first (§8.8): written only by `to_bytes` and `write`, which
+    /// are given every entry at once.
+    Two,
+    /// Version 3, its directory last.
+    #[default]
+    Three,
+}
+
+/// How an archive is written (ADR-0035): its version, 3 by `Default`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[non_exhaustive]
+pub struct WriteOptions {
+    /// The format version written.
+    pub version: Version,
+}
 
 impl WriteOptions {
     /// The options as they are by default.
     pub const fn new() -> WriteOptions {
-        WriteOptions {}
+        WriteOptions { version: Version::Three }
+    }
+
+    /// The same options, writing `version`.
+    #[must_use]
+    pub const fn with_version(self, version: Version) -> WriteOptions {
+        WriteOptions { version, ..self }
     }
 }
 

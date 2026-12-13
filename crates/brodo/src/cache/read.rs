@@ -127,32 +127,91 @@ pub(crate) fn range(
     Ok(start..end)
 }
 
-/// Reads a header's first two words, refusing any but `magic` and `version`.
+/// Reads a header's first three words, refusing any magic number but `magic` and any
+/// version but those of `versions`: the version, and the third word, version 2's count of
+/// entries.
 pub(crate) fn magic_and_version(
     c: &mut Cursor<'_>,
     magic: u32,
-    version: u32,
-) -> Result<(), CacheError> {
+    versions: [u32; 2],
+) -> Result<(u32, u32), CacheError> {
     let found = c.u32()?;
     if found != magic {
         return Err(CacheError::BadMagic(found));
     }
-    let found = c.u32()?;
-    if found != version {
-        return Err(CacheError::UnsupportedVersion(found));
+    let version = c.u32()?;
+    if !versions.contains(&version) {
+        return Err(CacheError::UnsupportedVersion(version));
     }
-    Ok(())
+    Ok((version, c.u32()?))
 }
 
-/// Reads the header block: the magic number, a format version this build reads, and unused
-/// words of zero. Returns the entry count.
-fn header(c: &mut Cursor<'_>) -> Result<u32, CacheError> {
-    magic_and_version(c, MAGIC, VERSION)?;
-    let count = c.u32()?;
+/// Where a cache file's or an archive's parts lie (docs/formats.md §3, §3.5, §8, §8.8).
+#[derive(Debug, Clone)]
+pub(crate) struct Layout {
+    /// The count of entries.
+    pub(crate) count: usize,
+    /// The byte the first entry starts at.
+    pub(crate) first: usize,
+    /// The directory's bytes.
+    pub(crate) directory: std::ops::Range<usize>,
+    /// The byte the last entry ends at: the directory's start, or, for version 2, the
+    /// file's end.
+    pub(crate) end: usize,
+}
+
+/// The version whose directory comes first, of either profile (docs/formats.md §3.5, §8.8).
+pub(crate) const VERSION_2_LAYOUT: u32 = VERSION_2;
+
+/// The block holding the count of entries at the end of a file of version 3 and `total`
+/// bytes, where it lies: never the header, so that a file of one block has none.
+pub(crate) fn last_block(total: usize) -> std::ops::Range<usize> {
+    total.saturating_sub(BLOCK).max(BLOCK)..total
+}
+
+/// Where the parts of a file of `version` and `total` bytes lie: for version 2, the
+/// directory first, its header's count `stated`; for a later one, the directory last, the
+/// count in `last`, its last block, `stated` then unused.
+pub(crate) fn layout(
+    version: u32,
+    stated: u32,
+    total: usize,
+    last: Option<&[u8]>,
+) -> Result<Layout, CacheError> {
+    let too_long = || CacheError::Truncated("directory");
+    if version == VERSION_2_LAYOUT {
+        let count = usize::try_from(stated).map_err(|_| too_long())?;
+        let first = count.checked_add(1).and_then(|n| n.checked_mul(BLOCK)).ok_or_else(too_long)?;
+        if first > total {
+            return Err(too_long());
+        }
+        return Ok(Layout { count, first, directory: BLOCK..first, end: total });
+    }
+    if stated != 0 {
+        return Err(CacheError::Inconsistent("header"));
+    }
+    let mut c =
+        Cursor { rest: last.ok_or(CacheError::Truncated("last block"))?, what: "last block" };
+    let count = usize::try_from(c.u32()?).map_err(|_| too_long())?;
+    if !zero(c.take(BLOCK - 4)?) {
+        return Err(CacheError::Inconsistent("last block"));
+    }
+    let blocks = count.checked_add(2).and_then(|n| n.checked_mul(BLOCK)).ok_or_else(too_long)?;
+    if blocks > total {
+        return Err(too_long());
+    }
+    let directory = total - blocks + BLOCK..total - BLOCK;
+    Ok(Layout { count, first: BLOCK, end: directory.start, directory })
+}
+
+/// Reads a cache file's header: its version and its third word, refusing unused bytes but
+/// zeros.
+fn header(c: &mut Cursor<'_>) -> Result<(u32, u32), CacheError> {
+    let found = magic_and_version(c, MAGIC, [VERSION, VERSION_2])?;
     if !zero(c.take(BLOCK - 12)?) {
         return Err(CacheError::Inconsistent("header"));
     }
-    Ok(count)
+    Ok(found)
 }
 
 /// An entry of bytes' metadata: its name, its byte length and its free pairs, in the bytes
@@ -186,16 +245,13 @@ pub(crate) fn index(all: &[u8]) -> Result<Index, CacheError> {
     if all.as_ptr().align_offset(BLOCK) != 0 {
         return Err(CacheError::Inconsistent("alignment"));
     }
-    let mut c = Cursor { rest: all, what: "header" };
-    let count = header(&mut c)?;
-    c.what = "directory";
-    let mut after = usize::try_from(count)
-        .ok()
-        .and_then(|n| n.checked_add(1))
-        .and_then(|n| n.checked_mul(BLOCK))
-        .ok_or(CacheError::Truncated("directory"))?;
-    let mut index = Index { version: VERSION, grids: Vec::new(), bytes: Vec::new() };
-    for _ in 0..count {
+    let (version, stated) = header(&mut Cursor { rest: all, what: "header" })?;
+    let l = layout(version, stated, all.len(), all.get(last_block(all.len())))?;
+    let listed = all.get(l.directory.clone()).ok_or(CacheError::Truncated("directory"))?;
+    let mut c = Cursor { rest: listed, what: "directory" };
+    let mut after = l.first;
+    let mut index = Index { version, grids: Vec::new(), bytes: Vec::new() };
+    for _ in 0..l.count {
         let [meta_at, meta_len, at, blocks, value_type, kind, r1, r2] = [(); 8].map(|()| c.u32());
         let kind = kind?;
         let kind_ok = kind == KIND_GRID || kind == KIND_BYTES;
@@ -204,12 +260,12 @@ pub(crate) fn index(all: &[u8]) -> Result<Index, CacheError> {
         }
         let meta_len =
             usize::try_from(meta_len?).map_err(|_| CacheError::Inconsistent("directory"))?;
-        let meta = range(meta_at?, meta_len, after, all.len(), "metadata")?;
+        let meta = range(meta_at?, meta_len, after, l.end, "metadata")?;
         let len = usize::try_from(blocks?)
             .ok()
             .and_then(|b| b.checked_mul(BLOCK))
             .ok_or(CacheError::Inconsistent("directory"))?;
-        let payload = range(at?, len, meta.end.next_multiple_of(BLOCK), all.len(), "grid")?;
+        let payload = range(at?, len, meta.end.next_multiple_of(BLOCK), l.end, "grid")?;
         if !zero(all.get(meta.end..payload.start).ok_or(CacheError::Truncated("metadata"))?) {
             return Err(CacheError::Inconsistent("padding"));
         }
@@ -222,7 +278,7 @@ pub(crate) fn index(all: &[u8]) -> Result<Index, CacheError> {
         let number = index.grids.len();
         index.grids.push(grid_entry(all, meta, payload, value_type?, number)?);
     }
-    if after != all.len() {
+    if after != l.end {
         return Err(CacheError::Inconsistent("end"));
     }
     Ok(index)

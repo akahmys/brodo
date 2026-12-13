@@ -1,13 +1,13 @@
-//! Writing an archive (docs/formats.md §8.2 to §8.5): each entry's chunks cut, encoded and
-//! compressed, written entry by entry to bytes or to a path.
+//! Writing an archive (docs/formats.md §8.1 to §8.5, §8.8): each entry's chunks cut,
+//! encoded and compressed, written entry by entry to bytes, a path or any `Write`.
 
 use std::path::Path;
 
 use rayon::prelude::*;
 
 use super::{
-    BYTES_CHUNK, CHUNK_LEAVES, CODEC, Encoding, EntryOptions, MAGIC, Piece, VERSION, WriteOptions,
-    cuts,
+    BYTES_CHUNK, CHUNK_LEAVES, CODEC, Encoding, EntryOptions, MAGIC, Piece, VERSION, VERSION_2,
+    Version, WriteOptions, cuts,
 };
 use crate::cache::write::{Hidden, Part, Sink, put_u32, u32_of, zeros};
 use crate::cache::{CacheEntry, Payload};
@@ -126,14 +126,18 @@ fn compress(
 /// How a frozen buffer is cut into chunks: `cuts`, but for a test of the reader.
 type Cut = fn(&[u8]) -> Result<Vec<Piece>, CacheError>;
 
-/// An archive's header for `count` entries.
-fn top(count: usize) -> Result<[u32; 8], CacheError> {
-    Ok([MAGIC, VERSION, u32_of(count)?, CODEC, u32_of(CHUNK_LEAVES)?, 0, 0, 0])
+/// An archive's header at `version`, for version 2 stating `count` entries.
+fn top(version: Version, count: usize) -> Result<[u32; 8], CacheError> {
+    let leaves = u32_of(CHUNK_LEAVES)?;
+    Ok(match version {
+        Version::Two => [MAGIC, VERSION_2, u32_of(count)?, CODEC, leaves, 0, 0, 0],
+        Version::Three => [MAGIC, VERSION, 0, CODEC, leaves, 0, 0, 0],
+    })
 }
 
 /// Writes `e`, its leaf values stored by `encoding` and its frozen buffer cut by `cut`, as
 /// the next entry of `sink`: its metadata, its chunk table and its chunks, each at a block.
-fn push_to<W: std::io::Write + std::io::Seek>(
+fn push_to<W: std::io::Write>(
     sink: &mut Sink<W>,
     e: &CacheEntry,
     encoding: Encoding,
@@ -175,16 +179,35 @@ fn push_to<W: std::io::Write + std::io::Seek>(
     })
 }
 
-/// The bytes of the archive holding `grids`, each frozen buffer cut by `cut`.
+/// The bytes of the archive holding `grids`, each frozen buffer cut by `cut`, at `version`.
 pub(super) fn bytes_with(
     grids: &[(&CacheEntry, Encoding)],
     cut: Cut,
+    version: Version,
 ) -> Result<Vec<u8>, CacheError> {
-    let mut sink = Sink::begin(std::io::Cursor::new(Vec::new()), top(grids.len())?)?;
+    Ok(whole(std::io::Cursor::new(Vec::new()), grids, cut, version)?.into_inner())
+}
+
+/// Writes an archive of `grids` to `out` at `version`: version 2 seeks back to write its
+/// directory, version 3 writes it last.
+fn whole<W: std::io::Write + std::io::Seek>(
+    out: W,
+    grids: &[(&CacheEntry, Encoding)],
+    cut: Cut,
+    version: Version,
+) -> Result<W, CacheError> {
+    let room = match version {
+        Version::Two => grids.len(),
+        Version::Three => 0,
+    };
+    let mut sink = Sink::begin(out, top(version, room)?, room)?;
     for (e, encoding) in grids {
         push_to(&mut sink, e, *encoding, cut)?;
     }
-    Ok(sink.end()?.into_inner())
+    match version {
+        Version::Two => sink.end_first(),
+        Version::Three => sink.end(),
+    }
 }
 
 /// The bytes of an archive holding `grids`, in order, each grid's leaf values stored by its
@@ -196,8 +219,7 @@ pub fn to_bytes(
     grids: &[(&CacheEntry, EntryOptions)],
     options: WriteOptions,
 ) -> Result<Vec<u8>, CacheError> {
-    let WriteOptions {} = options;
-    bytes_with(&encodings(grids), cuts)
+    bytes_with(&encodings(grids), cuts, options.version)
 }
 
 /// Each grid with its encoding.
@@ -212,15 +234,54 @@ pub fn write(
     grids: &[(&CacheEntry, EntryOptions)],
     options: WriteOptions,
 ) -> Result<(), CacheError> {
-    let mut w = Writer::create(path, grids.len(), options)?;
-    for (e, entry) in grids {
-        w.push(e, *entry)?;
-    }
-    w.finish()
+    let (file, out) = Hidden::create(path)?;
+    let out = whole(out, &encodings(grids), cuts, options.version)?;
+    file.commit(out)?;
+    Ok(())
 }
 
-/// An archive being written at a path entry by entry, each entry's memory, its chunks
-/// compressed among it, needed only while it is written: made for a count of
+/// An archive of version 3 written to `out` entry by entry, each part once and in order with
+/// no seek, so that `out` may be a pipe (ADR-0067): its header written when it is made,
+/// each entry given in turn by `push`, and its directory and the count of entries by
+/// `finish`. Its bytes are those `to_bytes` gives for the same entries and options.
+#[derive(Debug)]
+pub struct StreamWriter<W: std::io::Write> {
+    sink: Sink<W>,
+}
+
+impl<W: std::io::Write> StreamWriter<W> {
+    /// Begins an archive on `out`, written by `options`, its header written. Version 2,
+    /// whose directory comes first, is refused, `CacheError::Streamed`.
+    pub fn new(out: W, options: WriteOptions) -> Result<Self, CacheError> {
+        streamed(options.version)?;
+        Ok(Self { sink: Sink::begin(out, top(Version::Three, 0)?, 0)? })
+    }
+
+    /// Writes `entry` as the next entry, a grid's leaf values stored by its options'
+    /// encoding. An entry refused for itself, as `to_bytes` refuses one, naming the place
+    /// it would take, is not written, and the writer goes on; after an error writing,
+    /// every call is refused, `WriterFailed`.
+    pub fn push(&mut self, entry: &CacheEntry, options: EntryOptions) -> Result<(), CacheError> {
+        push_to(&mut self.sink, entry, options.encoding, cuts)
+    }
+
+    /// Writes the directory and the last block, and gives back `out`, unflushed; a writer
+    /// whose writing failed is refused, `WriterFailed`.
+    pub fn finish(self) -> Result<W, CacheError> {
+        self.sink.end()
+    }
+}
+
+/// Refuses a version a writer taking entries one by one cannot write.
+fn streamed(version: Version) -> Result<(), CacheError> {
+    match version {
+        Version::Two => Err(CacheError::Streamed(VERSION_2)),
+        Version::Three => Ok(()),
+    }
+}
+
+/// An archive of version 3 being written at a path entry by entry, each entry's memory, its
+/// chunks compressed among it, needed only while it is written: made with no count of
 /// entries, given each in turn by `push`, and ended by `finish`, which replaces the file at
 /// the path whole as `cache::write` does. Its bytes are those `to_bytes` gives for the same
 /// entries and options.
@@ -229,33 +290,31 @@ pub fn write(
 /// unfinished, or whose `finish` is refused, removes it and leaves the old file.
 #[derive(Debug)]
 pub struct Writer {
-    sink: Sink<std::io::BufWriter<std::fs::File>>,
+    stream: StreamWriter<std::io::BufWriter<std::fs::File>>,
     file: Hidden,
 }
 
 impl Writer {
-    /// Begins an archive at `path` for `count` entries, written by `options`: its hidden
-    /// file made new, its header and a directory of zeros written.
-    pub fn create(path: &Path, count: usize, options: WriteOptions) -> Result<Self, CacheError> {
-        let WriteOptions {} = options;
+    /// Begins an archive at `path`, written by `options`: its hidden file made new and its
+    /// header written. Version 2, whose directory comes first, is refused,
+    /// `CacheError::Streamed`, before the hidden file is made.
+    pub fn create(path: &Path, options: WriteOptions) -> Result<Self, CacheError> {
+        streamed(options.version)?;
         let (file, out) = Hidden::create(path)?;
-        Ok(Self { sink: Sink::begin(out, top(count)?)?, file })
+        Ok(Self { stream: StreamWriter::new(out, options)?, file })
     }
 
-    /// Writes `entry` as the next entry, a grid's leaf values stored by its options'
-    /// encoding. An entry refused for itself, as `to_bytes` refuses one, naming the place
-    /// it would take, is not written, and the writer goes on; one past the count stated is
-    /// refused, `EntryCount`; after an error writing, every call is refused, `WriterFailed`.
+    /// Writes `entry` as the next entry, as `StreamWriter::push` does.
     pub fn push(&mut self, entry: &CacheEntry, options: EntryOptions) -> Result<(), CacheError> {
-        push_to(&mut self.sink, entry, options.encoding, cuts)
+        self.stream.push(entry, options)
     }
 
-    /// Writes the directory, flushes the file to the disk and renames it over the path. A
-    /// writer given fewer entries than its count is refused, `EntryCount`, and one whose
-    /// writing failed, `WriterFailed`; either leaves the old file.
+    /// Writes the directory and the last block, flushes the file to the disk and renames
+    /// it over the path. A writer whose writing failed is refused, `WriterFailed`, and
+    /// leaves the old file.
     pub fn finish(self) -> Result<(), CacheError> {
-        let Self { sink, file } = self;
-        let out = sink.end()?;
+        let Self { stream, file } = self;
+        let out = stream.finish()?;
         file.commit(out)?;
         Ok(())
     }

@@ -49,4 +49,11 @@ The owner decided, on 2026-12-13, as proposed:
 A writer needs to know nothing of the entries to come, and a reader of a file at a path
 reads its last block before its directory. A file cut short is refused as before, not
 recovered: nothing names where an entry ends but the directory, which comes last. Readers
-carry version 2's layout beside version 3's until the release after the next version.
+carry version 2's layout beside version 3's until the release after the next version. The
+document's reader, `scripts/audit/formats.py`, reads both versions as docs/formats.md
+states them, so that the committed files of each are held to the document; it no longer
+requires a grid's layout version to equal its file's, since a cache file of version 3
+holds frozen buffers of layout version 2. The test
+`a_writer_short_of_its_count_or_dropped_leaves_the_old_file` goes with the count it held
+a writer to (TESTING.md T2); what else it held, a writer dropped unfinished leaving the
+old file, `a_writer_refuses_version_2_and_one_dropped_leaves_the_old_file` holds.

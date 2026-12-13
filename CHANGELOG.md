@@ -33,6 +33,21 @@ are recorded here when they change (V6).
   whose neighbours are several NaNs, or both zeros, may end with another of them than
   before; no other value changes. 26-connected passes take the extreme along each axis
   in turn, about 3.6 times faster (`spikes/valuesep/REPORT.md`).
+- Cache files and archives are written at format version 3, their directory last and
+  the count of entries in a last block after it, so that a file is written front to back
+  in one pass (issue 37; ADR-0067; docs/formats.md §3, §8):
+  - `cache::Writer::create` and `archive::Writer::create` take no count of entries;
+    `CacheError::EntryCount` is removed. A writer given fewer entries than it once
+    stated is no longer refused: it writes the entries it was given.
+  - `cache::StreamWriter` and `archive::StreamWriter` write to any `Write`, a pipe
+    among them, with no seek; `finish` gives the writer back.
+  - Version 2 is still read. `to_bytes` and `write` write it when asked, by
+    `WriteOptions::new().with_version(Version::Two)` (`cache::Version`,
+    `archive::Version`); a writer taking entries one by one refuses it,
+    `CacheError::Streamed(2)`. `CacheFile::version` gives 3 for a file of version 3 and
+    for any archive read.
+  - A reader of an older brodo refuses a file of version 3,
+    `CacheError::UnsupportedVersion(3)`: write version 2 for one.
 
 ## 2.0.1 (2026-12-12)
 

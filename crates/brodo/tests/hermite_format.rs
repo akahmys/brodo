@@ -835,6 +835,8 @@ fn golden_set() -> Hermite {
 }
 
 const GOLDEN: &[u8] = include_bytes!("data/hermite_v3.bin");
+/// `hermite_v3.bin` as it was before ADR-0067, in a cache file of version 2.
+const EARLIER_FILE: &[u8] = include_bytes!("data/hermite_v3_cache_v2.bin");
 const EARLIER: [(&[u8], &str); 1] = [(include_bytes!("data/hermite_v2.bin"), "2")];
 
 #[test]
@@ -847,11 +849,16 @@ fn format_version_3_keeps_its_bytes() {
         std::fs::write(&path, &bytes).unwrap();
         panic!("the bytes of Hermite format version 3 changed; they are at {}", path.display());
     }
-    let f = brodo::cache::from_bytes(GOLDEN).unwrap();
-    let c = HermiteView::find(&f, "golden").unwrap().crossing(0, EdgeAxis::X, 5 + 8 * 3 + 64 * 3);
-    let c = c.unwrap();
-    let c = c.unwrap();
-    assert_eq!((c.fraction.to_bits(), c.group), (0.5_f32.to_bits(), 1));
+    // The same set in a cache file of version 2, as an earlier brodo wrote it (ADR-0067).
+    let two = WriteOptions::new().with_version(brodo::cache::Version::Two);
+    let earlier = to_bytes(&golden_set().entries("golden", &meta("cube")).unwrap(), two).unwrap();
+    assert!(earlier == EARLIER_FILE, "version 2 keeps its bytes");
+    for bytes in [GOLDEN, &earlier] {
+        let f = brodo::cache::from_bytes(bytes).unwrap();
+        let view = HermiteView::find(&f, "golden").unwrap();
+        let c = view.crossing(0, EdgeAxis::X, 5 + 8 * 3 + 64 * 3).unwrap().unwrap();
+        assert_eq!((c.fraction.to_bits(), c.group), (0.5_f32.to_bits(), 1));
+    }
 }
 
 /// A set of version 1 or 2, its keys beginning `hermite.`, is refused by its version, not

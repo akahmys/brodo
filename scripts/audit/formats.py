@@ -349,28 +349,46 @@ def bytes_metadata(b):
     return m
 
 
+def places(b, version):
+    """§3.1, §3.5, §8.1, §8.8: the count of entries, where the first entry's metadata
+    starts, where the directory starts, and where the last entry's payload ends. Version 3
+    holds the count in its last block, the directory before it; version 2, in its header,
+    the directory after it."""
+    if version == 2:
+        count = u32(b, 8)
+        need((count + 1) * BLOCK <= len(b), "directory")
+        return count, (count + 1) * BLOCK, BLOCK, len(b)
+    need(u32(b, 8) == 0, "header")
+    need(len(b) >= 2 * BLOCK, "last block")
+    last = len(b) - BLOCK
+    count = u32(b, last)
+    need(b[last + 4 :] == b"\0" * 28, "last block")
+    need((count + 2) * BLOCK <= len(b), "directory")
+    start = last - count * BLOCK
+    return count, BLOCK, start, start
+
+
 def cache(b, entries=None):
-    """§3, checked as §3.4 says: a list of (metadata, grid); each entry of bytes,
+    """§3, checked as §3.4 and §3.5 say: a list of (metadata, grid); each entry of bytes,
     (metadata, bytes), is added to `entries`."""
     need(len(b) % BLOCK == 0, "length")
     need(len(b) >= BLOCK and b[0:4] == b"BRDC", "magic")
     version = u32(b, 4)
-    need(version == 2, "version")
-    count = u32(b, 8)
+    need(version in (2, 3), "version")
     need(b[12:32] == b"\0" * 20, "header")
-    after, out = (count + 1) * BLOCK, []
+    count, after, directory, end = places(b, version)
+    out = []
     for i in range(count):
-        d = 32 * (1 + i)
-        need(d + 32 <= len(b), "directory")
+        d = directory + 32 * i
         meta_at, meta_len, grid_at, grid_blocks, code, kind = (u32(b, d + 4 * k) for k in range(6))
         need(b[d + 24 : d + 32] == b"\0" * 8, "directory")
         need(kind in (0, 1), "directory")
         start = meta_at * BLOCK
-        need(start == after and start + meta_len <= len(b), "metadata place")
+        need(start == after and start + meta_len <= end, "metadata place")
         meta_end = start + meta_len
         grid_start = -(-meta_end // BLOCK) * BLOCK
         grid_end = grid_start + grid_blocks * BLOCK
-        need(grid_at * BLOCK == grid_start and grid_end <= len(b), "grid place")
+        need(grid_at * BLOCK == grid_start and grid_end <= end, "grid place")
         need(b[meta_end:grid_start] == b"\0" * (grid_start - meta_end), "padding")
         after = grid_end
         if kind == 1:
@@ -384,10 +402,9 @@ def cache(b, entries=None):
         m = metadata(b[start:meta_end])
         need(code in TYPES, "value type")
         g = Grid(b[grid_start:grid_end], code)
-        need(g.version == version, "grid version")
         need(m["bounds"] == g.bounds(), "bounds")
         out.append((m, g))
-    need(after == len(b), "end")
+    need(after == end, "end")
     return out
 
 
@@ -479,39 +496,38 @@ def parse(b):
     need(len(b) % BLOCK == 0, "length")
     need(len(b) >= BLOCK and b[0:4] == b"BRDA", "magic")
     version = u32(b, 4)
-    need(version == 2, "version")
-    count = u32(b, 8)
+    need(version in (2, 3), "version")
     need(u32(b, 12) == 1 and u32(b, 16) == 512 and b[20:32] == b"\0" * 12, "header")
-    after, grids = (count + 1) * BLOCK, []
-    need(after <= len(b), "directory")
+    count, after, directory, end = places(b, version)
+    grids = []
     for i in range(count):
-        d = 32 * (1 + i)
+        d = directory + 32 * i
         meta_at, meta_len, table_at, chunks, grid_blocks, code, encoding, kind = (u32(b, d + 4 * k) for k in range(8))
         need(kind == 0 or (kind == 1 and code == 0 and encoding == 0), "directory")
         need(encoding in (0, 1, 2), "encoding")
         need(encoding == 0 or code in FLOATING, "directory")
         comps = FLOATING[code][2] if encoding == 2 else 0
         parts = [(meta_at * BLOCK, meta_at * BLOCK + meta_len)]
-        need(parts[0][0] == after and parts[0][1] <= len(b), "metadata place")
+        need(parts[0][0] == after and parts[0][1] <= end, "metadata place")
         table, table_len = table_at * BLOCK, 8 * chunks + 16 * comps
-        need(table == -(-parts[0][1] // BLOCK) * BLOCK and table + table_len <= len(b), "table place")
+        need(table == -(-parts[0][1] // BLOCK) * BLOCK and table + table_len <= end, "table place")
         parts.append((table, table + table_len))
         ranges = ranges_of(b[table + 8 * chunks : table + table_len], comps) if comps else []
         listed = []
         for k in range(chunks):
             raw, n = u32(b, table + 8 * k), u32(b, table + 8 * k + 4)
             start = -(-parts[-1][1] // BLOCK) * BLOCK
-            need(raw > 0 and start + n <= len(b), "chunk")
+            need(raw > 0 and start + n <= end, "chunk")
             parts.append((start, start + n))
             listed.append((raw, b[start : start + n]))
         need(sum(r for r, _ in listed) == grid_blocks, "chunk table")
-        end = -(-parts[-1][1] // BLOCK) * BLOCK
-        for (_, a), (z, _) in zip(parts, parts[1:] + [(end, end)]):
+        stop = -(-parts[-1][1] // BLOCK) * BLOCK
+        for (_, a), (z, _) in zip(parts, parts[1:] + [(stop, stop)]):
             need(b[a:z] == b"\0" * (z - a), "padding")
         meta = b[parts[0][0] : parts[0][1]]
         grids.append((meta, grid_blocks, code, encoding, ranges, listed, kind))
-        after = end
-    need(after == len(b), "end")
+        after = stop
+    need(after == end, "end")
     return version, grids
 
 
@@ -524,14 +540,14 @@ def leaf_chunk(c, raw, code, encoding, ranges):
 
 
 def archive(b, entries=None):
-    """§8, checked as §8.4 says: the cache file it decompresses into, and the
-    chunks' lengths."""
-    version, grids = parse(b)
+    """§8, checked as §8.4 and §8.8 say: the cache file of version 3 it decompresses
+    into, and the chunks' lengths."""
+    _, grids = parse(b)
     count = len(grids)
     # The cache file of the same entries, §3, its frozen buffers decompressed: each first
     # chunk, its header telling how the grid is cut, then the others, leaf values restored;
     # an entry of bytes's chunks each as it is, every 512 × 512 bytes but the last (§8.3).
-    head, body, at = [b"BRDC", struct.pack("<II", version, count), b"\0" * 20], [], 1 + count
+    top, head, body, at = [b"BRDC", struct.pack("<II", 3, 0), b"\0" * 20], [], [], 1
     for meta, grid_blocks, code, encoding, ranges, listed, kind in grids:
         grid_at = at + -(-len(meta) // BLOCK)
         head.append(struct.pack("<6I", at, len(meta), grid_at, grid_blocks, code, kind) + b"\0" * 8)
@@ -550,7 +566,8 @@ def archive(b, entries=None):
         for (raw, c), (_, leaf) in list(zip(listed, pieces))[1:]:
             body.append(leaf_chunk(c, raw, code, encoding, ranges) if leaf else lz4(c, raw * BLOCK))
         at = grid_at + grid_blocks
-    return cache(b"".join(head + body), entries)
+    last = struct.pack("<I", count) + b"\0" * 28
+    return cache(b"".join(top + body + head + [last]), entries)
 
 
 def region(b, index, lo, hi):

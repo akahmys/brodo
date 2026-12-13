@@ -3,9 +3,11 @@
 //! bytes: it is listed in `UNTRUSTED_INPUT`, indexes nothing (CODING.md Rule 3), checks the
 //! whole file before it answers, and is fuzzed (TESTING.md T6).
 //!
-//! The bytes are in `docs/formats.md` §3, which this code follows: version 2, which holds
-//! entries of bytes beside grids and has its bounds checked (ADR-0051, ADR-0052). Version 1
-//! is neither read nor written (ADR-0054).
+//! The bytes are in `docs/formats.md` §3, which this code follows: version 3, which puts
+//! its directory last so that a file is written in one pass (ADR-0067), and version 2
+//! before it, read and written on request (§3.5); both hold entries of bytes beside grids
+//! and have their bounds checked (ADR-0051, ADR-0052). Version 1 is neither read nor
+//! written (ADR-0054).
 
 use std::collections::BTreeMap;
 use std::io::Read;
@@ -27,18 +29,20 @@ pub(crate) mod read;
 pub(crate) mod write;
 
 pub use read::{from_bytes, read, read_within};
-pub use write::{WriteOptions, Writer, to_bytes, write};
+pub use write::{StreamWriter, Version, WriteOptions, Writer, to_bytes, write};
 
 use write::{Part, encode_bytes_meta, encode_meta};
 
 /// The format version this build reads and writes.
-pub(crate) const VERSION: u32 = 2;
+pub(crate) const VERSION: u32 = 3;
+/// The version before, still read and written on request (docs/formats.md §3.5).
+pub(crate) const VERSION_2: u32 = 2;
 /// A directory entry's kinds (docs/formats.md §3.2).
 pub(crate) const KIND_GRID: u32 = 0;
 pub(crate) const KIND_BYTES: u32 = 1;
 
 /// An entry ready to be written: a grid, with its metadata, bounds, value type and frozen
-/// buffer; or, at version 2, an entry of bytes, with its name and free pairs.
+/// buffer; or, from version 2, an entry of bytes, with its name and free pairs.
 #[derive(Debug, Clone)]
 pub struct CacheEntry {
     pub(crate) payload: Payload,
@@ -92,9 +96,9 @@ impl CacheEntry {
         })
     }
 
-    /// An entry of bytes, named, with free pairs, which a file of version 2 holds beside its
-    /// grids for a format built on it (docs/formats.md §3); the pairs may hold no key
-    /// beginning `brodo.`, as `new`'s may not, the SDF convention's included.
+    /// An entry of bytes, named, with free pairs, which a file of version 2 or 3 holds
+    /// beside its grids for a format built on it (docs/formats.md §3); the pairs may hold no
+    /// key beginning `brodo.`, as `new`'s may not, the SDF convention's included.
     pub fn bytes(
         name: &str,
         extra: BTreeMap<String, String>,
@@ -246,7 +250,8 @@ impl Storage {
 }
 
 impl CacheFile {
-    /// The file's format version: 2 (docs/formats.md §3).
+    /// The file's format version: 3, or 2 for a file of that version (docs/formats.md §3,
+    /// §3.5); 3 for the cache file an archive is read into, whatever its version.
     pub fn version(&self) -> u32 {
         self.index.version
     }

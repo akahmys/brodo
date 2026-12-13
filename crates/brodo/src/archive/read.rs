@@ -3,18 +3,20 @@
 
 use std::collections::BTreeMap;
 use std::fs::File;
-use std::io::Read;
+use std::io::{Read, Seek};
 use std::ops::Range;
 use std::path::Path;
 
 use rayon::prelude::*;
 use zerocopy::{FromZeros, IntoBytes};
 
-use super::check::{Found, directory_end, find, grid, header, size, span, within};
+use super::check::{Found, find, grid, header, size, span, within};
 use super::source::Source;
 use super::{BYTES_CHUNK, Piece, cut};
 use crate::Limits;
-use crate::cache::read::{Cursor, index, read_within};
+use crate::cache::read::{
+    Cursor, Layout, VERSION_2_LAYOUT, index, last_block, layout, read_within,
+};
 use crate::cache::write::{Part, head};
 use crate::cache::{CacheFile, KIND_BYTES, KIND_GRID, Storage};
 use crate::error::CacheError;
@@ -37,9 +39,9 @@ pub fn from_bytes(bytes: &[u8], limits: Limits) -> Result<CacheFile, CacheError>
             kind: g.kind,
         })
         .collect();
-    let (top, blocks) = cache_head(&parts)?;
+    let (lead, tail, blocks) = cache_head(&parts)?;
     within(blocks, limit)?;
-    let out = unpack(&found, &top, blocks)?;
+    let out = unpack(&found, (&lead, &tail), blocks)?;
     let mut index = index(out.as_bytes())?;
     let grids = found.iter().filter(|g| g.kind == KIND_GRID);
     for (e, g) in index.grids.iter_mut().zip(grids) {
@@ -48,16 +50,20 @@ pub fn from_bytes(bytes: &[u8], limits: Limits) -> Result<CacheFile, CacheError>
     Ok(CacheFile { storage: Storage::Copied(out), index })
 }
 
-/// The header and directory of the cache file of `parts`, and its length in blocks.
-fn cache_head(parts: &[Part]) -> Result<(Vec<u8>, usize), CacheError> {
-    let (top, places) = head(parts)?;
-    let blocks = places
+/// The header of the cache file of `parts`, of version 3, its directory with its last block,
+/// and its length in blocks.
+fn cache_head(parts: &[Part]) -> Result<(Vec<u8>, Vec<u8>, usize), CacheError> {
+    let (lead, tail, places) = head(parts)?;
+    let entries = places
         .last()
         .zip(parts.last())
-        .map_or(Some(top.len() / BLOCK), |(at, p)| at.checked_add(p.grid_blocks))
-        .ok_or(CacheError::TooLarge)?;
-    Ok((top, blocks))
+        .map_or(Some(lead.len() / BLOCK), |(at, p)| at.checked_add(p.grid_blocks));
+    let blocks = entries.and_then(|n| n.checked_add(tail.len() / BLOCK));
+    Ok((lead, tail, blocks.ok_or(CacheError::TooLarge)?))
 }
+
+/// The header and the directory with its last block of a cache file being made.
+type Ends<'a> = (&'a [u8], &'a [u8]);
 
 /// A chunk to decompress: its grid's place and its own, its bytes, the room it fills, and
 /// whether it holds leaf values.
@@ -69,9 +75,9 @@ pub(super) struct Work<'a, 'b> {
     pub(super) leaf: bool,
 }
 
-/// The cache file of `blocks` blocks that `found` decompresses into, below its header and
-/// directory `top`.
-fn unpack(found: &[Found<'_>], top: &[u8], blocks: usize) -> Result<Vec<Block>, CacheError> {
+/// The cache file of `blocks` blocks that `found` decompresses into, between its header and
+/// its directory with its last block, `ends`.
+fn unpack(found: &[Found<'_>], ends: Ends<'_>, blocks: usize) -> Result<Vec<Block>, CacheError> {
     let mut out = vec![Block::new_zeroed(); blocks];
     let mut seen = BTreeMap::new();
     let numbers: Vec<usize> = found
@@ -82,22 +88,22 @@ fn unpack(found: &[Found<'_>], top: &[u8], blocks: usize) -> Result<Vec<Block>, 
             *n - 1
         })
         .collect();
-    unpack_into(found, &numbers, top, out.as_mut_bytes())?;
+    unpack_into(found, &numbers, ends, out.as_mut_bytes())?;
     Ok(out)
 }
 
 /// Decompresses `found`, each entry numbered among its kind's entries by `numbers`, into
-/// `out`, below `top`: each entry's metadata, then its chunks. Every entry's first chunk is
+/// `out`, between `ends`: each entry's metadata, then its chunks. Every entry's first chunk is
 /// decompressed first, in parallel, for the frozen header that tells how a grid is cut
 /// (docs/formats.md §8.4, rule 6); then the others, in parallel, leaf values restored.
 fn unpack_into(
     found: &[Found<'_>],
     numbers: &[usize],
-    top: &[u8],
+    ends: Ends<'_>,
     out: &mut [u8],
 ) -> Result<(), CacheError> {
     let numbered = |place: usize| numbers.get(place).copied().unwrap_or(0);
-    let mut work = rooms(found, top, out)?;
+    let mut work = rooms(found, ends, out)?;
     run(found, numbered, work.iter_mut().filter(|w| w.chunk == 0).collect())?;
     // `work` holds each entry's chunks together, in the entries' order, so each entry's are
     // split off in turn: a read takes time in proportion to its entries and chunks, however
@@ -137,11 +143,12 @@ pub(super) fn pieces(index: usize, g: &Found<'_>, head: &[u8]) -> Result<Vec<Pie
     Ok(pieces)
 }
 
-/// `out` split into the header and directory `top`, copied in, then each grid's metadata,
-/// copied in, and the room each of its chunks fills, in order.
+/// `out` split into the header, copied in, then each grid's metadata, copied in, and the
+/// room each of its chunks fills, in order, then the directory with its last block, copied
+/// in; `ends` holds the header and the directory, either of which may be empty.
 fn rooms<'a, 'b>(
     found: &[Found<'a>],
-    top: &[u8],
+    (top, tail): Ends<'_>,
     out: &'b mut [u8],
 ) -> Result<Vec<Work<'a, 'b>>, CacheError> {
     let (lead, mut rest) = out.split_at_mut_checked(top.len()).ok_or(CacheError::TooLarge)?;
@@ -160,6 +167,10 @@ fn rooms<'a, 'b>(
         }
         rest = after;
     }
+    if rest.len() != tail.len() {
+        return Err(CacheError::TooLarge);
+    }
+    rest.copy_from_slice(tail);
     Ok(work)
 }
 
@@ -229,19 +240,10 @@ pub fn read(path: &Path, limits: Limits) -> Result<CacheFile, CacheError> {
 /// read, so that one entry's compressed bytes are held, not the file's (ADR-0016's
 /// amendment of 2026-11-28).
 fn by_entry(mut s: Stream, limit: u64) -> Result<CacheFile, CacheError> {
-    let total = s.total;
-    if !total.is_multiple_of(BLOCK) {
-        return Err(CacheError::Inconsistent("length"));
-    }
-    let top = s.next(total.min(BLOCK))?;
-    let count = header(&mut Cursor { rest: &top, what: "header" })?;
-    let mut after = directory_end(count)?;
-    if after > total {
-        return Err(CacheError::Truncated("directory"));
-    }
-    let listed = s.next(after - BLOCK)?;
+    let (l, listed) = s.directory()?;
+    let mut after = l.first;
     let parts = listed.chunks(BLOCK).map(part).collect::<Result<Vec<_>, _>>()?;
-    let (cache_top, blocks) = cache_head(&parts)?;
+    let (cache_top, cache_tail, blocks) = cache_head(&parts)?;
     within(blocks, limit)?;
     let mut out = vec![Block::new_zeroed(); blocks];
     let (lead, mut rest) =
@@ -253,17 +255,17 @@ fn by_entry(mut s: Stream, limit: u64) -> Result<CacheFile, CacheError> {
         let entry = || Cursor { rest: e, what: "directory" };
         // Its metadata and chunk table, checked, then its chunks, checked with them.
         s.start(after);
-        span(e, total).map_or(Ok(()), |r| s.fetch(std::slice::from_ref(&r)))?;
-        let (_, end) = grid(&s, &mut entry(), after)?;
+        span(e, l.end).map_or(Ok(()), |r| s.fetch(std::slice::from_ref(&r)))?;
+        let (_, end) = grid(&s, &mut entry(), after, l.end)?;
         s.fetch(std::slice::from_ref(&(after..end)))?;
-        let (g, end) = grid(&s, &mut entry(), after)?;
+        let (g, end) = grid(&s, &mut entry(), after, l.end)?;
         let n = seen.entry(g.kind).or_insert(0_usize);
         let len = g.meta.len().next_multiple_of(BLOCK);
         let len = g.grid_blocks.checked_mul(BLOCK).and_then(|b| b.checked_add(len));
         let (room, next) = std::mem::take(&mut rest)
             .split_at_mut_checked(len.ok_or(CacheError::TooLarge)?)
             .ok_or(CacheError::TooLarge)?;
-        unpack_into(std::slice::from_ref(&g), &[*n], &[], room)?;
+        unpack_into(std::slice::from_ref(&g), &[*n], (&[], &[]), room)?;
         *n += 1;
         rest = next;
         if g.kind == KIND_GRID {
@@ -271,9 +273,13 @@ fn by_entry(mut s: Stream, limit: u64) -> Result<CacheFile, CacheError> {
         }
         after = end;
     }
-    if after != total {
+    if after != l.end {
         return Err(CacheError::Inconsistent("end"));
     }
+    if rest.len() != cache_tail.len() {
+        return Err(CacheError::TooLarge);
+    }
+    rest.copy_from_slice(&cache_tail);
     let mut index = index(out.as_bytes())?;
     for (e, encoding) in index.grids.iter_mut().zip(encodings) {
         e.encoding = encoding;
@@ -294,8 +300,9 @@ fn part(e: &[u8]) -> Result<Part, CacheError> {
     })
 }
 
-/// An archive file read from its start to its end without a seek, of `total` bytes as its
-/// length states: the bytes of the entry being read, from byte `from`.
+/// An archive file read entry by entry from the first to the last, its header, last block
+/// and directory read first, of `total` bytes as its length states: the bytes of the entry
+/// being read, from byte `from`.
 struct Stream {
     file: File,
     total: usize,
@@ -304,11 +311,47 @@ struct Stream {
 }
 
 impl Stream {
+    /// Reads the header, for version 3 the last block, and the directory, and goes to the
+    /// first entry: where the parts lie, and the directory's bytes.
+    fn directory(&mut self) -> Result<(Layout, Vec<u8>), CacheError> {
+        let total = self.total;
+        if !total.is_multiple_of(BLOCK) {
+            return Err(CacheError::Inconsistent("length"));
+        }
+        let top = self.next(total.min(BLOCK))?;
+        let (version, stated) = header(&mut Cursor { rest: &top, what: "header" })?;
+        // Version 3's directory comes last: its last block and directory are read first.
+        let last = if version != VERSION_2_LAYOUT && total >= 2 * BLOCK {
+            Some(self.read_at(last_block(total))?)
+        } else {
+            None
+        };
+        let l = layout(version, stated, total, last.as_deref())?;
+        let listed = self.read_at(l.directory.clone())?;
+        self.seek_to(l.first)?;
+        Ok((l, listed))
+    }
+
     /// The file's next `n` bytes, apart from those held.
     fn next(&mut self, n: usize) -> Result<Vec<u8>, CacheError> {
         let mut bytes = Vec::new();
         more(&mut self.file, n, &mut bytes)?;
         Ok(bytes)
+    }
+
+    /// The bytes of `r`, read at their place, apart from those held.
+    fn read_at(&mut self, r: Range<usize>) -> Result<Vec<u8>, CacheError> {
+        self.file.seek(std::io::SeekFrom::Start(
+            u64::try_from(r.start).map_err(|_| CacheError::TooLarge)?,
+        ))?;
+        self.next(r.len())
+    }
+
+    /// Reads on from byte `at`, the first entry's start.
+    fn seek_to(&mut self, at: usize) -> Result<(), CacheError> {
+        self.file
+            .seek(std::io::SeekFrom::Start(u64::try_from(at).map_err(|_| CacheError::TooLarge)?))?;
+        Ok(())
     }
 
     /// Holds the bytes from byte `at`, where those read end, dropping the entry before.

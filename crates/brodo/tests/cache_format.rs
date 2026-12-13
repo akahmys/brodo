@@ -14,7 +14,9 @@ mod scratch;
 use std::collections::BTreeMap;
 
 use brodo::Limits;
-use brodo::cache::{CacheEntry, CacheFile, WriteOptions, Writer, to_bytes, write};
+use brodo::cache::{
+    CacheEntry, CacheFile, StreamWriter, Version, WriteOptions, Writer, to_bytes, write,
+};
 use brodo::error::{CacheError, FormatError, MetaError};
 use brodo::field::{AnyField, Field, Value, ValueType};
 use brodo::meta::{Bounds, GridMeta};
@@ -147,12 +149,13 @@ fn a_refused_grid_is_named_by_its_place_among_the_grids() {
     ];
     let g = to_bytes(&entries, WriteOptions::new()).unwrap();
     let read = |b: &[u8]| brodo::cache::from_bytes(b).map(|_| ());
-    // The grid is directory entry 1, words 16..24: metadata at, length, grid at, blocks, type.
+    // The grid is directory entry 1: metadata at, length, grid at, blocks, type.
+    let d = listed(&g) + 8;
     assert!(matches!(
-        read(&with_word(&g, 20, 7)),
+        read(&with_word(&g, d + 4, 7)),
         Err(CacheError::Grid { index: 0, error: FormatError::UnknownValueType(7) })
     ));
-    let frozen = usize::try_from(word(&g, 18)).unwrap() * 8;
+    let frozen = usize::try_from(word(&g, d + 2)).unwrap() * 8;
     assert!(matches!(
         read(&with_word(&g, frozen + 1, 1)),
         Err(CacheError::Grid { index: 0, error: FormatError::UnsupportedVersion(1) })
@@ -221,9 +224,24 @@ fn golden() -> Vec<u8> {
     to_bytes(&golden_entries(), WriteOptions::new()).unwrap()
 }
 
+const GOLDEN_3: &[u8] = include_bytes!("data/cache_v3.bin");
+const EMPTY_3: &[u8] = include_bytes!("data/cache_v3_empty.bin");
 const GOLDEN_2: &[u8] = include_bytes!("data/cache_v2.bin");
 
-/// The committed file of version 2: the same grids, and an entry of bytes between them.
+/// Fails unless `bytes` are the committed file `name`'s, writing them beside the target
+/// for a look when they are not.
+fn keeps(bytes: &[u8], golden: &[u8], name: &str) {
+    if bytes != golden {
+        let path = scratch::dir().join(name);
+        std::fs::write(&path, bytes).unwrap();
+        panic!(
+            "the bytes of {name} changed; raise the version (TESTING.md V6): {}",
+            path.display()
+        );
+    }
+}
+
+/// The committed files' entries: the grids, and an entry of bytes between them.
 fn golden_entries_v2() -> Vec<CacheEntry> {
     let mut e = golden_entries();
     let extra = BTreeMap::from([("kind".to_owned(), "notes".to_owned())]);
@@ -231,12 +249,37 @@ fn golden_entries_v2() -> Vec<CacheEntry> {
     e
 }
 
-/// Version 2 keeps its bytes: its grids' frozen buffers of layout version 2, an entry of
-/// bytes in its place in the directory, its bytes read back (docs/formats.md §3).
+/// The options writing version 2.
+fn version_2() -> WriteOptions {
+    WriteOptions::new().with_version(Version::Two)
+}
+
+/// Version 3 keeps its bytes: the entries from block 1, the directory and the count last
+/// (docs/formats.md §3, ADR-0067), a file of no entry its header and last block, both read
+/// back as version 3.
+#[test]
+fn format_version_3_keeps_its_bytes() {
+    let bytes = to_bytes(&golden_entries_v2(), WriteOptions::new()).unwrap();
+    keeps(&bytes, GOLDEN_3, "cache_v3.bin");
+    keeps(&to_bytes(&[], WriteOptions::default()).unwrap(), EMPTY_3, "cache_v3_empty.bin");
+    let file = brodo::cache::from_bytes(GOLDEN_3).unwrap();
+    assert_eq!((file.version(), file.grids().len()), (3, 2));
+    assert!(file.bytes_entries()[0].bytes == b"brodo, 2026");
+    let two = brodo::cache::from_bytes(GOLDEN_2).unwrap();
+    for (a, b) in file.grids().iter().zip(two.grids()) {
+        assert_eq!((a.meta(), a.bounds()), (b.meta(), b.bounds()));
+    }
+    let empty = brodo::cache::from_bytes(EMPTY_3).unwrap();
+    assert_eq!((empty.version(), empty.grids().len(), EMPTY_3.len()), (3, 0, 64));
+}
+
+/// Version 2 keeps its bytes, written on request by `to_bytes` and `write`: its grids'
+/// frozen buffers of layout version 2, an entry of bytes in its place in the directory,
+/// its bytes read back (docs/formats.md §3.5).
 #[test]
 fn format_version_2_keeps_its_bytes() {
-    let bytes = to_bytes(&golden_entries_v2(), WriteOptions::new()).unwrap();
-    assert!(bytes == GOLDEN_2, "the bytes of cache format version 2 changed; raise the version");
+    let bytes = to_bytes(&golden_entries_v2(), version_2()).unwrap();
+    keeps(&bytes, GOLDEN_2, "cache_v2.bin");
     let file = brodo::cache::from_bytes(GOLDEN_2).unwrap();
     assert_eq!((file.version(), file.grids().len()), (2, 2));
     let entries = file.bytes_entries();
@@ -327,7 +370,8 @@ fn names(dir: &std::path::Path) -> Vec<String> {
 }
 
 /// A file written entry by entry holds the bytes `to_bytes` gives for them (issue 4), the
-/// committed file's among them, and replaces the old file only once finished.
+/// committed file's among them, and replaces the old file only once finished; `write`
+/// gives them too, and version 2 on request.
 #[test]
 fn a_file_written_entry_by_entry_is_the_one_written_at_once() {
     let dir = fresh("entry_by_entry");
@@ -335,51 +379,62 @@ fn a_file_written_entry_by_entry_is_the_one_written_at_once() {
     let entries = golden_entries_v2();
     write(&path, &entries[..1], WriteOptions::new()).unwrap();
     let old = std::fs::read(&path).unwrap();
-    let mut w = Writer::create(&path, entries.len(), WriteOptions::new()).unwrap();
+    let mut w = Writer::create(&path, WriteOptions::new()).unwrap();
     for e in &entries {
         w.push(e).unwrap();
         assert_eq!(std::fs::read(&path).unwrap(), old);
     }
     assert_eq!(names(&dir).len(), 2, "the hidden file beside the old");
     w.finish().unwrap();
+    assert!(std::fs::read(&path).unwrap() == GOLDEN_3);
+    Writer::create(&path, WriteOptions::new()).unwrap().finish().unwrap();
+    assert!(std::fs::read(&path).unwrap() == EMPTY_3);
+    write(&path, &entries, version_2()).unwrap();
     assert!(std::fs::read(&path).unwrap() == GOLDEN_2);
-    Writer::create(&path, 0, WriteOptions::new()).unwrap().finish().unwrap();
-    assert_eq!(std::fs::read(&path).unwrap(), to_bytes(&[], WriteOptions::new()).unwrap());
+    write(&path, &entries, WriteOptions::new()).unwrap();
+    assert!(std::fs::read(&path).unwrap() == GOLDEN_3);
     assert_eq!(names(&dir), ["grids.brdc"]);
 }
 
-/// A writer given an entry past its count refuses it and goes on; one finished short of
-/// its count is refused, and one dropped unfinished writes nothing: each of these leaves
-/// the old file and nothing beside it (issue 4).
+/// A writer taking entries one by one refuses version 2, whose directory comes first,
+/// before it makes a hidden file (ADR-0067); one dropped unfinished writes nothing, leaving
+/// the old file and nothing beside it, and one at a path it cannot write is refused.
 #[test]
-fn a_writer_short_of_its_count_or_dropped_leaves_the_old_file() {
-    let dir = fresh("writer_short");
+fn a_writer_refuses_version_2_and_one_dropped_leaves_the_old_file() {
+    let dir = fresh("writer_dropped");
     let path = dir.join("grids.brdc");
     let entries = golden_entries_v2();
     write(&path, &entries[..1], WriteOptions::new()).unwrap();
     let old = std::fs::read(&path).unwrap();
-    let mut w = Writer::create(&path, 2, WriteOptions::new()).unwrap();
-    w.push(&entries[0]).unwrap();
-    assert!(matches!(w.finish(), Err(CacheError::EntryCount { stated: 2, written: 1 })));
-    assert_eq!(
-        (std::fs::read(&path).unwrap(), names(&dir)),
-        (old.clone(), vec!["grids.brdc".into()])
-    );
-    let mut w = Writer::create(&path, 2, WriteOptions::new()).unwrap();
+    assert!(matches!(Writer::create(&path, version_2()), Err(CacheError::Streamed(2))));
+    assert!(matches!(StreamWriter::new(Vec::new(), version_2()), Err(CacheError::Streamed(2))));
+    assert_eq!(names(&dir), ["grids.brdc"]);
+    let mut w = Writer::create(&path, WriteOptions::new()).unwrap();
     w.push(&entries[0]).unwrap();
     drop(w);
     assert_eq!((std::fs::read(&path).unwrap(), names(&dir)), (old, vec!["grids.brdc".into()]));
-    let mut w = Writer::create(&path, 1, WriteOptions::new()).unwrap();
-    w.push(&entries[2]).unwrap();
-    assert!(matches!(w.push(&entries[0]), Err(CacheError::EntryCount { stated: 1, written: 2 })));
-    w.finish().unwrap();
-    assert_eq!(
-        std::fs::read(&path).unwrap(),
-        to_bytes(&entries[2..], WriteOptions::new()).unwrap()
-    );
-    assert!(
-        Writer::create(&dir.join("absent").join("grids.brdc"), 1, WriteOptions::new()).is_err()
-    );
+    assert!(Writer::create(&dir.join("absent").join("grids.brdc"), WriteOptions::new()).is_err());
+}
+
+/// A file streamed to a writer that cannot seek, a pipe, holds the bytes `to_bytes` gives
+/// (ADR-0067): each part written once, in order, the directory and the count last.
+#[test]
+fn a_file_streamed_to_a_pipe_is_the_one_written_at_once() {
+    let (mut reader, writer) = std::io::pipe().unwrap();
+    let entries = golden_entries_v2();
+    let read = std::thread::spawn(move || {
+        let mut bytes = Vec::new();
+        std::io::Read::read_to_end(&mut reader, &mut bytes).unwrap();
+        bytes
+    });
+    let mut w = StreamWriter::new(writer, WriteOptions::new()).unwrap();
+    for e in &entries {
+        w.push(e).unwrap();
+    }
+    drop(w.finish().unwrap());
+    let bytes = read.join().unwrap();
+    assert!(bytes == GOLDEN_3);
+    assert_eq!(brodo::cache::from_bytes(&bytes).unwrap().grids().len(), 2);
 }
 
 /// Writes to one path from several threads at once each replace the file whole (the
@@ -447,11 +502,20 @@ fn word(bytes: &[u8], w: usize) -> u32 {
     u32::from_le_bytes(bytes[w * 4..w * 4 + 4].try_into().unwrap())
 }
 
-/// A file of no grid is its header alone (docs/formats.md §3), and is read as such.
+/// The word where a file's directory starts: before the last block, a block for each entry
+/// that block counts (docs/formats.md §3.1).
+fn listed(bytes: &[u8]) -> usize {
+    let last = bytes.len() / 4 - 8;
+    last - usize::try_from(word(bytes, last)).unwrap() * 8
+}
+
+/// A file of no grid is its header and its last block (docs/formats.md §3), and is read as
+/// such; one of version 2, its header alone.
 #[test]
 fn a_file_of_no_grid_is_its_header() {
+    assert_eq!(to_bytes(&[], version_2()).unwrap().len(), 32);
     let bytes = to_bytes(&[], WriteOptions::new()).unwrap();
-    assert_eq!(bytes.len(), 32);
+    assert_eq!(bytes.len(), 64);
     assert_eq!(brodo::cache::from_bytes(&bytes).unwrap().grids().len(), 0);
     let mut longer = bytes.clone();
     longer.extend([0; 32]);
@@ -464,7 +528,7 @@ fn a_file_of_no_grid_is_its_header() {
 fn bounds_that_contradict_themselves_are_refused() {
     // Grid 0's metadata: the name "g" and the unit "mm", 8 bytes each, the voxel size and
     // the transform, 120 bytes, then the bounds kind and the six corners.
-    let at = |b: &[u8]| usize::try_from(word(b, 8)).unwrap() * 8 + 34;
+    let at = |b: &[u8]| usize::try_from(word(b, listed(b))).unwrap() * 8 + 34;
     let read = |b: &[u8]| brodo::cache::from_bytes(b).map(|_| ());
     let empty = Topology::new();
     let field = Field::new(&empty, 0.0_f32);
@@ -497,26 +561,29 @@ fn each_check_refuses_its_damage() {
     let g = golden();
     let read = |b: &[u8]| brodo::cache::from_bytes(b).map(|_| ());
     assert!(matches!(read(&with_word(&g, 0, 9)), Err(CacheError::BadMagic(9))));
-    assert!(matches!(read(&with_word(&g, 1, 3)), Err(CacheError::UnsupportedVersion(3))));
+    assert!(matches!(read(&with_word(&g, 1, 4)), Err(CacheError::UnsupportedVersion(4))));
     assert!(matches!(read(&with_word(&g, 1, 1)), Err(CacheError::UnsupportedVersion(1))));
-    // A grid's frozen buffer of layout version 1 in a file of version 2.
-    let frozen = usize::try_from(word(&g, 10)).unwrap() * 8;
+    let d = listed(&g);
+    // A grid's frozen buffer of layout version 1 in a file of version 3.
+    let frozen = usize::try_from(word(&g, d + 2)).unwrap() * 8;
     assert!(matches!(
         read(&with_word(&g, frozen + 1, 1)),
         Err(CacheError::Grid { index: 0, error: FormatError::UnsupportedVersion(1) })
     ));
-    assert!(matches!(read(&g[..g.len() - 32]), Err(CacheError::Truncated("grid"))));
+    // A block cut from the end: the last directory entry read as the last block.
+    assert!(matches!(read(&g[..g.len() - 32]), Err(CacheError::Inconsistent("last block"))));
+    assert!(matches!(read(&g[..32]), Err(CacheError::Truncated("last block"))));
     assert!(matches!(read(&g[..g.len() - 1]), Err(CacheError::Inconsistent("length"))));
-    // Directory of grid 0 is words 8..16: metadata at, length, grid at, blocks, type.
-    let meta_at = word(&g, 8);
-    assert!(matches!(read(&with_word(&g, 10, meta_at)), Err(CacheError::Inconsistent("grid"))));
+    // Grid 0's directory entry: metadata at, length, grid at, blocks, type.
+    let meta_at = word(&g, d);
+    assert!(matches!(read(&with_word(&g, d + 2, meta_at)), Err(CacheError::Inconsistent("grid"))));
     assert!(matches!(
-        read(&with_word(&g, 12, 5)),
+        read(&with_word(&g, d + 4, 5)),
         Err(CacheError::Grid { index: 0, error: FormatError::WrongValueType { .. } })
     ));
     // A type code no value type has: refused as such, not read as any type.
     assert!(matches!(
-        read(&with_word(&g, 12, 7)),
+        read(&with_word(&g, d + 4, 7)),
         Err(CacheError::Grid { index: 0, error: FormatError::UnknownValueType(7) })
     ));
     // The name's first byte made invalid UTF-8.
@@ -534,7 +601,7 @@ fn each_check_refuses_its_damage() {
     assert!(matches!(read(&zero), Err(CacheError::Meta(MetaError::BadVoxelSize))));
 }
 
-/// One grid's file, its metadata from block 2.
+/// One grid's file, its metadata from block 1.
 fn one(name: &str, extra: &[(&str, &str)], leaves: &[Coord]) -> Vec<u8> {
     let t = build(leaves, &[]);
     let f = numbered(&t, 0.0_f32, |k| k as f32);
@@ -545,23 +612,37 @@ fn one(name: &str, extra: &[(&str, &str)], leaves: &[Coord]) -> Vec<u8> {
 fn only_the_bytes_the_writer_puts_are_read() {
     let g = golden();
     let read = |b: &[u8]| brodo::cache::from_bytes(b).map(|_| ());
-    let meta_at = usize::try_from(word(&g, 8)).unwrap() * 32;
-    // Nothing after the last grid.
+    let d = listed(&g);
+    let meta_at = usize::try_from(word(&g, d)).unwrap() * 32;
+    // Nothing between the last grid and the directory, nor after the last block.
     let mut longer = g.clone();
     longer.extend_from_slice(&[0; 32]);
-    assert!(matches!(read(&longer), Err(CacheError::Inconsistent("end"))));
-    // The header's and the directory's unused words are zero.
+    assert!(read(&longer).is_err());
+    let mut gap = g[..d * 4].to_vec();
+    gap.extend_from_slice(&[0; 32]);
+    gap.extend_from_slice(&g[d * 4..]);
+    assert!(matches!(read(&gap), Err(CacheError::Inconsistent("end"))));
+    // The header's, the directory's and the last block's unused words are zero.
+    assert!(matches!(read(&with_word(&g, 2, 1)), Err(CacheError::Inconsistent("header"))));
     assert!(matches!(read(&with_word(&g, 3, 1)), Err(CacheError::Inconsistent("header"))));
-    assert!(matches!(read(&with_word(&g, 14, 1)), Err(CacheError::Inconsistent("directory"))));
-    assert!(matches!(read(&with_word(&g, 13, 2)), Err(CacheError::Inconsistent("directory"))));
-    // No gap: the first metadata one block later, after the directory.
+    assert!(matches!(read(&with_word(&g, d + 6, 1)), Err(CacheError::Inconsistent("directory"))));
+    assert!(matches!(read(&with_word(&g, d + 5, 2)), Err(CacheError::Inconsistent("directory"))));
+    let last = g.len() / 4 - 8;
     assert!(matches!(
-        read(&with_word(&g, 8, word(&g, 8) + 1)),
+        read(&with_word(&g, last + 1, 1)),
+        Err(CacheError::Inconsistent("last block"))
+    ));
+    // A count of more entries than the file has blocks for.
+    let more = u32::try_from(g.len() / 32).unwrap();
+    assert!(matches!(read(&with_word(&g, last, more)), Err(CacheError::Truncated("directory"))));
+    // No gap: the first metadata one block later, after the header.
+    assert!(matches!(
+        read(&with_word(&g, d, word(&g, d) + 1)),
         Err(CacheError::Inconsistent("metadata"))
     ));
     // The padding after the metadata is zero.
     let small = one("g", &[], &[[0, 0, 0]]);
-    let small_end = 2 * 32 + usize::try_from(word(&small, 9)).unwrap();
+    let small_end = 32 + usize::try_from(word(&small, listed(&small) + 1)).unwrap();
     assert!(!small_end.is_multiple_of(32), "the metadata needs padding");
     let mut padded = small.clone();
     padded[small_end] = 1;
@@ -583,7 +664,7 @@ fn only_the_bytes_the_writer_puts_are_read() {
     // box's kind 4; the corners follow.
     let mut empty = one("e", &[], &[]);
     assert!(read(&empty).is_ok());
-    empty[2 * 32 + 140] = 1;
+    empty[32 + 140] = 1;
     assert!(matches!(read(&empty), Err(CacheError::Inconsistent("metadata"))));
 }
 
