@@ -95,3 +95,28 @@ taking the background. The owner decided, on 2026-11-09 and 2026-11-10, as propo
   leaves. A root tile kept over finer content would have made `between` refuse it; so
   split, each tile of the union is covered whole by an input's tile or by nothing, and a
   field moves onto it without a merge.
+
+## Amendment: a smaller table of neighbours
+
+- **Date**: 2026-12-13
+
+Issue 34 asked for a smaller table of each leaf's neighbours. `spikes/manifest/` measured
+a `Location` at 8 bytes, so a row at 208 bytes, and the table at 70 to 85 % of a
+topology's memory, 244 to 296 bytes a leaf, on spheres' bands, a plate and solid blocks.
+A row of 26 numbers of 4 bytes and their 26 kinds would hold 112 bytes, a topology 32 to
+39 % less on those shapes.
+
+The owner decided, on 2026-12-13, as proposed:
+
+- A row is 26 numbers, each a `u32`, and a `u64` of 26 kinds, 2 bits each: a leaf, a tile
+  or the background. A tile's level is not kept in the row but taken from the topology's
+  tiles by number. A background neighbour is told by its kind and its number never read,
+  so no number stands for absence (CODING.md Rule 5), which the row of 104 bytes set aside
+  above would have needed. Kinds in the numbers' high bits were set aside: they would
+  lower how many leaves and tiles a topology can number.
+- `Topology::neighbours` returns `[Location; 26]` by value, made from the row, so that the
+  table's encoding can change again without changing the API.
+- `Topology::manifest` and `LeafManifest` are no longer public: the table cannot make a
+  `Location` without the topology's tiles. `Topology::neighbour` gives one direction.
+- The changes are breaks, recorded under CHANGELOG.md's `### Breaking` for 3.0.0; gather's
+  and the Euler characteristic's benchmark items are held to their baselines.

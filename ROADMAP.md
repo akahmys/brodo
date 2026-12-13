@@ -25,7 +25,8 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   owner, then issue 34 and 37 in turn, issue 33 done: every setting a struct
   (ADR-0035's amendment of 2026-12-13, 2026-12-13), and issue 35: values' extremes by a
   total order, along each axis for 26-connectivity (ADR-0025's amendment of 2026-12-13,
-  2026-12-13); issue 36 stays held (§4).
+  2026-12-13); issue 34's encoding decided (ADR-0014's amendment of 2026-12-13); issue 36
+  stays held (§4).
 
 ## 2. Milestones
 
