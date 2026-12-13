@@ -22,9 +22,10 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   agents that read a file whole (ADR-0065's amendment), the six files over it cut by role
   (2026-12-13).
 - **Next**: P16 (§2), opened by the owner on 2026-12-12: its ADRs first, each put to the
-  owner, then issue 35, 34 and 37 in turn, issue 33 done: every setting a struct
-  (ADR-0035's amendment of 2026-12-13, 2026-12-13); issue 35's order decided
-  (ADR-0025's amendment of 2026-12-13); issue 36 stays held (§4).
+  owner, then issue 34 and 37 in turn, issue 33 done: every setting a struct
+  (ADR-0035's amendment of 2026-12-13, 2026-12-13), and issue 35: values' extremes by a
+  total order, along each axis for 26-connectivity (ADR-0025's amendment of 2026-12-13,
+  2026-12-13); issue 36 stays held (§4).
 
 ## 2. Milestones
 
@@ -72,7 +73,7 @@ entries ([Issue 37](https://github.com/akahmys/brodo/issues/37)); `owner-approve
       an `Encoding`, and pentola's morphology taking `Connectivity` given structs as
       colino's `Limits` and `Options` are, their `_with` and `_named` variants folded in;
       every reference test passing with only its calls changed
-- [ ] Issue 35: the speed of the 27-voxel maximum against one along each axis measured
+- [x] Issue 35: the speed of the 27-voxel maximum against one along each axis measured
       first, for 26-connectivity, which alone is separable; ADR-0025 amended with which
       NaN, and which of +0 and −0, a voxel ends with; a reference test against the
       27-voxel maximum on random values with NaNs and signed zeros

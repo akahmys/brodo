@@ -118,14 +118,9 @@ exclude_re = [
     # At c = lo the gap is c − lo, zero, as the other branch gives.
     # [same]
     'morphology\.rs:.*: replace < with <= in around$',
-    # The voxel joins its own neighbourhood, and the largest or smallest already starts from it.
+    # Two NaNs of equal bits are one value, so either may be kept.
     # [same]
-    'morphology\.rs:.*: replace > with >= in neighbourhood$',
-    # The neighbourhood is symmetric, so negating the y or z offset gives the same set.
-    # [same]
-    'morphology\.rs:\d+:32: replace \+ with \- in neighbourhood$',
-    # As above.
-    'morphology\.rs:\d+:44: replace \+ with \- in neighbourhood$',
+    'values\.rs:.*: replace > with >= in sealed::float$',
     # At the threshold both branches give the same colour: white at 0, the middle colour at 0.5.
     # [same]
     'slice\.rs:.*: replace < with <= in color$',

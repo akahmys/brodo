@@ -607,7 +607,10 @@ Dual Contouring, offsets and shells, and mass properties (§8.3 to §8.7).
   tile, eroding removes every leaf within reach of the background, beyond the `i32` range
   the background as everywhere (§4.3), splitting a larger tile where it must; each returns
   its `Remap`. Of values on a fixed topology: a max or a min over the neighbourhood, k
-  times, written to leaf voxels only.
+  times, written to leaf voxels only, by a total order: a NaN above every number for a
+  max and below for a min, of two NaNs the one of larger bits, numbers by IEEE 754's
+  total order, −0 below +0. The 26-neighbourhood's cube is taken along x, then y, then
+  z; the 6-neighbourhood's cross is folded whole.
 
 ### 8.2 Topology report
 

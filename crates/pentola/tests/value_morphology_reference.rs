@@ -1,7 +1,9 @@
 //! Reference tier (TESTING.md §1): dilating and eroding values (ADR-0025) gives, bit for
 //! bit, what a max or min filter over a dense grid does when only leaf voxels are written:
-//! each takes the largest or smallest of itself and its 6 or 26 neighbours, a NaN among
-//! them winning, k times over; tiles and the background keep their values.
+//! each takes the largest or smallest of itself and its 6 neighbours, or of the 27 voxels
+//! of the cube about it, k times over, by the total order of ADR-0025's amendment of
+//! 2026-12-13: a NaN winning either way, of two NaNs the one of larger bits, −0 below +0.
+//! Tiles and the background keep their values.
 
 #[path = "../../brodo/tests/timed/mod.rs"]
 mod timed;
@@ -37,7 +39,21 @@ fn neighbours(conn: Connectivity) -> Vec<[i32; 3]> {
         .collect()
 }
 
-/// The dense filter on `f32`: NaN first, then the larger or the smaller.
+/// Whether `w` is kept over `best`, by ADR-0025's order, written out case by case: a NaN
+/// over a number, the larger bits of two NaNs, and of two numbers the larger or the
+/// smaller, −0 below +0.
+fn wins(best: f32, w: f32, larger: bool) -> bool {
+    if best.is_nan() || w.is_nan() {
+        return w.is_nan() && (!best.is_nan() || w.to_bits() > best.to_bits());
+    }
+    if w == 0.0 && best == 0.0 {
+        let negative = w.is_sign_negative();
+        return negative != best.is_sign_negative() && negative != larger;
+    }
+    if larger { w > best } else { w < best }
+}
+
+/// The dense filter on `f32`, each neighbour taken in turn.
 fn dense(t: &Topology, f: &Field<f32>, conn: Connectivity, k: u32, larger: bool) -> Vec<f32> {
     let mut values: Vec<f32> = (0..SIDE.pow(3)).map(|i| f.value_at(t, voxel(i)).unwrap()).collect();
     let leaf: Vec<bool> =
@@ -51,10 +67,7 @@ fn dense(t: &Topology, f: &Field<f32>, conn: Connectivity, k: u32, larger: bool)
             for o in &near {
                 let w = index([v[0] + o[0], v[1] + o[1], v[2] + o[2]])
                     .map_or(f.background(), |j| old[j]);
-                if best.is_nan() {
-                    continue;
-                }
-                if w.is_nan() || (larger && w > best) || (!larger && w < best) {
+                if wins(best, w, larger) {
                     best = w;
                 }
             }
@@ -68,9 +81,19 @@ fn coord() -> impl Strategy<Value = Coord> {
     [-16..16_i32, -16..16, -16..16]
 }
 
-/// A small set of values, so that ties are common.
+/// A small set of numbers, so that ties are common, −0 and +0 among them.
+fn number() -> impl Strategy<Value = f32> {
+    prop_oneof![6 => (-3..=3_i8).prop_map(f32::from), 1 => Just(-0.0_f32)]
+}
+
+/// A NaN of any sign and payload.
+fn nan() -> impl Strategy<Value = f32> {
+    any::<u32>().prop_map(|b| f32::from_bits(b | 0x7F80_0001))
+}
+
+/// A tile's or the background's value: a number, or now and then a NaN.
 fn value() -> impl Strategy<Value = f32> {
-    (-3..=3_i8).prop_map(f32::from)
+    prop_oneof![9 => number(), 1 => nan()]
 }
 
 proptest! {
@@ -81,9 +104,9 @@ proptest! {
         leaves in prop::collection::vec(coord(), 1..12),
         tiles in prop::collection::vec((coord(), value()), 0..6),
         background in value(),
-        voxels in prop::collection::vec(value(), 512),
-        // In some cases, one NaN in a leaf: everywhere one would spread to most voxels.
-        nan in prop::option::weighted(0.3, any::<prop::sample::Index>()),
+        voxels in prop::collection::vec(number(), 512),
+        // A few NaNs in the leaves: everywhere they would spread to most voxels.
+        nans in prop::collection::vec((any::<prop::sample::Index>(), nan()), 0..4),
         k in 0..4_u32,
         six in any::<bool>(),
         larger in any::<bool>(),
@@ -103,9 +126,9 @@ proptest! {
                 *x = voxels[(i + 37 * j) % 512];
             }
         }
-        if let Some(at) = nan {
+        for (at, x) in nans {
             let n = t.leaf_numbers().nth(at.index(t.leaf_count())).unwrap();
-            f.leaf_mut(&t, n).unwrap()[at.index(512)] = f32::NAN;
+            f.leaf_mut(&t, n).unwrap()[at.index(512)] = x;
         }
         for (j, n) in t.tile_numbers().collect::<Vec<_>>().into_iter().enumerate() {
             f.set_tile(&t, n, tiles[j % tiles.len()].1).unwrap();
@@ -181,5 +204,37 @@ fn a_field_of_another_topology_is_refused_whatever_k() {
             let m = Morphology::new(Connectivity::Six, k);
             assert_eq!(g(&t2, &f, m).err(), Some(FieldError::StaleField), "{k}");
         }
+    }
+}
+
+/// The order holds for `f64` as for `f32`, and for `u32`: of two NaNs the one of larger
+/// bits, whether dilating or eroding, and a zero of the sign the order puts first.
+#[test]
+fn each_type_keeps_the_same_order() {
+    let empty = Topology::new();
+    let mut e = empty.edit();
+    e.activate([0, 0, 0]).unwrap();
+    let t = e.commit().unwrap().0;
+    let n = t.leaf_numbers().next().unwrap();
+    let (low, high) =
+        (f64::from_bits(0x7FF8_0000_0000_0001), f64::from_bits(0xFFF8_0000_0000_0000));
+    for conn in [Connectivity::Six, Connectivity::TwentySix] {
+        let m = Morphology::new(conn, 1);
+        let mut f = Field::new(&t, 1.0_f64);
+        f.leaf_mut(&t, n).unwrap()[..2].copy_from_slice(&[high, low]);
+        for g in [dilate_values, erode_values] {
+            let out = g(&t, &f, m).unwrap();
+            assert_eq!(out.leaf(&t, n).unwrap()[1].to_bits(), high.to_bits(), "{conn:?}");
+        }
+        let mut f = Field::new(&t, 0.0_f64);
+        f.leaf_mut(&t, n).unwrap()[0] = -0.0;
+        let first = |g: &Field<f64>, i: usize| g.leaf(&t, n).unwrap()[i].to_bits();
+        assert_eq!(first(&dilate_values(&t, &f, m).unwrap(), 0), 0.0_f64.to_bits());
+        assert_eq!(first(&erode_values(&t, &f, m).unwrap(), 1), (-0.0_f64).to_bits());
+        let mut f = Field::new(&t, 7_u32);
+        f.leaf_mut(&t, n).unwrap()[9] = 3;
+        f.leaf_mut(&t, n).unwrap()[10] = 11;
+        assert_eq!(dilate_values(&t, &f, m).unwrap().leaf(&t, n).unwrap()[9], 11);
+        assert_eq!(erode_values(&t, &f, m).unwrap().leaf(&t, n).unwrap()[10], 3);
     }
 }

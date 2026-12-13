@@ -22,6 +22,12 @@ are recorded here when they change (V6).
     `archive::write_with` and `Writer::push_with` are removed.
   - pentola's `dilate`, `erode`, `dilate_values` and `erode_values` take a
     `morphology::Morphology`, made by `Morphology::new(connectivity, steps)`.
+- pentola's `dilate_values` and `erode_values` take the extreme by a total order (issue
+  35; ADR-0025's amendment of 2026-12-13): a NaN above every number when dilating and
+  below when eroding, of two NaNs the one of larger bits, −0 below +0. A voxel among
+  whose neighbours are several NaNs, or both zeros, may end with another of them than
+  before; no other value changes. 26-connected passes take the extreme along each axis
+  in turn, about 3.6 times faster (`spikes/valuesep/REPORT.md`).
 
 ## 2.0.1 (2026-12-12)
 

@@ -144,6 +144,9 @@ gone with their code were removed with it.
   Contouring tells apart.
 - 2026-12-11: one more of P15's, as `[same]`: an offset's test for a leaf all inside, where
   no value lies at zero.
+- 2026-12-13: issue 35's, as approved that day: the three of value morphology's
+  neighbourhood removed with it, and one `[same]` added, the test for two NaNs' larger
+  bits, two NaNs of equal bits being one value.
 
 ## Amendment: the gate's tests behind the guard, with a CPU time limit
 

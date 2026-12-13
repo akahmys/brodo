@@ -9,18 +9,16 @@
 //! within k steps of a background cell, splitting a larger tile where its cells must go.
 //! Both decide on the topology given, and return the edited one with its `Remap`.
 //!
-//! Values are dilated and eroded on a fixed topology: each leaf voxel takes the largest,
-//! or smallest, value of itself and its 6 or 26 neighbours, k times over. Tiles and the
-//! background are read, never written. A NaN among them wins, so it is not lost.
+//! Values are dilated and eroded on a fixed topology (`values`): each leaf voxel takes the largest,
+//! or smallest, value of itself and its 6 or 26 neighbours, k times over, by a total order
+//! (ADR-0025's amendment of 2026-12-13), so that the result does not depend on the order
+//! the neighbours are read in. The 26 neighbours' cube is taken along x, then y, then z,
+//! 3 voxels each; the 6 neighbours' cross, not a product along the axes, is folded whole.
+//! Tiles and the background are read, never written.
 
 use std::collections::BTreeSet;
 
-use std::cmp::Ordering;
-
-use brodo::error::{FieldError, NodeKind, TreeError};
-use brodo::field::{Field, Value};
-use brodo::gather::{GATHER_EDGE, GATHER_VOXELS, gather};
-use brodo::parallel::par_update;
+use brodo::error::{NodeKind, TreeError};
 use brodo::topology::{Location, Path, Remap, Topology};
 use brodo::tree::Coord;
 
@@ -304,124 +302,9 @@ fn removed(
     Ok((leaves, split))
 }
 
-/// A value with an order to take the largest or smallest by: the scalar value types, and
-/// no other, the trait sealed. A vector has no such order, so `[f32; 3]` has none here
-/// (ADR-0025).
-pub trait Ordered: Value + PartialOrd + sealed::Sealed {}
+mod values;
 
-mod sealed {
-    /// Keeps [`super::Ordered`] to brodo's scalar value types.
-    pub trait Sealed {}
-    impl Sealed for f32 {}
-    impl Sealed for f64 {}
-    impl Sealed for u8 {}
-    impl Sealed for u32 {}
-}
-
-impl Ordered for f32 {}
-impl Ordered for f64 {}
-impl Ordered for u8 {}
-impl Ordered for u32 {}
-
-/// The value kept of two: the larger (`keep` is `Greater`) or the smaller (`Less`), or a
-/// NaN, which compares with nothing.
-fn pick<T: Ordered>(a: T, b: T, keep: Ordering) -> T {
-    match a.partial_cmp(&b) {
-        None if a.partial_cmp(&a).is_none() => a,
-        None => b,
-        Some(o) if o == keep.reverse() => b,
-        Some(_) => a,
-    }
-}
-
-/// The places in a gathered array of a voxel's neighbours, as offsets from it.
-fn neighbourhood(conn: Connectivity) -> Vec<isize> {
-    // `GATHER_EDGE` is 10: the conversion cannot fail, and its fallback is never taken.
-    let edge = isize::try_from(GATHER_EDGE).unwrap_or(10);
-    let mut out = Vec::new();
-    for z in -1..=1_isize {
-        for y in -1..=1_isize {
-            for x in -1..=1_isize {
-                let n = x.abs() + y.abs() + z.abs();
-                if n > 0 && (conn == Connectivity::TwentySix || n == 1) {
-                    out.push(x + edge * (y + edge * z));
-                }
-            }
-        }
-    }
-    out
-}
-
-fn filter<T: Ordered>(
-    t: &Topology,
-    f: &Field<T>,
-    conn: Connectivity,
-    k: u32,
-    keep: Ordering,
-) -> Result<Field<T>, FieldError> {
-    f.belongs_to(t)?;
-    let near = neighbourhood(conn);
-    let mut current = f.clone();
-    for _ in 0..k {
-        let mut next = current.clone();
-        par_update(t, &mut next, |n, out| {
-            let mut g = [current.background(); GATHER_VOXELS];
-            gather(t, &current, n, &mut g)?;
-            for (i, o) in out.iter_mut().enumerate() {
-                let c = (i % 8 + 1)
-                    + GATHER_EDGE * (i / 8 % 8 + 1)
-                    + GATHER_EDGE * GATHER_EDGE * (i / 64 + 1);
-                *o = near.iter().fold(g[c], |v, d| {
-                    // The gather holds one layer around the leaf, so every neighbour is in it:
-                    // `c` is 111 to 888 and an offset at most 111 either way, so `get` always
-                    // finds one, and the fallback is never taken.
-                    g.get(c.wrapping_add_signed(*d)).map_or(v, |w| pick(v, *w, keep))
-                });
-            }
-            Ok::<(), FieldError>(())
-        })?;
-        // A pass that changes nothing leaves every later one nothing to change: a large k
-        // ends once the values settle.
-        let settled = same_leaves(t, &current, &next)?;
-        current = next;
-        if settled {
-            break;
-        }
-    }
-    Ok(current)
-}
-
-/// Whether two fields on `t` hold the same leaf values, by bits.
-fn same_leaves<T: Value>(t: &Topology, a: &Field<T>, b: &Field<T>) -> Result<bool, FieldError> {
-    for n in t.leaf_numbers() {
-        if !a.leaf(t, n)?.iter().zip(b.leaf(t, n)?).all(|(x, y)| x.same_bits(y)) {
-            return Ok(false);
-        }
-    }
-    Ok(true)
-}
-
-/// The field with each leaf voxel the largest of itself and its neighbours by
-/// `m.connectivity`, k = `m.steps` times over; a
-/// field not on `t` is refused as `FieldError::StaleField`, whatever k.
-pub fn dilate_values<T: Ordered>(
-    t: &Topology,
-    f: &Field<T>,
-    m: Morphology,
-) -> Result<Field<T>, FieldError> {
-    filter(t, f, m.connectivity, m.steps, Ordering::Greater)
-}
-
-/// The field with each leaf voxel the smallest of itself and its neighbours by
-/// `m.connectivity`, k = `m.steps` times over; a
-/// field not on `t` is refused as `FieldError::StaleField`, whatever k.
-pub fn erode_values<T: Ordered>(
-    t: &Topology,
-    f: &Field<T>,
-    m: Morphology,
-) -> Result<Field<T>, FieldError> {
-    filter(t, f, m.connectivity, m.steps, Ordering::Less)
-}
+pub use values::{Ordered, dilate_values, erode_values};
 
 #[cfg(test)]
 mod tests;
