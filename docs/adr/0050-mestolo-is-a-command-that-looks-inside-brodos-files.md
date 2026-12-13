@@ -206,3 +206,20 @@ T14's survey before 2.0.0 found `mestolo info <file> | head` reporting a broken 
 failing. The owner decided, on 2026-12-10, that standard output closed by its reader ends
 the program quietly with status 0, as other programs whose output is read in part do; a
 broken pipe writing the output file is an error as before.
+
+## Amendment: `help` refuses what it does not take
+
+- **Date**: 2026-12-14
+
+The amendment of 2026-11-08 kept `help` writing the whole usage for any argument, so that
+no command line it took then was refused; `help look` succeeded, though `look` names no
+command and any other command refuses an argument it does not take. 3.0.0 may break that.
+The owner decided, on 2026-12-14, as proposed for P16:
+
+- `help`, `-h` or `--help` takes at most one argument. With none, or one naming help
+  itself (`help`, `-h` or `--help`), it writes the whole usage; with a command's name,
+  that command's usage.
+- Another first argument is refused as `UnknownCommand`, as it is in a command's place,
+  and a second as `Extra`: the usage on standard error and status 2. `Extra`'s message no
+  longer speaks of the input file alone.
+- The change is a break, recorded under CHANGELOG.md's `### Breaking` for 3.0.0.
