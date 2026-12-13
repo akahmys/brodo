@@ -35,7 +35,7 @@ mestolo convert grids.vdb --as archive --encoding binary16 -o small.archive
   are drawn to one scale, and `--region <u0>,<v0>,<u1>,<v1>` draws a part of the plane,
   in its two other voxel coordinates.
 - `mestolo help <command>`, or `-h` among a command's arguments, writes that command's
-  usage; `mestolo --version` the version.
+  usage, and `help` refuses a name that is no command's; `mestolo --version` the version.
 - A command line refused, none given among them, exits with status 2, a command failing
   with 1.
 

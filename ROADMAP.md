@@ -21,13 +21,14 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   to which the 40 test modules moved, and the limit lowered to 500 lines for the coding
   agents that read a file whole (ADR-0065's amendment), the six files over it cut by role
   (2026-12-13).
-- **Next**: P16 (§2), opened by the owner on 2026-12-12: `mestolo`'s `help`, then the
-  closing items. Done: issue 33, every setting a struct (ADR-0035's amendment of
+- **Next**: P16 (§2), opened by the owner on 2026-12-12: the closing items, T14's survey
+  first. Done: issue 33, every setting a struct (ADR-0035's amendment of
   2026-12-13, 2026-12-13); issue 35, values' extremes by a total order, along each axis
   for 26-connectivity (ADR-0025's amendment of 2026-12-13, 2026-12-13); issue 34, a
   leaf's neighbours in 112 bytes, `neighbours` returning them by value (ADR-0014's
   amendment of 2026-12-13, 2026-12-13); and issue 37, the cache and archive profiles at
-  version 3, the directory last (ADR-0067, 2026-12-14). Issue 36 stays held (§4).
+  version 3, the directory last (ADR-0067, 2026-12-14); and `mestolo`'s `help` refusing a
+  name that is no command's (ADR-0050's amendment of 2026-12-14, 2026-12-14). Issue 36 stays held (§4).
 
 ## 2. Milestones
 
@@ -89,7 +90,7 @@ entries ([Issue 37](https://github.com/akahmys/brodo/issues/37)); `owner-approve
       `EntryCount` removed; version 2 still read and written on request (TESTING.md V6);
       committed version 3 test vectors (docs/formats.md §7), a write to a pipe, and the
       version 3 readers fuzzed
-- [ ] `mestolo`'s `help` refusing a command name it does not know, as any argument it
+- [x] `mestolo`'s `help` refusing a command name it does not know, as any argument it
       does not take is refused (ADR-0050 amended)
 - [ ] T14 API survey across all four crates and `mestolo`'s command line (TESTING.md T14)
 - [ ] The retrospective and refactoring (PLANNING.md §7)

@@ -255,7 +255,7 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Command, Mestol
     let name = text(name, "the command")?;
     let args: Vec<OsString> = args.collect();
     match name.as_str() {
-        "help" | "-h" | "--help" => return Ok(help(&args)),
+        "help" | "-h" | "--help" => return help(&args),
         "--version" | "-V" => return Ok(Command::Version),
         n if COMMANDS.contains(&n) => {}
         _ => return Err(MestoloError::UnknownCommand(name)),
@@ -306,12 +306,21 @@ fn command(name: &str, given: Given) -> Result<Command, MestoloError> {
     }))
 }
 
-/// The command of `help`, `-h` or `--help`: the usage of the command its first argument names, or the whole usage
-/// for none or another.
-fn help(args: &[OsString]) -> Command {
-    match args.first().and_then(|a| a.to_str()) {
-        Some(name) if COMMANDS.contains(&name) => Command::HelpOn(name.to_owned()),
-        _ => Command::Help,
+/// The command of `help`, `-h` or `--help`: the whole usage for no argument or one naming
+/// help itself, the usage of the command one names, and any other refused, as `UnknownCommand`,
+/// or `Extra` for a second.
+fn help(args: &[OsString]) -> Result<Command, MestoloError> {
+    let Some((first, rest)) = args.split_first() else {
+        return Ok(Command::Help);
+    };
+    if let Some(extra) = rest.first() {
+        return Err(MestoloError::Extra(extra.to_string_lossy().into_owned()));
+    }
+    let name = text(first.clone(), "the command")?;
+    match name.as_str() {
+        "help" | "-h" | "--help" => Ok(Command::Help),
+        n if COMMANDS.contains(&n) => Ok(Command::HelpOn(name)),
+        _ => Err(MestoloError::UnknownCommand(name)),
     }
 }
 

@@ -48,6 +48,10 @@ are recorded here when they change (V6).
     for any archive read.
   - A reader of an older brodo refuses a file of version 3,
     `CacheError::UnsupportedVersion(3)`: write version 2 for one.
+- `mestolo help` refuses what it does not take (ADR-0050's amendment of 2026-12-14): an
+  argument naming no command, `help look`, is refused as `UnknownCommand` and a second
+  argument as `Extra`, each with status 2, where both wrote the whole usage and
+  succeeded. `help help`, `help -h` and `help --help` write the whole usage.
 
 ## 2.0.1 (2026-12-12)
 

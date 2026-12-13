@@ -28,8 +28,8 @@ pub enum MestoloError {
     /// What the command needs and was not given, named.
     #[error("{0} is missing")]
     Missing(&'static str),
-    /// An argument beyond the input file.
-    #[error("{0:?} is an argument too many: the input file is given once")]
+    /// An argument beyond the input file, or beyond `help`'s command name.
+    #[error("{0:?} is an argument too many")]
     Extra(String),
     /// An option's value it does not take.
     #[error("{option} does not take {value:?}")]

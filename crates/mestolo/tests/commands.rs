@@ -226,8 +226,7 @@ fn the_limit_bounds_each_kind_of_file() {
 }
 
 /// `help <command>`, `-h` or `--help` and a command's `-h` or `--help` before `--` write its
-/// usage; of no command or another, the whole usage; `--version` and
-/// `-V` the version.
+/// usage; of no command or help itself, the whole usage; `--version` and `-V` the version.
 #[test]
 fn help_writes_a_commands_usage_and_version_the_version() {
     let text = |words: &[&str]| {
@@ -245,7 +244,8 @@ fn help_writes_a_commands_usage_and_version_the_version() {
             assert_eq!(text(words), usage);
         }
     }
-    for words in [&["help"][..], &["help", "look"], &["-h"], &["--help", "--help"]] {
+    for words in [&["help"][..], &["help", "help"], &["-h"], &["help", "-h"], &["--help", "--help"]]
+    {
         assert_eq!(text(words), mestolo::USAGE);
     }
     assert_eq!(text(&["--help", "info"]), text(&["help", "info"]));
@@ -253,6 +253,21 @@ fn help_writes_a_commands_usage_and_version_the_version() {
     assert!(matches!(input, Ok(Command::Info(i)) if i.input.path == Path::new("--help")));
     let version = format!("mestolo {}\n", env!("CARGO_PKG_VERSION"));
     assert_eq!((text(&["--version"]), text(&["-V"])), (version.clone(), version));
+}
+
+/// `help` refuses an argument naming no command, as a command's place does, and a second.
+#[test]
+fn help_refuses_what_it_does_not_take() {
+    let refused = |words: &[&str]| parse(args(words)).unwrap_err();
+    for words in [&["help", "look"][..], &["-h", "look"], &["help", "--limit"]] {
+        let unknown = refused(words);
+        assert!(
+            matches!(&unknown, MestoloError::UnknownCommand(c) if c == words[1]),
+            "{unknown:?}"
+        );
+    }
+    assert!(matches!(refused(&["help", "info", "g"]), MestoloError::Extra(e) if e == "g"));
+    assert!(matches!(refused(&["--help", "look", "g"]), MestoloError::Extra(e) if e == "g"));
 }
 
 #[test]
@@ -264,7 +279,6 @@ fn the_command_line_is_parsed_and_what_it_does_not_take_named() {
     assert_eq!((input.path, input.limit), (PathBuf::from("f"), DEFAULT_LIMIT));
     assert_eq!((output.path, output.force), (PathBuf::from("s.png"), true));
     assert_eq!(parse(args(&["help"])).unwrap(), Command::Help);
-    assert_eq!(parse(args(&["help", "look"])).unwrap(), Command::Help);
     let refused = |words: &[&str]| parse(args(words)).unwrap_err();
     assert!(matches!(parse(args(&[])), Err(MestoloError::NoCommand)));
     for (word, format) in [
@@ -332,6 +346,8 @@ fn the_program_refuses_to_replace_a_file_but_by_force() {
     let usage = Process::new(exe).arg("look").output().unwrap();
     assert_eq!(usage.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&usage.stderr).contains("usage: mestolo"));
+    let unknown = Process::new(exe).args(["help", "look"]).output().unwrap();
+    assert_eq!((unknown.status.code(), unknown.stdout.as_slice()), (Some(2), &b""[..]));
     let help = Process::new(exe).arg("help").output().unwrap();
     assert_eq!((help.status.code(), help.stdout.as_slice()), (Some(0), mestolo::USAGE.as_bytes()));
     let none = Process::new(exe).output().unwrap();
