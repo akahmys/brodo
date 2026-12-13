@@ -15,9 +15,10 @@
 
 use std::path::PathBuf;
 
+use brodo::Limits;
 use brodo::accessor::ValueAccessor;
 #[cfg(feature = "archive")]
-use brodo::archive::{self, Encoding};
+use brodo::archive::{self, Encoding, EntryOptions, WriteOptions};
 use brodo::cache::{self, CacheEntry, CacheFile};
 use brodo::field::Field;
 use brodo::frozen::freeze;
@@ -29,7 +30,7 @@ use brodo::parallel::par_update;
 use brodo::topology::Topology;
 use brodo::tree::{Coord, TileLevel};
 #[cfg(feature = "vdb")]
-use brodo::vdb::{self, VdbEntry};
+use brodo::vdb::{self, Options, VdbEntry};
 
 mod harness;
 use harness::{Failure, Item, repeated};
@@ -143,7 +144,7 @@ impl Data {
         let f = sphere_field(&t)?;
         let entry = CacheEntry::new(&GridMeta::new("sdf", [1.0; 3], "voxel")?, &t, &f)?;
         let file = out_dir().join("sphere.cache");
-        cache::write(&file, std::slice::from_ref(&entry))?;
+        cache::write(&file, std::slice::from_ref(&entry), cache::WriteOptions::new())?;
         #[cfg(feature = "archive")]
         let archives = Self::archives(&entry)?;
         #[cfg(feature = "vdb")]
@@ -169,9 +170,13 @@ impl Data {
     #[cfg(feature = "archive")]
     fn archives(entry: &CacheEntry) -> Result<[PathBuf; 2], Failure> {
         let paths = [out_dir().join("sphere.archive"), out_dir().join("sphere-8bit.archive")];
-        archive::write(&paths[0], std::slice::from_ref(entry))?;
-        archive::write_with(&paths[1], &[(entry, Encoding::EightBit)])?;
-        let region = archive::read_region(&paths[0], 0, REGION, u64::MAX)?;
+        archive::write(&paths[0], &[(entry, EntryOptions::default())], WriteOptions::new())?;
+        archive::write(
+            &paths[1],
+            &[(entry, EntryOptions::new(Encoding::EightBit))],
+            WriteOptions::new(),
+        )?;
+        let region = archive::read_region(&paths[0], 0, REGION, Limits::new(u64::MAX))?;
         if region.view::<f32>()?.leaves().next().is_none() {
             return Err(Failure::from(std::io::Error::other(
                 "the region item's box holds no leaf",
@@ -270,14 +275,20 @@ impl Data {
                 "cache_write",
                 8,
                 Box::new(|| {
-                    cache::write(&self.file, std::slice::from_ref(&self.entry))?;
+                    cache::write(
+                        &self.file,
+                        std::slice::from_ref(&self.entry),
+                        cache::WriteOptions::new(),
+                    )?;
                     Ok(0.0)
                 }),
             ),
             repeated(
                 "cache_read",
                 16,
-                Box::new(|| Ok(brodo::cache::read(&self.file, u64::MAX)?.grids().len() as f64)),
+                Box::new(|| {
+                    Ok(brodo::cache::read(&self.file, Limits::new(u64::MAX))?.grids().len() as f64)
+                }),
             ),
             repeated(
                 "cache_map",
@@ -303,7 +314,11 @@ impl Data {
             "archive_write",
             1,
             Box::new(move || {
-                archive::write(exact, std::slice::from_ref(&self.entry))?;
+                archive::write(
+                    exact,
+                    &[(&self.entry, EntryOptions::default())],
+                    WriteOptions::new(),
+                )?;
                 Ok(0.0)
             }),
         )];
@@ -316,7 +331,11 @@ impl Data {
                 name,
                 1,
                 Box::new(move || {
-                    archive::write_with(&path, &[(&self.entry, encoding)])?;
+                    archive::write(
+                        &path,
+                        &[(&self.entry, EntryOptions::new(encoding))],
+                        WriteOptions::new(),
+                    )?;
                     Ok(0.0)
                 }),
             ));
@@ -333,18 +352,22 @@ impl Data {
             repeated(
                 "archive_read",
                 8,
-                Box::new(move || Ok(archive::read(exact, u64::MAX)?.grids().len() as f64)),
+                Box::new(move || {
+                    Ok(archive::read(exact, Limits::new(u64::MAX))?.grids().len() as f64)
+                }),
             ),
             repeated(
                 "archive_read_8bit",
                 8,
-                Box::new(move || Ok(archive::read(eight, u64::MAX)?.grids().len() as f64)),
+                Box::new(move || {
+                    Ok(archive::read(eight, Limits::new(u64::MAX))?.grids().len() as f64)
+                }),
             ),
             repeated(
                 "archive_region",
                 8,
                 Box::new(move || {
-                    let region = archive::read_region(exact, 0, REGION, u64::MAX)?;
+                    let region = archive::read_region(exact, 0, REGION, Limits::new(u64::MAX))?;
                     Ok(region.view::<f32>()?.leaves().count() as f64)
                 }),
             ),
@@ -370,7 +393,11 @@ impl Data {
             repeated(
                 "vdb_read",
                 1,
-                Box::new(|| Ok(vdb::read(&self.vdb, "voxel", u64::MAX)?.grids.len() as f64)),
+                Box::new(|| {
+                    Ok(vdb::read(&self.vdb, &Options::new("voxel", Limits::new(u64::MAX)))?
+                        .grids
+                        .len() as f64)
+                }),
             ),
         ]
     }

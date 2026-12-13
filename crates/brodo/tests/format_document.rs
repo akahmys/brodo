@@ -10,6 +10,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use brodo::Limits;
 #[cfg(feature = "archive")]
 use brodo::archive::region_from_bytes;
 use brodo::cache::{CacheEntry, CacheFile};
@@ -40,7 +41,7 @@ const GOLDEN: &[&str] = &[
 fn cache_file(bytes: &[u8]) -> Result<CacheFile, brodo::error::CacheError> {
     #[cfg(feature = "archive")]
     if bytes.starts_with(b"BRDA") {
-        return brodo::archive::from_bytes(bytes, u64::MAX);
+        return brodo::archive::from_bytes(bytes, Limits::new(u64::MAX));
     }
     brodo::cache::from_bytes(bytes)
 }
@@ -305,7 +306,7 @@ fn golden_set_as(edit: impl Fn(usize, &mut BTreeMap<String, String>)) -> Vec<Cac
     let g = file.grids()[0];
     let mut meta = g.meta().clone();
     edit(0, &mut meta.extra);
-    let (t, signs) = g.thaw(u64::MAX).unwrap();
+    let (t, signs) = g.thaw(Limits::new(u64::MAX)).unwrap();
     let signs = Field::<u8>::try_from(signs).unwrap();
     let b = file.bytes_entries()[0];
     let mut extra = b.extra.clone();
@@ -342,7 +343,7 @@ fn the_document_s_reader_finds_the_sets_the_crates_find() {
     for ((entries, name), expected) in
         [(beside, "beside.bin"), (alone, "alone.bin")].into_iter().zip(expected)
     {
-        let bytes = brodo::cache::to_bytes(&entries).unwrap();
+        let bytes = brodo::cache::to_bytes(&entries, brodo::cache::WriteOptions::new()).unwrap();
         let path = dir.join(name);
         std::fs::write(&path, &bytes).unwrap();
         let ours = crates_read(&bytes);
@@ -441,7 +442,7 @@ fn crates_region(bytes: &[u8], index: usize, b: [i32; 6]) -> Option<Vec<String>>
         out
     }
     let extent = Bounds::Box { min: [b[0], b[1], b[2]], max: [b[3], b[4], b[5]] };
-    let r = region_from_bytes(bytes, index, extent, u64::MAX).ok()?;
+    let r = region_from_bytes(bytes, index, extent, Limits::new(u64::MAX)).ok()?;
     Some(match r.value_type().code() {
         1 => lines::<f32>(&r, b),
         2 => lines::<f64>(&r, b),
@@ -542,7 +543,8 @@ fn archive_with_a_shared_leaf() -> Vec<u8> {
     let meta = GridMeta::new("g", [1.0; 3], "mm").unwrap();
     let entry = CacheEntry::new(&meta, &t, &Field::new(&t, 1.0_f32)).unwrap();
     // The writer's rules refuse a shared leaf (§2.5, rule 11), a region's read among them.
-    let bytes = brodo::archive::to_bytes(&[entry]).unwrap();
+    let grids = [(&entry, brodo::archive::EntryOptions::default())];
+    let bytes = brodo::archive::to_bytes(&grids, brodo::archive::WriteOptions::new()).unwrap();
     let word = |b: &[u8], at: usize| u32::from_le_bytes(b[at..at + 4].try_into().unwrap()) as usize;
     let (table, chunks) = (word(&bytes, 40) * 32, word(&bytes, 44));
     assert_eq!(chunks, 2, "the nodes, then the leaves");

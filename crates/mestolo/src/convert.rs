@@ -6,8 +6,8 @@
 use std::ffi::OsStr;
 use std::path::Path;
 
-use brodo::archive::Encoding;
-use brodo::cache::{CacheEntry, CacheFile, GridEntry};
+use brodo::archive::{Encoding, EntryOptions};
+use brodo::cache::{CacheEntry, CacheFile, GridEntry, WriteOptions};
 use brodo::field::{AnyField, ValueType};
 use brodo::vdb::{VdbEntry, VdbFile};
 use brodo::vtk::write;
@@ -39,13 +39,14 @@ pub fn convert(c: &Convert, out: &mut impl Write) -> Result<(), MestoloError> {
         Format::Cache => {
             let entries = entries(&open(input)?, grid)?;
             let entries: Vec<_> = entries.into_iter().map(|(e, _)| e).collect();
-            Ok(brodo::cache::write(output, &entries)?)
+            Ok(brodo::cache::write(output, &entries, WriteOptions::new())?)
         }
         Format::Archive => {
             let entries = entries(&open(input)?, grid)?;
             let chosen = |floating| if floating { encoding } else { Encoding::Exact };
-            let pairs: Vec<_> = entries.iter().map(|(e, f)| (e, chosen(*f))).collect();
-            Ok(brodo::archive::write_with(output, &pairs)?)
+            let pairs: Vec<_> =
+                entries.iter().map(|(e, f)| (e, EntryOptions::new(chosen(*f)))).collect();
+            Ok(brodo::archive::write(output, &pairs, brodo::archive::WriteOptions::new())?)
         }
     }
 }

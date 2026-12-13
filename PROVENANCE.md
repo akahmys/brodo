@@ -70,6 +70,7 @@ copyright notice (`grep -rniE 'copyright|spdx|licen[cs]e' crates/*/src` finds no
 | `crates/brodo/src/hermite/check.rs` | ARCHITECTURE.md §4.9, ADR-0032, ADR-0051; Ju, Losasso, Schaefer and Warren (2002), for a crossing on each edge whose ends differ | a Hermite set checked against the format's rules, in memory or read in place: each leaf's points and edges, and the faces of tiles and the background |
 | `crates/brodo/src/hermite/view.rs` | ARCHITECTURE.md §4.9, ADR-0032, ADR-0051 only | a Hermite set read in place from a cache file: its entries found, its crossings read from their bytes, the whole checked when found |
 | `crates/brodo/src/lib.rs` | none | crate root |
+| `crates/brodo/src/limits.rs` | ADR-0035 only | the limits a reader takes, as a struct |
 | `crates/brodo/src/manifest.rs` | ARCHITECTURE.md §4.3, ADR-0014, ADR-0062 only | the leaf manifest: 26 directions and each leaf's neighbours |
 | `crates/brodo/src/manifest/tests.rs` | what `manifest.rs` draws on | `manifest.rs`'s unit tests (TESTING.md T1) |
 | `crates/brodo/src/mapping.rs` | ARCHITECTURE.md §4.7, ADR-0008 only | mapping a file read-only: brodo's one unsafe operation |

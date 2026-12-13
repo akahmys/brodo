@@ -314,6 +314,27 @@ fn every_struct_a_user_builds_is_built_by_its_constructor_and_set_by_assignment(
         let image = Image::new(1, 1, vec![0, 0, 0, 255]);
         assert_eq!((image.width, image.height, image.rgba.len()), (1, 1, 4));
     }
+    let mut limits = brodo::Limits::new(1 << 20);
+    limits.bytes = 1 << 21;
+    assert_eq!((limits.bytes, limits.with_bytes(7).bytes), (1 << 21, 7));
+    assert_eq!(brodo::cache::WriteOptions::new(), brodo::cache::WriteOptions::default());
+    #[cfg(feature = "archive")]
+    {
+        let mut entry = brodo::archive::EntryOptions::new(Encoding::Binary16);
+        entry.encoding = Encoding::Exact;
+        assert_eq!(entry, brodo::archive::EntryOptions::default());
+        assert_eq!(entry.with_encoding(Encoding::EightBit).encoding, Encoding::EightBit);
+        assert_eq!(brodo::archive::WriteOptions::new(), brodo::archive::WriteOptions::default());
+    }
+    #[cfg(feature = "vdb")]
+    {
+        let mut options = brodo::vdb::Options::new("mm", limits);
+        options.unit = "m".to_owned();
+        options.name = Some("density".to_owned());
+        let named = options.clone().with_name("pressure").with_unit("cm");
+        assert_eq!((named.name.as_deref(), named.unit.as_str()), (Some("pressure"), "cm"));
+        assert_eq!(options.with_limits(brodo::Limits::new(1)).limits.bytes, 1);
+    }
 }
 
 /// A value type of a user's own, two `u16`, as `spikes/value/` used one.

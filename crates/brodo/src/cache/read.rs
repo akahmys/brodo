@@ -3,6 +3,7 @@
 //! checked, from bytes or a path read within a limit.
 
 use super::*;
+use crate::Limits;
 
 /// Reads bytes in order, refusing to read past their end.
 pub(crate) struct Cursor<'a> {
@@ -351,13 +352,14 @@ fn fill(source: &mut impl Read, blocks: &mut Vec<Block>) -> std::io::Result<usiz
     }
 }
 
-/// Reads and checks a cache file of at most `limit` bytes; a longer one is refused by
+/// Reads and checks a cache file of at most `limits.bytes` bytes; a longer one is refused by
 /// its length before any of it is read, and by the bytes read where its length says
 /// less than it holds, as a device's, a pipe's or a growing file's can: no more than
-/// `limit` + 1 bytes are read (ADR-0036). A read interrupted is tried again; another
+/// `limits.bytes` + 1 bytes are read (ADR-0036). A read interrupted is tried again; another
 /// error ends it as `CacheError::Io`. The bytes are checked as `from_bytes` checks them;
 /// of several broken rules, which is named is not promised.
-pub fn read(path: &Path, limit: u64) -> Result<CacheFile, CacheError> {
+pub fn read(path: &Path, limits: Limits) -> Result<CacheFile, CacheError> {
+    let limit = limits.bytes;
     let file = std::fs::File::open(path)?;
     let length = file.metadata()?.len();
     if length > limit {

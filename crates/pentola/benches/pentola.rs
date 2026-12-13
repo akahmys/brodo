@@ -23,7 +23,7 @@ use pentola::analysis::{Connectivity, euler, label};
 use pentola::contour::{dual_contour, surface_nets};
 use pentola::csg::{Options as Join, union};
 use pentola::mass::mass_properties;
-use pentola::morphology::{dilate, erode};
+use pentola::morphology::{Morphology, dilate, erode};
 use pentola::offset::{Options as Offset, offset, opening, shell};
 use pentola::sdf::Sdf;
 use pentola::voids::voids;
@@ -202,12 +202,18 @@ impl Data {
             repeated(
                 "dilate",
                 1,
-                Box::new(|| Ok(dilate(t, Connectivity::TwentySix, STEPS)?.0.leaf_count() as f64)),
+                Box::new(|| {
+                    Ok(dilate(t, Morphology::new(Connectivity::TwentySix, STEPS))?.0.leaf_count()
+                        as f64)
+                }),
             ),
             repeated(
                 "erode",
                 1,
-                Box::new(|| Ok(erode(t, Connectivity::TwentySix, STEPS)?.0.leaf_count() as f64)),
+                Box::new(|| {
+                    Ok(erode(t, Morphology::new(Connectivity::TwentySix, STEPS))?.0.leaf_count()
+                        as f64)
+                }),
             ),
         ]
         .into_iter()

@@ -22,8 +22,8 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   agents that read a file whole (ADR-0065's amendment), the six files over it cut by role
   (2026-12-13).
 - **Next**: P16 (§2), opened by the owner on 2026-12-12: its ADRs first, each put to the
-  owner, issue 33's decided (ADR-0035's amendment of 2026-12-13), then issue 33, 35, 34
-  and 37 in turn; issue 36 stays held (§4).
+  owner, then issue 35, 34 and 37 in turn, issue 33 done: every setting a struct
+  (ADR-0035's amendment of 2026-12-13, 2026-12-13); issue 36 stays held (§4).
 
 ## 2. Milestones
 
@@ -66,7 +66,7 @@ entries ([Issue 37](https://github.com/akahmys/brodo/issues/37)); `owner-approve
 2026-12-12 for each. Issue 36, a smaller archive codec, stays in "Next MAJOR" until
 `ruzstd` compresses above its fastest level (§4).
 
-- [ ] Issue 33: ADR-0035 amended, the owner deciding which arguments are settings; the
+- [x] Issue 33: ADR-0035 amended, the owner deciding which arguments are settings; the
       readers taking `limit` (and `.vdb`'s `unit` and `name`), the archive writers taking
       an `Encoding`, and pentola's morphology taking `Connectivity` given structs as
       colino's `Limits` and `Options` are, their `_with` and `_named` variants folded in;

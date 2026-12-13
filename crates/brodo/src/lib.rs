@@ -18,6 +18,7 @@ pub mod gather;
 pub mod grid;
 pub mod hermite;
 pub mod kind;
+mod limits;
 pub mod manifest;
 #[cfg(feature = "mmap")]
 mod mapping;
@@ -36,3 +37,5 @@ mod vdb_read;
 pub mod view;
 #[cfg(feature = "vtk")]
 pub mod vtk;
+
+pub use limits::Limits;

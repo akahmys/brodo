@@ -11,6 +11,7 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
+use crate::Limits;
 use crate::cache::read::read_within;
 use crate::error::VdbError;
 use crate::field::local_index;
@@ -82,10 +83,53 @@ pub struct VdbFile {
     pub skipped: Vec<String>,
 }
 
+/// How an OpenVDB file is read (ADR-0035): the unit its grids are given, which OpenVDB does
+/// not state, the name of the grids read, every grid when none, and the limits.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct Options {
+    /// Every grid's unit.
+    pub unit: String,
+    /// The name of the grids read, each in the file's order; none reads every grid. Another
+    /// grid is skipped by the offsets its descriptor states, neither read nor listed in
+    /// `skipped`, and so not checked, as docs/formats.md §9.7 states; a name no grid has
+    /// reads no grid.
+    pub name: Option<String>,
+    /// The most bytes taken from a file, and the most made of its leaves, tiles and nodes,
+    /// counted as ARCHITECTURE.md §4.7 states.
+    pub limits: Limits,
+}
+
+impl Options {
+    /// Every grid read, in `unit`, within `limits`.
+    pub fn new(unit: &str, limits: Limits) -> Options {
+        Options { unit: unit.to_owned(), name: None, limits }
+    }
+
+    /// The same options, in `unit`.
+    #[must_use]
+    pub fn with_unit(self, unit: &str) -> Options {
+        Options { unit: unit.to_owned(), ..self }
+    }
+
+    /// The same options, reading only the grids named `name`.
+    #[must_use]
+    pub fn with_name(self, name: &str) -> Options {
+        Options { name: Some(name.to_owned()), ..self }
+    }
+
+    /// The same options, within `limits`.
+    #[must_use]
+    pub fn with_limits(self, limits: Limits) -> Options {
+        Options { limits, ..self }
+    }
+}
+
 /// Reads an OpenVDB file's bytes whole, as docs/formats.md §9.7 states, refusing a file
-/// that breaks it; of several broken rules, which is named is not promised. OpenVDB states
-/// no unit, so `unit` is every grid's. The leaves, tiles and nodes it makes are counted as
-/// ARCHITECTURE.md §4.7 states, and more than `limit` bytes is refused before it is made.
+/// that breaks it; of several broken rules, which is named is not promised. Its grids are
+/// in `options.unit`, those named `options.name` alone when it is given. The leaves, tiles
+/// and nodes it makes are counted as ARCHITECTURE.md §4.7 states, and more than
+/// `options.limits.bytes` is refused before it is made.
 ///
 /// A grid's string metadata is kept in its free pairs as the file holds it, but for a level
 /// set's `class`, which a float grid meeting ARCHITECTURE.md §4.7's conditions has
@@ -93,29 +137,8 @@ pub struct VdbFile {
 /// convention only if the file holds `SDF_KEY` itself. A key beginning `brodo.` there, but
 /// `SDF_KEY`, makes `CacheEntry::new` refuse the grid with `ReservedKey` (docs/formats.md
 /// §3.3): remove such a key before writing the grid to a cache file.
-pub fn from_bytes(bytes: &[u8], unit: &str, limit: u64) -> Result<VdbFile, VdbError> {
-    grids(bytes, unit, None, limit)
-}
-
-/// Reads an OpenVDB file's bytes as `from_bytes` does, but only the grids named `name`,
-/// every one in the file's order: another grid is skipped by the offsets its descriptor
-/// states, neither read nor listed in `skipped`, and so not checked, as docs/formats.md
-/// §9.7 states. A name no grid has reads no grid.
-pub fn from_bytes_named(
-    bytes: &[u8],
-    unit: &str,
-    name: &str,
-    limit: u64,
-) -> Result<VdbFile, VdbError> {
-    grids(bytes, unit, Some(name), limit)
-}
-
-/// Reads the grids named `name` from an OpenVDB file of at most `limit` bytes, making at
-/// most `limit` bytes more, as `from_bytes_named` does; the file is refused by its length
-/// as `read` refuses it.
-pub fn read_named(path: &Path, unit: &str, name: &str, limit: u64) -> Result<VdbFile, VdbError> {
-    let bytes = read_within(path, limit, |length, limit| VdbError::FileTooLarge { length, limit })?;
-    from_bytes_named(&bytes, unit, name, limit)
+pub fn from_bytes(bytes: &[u8], options: &Options) -> Result<VdbFile, VdbError> {
+    grids(bytes, &options.unit, options.name.as_deref(), options.limits.bytes)
 }
 
 /// The file's grids, or those named `name` alone.
@@ -157,12 +180,13 @@ fn grids(bytes: &[u8], unit: &str, name: Option<&str>, limit: u64) -> Result<Vdb
     Ok(file)
 }
 
-/// Reads an OpenVDB file of at most `limit` bytes, making at most `limit` bytes more, as
-/// `from_bytes` does: a longer file is refused by its length before any of it is read, or by
-/// the bytes read where its length says less than it holds.
-pub fn read(path: &Path, unit: &str, limit: u64) -> Result<VdbFile, VdbError> {
+/// Reads an OpenVDB file of at most `options.limits.bytes` bytes, making at most as many
+/// more, as `from_bytes` does: a longer file is refused by its length before any of it is
+/// read, or by the bytes read where its length says less than it holds.
+pub fn read(path: &Path, options: &Options) -> Result<VdbFile, VdbError> {
+    let limit = options.limits.bytes;
     let bytes = read_within(path, limit, |length, limit| VdbError::FileTooLarge { length, limit })?;
-    from_bytes(&bytes, unit, limit)
+    from_bytes(&bytes, options)
 }
 
 /// A value type read: its bytes, its negation and its bits.

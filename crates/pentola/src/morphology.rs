@@ -123,7 +123,38 @@ fn around(lo: [i64; 3], side: i64, k: u32, conn: Connectivity, mut visit: impl F
     }
 }
 
-/// The topology with a leaf at every background cell within k steps of a leaf or tile, none
+/// How far, and by which neighbours, a morphology reaches (ADR-0035): taken by `dilate`,
+/// `erode`, `dilate_values` and `erode_values`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct Morphology {
+    /// The neighbours one step reaches.
+    pub connectivity: Connectivity,
+    /// The steps taken, k.
+    pub steps: u32,
+}
+
+impl Morphology {
+    /// `steps` steps, each to the neighbours `connectivity` names.
+    pub const fn new(connectivity: Connectivity, steps: u32) -> Morphology {
+        Morphology { connectivity, steps }
+    }
+
+    /// The same morphology, by `connectivity`.
+    #[must_use]
+    pub const fn with_connectivity(self, connectivity: Connectivity) -> Morphology {
+        Morphology { connectivity, ..self }
+    }
+
+    /// The same morphology, `steps` steps.
+    #[must_use]
+    pub const fn with_steps(self, steps: u32) -> Morphology {
+        Morphology { steps, ..self }
+    }
+}
+
+/// The topology with a leaf at every background cell within k = `m.steps` steps, by
+/// `m.connectivity`, of a leaf or tile, none
 /// beyond the `i32` range. It makes as many leaves as k asks, and holds them while it does,
 /// about a k³/512th of a region's shell for each region. A dilation whose new leaves a
 /// `u32` could not number is refused as `TreeError::ArenaFull(NodeKind::Leaf)` before any is
@@ -131,7 +162,8 @@ fn around(lo: [i64; 3], side: i64, k: u32, conn: Connectivity, mut visit: impl F
 /// by those of the box holding the regions grown by k's reach and kept to the range,
 /// whichever is fewer: one whose leaves would fit may be refused when that bound does not.
 /// One that merely needs more memory than there is is not refused.
-pub fn dilate(t: &Topology, conn: Connectivity, k: u32) -> Result<(Topology, Remap), TreeError> {
+pub fn dilate(t: &Topology, m: Morphology) -> Result<(Topology, Remap), TreeError> {
+    let (conn, k) = (m.connectivity, m.steps);
     within_count(&regions(t)?, k)?;
     let mut e = t.edit();
     for o in grown(t, conn, k)? {
@@ -208,10 +240,12 @@ fn near_background(
     })
 }
 
-/// The topology without every leaf within k steps of a background cell, the space beyond
+/// The topology without every leaf within k = `m.steps` steps, by `m.connectivity`, of a
+/// background cell, the space beyond
 /// the `i32` range counted as background; a larger tile is split where its cells within
 /// reach must go.
-pub fn erode(t: &Topology, conn: Connectivity, k: u32) -> Result<(Topology, Remap), TreeError> {
+pub fn erode(t: &Topology, m: Morphology) -> Result<(Topology, Remap), TreeError> {
+    let (conn, k) = (m.connectivity, m.steps);
     // Every cell of the box holding the regions lies within its widest side's steps of the
     // background beyond it: a larger k removes no more.
     let widest =
@@ -367,26 +401,26 @@ fn same_leaves<T: Value>(t: &Topology, a: &Field<T>, b: &Field<T>) -> Result<boo
     Ok(true)
 }
 
-/// The field with each leaf voxel the largest of itself and its neighbours, k times over; a
+/// The field with each leaf voxel the largest of itself and its neighbours by
+/// `m.connectivity`, k = `m.steps` times over; a
 /// field not on `t` is refused as `FieldError::StaleField`, whatever k.
 pub fn dilate_values<T: Ordered>(
     t: &Topology,
     f: &Field<T>,
-    conn: Connectivity,
-    k: u32,
+    m: Morphology,
 ) -> Result<Field<T>, FieldError> {
-    filter(t, f, conn, k, Ordering::Greater)
+    filter(t, f, m.connectivity, m.steps, Ordering::Greater)
 }
 
-/// The field with each leaf voxel the smallest of itself and its neighbours, k times over; a
+/// The field with each leaf voxel the smallest of itself and its neighbours by
+/// `m.connectivity`, k = `m.steps` times over; a
 /// field not on `t` is refused as `FieldError::StaleField`, whatever k.
 pub fn erode_values<T: Ordered>(
     t: &Topology,
     f: &Field<T>,
-    conn: Connectivity,
-    k: u32,
+    m: Morphology,
 ) -> Result<Field<T>, FieldError> {
-    filter(t, f, conn, k, Ordering::Less)
+    filter(t, f, m.connectivity, m.steps, Ordering::Less)
 }
 
 #[cfg(test)]

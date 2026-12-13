@@ -13,6 +13,7 @@ use zerocopy::{FromZeros, IntoBytes};
 use super::check::{Found, directory_end, find, grid, header, size, span, within};
 use super::source::Source;
 use super::{BYTES_CHUNK, Piece, cut};
+use crate::Limits;
 use crate::cache::read::{Cursor, index, read_within};
 use crate::cache::write::{Part, head};
 use crate::cache::{CacheFile, KIND_BYTES, KIND_GRID, Storage};
@@ -21,10 +22,11 @@ use crate::frozen::{BLOCK, Block};
 use crate::quantise::{self};
 
 /// Checks an archive's bytes whole, as docs/formats.md §8.4 states, and decompresses it
-/// into the cache file of the same grids, of at most `limit` bytes: a larger one is refused
+/// into the cache file of the same grids, of at most `limits.bytes` bytes: a larger one is refused
 /// by the lengths the archive states, before any of it is made. Of several broken rules,
 /// which is named is not promised.
-pub fn from_bytes(bytes: &[u8], limit: u64) -> Result<CacheFile, CacheError> {
+pub fn from_bytes(bytes: &[u8], limits: Limits) -> Result<CacheFile, CacheError> {
+    let limit = limits.bytes;
     let found = find(&bytes)?;
     let parts: Vec<_> = found
         .iter()
@@ -198,19 +200,20 @@ pub(super) fn run(
     }
 }
 
-/// Reads and checks an archive of at most `limit` bytes, decompressed into a cache file of
-/// at most `limit` bytes: a longer file is refused by its length before any of it is read,
+/// Reads and checks an archive of at most `limits.bytes` bytes, decompressed into a cache file of
+/// at most `limits.bytes` bytes: a longer file is refused by its length before any of it is read,
 /// or by the bytes read where its length says less than it holds, and a larger cache file
 /// by the lengths the archive states, before it is made (ADR-0036). It answers as
 /// `from_bytes` does of the file's bytes, but for which rule is named of several broken,
 /// and holds the cache file and one entry's compressed bytes, not the file's; a pipe or a
 /// device, which states no length, is held whole (ADR-0016's amendment of 2026-11-28).
-pub fn read(path: &Path, limit: u64) -> Result<CacheFile, CacheError> {
+pub fn read(path: &Path, limits: Limits) -> Result<CacheFile, CacheError> {
+    let limit = limits.bytes;
     let file = File::open(path)?;
     let stated = file.metadata()?;
     if !stated.is_file() {
         // A pipe or a device states no length to read by: read whole, as it gives.
-        return from_bytes(&load(path, limit)?, limit);
+        return from_bytes(&load(path, limit)?, limits);
     }
     let length = stated.len();
     if length > limit {

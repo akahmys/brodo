@@ -4,6 +4,25 @@ Each version, newest first, with the milestones it closed and every change that 
 user (TESTING.md V2, V3). Format versions of the `GridView` layout and the file profiles
 are recorded here when they change (V6).
 
+## Unreleased
+
+### Breaking
+
+- Every setting is taken as a struct (issue 33; ADR-0035's amendment of 2026-12-13):
+  - brodo's readers take a `brodo::Limits`, made by `Limits::new(bytes)`, for the
+    `limit: u64` of `cache::read`, `archive::read`, `from_bytes`, `list`, `read_region`
+    and `region_from_bytes`, and `GridEntry::thaw`; pentola's `Sdf::from_entry` too.
+  - `vdb::read` and `vdb::from_bytes` take a `&vdb::Options`, made by
+    `Options::new(unit, limits)`; `vdb::read_named` and `vdb::from_bytes_named` are
+    removed, a grid chosen by `Options::with_name`.
+  - `cache::to_bytes`, `cache::write` and `cache::Writer::create` take a
+    `cache::WriteOptions`; `archive::to_bytes`, `archive::write` and
+    `archive::Writer::create` an `archive::WriteOptions`, each grid paired with an
+    `archive::EntryOptions` and `Writer::push` taking one. `archive::to_bytes_with`,
+    `archive::write_with` and `Writer::push_with` are removed.
+  - pentola's `dilate`, `erode`, `dilate_values` and `erode_values` take a
+    `morphology::Morphology`, made by `Morphology::new(connectivity, steps)`.
+
 ## 2.0.1 (2026-12-12)
 
 Closes no milestone: a fix of 2.0.0 alone (TESTING.md V2). Nothing breaks a user, and no

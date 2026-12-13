@@ -6,6 +6,7 @@ use colino::convert::{Options, convert};
 use colino::mesh::Mesh;
 use pentola::analysis::Connectivity;
 use pentola::error::{AnalysisError, EntryError, ReportError, SdfError};
+use pentola::morphology::Morphology;
 use pentola::report::{Check, Place, Reference, ThinKind, report};
 use pentola::surface::Surface;
 
@@ -142,4 +143,14 @@ fn every_report_struct_is_read_by_its_fields() {
     }
     let surface = Surface::of(&mesh).unwrap();
     assert_eq!((surface.vertices, surface.edges, surface.faces, surface.open_edges), (4, 6, 4, 0));
+}
+
+#[test]
+fn every_struct_a_user_builds_is_built_by_its_constructor_and_set_by_assignment() {
+    let mut m = Morphology::new(Connectivity::Six, 2);
+    m.steps = 3;
+    m.connectivity = Connectivity::TwentySix;
+    assert_eq!((m.connectivity, m.steps), (Connectivity::TwentySix, 3));
+    let changed = m.with_connectivity(Connectivity::Six).with_steps(1);
+    assert_eq!((changed.connectivity, changed.steps), (Connectivity::Six, 1));
 }

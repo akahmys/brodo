@@ -5,6 +5,7 @@
 
 use std::io::Read;
 
+use brodo::Limits;
 use brodo::archive::Encoding;
 use brodo::cache::CacheFile;
 use brodo::field::AnyField;
@@ -12,7 +13,7 @@ use brodo::hermite::HermiteView;
 use brodo::kind::FileKind;
 use brodo::meta::GridMeta;
 use brodo::topology::Topology;
-use brodo::vdb::VdbFile;
+use brodo::vdb::{Options, VdbFile};
 
 use crate::args::Input;
 use crate::error::MestoloError;
@@ -138,14 +139,18 @@ pub fn open(input: &Input) -> Result<Opened, MestoloError> {
     let mut head = Vec::new();
     std::fs::File::open(path)?.take(FileKind::HEAD as u64).read_to_end(&mut head)?;
     match FileKind::of(&head) {
-        Some(FileKind::Cache) => {
-            Ok(Opened::Cache { kind: Kind::Cache, file: brodo::cache::read(path, input.limit)? })
-        }
+        Some(FileKind::Cache) => Ok(Opened::Cache {
+            kind: Kind::Cache,
+            file: brodo::cache::read(path, Limits::new(input.limit))?,
+        }),
         Some(FileKind::Archive) => Ok(Opened::Cache {
             kind: Kind::Archive,
-            file: brodo::archive::read(path, input.limit)?,
+            file: brodo::archive::read(path, Limits::new(input.limit))?,
         }),
-        Some(FileKind::Vdb) => Ok(Opened::Vdb(brodo::vdb::read(path, VDB_UNIT, input.limit)?)),
+        Some(FileKind::Vdb) => Ok(Opened::Vdb(brodo::vdb::read(
+            path,
+            &Options::new(VDB_UNIT, Limits::new(input.limit)),
+        )?)),
         Some(FileKind::Grid) => Err(MestoloError::BareGrid(path.to_path_buf())),
         _ => Err(MestoloError::UnknownKind(path.to_path_buf())),
     }
@@ -171,7 +176,7 @@ fn from_cache(file: CacheFile, kind: Kind, limit: u64) -> Result<Loaded, Mestolo
             counted: (limit - left).saturating_add(need),
             limit,
         })?;
-        let (topology, field) = g.thaw(need)?;
+        let (topology, field) = g.thaw(Limits::new(need))?;
         let encoding = (kind == Kind::Archive).then(|| g.encoding());
         grids.push(Grid { meta: g.meta().clone(), topology, field, encoding });
     }

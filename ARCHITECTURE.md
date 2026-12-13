@@ -307,7 +307,7 @@ They are in the `pentola` crate (§8, ADR-0063).
   but not that a chunk's compressed bytes are brodo's compressor's. It carries no checksum
   (ADR-0016). It is written whole, as a cache file is.
 - An archive's grid of a floating value type may store its leaf values quantised, the
-  writer choosing per grid (`archive::Encoding`): as IEEE 754 binary16, byte-shuffled, or
+  writer choosing per grid (`archive::EntryOptions`' `archive::Encoding`): as IEEE 754 binary16, byte-shuffled, or
   as 8 bits over each component's range across its leaf values, each read back within the
   bound docs/formats.md §8.5 states; the background and the tiles stay exact. A value the
   encoding cannot hold is refused at write (ADR-0016). A grid read from an archive, whole
@@ -331,7 +331,7 @@ They are in the `pentola` crate (§8, ADR-0063).
 - Grids are found by name in every file brodo reads, every grid of the name in the file's
   order, since names may repeat: in a file read (`CacheFile::grids_named`), in an
   archive's listing (`Listing::grids_named`), and in a `.vdb` read for one name
-  (`vdb::read_named`), which skips each grid of another name unread (ADR-0016).
+  (`vdb::Options::with_name`), which skips each grid of another name unread (ADR-0016).
 - OpenVDB files (`.vdb`), under the feature `vdb`, are written by brodo itself, grids of
   `f32`, `f64`, `[f32; 3]` and `[f64; 3]` on its tree, as one file OpenVDB 14 reads with
   brodo's values where brodo samples them (docs/formats.md §9, ADR-0045, ADR-0046); every
@@ -350,11 +350,11 @@ They are in the `pentola` crate (§8, ADR-0063).
   level set among them, so that an SDF brodo writes reads back stating the convention.
   That the values are signed distances, negative inside, is not checked, and is taken
   from OpenVDB's convention for level sets. Other grids, half-float and instanced ones
-  among them, are skipped and their names returned; a file §9.7 does not take is refused. The limit
-  `vdb::from_bytes` and `vdb::read` take bounds what reading makes, besides the file's bytes,
+  among them, are skipped and their names returned; a file §9.7 does not take is refused. The limits
+  `vdb::from_bytes` and `vdb::read` take in their `vdb::Options` bound what reading makes, besides the file's bytes,
   counted before it is made: a leaf twice its values' bytes and 1024 more, a tile kept 256,
-  a lower node 2560 and an upper node 18 432; a grid skipped nothing. `vdb::read`'s limit
-  bounds the file's length too. What a file makes stays within its count, its least margin
+  a lower node 2560 and an upper node 18 432; a grid skipped nothing. `vdb::read`'s limits
+  bound the file's length too. What a file makes stays within its count, its least margin
   on upper nodes, where 617 MB was made against 696 MB counted (`spikes/vdbmemory/`'s
   cases, measured 2026-11-03; ADR-0047).
 

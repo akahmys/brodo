@@ -3,7 +3,8 @@
 //! Hermite bytes as the conversion itself (issue 9), its report held so in `pentola`; parts that are not
 //! a conversion's are refused.
 
-use brodo::cache::{CacheEntry, from_bytes, to_bytes};
+use brodo::Limits;
+use brodo::cache::{CacheEntry, WriteOptions, from_bytes, to_bytes};
 use brodo::error::FieldError;
 use brodo::field::{AnyField, Field};
 use brodo::meta::{SDF_KEY, SDF_VERSION};
@@ -30,10 +31,10 @@ fn converted(mesh: Mesh) -> (Mesh, Converted) {
 /// `c` written to a cache file, read back and thawed.
 fn read_back(c: &Converted) -> (Topology, Field<f32>, brodo::meta::GridMeta) {
     let entry = CacheEntry::new(&c.meta, &c.topology, &c.field).unwrap();
-    let bytes = to_bytes(&[entry]).unwrap();
+    let bytes = to_bytes(&[entry], WriteOptions::new()).unwrap();
     let file = from_bytes(&bytes).unwrap();
     let grid = &file.grids()[0];
-    let (t, f) = grid.thaw(u64::MAX).unwrap();
+    let (t, f) = grid.thaw(Limits::new(u64::MAX)).unwrap();
     let AnyField::F32(f) = f else { panic!("not f32") };
     (t, f, grid.meta().clone())
 }
@@ -46,7 +47,7 @@ fn a_conversion_read_back_gives_the_same_hermite_data() {
     assert_eq!((back.sign, back.accuracy), (Sign::Parity, Accuracy::Approximate { beta: 3.0 }));
     let hermite_bytes = |c: &Converted| {
         let p = hermite(&mesh, c).unwrap();
-        (to_bytes(&p.set.entries("h", &p.meta).unwrap()).unwrap(), p.unhit)
+        (to_bytes(&p.set.entries("h", &p.meta).unwrap(), WriteOptions::new()).unwrap(), p.unhit)
     };
     assert_eq!(hermite_bytes(&back), hermite_bytes(&c));
 }

@@ -13,7 +13,7 @@ use brodo::field::{Field, uniform};
 use brodo::topology::{Location, Topology};
 use brodo::tree::{Coord, TileLevel};
 use pentola::analysis::Connectivity;
-use pentola::morphology::{dilate, erode};
+use pentola::morphology::{Morphology, dilate, erode};
 use proptest::prelude::*;
 
 /// A dense box of voxels from `lo` to `lo + side - 1` on each axis.
@@ -100,8 +100,12 @@ fn check(
     k: u32,
     dilating: bool,
 ) -> Result<(), String> {
-    let (after, remap) =
-        if dilating { dilate(t, conn, k) } else { erode(t, conn, k) }.map_err(|e| e.to_string())?;
+    let (after, remap) = if dilating {
+        dilate(t, Morphology::new(conn, k))
+    } else {
+        erode(t, Morphology::new(conn, k))
+    }
+    .map_err(|e| e.to_string())?;
     // A cell is wholly a leaf, part of a tile, or the background: one lookup fills it.
     let mut active = vec![false; d.side.pow(3)];
     for cell in d.cells() {
@@ -196,12 +200,18 @@ fn cells_just_beyond_reach_stay_as_they_are() {
     };
     let d = Dense { lo: -32, side: 96 };
     let one = leaf_at(&[[0, 0, 0]]);
-    assert_eq!(kind(&dilate(&one, Connectivity::Six, 9).unwrap().0, [16, 8, 0]), Kind::Background);
+    assert_eq!(
+        kind(&dilate(&one, Morphology::new(Connectivity::Six, 9)).unwrap().0, [16, 8, 0]),
+        Kind::Background
+    );
     assert_eq!(check(&one, &d, Connectivity::Six, 9, true), Ok(()));
     let block: Vec<[i32; 3]> =
         (0..27).map(|i| [i % 3, i / 3 % 3, i / 9]).filter(|c| *c != [2, 2, 1]).collect();
     let block = leaf_at(&block);
-    assert_eq!(kind(&erode(&block, Connectivity::Six, 1).unwrap().0, [8, 8, 8]), Kind::Leaf);
+    assert_eq!(
+        kind(&erode(&block, Morphology::new(Connectivity::Six, 1)).unwrap().0, [8, 8, 8]),
+        Kind::Leaf
+    );
     assert_eq!(check(&block, &d, Connectivity::Six, 1, false), Ok(()));
 }
 
@@ -246,7 +256,8 @@ fn the_largest_k_ends_in_time() {
         e.commit().unwrap().0
     };
     let eroded = timed::in_time(move || {
-        erode(&one(), Connectivity::Six, u32::MAX).map(|(t, _)| t.leaf_count() + t.tile_count())
+        erode(&one(), Morphology::new(Connectivity::Six, u32::MAX))
+            .map(|(t, _)| t.leaf_count() + t.tile_count())
     });
     assert_eq!(eroded, Ok(0));
     // Two leaves 8 000 000 voxels apart, their box's side no bound on the reach: each is
@@ -259,9 +270,12 @@ fn the_largest_k_ends_in_time() {
         e.commit().unwrap().0
     };
     let eroded = timed::in_time(move || {
-        erode(&apart(), Connectivity::TwentySix, u32::MAX).map(|(t, _)| t.leaf_count())
+        erode(&apart(), Morphology::new(Connectivity::TwentySix, u32::MAX))
+            .map(|(t, _)| t.leaf_count())
     });
     assert_eq!(eroded, Ok(0));
-    let dilated = timed::in_time(move || dilate(&one(), Connectivity::Six, u32::MAX).map(|_| ()));
+    let dilated = timed::in_time(move || {
+        dilate(&one(), Morphology::new(Connectivity::Six, u32::MAX)).map(|_| ())
+    });
     assert_eq!(dilated, Err(brodo::error::TreeError::ArenaFull(brodo::error::NodeKind::Leaf)));
 }

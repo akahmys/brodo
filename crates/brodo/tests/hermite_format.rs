@@ -10,7 +10,7 @@ mod timed;
 
 use std::collections::BTreeMap;
 
-use brodo::cache::{CacheEntry, CacheFile, to_bytes};
+use brodo::cache::{CacheEntry, CacheFile, WriteOptions, to_bytes};
 use brodo::error::{HermiteError, Rule};
 use brodo::field::Field;
 use brodo::hermite::{Crossing, Crossings, Hermite, HermiteView};
@@ -549,7 +549,7 @@ fn the_builder_refuses_crossings_out_of_its_order() {
 }
 
 fn file(entries: &[CacheEntry]) -> CacheFile {
-    brodo::cache::from_bytes(&to_bytes(entries).unwrap()).unwrap()
+    brodo::cache::from_bytes(&to_bytes(entries, WriteOptions::new()).unwrap()).unwrap()
 }
 
 #[test]
@@ -609,7 +609,10 @@ fn a_set_round_trips_through_a_file_among_others() {
     assert_eq!(owned.crossings().len(), set.crossings().len());
     let again = owned.entries("box", &meta("b")).unwrap();
     let first = set.entries("box", &meta("b")).unwrap();
-    assert_eq!(brodo::cache::to_bytes(&again).unwrap(), brodo::cache::to_bytes(&first).unwrap());
+    assert_eq!(
+        to_bytes(&again, WriteOptions::new()).unwrap(),
+        to_bytes(&first, WriteOptions::new()).unwrap()
+    );
     assert_eq!(HermiteView::find(&f, "small").unwrap().signs().get([2, 2, 2]).unwrap(), 1);
     assert!(matches!(HermiteView::find(&f, "none"), Err(HermiteError::Missing("sign"))));
 }
@@ -632,17 +635,22 @@ fn a_set_and_an_sdf_copied_from_a_file_are_written_again_as_they_were() {
     sdf.extra.insert(SDF_KEY.to_owned(), SDF_VERSION.to_owned());
     let mut entries = vec![CacheEntry::new(&sdf, &t, &Field::new(&t, 1.0_f32)).unwrap()];
     entries.extend(set.entries("box", &meta("b")).unwrap());
-    let bytes = to_bytes(&entries).unwrap();
+    let bytes = to_bytes(&entries, WriteOptions::new()).unwrap();
     let f = brodo::cache::from_bytes(&bytes).unwrap();
-    assert_eq!(to_bytes(&copied(&f)).unwrap(), bytes);
+    assert_eq!(to_bytes(&copied(&f), WriteOptions::new()).unwrap(), bytes);
     #[cfg(feature = "archive")]
     {
-        let archive = brodo::archive::to_bytes(&copied(&f)).unwrap();
-        let back = brodo::archive::from_bytes(&archive, u64::MAX).unwrap();
-        assert_eq!(to_bytes(&copied(&back)).unwrap(), bytes);
+        let entries = copied(&f);
+        let entries: Vec<_> =
+            entries.iter().map(|e| (e, brodo::archive::EntryOptions::default())).collect();
+        let archive =
+            brodo::archive::to_bytes(&entries, brodo::archive::WriteOptions::new()).unwrap();
+        let back = brodo::archive::from_bytes(&archive, brodo::Limits::new(u64::MAX)).unwrap();
+        assert_eq!(to_bytes(&copied(&back), WriteOptions::new()).unwrap(), bytes);
         assert_eq!(HermiteView::find(&back, "box").unwrap().group_names(), ["", "a", "b"]);
     }
-    let again = brodo::cache::from_bytes(&to_bytes(&copied(&f)).unwrap()).unwrap();
+    let again =
+        brodo::cache::from_bytes(&to_bytes(&copied(&f), WriteOptions::new()).unwrap()).unwrap();
     assert_eq!(HermiteView::find(&again, "box").unwrap().group_names(), ["", "a", "b"]);
     assert_eq!(again.grids()[0].meta().extra.get(SDF_KEY).map(String::as_str), Some(SDF_VERSION));
 }
@@ -831,7 +839,9 @@ const EARLIER: [(&[u8], &str); 1] = [(include_bytes!("data/hermite_v2.bin"), "2"
 
 #[test]
 fn format_version_3_keeps_its_bytes() {
-    let bytes = to_bytes(&golden_set().entries("golden", &meta("cube")).unwrap()).unwrap();
+    let bytes =
+        to_bytes(&golden_set().entries("golden", &meta("cube")).unwrap(), WriteOptions::new())
+            .unwrap();
     if bytes != GOLDEN {
         let path = scratch::dir().join("hermite_v3.bin");
         std::fs::write(&path, &bytes).unwrap();
@@ -911,7 +921,7 @@ fn a_file_decides_as_memory_does() {
         ("a hole by a tile's face", shell_with_hole(), false),
     ];
     for (name, p, taken) in cases.into_iter().chain(tile_sets()) {
-        let bytes = to_bytes(&unchecked(&p)).unwrap();
+        let bytes = to_bytes(&unchecked(&p), WriteOptions::new()).unwrap();
         let in_memory = verdict(p.make());
         assert_eq!(in_memory.is_ok(), taken, "{name}: {in_memory:?}");
         let f = brodo::cache::from_bytes(&bytes).unwrap();

@@ -20,13 +20,14 @@ use crate::meta::{Bounds, GridMeta, SDF_KEY};
 use crate::topology::Topology;
 use crate::view::GridView;
 
+use crate::Limits;
 use crate::kind::CACHE_MAGIC as MAGIC;
 
 pub(crate) mod read;
 pub(crate) mod write;
 
 pub use read::{from_bytes, read, read_within};
-pub use write::{Writer, to_bytes, write};
+pub use write::{WriteOptions, Writer, to_bytes, write};
 
 use write::{Part, encode_bytes_meta, encode_meta};
 
@@ -358,8 +359,9 @@ impl<'a> GridEntry<'a> {
 
     /// It thawed into its topology and a field of the type the file states, refused as
     /// `CacheError::ThawTooLarge` if thawing it is counted (`thaw_size`) to make more than
-    /// `limit` bytes.
-    pub fn thaw(&self, limit: u64) -> Result<(Topology, AnyField), CacheError> {
+    /// `limits.bytes` bytes.
+    pub fn thaw(&self, limits: Limits) -> Result<(Topology, AnyField), CacheError> {
+        let limit = limits.bytes;
         struct Thaw<'a>(GridEntry<'a>);
         impl ForType for Thaw<'_> {
             type Out = Result<(Topology, AnyField), CacheError>;

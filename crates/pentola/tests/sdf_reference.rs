@@ -7,6 +7,7 @@ mod common;
 mod meshes;
 mod sdfs;
 
+use brodo::Limits;
 use brodo::cache::CacheEntry;
 use brodo::field::{Field, ValueType};
 use brodo::grid::Grid;
@@ -52,14 +53,19 @@ fn an_sdf_is_written_to_a_cache_file_and_read_back() -> Result {
         CacheEntry::new(&unmarked, t, sdf.grid().field())?,
         CacheEntry::new(&unmarked, t, &Field::new(t, 0_u8))?,
     ];
-    let file = brodo::cache::from_bytes(&brodo::cache::to_bytes(&entries)?)?;
+    let file = brodo::cache::from_bytes(&brodo::cache::to_bytes(
+        &entries,
+        brodo::cache::WriteOptions::new(),
+    )?)?;
     let grids = file.grids();
-    let back = Sdf::from_entry(&grids[0], u64::MAX)?;
+    let back = Sdf::from_entry(&grids[0], Limits::new(u64::MAX))?;
     assert_eq!(back.meta(), sdf.meta());
     assert_eq!(back.grid().topology().leaf_count(), t.leaf_count());
-    let bytes = |e: &CacheEntry| brodo::cache::to_bytes(std::slice::from_ref(e));
+    let bytes = |e: &CacheEntry| {
+        brodo::cache::to_bytes(std::slice::from_ref(e), brodo::cache::WriteOptions::new())
+    };
     assert_eq!(bytes(&back.entry()?)?, bytes(&entries[0])?);
-    let refused = |i: usize, limit: u64| Sdf::from_entry(&grids[i], limit).err();
+    let refused = |i: usize, limit: u64| Sdf::from_entry(&grids[i], Limits::new(limit)).err();
     assert!(matches!(refused(1, u64::MAX), Some(EntryError::Sdf(SdfError::NotSdf))));
     assert!(matches!(refused(2, u64::MAX), Some(EntryError::ValueType(ValueType::U8))));
     assert!(matches!(refused(0, 1), Some(EntryError::Cache(_))));

@@ -10,6 +10,7 @@ use super::check::{Found, find, within};
 use super::read::{Work, pieces, run};
 use super::source::{Pieces, Source};
 use super::{CHUNK_LEAVES, Encoding};
+use crate::Limits;
 use crate::cache::KIND_GRID;
 use crate::cache::read::{decode_meta, value_type_of};
 use crate::error::{CacheError, FormatError};
@@ -44,8 +45,8 @@ pub struct Region {
 
 /// Reads grid `index`'s region `extent` from the archive at `path` as `region_from_bytes`
 /// reads it from bytes, reading only the header, the directory, every entry's metadata and
-/// chunk table and the chunks it decompresses, of at most `limit` bytes in all, and holding
-/// at most `limit` bytes decompressed: more of either is refused by the lengths the archive
+/// chunk table and the chunks it decompresses, of at most `limits.bytes` bytes in all, and holding
+/// at most `limits.bytes` bytes decompressed: more of either is refused by the lengths the archive
 /// states, before it is read or made (ADR-0016, ADR-0036). The padding of a part it does
 /// not read is not checked, nor a chunk it does not decompress (docs/formats.md §8.6). A
 /// file that cannot be read at an offset, a pipe among them, is refused by the error
@@ -54,21 +55,23 @@ pub fn read_region(
     path: &Path,
     index: usize,
     extent: Bounds,
-    limit: u64,
+    limits: Limits,
 ) -> Result<Region, CacheError> {
+    let limit = limits.bytes;
     region_in(&mut Pieces::open(path, limit)?, index, extent, limit)
 }
 
 /// Checks an archive's bytes as docs/formats.md §8.6 states and reads grid `index`'s region
-/// `extent`, holding at most `limit` bytes decompressed: more is refused by the lengths the
+/// `extent`, holding at most `limits.bytes` bytes decompressed: more is refused by the lengths the
 /// archive states, before it is made. Of several broken rules, which is named is not
 /// promised.
 pub fn region_from_bytes(
     bytes: &[u8],
     index: usize,
     extent: Bounds,
-    limit: u64,
+    limits: Limits,
 ) -> Result<Region, CacheError> {
+    let limit = limits.bytes;
     let mut all = bytes;
     region_in(&mut all, index, extent, limit)
 }

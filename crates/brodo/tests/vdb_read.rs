@@ -9,6 +9,7 @@ mod scratch;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
+use brodo::Limits;
 use brodo::cache::CacheEntry;
 use brodo::error::VdbError;
 use brodo::field::AnyField;
@@ -16,9 +17,7 @@ use brodo::field::Field;
 use brodo::meta::{GridMeta, SDF_KEY, SDF_VERSION};
 use brodo::topology::Topology;
 use brodo::tree::TileLevel;
-use brodo::vdb::{
-    VdbEntry, VdbFile, VdbValue, from_bytes, from_bytes_named, read, read_named, to_bytes,
-};
+use brodo::vdb::{Options, VdbEntry, VdbFile, VdbValue, from_bytes, read, to_bytes};
 
 const BY12: &[u8] = include_bytes!("data/vdb_by12_v224.bin");
 const BY14: &[u8] = include_bytes!("data/vdb_by14_v225.bin");
@@ -120,8 +119,10 @@ fn listing_expected(text: &str) -> Listing {
 }
 
 fn same_listing(bytes: &[u8], expect: &str) {
-    let (got, want) =
-        (listing_of(&from_bytes(bytes, "m", u64::MAX).unwrap()), listing_expected(expect));
+    let (got, want) = (
+        listing_of(&from_bytes(bytes, &Options::new("m", Limits::new(u64::MAX))).unwrap()),
+        listing_expected(expect),
+    );
     assert_eq!(got.1, want.1, "skipped");
     assert_eq!(got.0.keys().collect::<Vec<_>>(), want.0.keys().collect::<Vec<_>>(), "grids");
     for (name, lines) in &want.0 {
@@ -188,7 +189,7 @@ fn round_trip<T: VdbValue + PartialEq + std::fmt::Debug>(
     f: &Field<T>,
 ) -> VdbFile {
     let bytes = to_bytes(&[VdbEntry::new(m, t, f).unwrap()]).unwrap();
-    from_bytes(&bytes, "mm", u64::MAX).unwrap()
+    from_bytes(&bytes, &Options::new("mm", Limits::new(u64::MAX))).unwrap()
 }
 
 #[test]
@@ -381,22 +382,31 @@ fn zip_another_version_and_a_longer_file_are_refused() {
     let at = first_body(&zip);
     zip[at] |= 1;
     assert!(matches!(
-        from_bytes(&zip, "m", u64::MAX),
+        from_bytes(&zip, &Options::new("m", Limits::new(u64::MAX))),
         Err(VdbError::Unsupported("zip compression"))
     ));
     let mut old = BY14.to_vec();
     old[8] = 223;
-    assert!(matches!(from_bytes(&old, "m", u64::MAX), Err(VdbError::UnsupportedVersion(223))));
+    assert!(matches!(
+        from_bytes(&old, &Options::new("m", Limits::new(u64::MAX))),
+        Err(VdbError::UnsupportedVersion(223))
+    ));
     let mut longer = BY14.to_vec();
     longer.push(0);
-    assert!(matches!(from_bytes(&longer, "m", u64::MAX), Err(VdbError::Malformed("file's end"))));
+    assert!(matches!(
+        from_bytes(&longer, &Options::new("m", Limits::new(u64::MAX))),
+        Err(VdbError::Malformed("file's end"))
+    ));
 }
 
 #[test]
 fn every_truncation_is_refused() {
     for len in (0..BY14.len()).step_by(997) {
         assert!(
-            matches!(from_bytes(&BY14[..len], "m", u64::MAX), Err(VdbError::Malformed(_))),
+            matches!(
+                from_bytes(&BY14[..len], &Options::new("m", Limits::new(u64::MAX))),
+                Err(VdbError::Malformed(_))
+            ),
             "{len} bytes read"
         );
     }
@@ -405,16 +415,25 @@ fn every_truncation_is_refused() {
 #[test]
 fn a_file_above_the_limit_is_refused_before_it_is_read() {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/vdb_by14_v225.bin");
-    let (length, file) = (BY14.len() as u64, from_bytes(BY14, "m", u64::MAX).unwrap());
-    let refused = read(&path, "m", length - 1);
+    let (length, file) =
+        (BY14.len() as u64, from_bytes(BY14, &Options::new("m", Limits::new(u64::MAX))).unwrap());
+    let refused = read(&path, &Options::new("m", Limits::new(length - 1)));
     assert!(matches!(refused, Err(VdbError::FileTooLarge { length: l, .. }) if l == length));
-    let refused_by_meta = read(&path, "m", length - 2);
+    let refused_by_meta = read(&path, &Options::new("m", Limits::new(length - 2)));
     assert!(
         matches!(refused_by_meta, Err(VdbError::FileTooLarge { length: l, limit }) if l == length && limit == length - 2)
     );
-    assert!(read_named(&path, "m", "missing", length).unwrap().grids.is_empty());
+    assert!(
+        read(&path, &Options::new("m", Limits::new(length)).with_name("missing"))
+            .unwrap()
+            .grids
+            .is_empty()
+    );
     let limit = length.max(charged(&file));
-    assert_eq!(listing_of(&read(&path, "m", limit).unwrap()), listing_of(&file));
+    assert_eq!(
+        listing_of(&read(&path, &Options::new("m", Limits::new(limit))).unwrap()),
+        listing_of(&file)
+    );
 }
 
 /// What reading a file counts against its limit, as ARCHITECTURE.md §4.7 states: each leaf
@@ -461,16 +480,16 @@ fn charged(file: &VdbFile) -> u64 {
 fn what_reading_makes_is_bounded_by_the_limit() {
     let (_, _, written) = written_file();
     for bytes in [BY12, BY14, NONE, VEC12, written.as_slice()] {
-        let need = charged(&from_bytes(bytes, "m", u64::MAX).unwrap());
-        let refused = from_bytes(bytes, "m", need - 1);
+        let need = charged(&from_bytes(bytes, &Options::new("m", Limits::new(u64::MAX))).unwrap());
+        let refused = from_bytes(bytes, &Options::new("m", Limits::new(need - 1)));
         assert!(
             matches!(refused, Err(VdbError::FileTooLarge { length, limit })
                 if limit == need - 1 && length > limit && length <= need),
             "{refused:?}"
         );
         assert_eq!(
-            listing_of(&from_bytes(bytes, "m", need).unwrap()),
-            listing_of(&from_bytes(bytes, "m", u64::MAX).unwrap())
+            listing_of(&from_bytes(bytes, &Options::new("m", Limits::new(need))).unwrap()),
+            listing_of(&from_bytes(bytes, &Options::new("m", Limits::new(u64::MAX))).unwrap())
         );
     }
 }
@@ -495,11 +514,11 @@ fn a_file_longer_than_the_limit_is_refused_whatever_length_it_reports() {
             pipe.write_all(&vec![0_u8; 1 << 20]).unwrap_or(());
         })
     };
-    let fifo = read(&path, "m", 1024).map(|_| ());
+    let fifo = read(&path, &Options::new("m", Limits::new(1024))).map(|_| ());
     writer.join().unwrap();
     std::fs::remove_file(&path).unwrap_or(());
     assert!(matches!(fifo, Err(VdbError::FileTooLarge { limit: 1024, .. })), "{fifo:?}");
-    let zero = read(Path::new("/dev/zero"), "m", 1024).map(|_| ());
+    let zero = read(Path::new("/dev/zero"), &Options::new("m", Limits::new(1024))).map(|_| ());
     assert!(matches!(zero, Err(VdbError::FileTooLarge { length: 1025, limit: 1024 })), "{zero:?}");
 }
 
@@ -569,7 +588,7 @@ fn splice(bytes: &[u8], range: std::ops::Range<usize>, with: &[u8]) -> Vec<u8> {
 }
 
 fn malformed(bytes: &[u8]) -> &'static str {
-    match from_bytes(bytes, "m", u64::MAX) {
+    match from_bytes(bytes, &Options::new("m", Limits::new(u64::MAX))) {
         Err(VdbError::Malformed(what)) => what,
         other => panic!("not refused as malformed: {:?}", other.map(|f| f.skipped)),
     }
@@ -602,8 +621,8 @@ fn a_grid_whose_offsets_disagree_is_refused() {
 fn a_file_below_the_limit_is_read() {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/vdb_by14_v225.bin");
     assert_eq!(
-        listing_of(&read(&path, "m", u64::MAX).unwrap()),
-        listing_of(&from_bytes(BY14, "m", u64::MAX).unwrap())
+        listing_of(&read(&path, &Options::new("m", Limits::new(u64::MAX))).unwrap()),
+        listing_of(&from_bytes(BY14, &Options::new("m", Limits::new(u64::MAX))).unwrap())
     );
 }
 
@@ -629,7 +648,7 @@ fn an_inactive_root_tile_of_another_value_is_kept() {
     let (t, f, mut bytes) = written_file();
     let (_, active) = root_tile(&t, &f, &bytes);
     bytes[active] = 0;
-    let file = from_bytes(&bytes, "mm", u64::MAX).unwrap();
+    let file = from_bytes(&bytes, &Options::new("mm", Limits::new(u64::MAX))).unwrap();
     let AnyField::F64(g) = &file.grids[0].field else { panic!("not a double grid") };
     assert_eq!(
         lines_of(&file.grids[0].meta, &file.grids[0].topology, g),
@@ -663,7 +682,7 @@ fn instanced(bytes: &[u8]) -> Vec<u8> {
 }
 
 fn skipped_alone(bytes: &[u8]) {
-    let file = from_bytes(bytes, "mm", u64::MAX).unwrap();
+    let file = from_bytes(bytes, &Options::new("mm", Limits::new(u64::MAX))).unwrap();
     assert!(file.grids.is_empty());
     assert_eq!(file.skipped, ["g"]);
 }
@@ -678,11 +697,17 @@ fn an_instance_of_a_double_grid_is_skipped() {
 fn an_instance_of_a_vector_grid_is_skipped() {
     let (m, t, f) = written([0.0_f32, 1.0, -2.5], |k| [k as f32, 0.0, 0.0]);
     let bytes = to_bytes(&[VdbEntry::new(&m, &t, &f).unwrap()]).unwrap();
-    assert_eq!(from_bytes(&bytes, "mm", u64::MAX).unwrap().grids.len(), 1);
+    assert_eq!(
+        from_bytes(&bytes, &Options::new("mm", Limits::new(u64::MAX))).unwrap().grids.len(),
+        1
+    );
     skipped_alone(&instanced(&bytes));
     let (m, t, g) = written([-1.0_f64, 0.5, 1e-12], |k| [f64::from(k), 0.0, 0.0]);
     let bytes = to_bytes(&[VdbEntry::new(&m, &t, &g).unwrap()]).unwrap();
-    assert_eq!(from_bytes(&bytes, "mm", u64::MAX).unwrap().grids.len(), 1);
+    assert_eq!(
+        from_bytes(&bytes, &Options::new("mm", Limits::new(u64::MAX))).unwrap().grids.len(),
+        1
+    );
     skipped_alone(&instanced(&bytes));
 }
 
@@ -700,7 +725,7 @@ fn indicators_openvdb_does_not_write_here_read_as_section_9_8_says() {
     assert_eq!(fog[buffers + 64], 0);
     fog[buffers + 64] = 1;
     let negated = |bytes: &[u8]| {
-        let file = from_bytes(bytes, "m", u64::MAX).unwrap();
+        let file = from_bytes(bytes, &Options::new("m", Limits::new(u64::MAX))).unwrap();
         let g = file.grids.iter().find(|g| g.meta.name == "fog").unwrap();
         let AnyField::F64(f) = &g.field else { panic!("not a double grid") };
         let t = &g.topology;
@@ -806,7 +831,10 @@ fn blosc_chunks_beyond_section_9_8_are_refused() {
     let mut long = BY14.to_vec();
     long[p + 20..p + 24].copy_from_slice(&(u32::try_from(n).unwrap() + 1).to_le_bytes());
     assert_eq!(malformed(&long), "Blosc chunk");
-    let unsupported = |c: Vec<u8>| match from_bytes(&stored_as(p, n, &counted(&c)), "m", u64::MAX) {
+    let unsupported = |c: Vec<u8>| match from_bytes(
+        &stored_as(p, n, &counted(&c)),
+        &Options::new("m", Limits::new(u64::MAX)),
+    ) {
         Err(VdbError::Unsupported(what)) => what,
         other => panic!("not refused as unsupported: {:?}", other.map(|f| f.skipped)),
     };
@@ -880,33 +908,49 @@ fn grids_are_read_by_name_the_others_unread() {
         VdbEntry::new(&m, &t, &f).unwrap()
     };
     let bytes = to_bytes(&[named("aa"), named("bb"), named("cc")]).unwrap();
-    let whole = from_bytes(&bytes, "mm", u64::MAX).unwrap();
-    let by_name = from_bytes_named(&bytes, "mm", "bb", u64::MAX).unwrap();
+    let whole = from_bytes(&bytes, &Options::new("mm", Limits::new(u64::MAX))).unwrap();
+    let by_name =
+        from_bytes(&bytes, &Options::new("mm", Limits::new(u64::MAX)).with_name("bb")).unwrap();
     let (lines, skipped) = listing_of(&by_name);
     assert_eq!(lines.keys().collect::<Vec<_>>(), ["bb"]);
     assert_eq!(lines["bb"], listing_of(&whole).0["bb"]);
     assert!(skipped.is_empty());
-    assert!(from_bytes_named(&bytes, "mm", "dd", u64::MAX).unwrap().grids.is_empty());
+    assert!(
+        from_bytes(&bytes, &Options::new("mm", Limits::new(u64::MAX)).with_name("dd"))
+            .unwrap()
+            .grids
+            .is_empty()
+    );
     // Grid "cc" renamed "aa", which brodo would not write: both are read, in order.
     let mut twice = bytes.clone();
     let at = twice.windows(6).position(|w| w == [2, 0, 0, 0, b'c', b'c']).unwrap();
     twice[at + 4..at + 6].copy_from_slice(b"aa");
-    let both = from_bytes_named(&twice, "mm", "aa", u64::MAX).unwrap();
+    let both =
+        from_bytes(&twice, &Options::new("mm", Limits::new(u64::MAX)).with_name("aa")).unwrap();
     let names: Vec<&str> = both.grids.iter().map(|g| g.meta.name.as_str()).collect();
     assert_eq!(names, ["aa", "aa"]);
     // Grid "aa"'s compression flags, the first word of its body, of no meaning.
     let mut broken = bytes.clone();
     let body = body_of(&bytes, "aa");
     broken[body..body + 4].copy_from_slice(&0x100_u32.to_le_bytes());
-    assert!(from_bytes(&broken, "mm", u64::MAX).is_err());
-    assert!(from_bytes_named(&broken, "mm", "aa", u64::MAX).is_err());
-    let read_b = from_bytes_named(&broken, "mm", "bb", u64::MAX).unwrap();
+    assert!(from_bytes(&broken, &Options::new("mm", Limits::new(u64::MAX))).is_err());
+    assert!(
+        from_bytes(&broken, &Options::new("mm", Limits::new(u64::MAX)).with_name("aa")).is_err()
+    );
+    let read_b =
+        from_bytes(&broken, &Options::new("mm", Limits::new(u64::MAX)).with_name("bb")).unwrap();
     assert_eq!(listing_of(&read_b).0["bb"], listing_of(&whole).0["bb"]);
     let path = scratch::dir().join("named.vdb");
     std::fs::write(&path, &broken).unwrap();
-    assert_eq!(read_named(&path, "mm", "bb", u64::MAX).unwrap().grids.len(), 1);
+    assert_eq!(
+        read(&path, &Options::new("mm", Limits::new(u64::MAX)).with_name("bb"))
+            .unwrap()
+            .grids
+            .len(),
+        1
+    );
     assert!(matches!(
-        read_named(&path, "mm", "bb", broken.len() as u64 - 1),
+        read(&path, &Options::new("mm", Limits::new(broken.len() as u64 - 1)).with_name("bb")),
         Err(VdbError::FileTooLarge { .. })
     ));
 }

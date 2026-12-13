@@ -27,7 +27,7 @@ mod write;
 pub use list::{ListedBytes, ListedGrid, Listing, list, list_from_bytes};
 pub use read::{from_bytes, read};
 pub use region::{Region, RegionView, read_region, region_from_bytes};
-pub use write::{Writer, to_bytes, to_bytes_with, write, write_with};
+pub use write::{Writer, to_bytes, write};
 
 use crate::kind::ARCHIVE_MAGIC as MAGIC;
 /// The format version this build reads and writes.
@@ -57,6 +57,41 @@ pub enum Encoding {
     /// read back within a 510th of the range, to rounding. For floating value types only; a
     /// NaN, an infinity or a range wider than an `f64` holds is refused.
     EightBit,
+}
+
+/// How an entry is written in an archive (ADR-0035): its encoding, `Exact` by default.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[non_exhaustive]
+pub struct EntryOptions {
+    /// How a grid's leaf values are stored; an entry of bytes is stored exact, and another
+    /// encoding for one is refused, `NotQuantised`.
+    pub encoding: Encoding,
+}
+
+impl EntryOptions {
+    /// The entry stored by `encoding`.
+    pub const fn new(encoding: Encoding) -> EntryOptions {
+        EntryOptions { encoding }
+    }
+
+    /// The same options, stored by `encoding`.
+    #[must_use]
+    pub const fn with_encoding(self, encoding: Encoding) -> EntryOptions {
+        EntryOptions { encoding, ..self }
+    }
+}
+
+/// How an archive is written (ADR-0035): nothing to choose yet, so that what is chosen
+/// later, such as the version written, is added without breaking a call.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[non_exhaustive]
+pub struct WriteOptions {}
+
+impl WriteOptions {
+    /// The options as they are by default.
+    pub const fn new() -> WriteOptions {
+        WriteOptions {}
+    }
 }
 
 impl Encoding {

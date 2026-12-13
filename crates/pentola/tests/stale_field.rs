@@ -5,7 +5,7 @@
 use brodo::field::Field;
 use brodo::topology::Topology;
 use pentola::analysis::{Connectivity, euler, flood_fill, label};
-use pentola::morphology::{dilate_values, erode_values};
+use pentola::morphology::{Morphology, dilate_values, erode_values};
 
 /// A topology with one leaf, and one with none.
 fn topologies() -> [Topology; 2] {
@@ -25,8 +25,14 @@ fn refusals(t: &Topology, f: &Field<f32>) -> Vec<(&'static str, String)> {
         ("euler", format!("{:?}", euler(t, f, meets, conn).err())),
     ];
     for k in [0, 1] {
-        out.push(("dilate_values", format!("{:?}", dilate_values(t, f, conn, k).err())));
-        out.push(("erode_values", format!("{:?}", erode_values(t, f, conn, k).err())));
+        out.push((
+            "dilate_values",
+            format!("{:?}", dilate_values(t, f, Morphology::new(conn, k)).err()),
+        ));
+        out.push((
+            "erode_values",
+            format!("{:?}", erode_values(t, f, Morphology::new(conn, k)).err()),
+        ));
     }
     out
 }

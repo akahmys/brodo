@@ -61,8 +61,22 @@ pub(crate) fn encode_meta(m: &GridMeta, b: Bounds) -> Result<Vec<u8>, CacheError
     Ok(out)
 }
 
-/// The bytes of a cache file holding `entries`, in order.
-pub fn to_bytes(entries: &[CacheEntry]) -> Result<Vec<u8>, CacheError> {
+/// How a cache file is written (ADR-0035): nothing to choose yet, so that what is chosen
+/// later, such as the version written, is added without breaking a call.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[non_exhaustive]
+pub struct WriteOptions {}
+
+impl WriteOptions {
+    /// The options as they are by default.
+    pub const fn new() -> WriteOptions {
+        WriteOptions {}
+    }
+}
+
+/// The bytes of a cache file holding `entries`, in order, written by `options`.
+pub fn to_bytes(entries: &[CacheEntry], options: WriteOptions) -> Result<Vec<u8>, CacheError> {
+    let WriteOptions {} = options;
     let mut sink = Sink::begin(std::io::Cursor::new(Vec::new()), top(entries.len())?)?;
     for e in entries {
         push_to(&mut sink, e)?;
@@ -247,9 +261,10 @@ pub struct Writer {
 }
 
 impl Writer {
-    /// Begins a cache file at `path` for `count` entries: its hidden file made new, its
-    /// header and a directory of zeros written.
-    pub fn create(path: &Path, count: usize) -> Result<Self, CacheError> {
+    /// Begins a cache file at `path` for `count` entries, written by `options`: its hidden
+    /// file made new, its header and a directory of zeros written.
+    pub fn create(path: &Path, count: usize, options: WriteOptions) -> Result<Self, CacheError> {
+        let WriteOptions {} = options;
         let (file, out) = Hidden::create(path)?;
         Ok(Self { sink: Sink::begin(out, top(count)?)?, file })
     }
@@ -276,14 +291,14 @@ impl Writer {
 /// The cache files this process has begun to write, numbering their hidden files.
 static WRITES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
-/// Writes a cache file holding `entries`. The bytes go to a hidden file beside `path`,
+/// Writes a cache file holding `entries`, by `options`. The bytes go to a hidden file beside `path`,
 /// `.<name>.<process id>.<n>.tmp`, n counting the process's writes so that two at once do
 /// not share it, made new, flushed to the disk and then renamed over `path`: a reader,
 /// a process mapping the old file among them, sees the old file or the new one whole, and a
 /// write that fails leaves the old one. The directory must be writable; a process killed
 /// while writing may leave the hidden file behind.
-pub fn write(path: &Path, entries: &[CacheEntry]) -> Result<(), CacheError> {
-    let mut w = Writer::create(path, entries.len())?;
+pub fn write(path: &Path, entries: &[CacheEntry], options: WriteOptions) -> Result<(), CacheError> {
+    let mut w = Writer::create(path, entries.len(), options)?;
     for e in entries {
         w.push(e)?;
     }

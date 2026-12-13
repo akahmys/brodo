@@ -54,7 +54,7 @@ Features, each a part a user may leave out or opt into:
 A solid ball in two leaves, saved as a cache file's bytes and read back:
 
 ```rust
-use brodo::cache::{CacheEntry, CacheFile, to_bytes};
+use brodo::cache::{CacheEntry, CacheFile, WriteOptions, to_bytes};
 use brodo::field::Field;
 use brodo::meta::GridMeta;
 use brodo::topology::Topology;
@@ -77,7 +77,7 @@ for n in t.leaf_numbers() {
 
 // Serialised as a cache file's bytes, and read back from a copy of them.
 let meta = GridMeta::new("ball", [0.1; 3], "millimeter")?;
-let bytes = to_bytes(&[CacheEntry::new(&meta, &t, &solid)?])?;
+let bytes = to_bytes(&[CacheEntry::new(&meta, &t, &solid)?], WriteOptions::new())?;
 let file = brodo::cache::from_bytes(&bytes)?;
 let grid = file.grids()[0];
 assert_eq!(grid.meta().name, "ball");

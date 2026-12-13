@@ -1,9 +1,16 @@
-use super::write::{bytes_with, exact};
+use super::write::bytes_with;
 use super::*;
+use crate::Limits;
 use crate::cache::{CacheEntry, Payload};
 use crate::field::Field;
 use crate::meta::GridMeta;
 use crate::topology::Topology;
+
+/// Every grid of `entries`, exact.
+fn exact(entries: &[CacheEntry]) -> Vec<(&CacheEntry, Encoding)> {
+    entries.iter().map(|e| (e, Encoding::Exact)).collect()
+}
+
 /// Entries of 1100 leaves, three chunks of them, and a tile, of `f32` and `[f64; 3]`, and of none.
 fn entries() -> Vec<CacheEntry> {
     let empty = Topology::new();
@@ -26,8 +33,11 @@ fn entries() -> Vec<CacheEntry> {
 #[test]
 fn an_archive_reads_back_as_the_cache_file_of_the_same_grids() {
     let e = entries();
-    let file = from_bytes(&to_bytes(&e).unwrap(), u64::MAX).unwrap();
-    assert!(file.storage.bytes() == crate::cache::to_bytes(&e).unwrap().as_slice());
+    let grids: Vec<_> = e.iter().map(|e| (e, EntryOptions::default())).collect();
+    let file =
+        from_bytes(&to_bytes(&grids, WriteOptions::new()).unwrap(), Limits::new(u64::MAX)).unwrap();
+    let cached = crate::cache::to_bytes(&e, crate::cache::WriteOptions::new()).unwrap();
+    assert!(file.storage.bytes() == cached.as_slice());
     let leaves = 16 * 4 * 1100;
     // The frozen buffer itself, aligned as the header needs; a copy may not be.
     fn frozen(g: &CacheEntry) -> &[u8] {
@@ -50,5 +60,5 @@ fn an_archive_reads_back_as_the_cache_file_of_the_same_grids() {
 fn a_grid_cut_otherwise_is_refused() {
     let e = entries();
     let bytes = bytes_with(&exact(&e), |b| Ok(vec![(b.len() / BLOCK, false)])).unwrap();
-    assert!(matches!(from_bytes(&bytes, u64::MAX), Err(CacheError::Chunks(0))));
+    assert!(matches!(from_bytes(&bytes, Limits::new(u64::MAX)), Err(CacheError::Chunks(0))));
 }

@@ -5,7 +5,7 @@
 //! closes, Miri runs them (TESTING.md §3). Each value is checked against the field it came
 //! from, so a path that reads the wrong bytes fails here as well as under Miri.
 
-use brodo::cache::{CacheEntry, to_bytes};
+use brodo::cache::{CacheEntry, WriteOptions, to_bytes};
 use brodo::field::Field;
 use brodo::frozen::freeze;
 use brodo::gather::{GATHER_VOXELS, gather};
@@ -70,7 +70,7 @@ fn miri_a_frozen_grid_reads_in_place() {
 fn miri_a_cache_files_bytes_read_in_place() {
     let (t, f) = grid();
     let meta = GridMeta::new("probe", [1.0; 3], "voxel").unwrap();
-    let bytes = to_bytes(&[CacheEntry::new(&meta, &t, &f).unwrap()]).unwrap();
+    let bytes = to_bytes(&[CacheEntry::new(&meta, &t, &f).unwrap()], WriteOptions::new()).unwrap();
     let file = brodo::cache::from_bytes(&bytes).unwrap();
     assert_eq!(file.grids()[0].meta(), &meta);
     reads_as(&file.grids()[0].view::<f32>().unwrap(), &t, &f);

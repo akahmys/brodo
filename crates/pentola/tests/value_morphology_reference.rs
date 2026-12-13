@@ -11,7 +11,7 @@ use brodo::field::Field;
 use brodo::topology::{Location, Topology};
 use brodo::tree::{Coord, TileLevel};
 use pentola::analysis::Connectivity;
-use pentola::morphology::{dilate_values, erode_values};
+use pentola::morphology::{Morphology, dilate_values, erode_values};
 use proptest::prelude::*;
 
 /// The dense box: voxels from LO to LO + SIDE - 1, a leaf-wide margin around every leaf.
@@ -111,7 +111,7 @@ proptest! {
             f.set_tile(&t, n, tiles[j % tiles.len()].1).unwrap();
         }
         let conn = if six { Connectivity::Six } else { Connectivity::TwentySix };
-        let got = if larger { dilate_values(&t, &f, conn, k) } else { erode_values(&t, &f, conn, k) }.unwrap();
+        let got = if larger { dilate_values(&t, &f, Morphology::new(conn, k)) } else { erode_values(&t, &f, Morphology::new(conn, k)) }.unwrap();
         let want = dense(&t, &f, conn, k, larger);
         for (i, w) in want.iter().enumerate() {
             let g = got.value_at(&t, voxel(i)).unwrap();
@@ -132,11 +132,17 @@ fn an_integer_peak_spreads_and_shrinks() {
     let n = t.leaf_numbers().next().unwrap();
     f.leaf_mut(&t, n).unwrap()[3 + 8 * 3 + 64 * 3] = 9;
     let count = |g: &Field<u8>| g.leaf(&t, n).unwrap().iter().filter(|x| **x == 9).count();
-    assert_eq!(count(&dilate_values(&t, &f, Connectivity::Six, 1).unwrap()), 7);
-    assert_eq!(count(&dilate_values(&t, &f, Connectivity::TwentySix, 2).unwrap()), 125);
-    assert_eq!(count(&erode_values(&t, &f, Connectivity::Six, 1).unwrap()), 0);
-    let grown = dilate_values(&t, &f, Connectivity::TwentySix, 1).unwrap();
-    assert_eq!(count(&erode_values(&t, &grown, Connectivity::TwentySix, 1).unwrap()), 1);
+    assert_eq!(count(&dilate_values(&t, &f, Morphology::new(Connectivity::Six, 1)).unwrap()), 7);
+    assert_eq!(
+        count(&dilate_values(&t, &f, Morphology::new(Connectivity::TwentySix, 2)).unwrap()),
+        125
+    );
+    assert_eq!(count(&erode_values(&t, &f, Morphology::new(Connectivity::Six, 1)).unwrap()), 0);
+    let grown = dilate_values(&t, &f, Morphology::new(Connectivity::TwentySix, 1)).unwrap();
+    assert_eq!(
+        count(&erode_values(&t, &grown, Morphology::new(Connectivity::TwentySix, 1)).unwrap()),
+        1
+    );
 }
 
 /// The largest k ends once the values settle (C4 of P5's review), as many passes as it
@@ -151,9 +157,11 @@ fn the_largest_k_ends_once_the_values_settle() {
     let n = t.leaf_numbers().next().unwrap();
     f.leaf_mut(&t, n).unwrap()[0] = 5.0;
     let (t2, f2) = (t.clone(), f.clone());
-    let all =
-        timed::in_time(move || dilate_values(&t2, &f2, Connectivity::TwentySix, u32::MAX)).unwrap();
-    let some = dilate_values(&t, &f, Connectivity::TwentySix, 20).unwrap();
+    let all = timed::in_time(move || {
+        dilate_values(&t2, &f2, Morphology::new(Connectivity::TwentySix, u32::MAX))
+    })
+    .unwrap();
+    let some = dilate_values(&t, &f, Morphology::new(Connectivity::TwentySix, 20)).unwrap();
     let bits = |f: &Field<f32>| f.leaf(&t, n).unwrap().map(f32::to_bits);
     assert_eq!(bits(&all), bits(&some));
     assert_eq!(bits(&all), [5.0_f32.to_bits(); 512]);
@@ -170,7 +178,8 @@ fn a_field_of_another_topology_is_refused_whatever_k() {
     let (t2, _) = t.edit().commit().unwrap();
     for k in [0, 1] {
         for g in [dilate_values, erode_values] {
-            assert_eq!(g(&t2, &f, Connectivity::Six, k).err(), Some(FieldError::StaleField), "{k}");
+            let m = Morphology::new(Connectivity::Six, k);
+            assert_eq!(g(&t2, &f, m).err(), Some(FieldError::StaleField), "{k}");
         }
     }
 }

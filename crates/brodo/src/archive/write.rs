@@ -5,7 +5,10 @@ use std::path::Path;
 
 use rayon::prelude::*;
 
-use super::{BYTES_CHUNK, CHUNK_LEAVES, CODEC, Encoding, MAGIC, Piece, VERSION, cuts};
+use super::{
+    BYTES_CHUNK, CHUNK_LEAVES, CODEC, Encoding, EntryOptions, MAGIC, Piece, VERSION, WriteOptions,
+    cuts,
+};
 use crate::cache::write::{Hidden, Part, Sink, put_u32, u32_of, zeros};
 use crate::cache::{CacheEntry, Payload};
 use crate::error::CacheError;
@@ -184,46 +187,43 @@ pub(super) fn bytes_with(
     Ok(sink.end()?.into_inner())
 }
 
-/// Every grid of `entries`, exact.
-pub(super) fn exact(entries: &[CacheEntry]) -> Vec<(&CacheEntry, Encoding)> {
-    entries.iter().map(|e| (e, Encoding::Exact)).collect()
-}
-
-/// The bytes of an archive holding `entries`, in order, their values exact.
-pub fn to_bytes(entries: &[CacheEntry]) -> Result<Vec<u8>, CacheError> {
-    to_bytes_with(&exact(entries))
-}
-
 /// The bytes of an archive holding `grids`, in order, each grid's leaf values stored by its
-/// encoding. A grid quantised but not of a floating value type is refused, `NotQuantised`,
-/// and one holding a value its encoding cannot hold, `Unrepresentable`, both naming its
-/// place in `grids`. An entry of bytes is stored exact; another encoding for one is
-/// refused, `NotQuantised`.
-pub fn to_bytes_with(grids: &[(&CacheEntry, Encoding)]) -> Result<Vec<u8>, CacheError> {
-    bytes_with(grids, cuts)
+/// options' encoding, written by `options`. A grid quantised but not of a floating value
+/// type is refused, `NotQuantised`, and one holding a value its encoding cannot hold,
+/// `Unrepresentable`, both naming its place in `grids`. An entry of bytes is stored exact;
+/// another encoding for one is refused, `NotQuantised`.
+pub fn to_bytes(
+    grids: &[(&CacheEntry, EntryOptions)],
+    options: WriteOptions,
+) -> Result<Vec<u8>, CacheError> {
+    let WriteOptions {} = options;
+    bytes_with(&encodings(grids), cuts)
 }
 
-/// Writes an archive holding `entries`, their values exact, replacing `path` whole as
-/// `cache::write` does.
-pub fn write(path: &Path, entries: &[CacheEntry]) -> Result<(), CacheError> {
-    write_with(path, &exact(entries))
+/// Each grid with its encoding.
+fn encodings<'a>(grids: &[(&'a CacheEntry, EntryOptions)]) -> Vec<(&'a CacheEntry, Encoding)> {
+    grids.iter().map(|(e, o)| (*e, o.encoding)).collect()
 }
 
-/// Writes an archive holding `grids`, each by its encoding, as `to_bytes_with` makes it,
+/// Writes an archive holding `grids`, each by its options, as `to_bytes` makes it,
 /// replacing `path` whole as `cache::write` does.
-pub fn write_with(path: &Path, grids: &[(&CacheEntry, Encoding)]) -> Result<(), CacheError> {
-    let mut w = Writer::create(path, grids.len())?;
-    for (e, encoding) in grids {
-        w.push_with(e, *encoding)?;
+pub fn write(
+    path: &Path,
+    grids: &[(&CacheEntry, EntryOptions)],
+    options: WriteOptions,
+) -> Result<(), CacheError> {
+    let mut w = Writer::create(path, grids.len(), options)?;
+    for (e, entry) in grids {
+        w.push(e, *entry)?;
     }
     w.finish()
 }
 
 /// An archive being written at a path entry by entry, each entry's memory, its chunks
 /// compressed among it, needed only while it is written: made for a count of
-/// entries, given each in turn by `push` or `push_with`, and ended by `finish`, which
-/// replaces the file at the path whole as `cache::write` does. Its bytes are those
-/// `to_bytes_with` gives for the same entries and encodings.
+/// entries, given each in turn by `push`, and ended by `finish`, which replaces the file at
+/// the path whole as `cache::write` does. Its bytes are those `to_bytes` gives for the same
+/// entries and options.
 ///
 /// The entries go to a hidden file beside the path as they come. A writer dropped
 /// unfinished, or whose `finish` is refused, removes it and leaves the old file.
@@ -234,24 +234,20 @@ pub struct Writer {
 }
 
 impl Writer {
-    /// Begins an archive at `path` for `count` entries: its hidden file made new, its
-    /// header and a directory of zeros written.
-    pub fn create(path: &Path, count: usize) -> Result<Self, CacheError> {
+    /// Begins an archive at `path` for `count` entries, written by `options`: its hidden
+    /// file made new, its header and a directory of zeros written.
+    pub fn create(path: &Path, count: usize, options: WriteOptions) -> Result<Self, CacheError> {
+        let WriteOptions {} = options;
         let (file, out) = Hidden::create(path)?;
         Ok(Self { sink: Sink::begin(out, top(count)?)?, file })
     }
 
-    /// Writes `entry` as the next entry, its values exact, as `push_with` does.
-    pub fn push(&mut self, entry: &CacheEntry) -> Result<(), CacheError> {
-        self.push_with(entry, Encoding::Exact)
-    }
-
-    /// Writes `entry` as the next entry, a grid's leaf values stored by `encoding`. An
-    /// entry refused for itself, as `to_bytes_with` refuses one, naming the place it would
-    /// take, is not written, and the writer goes on; one past the count stated is refused,
-    /// `EntryCount`; after an error writing, every call is refused, `WriterFailed`.
-    pub fn push_with(&mut self, entry: &CacheEntry, encoding: Encoding) -> Result<(), CacheError> {
-        push_to(&mut self.sink, entry, encoding, cuts)
+    /// Writes `entry` as the next entry, a grid's leaf values stored by its options'
+    /// encoding. An entry refused for itself, as `to_bytes` refuses one, naming the place
+    /// it would take, is not written, and the writer goes on; one past the count stated is
+    /// refused, `EntryCount`; after an error writing, every call is refused, `WriterFailed`.
+    pub fn push(&mut self, entry: &CacheEntry, options: EntryOptions) -> Result<(), CacheError> {
+        push_to(&mut self.sink, entry, options.encoding, cuts)
     }
 
     /// Writes the directory, flushes the file to the disk and renames it over the path. A

@@ -6,6 +6,7 @@
 
 #![no_main]
 
+use brodo::Limits;
 use brodo::archive::{Region, from_bytes, list_from_bytes, region_from_bytes};
 use brodo::cache::{CacheFile, GridEntry};
 use brodo::field::Stored;
@@ -88,7 +89,7 @@ fuzz_target!(|data: &[u8]| {
             let _named = listing.grids_named(&g.meta().name);
         }
     }
-    if let Ok(file) = from_bytes(data, LIMIT) {
+    if let Ok(file) = from_bytes(data, Limits::new(LIMIT)) {
         listed_as_read(data, &file);
         for g in file.grids() {
             let _meta = g.meta();
@@ -111,7 +112,7 @@ fuzz_target!(|data: &[u8]| {
     // A fixed box about the origin, and one the input's tail chooses.
     let extents = [Some(Bounds::Box { min: [-64; 3], max: [64; 3] }), extent_of(data)];
     for (i, extent) in (0..=grids).flat_map(|i| extents.iter().flatten().map(move |e| (i, *e))) {
-        if let Ok(r) = region_from_bytes(data, i, extent, LIMIT) {
+        if let Ok(r) = region_from_bytes(data, i, extent, Limits::new(LIMIT)) {
             region::<f32>(&r);
             region::<f64>(&r);
             region::<u8>(&r);
