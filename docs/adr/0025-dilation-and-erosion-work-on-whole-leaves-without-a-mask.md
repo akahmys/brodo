@@ -37,3 +37,29 @@ Nothing that reads a leaf changes, nor the frozen layout or the cache format. Di
 coarse, the whole ring of neighbouring leaves for 26-connected k ≥ 1, and erosion
 removes much more than the exact one; pruning afterwards, by merging uniform leaves into
 tiles, is the caller's. brodo gains a way to remove a leaf, which erosion needs.
+
+## Amendment: a total order for values
+
+- **Date**: 2026-12-13
+
+Issue 35 asked that values be dilated and eroded along each axis in turn, about 6
+comparisons a voxel instead of 26. Values were folded over the 27 voxels in a fixed order,
+the first NaN met, or the first of +0 and −0, kept. Along the axes the order of reading
+changes, and so would which NaN, or which zero, a voxel ends with. `spikes/valuesep/`
+measured one 26-connected pass on spheres' bands with NaNs and signed zeros among the
+values: along the axes, by a total order, it took a pass 3.67 and 3.62 times faster than
+the release and gave the 27-voxel maximum's bits by the same order; against the release,
+only NaNs and zeros changed, 18193 voxels of R = 80's band.
+
+The owner decided, on 2026-12-13:
+
+- Values are dilated by the largest of a total order: every NaN above every number, of two
+  NaNs the one of larger bits, numbers by IEEE 754's total order, so +0 above −0. They
+  are eroded by its mirror: every NaN below every number, of two NaNs again the one of
+  larger bits, −0 below +0. A NaN still wins, and a voxel's value no longer depends on
+  the order its neighbours are read in.
+- 26-connected passes take the extreme along x, then y, then z; 6-connected ones keep
+  their 7 voxels, a cross not being a product along the axes, by the same order.
+- The change is a break, recorded under CHANGELOG.md's `### Breaking` for 3.0.0, and held
+  by a reference test against the 27-voxel extreme on random values with NaNs and signed
+  zeros.

@@ -23,7 +23,8 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   (2026-12-13).
 - **Next**: P16 (§2), opened by the owner on 2026-12-12: its ADRs first, each put to the
   owner, then issue 35, 34 and 37 in turn, issue 33 done: every setting a struct
-  (ADR-0035's amendment of 2026-12-13, 2026-12-13); issue 36 stays held (§4).
+  (ADR-0035's amendment of 2026-12-13, 2026-12-13); issue 35's order decided
+  (ADR-0025's amendment of 2026-12-13); issue 36 stays held (§4).
 
 ## 2. Milestones
 

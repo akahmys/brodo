@@ -1,0 +1,4 @@
+threads	10
+shape	leaves	nan_voxels	zero_voxels	now_ms	cube_ms	axes_ms	now_over_axes	cube_over_axes	changed_voxels
+sphere R=80	2552	13156	65164	8.56	6.13	2.34	3.67	2.62	18193
+sphere R=250	25528	130620	653947	85.35	61.74	23.54	3.62	2.62	182225
