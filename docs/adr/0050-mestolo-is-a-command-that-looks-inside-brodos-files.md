@@ -289,3 +289,23 @@ is not a `.vdb` is refused as `SkipNotVdb`, a command line refused, status 2, ch
 `convert` tells the format, before its input is read, so that a format told by `--as` and
 one told by the name are refused alike. The change is a break, recorded under
 CHANGELOG.md's `### Breaking` for 3.0.0.
+
+## Amendment: `run` checks the command it is given
+
+- **Date**: 2026-12-15
+
+P16's retrospective found that the rules on which options go together lived in `parse`
+alone. A library caller that made a `Command` itself, by `Convert::new` and its public
+fields, and gave it to `run` had none of them applied: an encoding other than `exact` for
+a `.vdb`, a format version for a `.vtu`, `-o -` with `force` or without a format, and
+`HelpOn` naming no command were each taken, the encoding and version ignored and the
+whole usage written, as CODING.md Rule 21 forbids.
+
+The owner decided, on 2026-12-15, as proposed: one function checks a `Command` against
+those rules, and both `parse` and `run` call it, refusing as the command line is refused,
+by the same errors: `EncodingNotArchive` for an encoding other than `exact` without the
+archive format, `VersionNotProfile` for a version other than 3 without a profile,
+`ForceStandardOutput`, `StandardOutputFormat`, and `UnknownCommand` for `HelpOn`. `parse`
+still refuses `--encoding` and `--format-version` given at their defaults without the
+format they choose for, which a `Command` cannot show. The change is a break of the
+library, recorded under CHANGELOG.md's `### Breaking` for 3.0.0.

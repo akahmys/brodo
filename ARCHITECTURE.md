@@ -592,7 +592,9 @@ Rust. It uses no GPU and no window.
 - **Library**: `parse` gives a `Command`, each command's variant holding a
   `#[non_exhaustive]` struct of its input, output and options, `Info`, `Slice` and
   `Convert`, so that an option added is not a break; `run` writes to two writers, the
-  second taking what `convert` names beside a file `-o -` writes to the first (ADR-0050).
+  second taking what `convert` names beside a file `-o -` writes to the first, and
+  refuses a `Command` whose options do not go together as `parse` refuses its command
+  line, whoever made it (ADR-0050).
 
 ## 7. Compatibility
 

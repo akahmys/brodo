@@ -139,12 +139,15 @@ fn usage_of(command: &str) -> Option<&'static str> {
 /// Runs `command`: `info`'s text, the usage, a command's usage and the version are written
 /// to `out`, and the grids `convert` leaves out, a slice or a conversion to its output
 /// file, a file already there refused before the input is read. For `-o -` the slice or the
-/// conversion is written to `out` and the grids left out to `err`.
+/// conversion is written to `out` and the grids left out to `err`. A command whose options
+/// do not go together is refused as `parse` refuses its command line, before anything is
+/// read or written, whoever made it.
 pub fn run(
     command: &Command,
     out: &mut impl Write,
     err: &mut impl Write,
 ) -> Result<(), MestoloError> {
+    args::check(command)?;
     match command {
         Command::Help => Ok(out.write_all(USAGE.as_bytes())?),
         Command::HelpOn(name) => Ok(out.write_all(usage_of(name).unwrap_or(USAGE).as_bytes())?),

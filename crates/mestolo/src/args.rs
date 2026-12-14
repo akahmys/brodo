@@ -293,7 +293,40 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Command, Mestol
         return Ok(Command::HelpOn(name));
     }
     let given = options(args.into_iter(), &name)?;
-    command(&name, given)
+    let command = command(&name, given)?;
+    check(&command)?;
+    Ok(command)
+}
+
+/// Refuses a command whose options do not go together, as its command line is refused,
+/// whether `parse` made it or a caller of `run` did (ADR-0050's amendment of 2026-12-15).
+pub(crate) fn check(command: &Command) -> Result<(), MestoloError> {
+    let output = match command {
+        Command::HelpOn(name) if !COMMANDS.contains(&name.as_str()) => {
+            return Err(MestoloError::UnknownCommand(name.clone()));
+        }
+        Command::Slice(s) => &s.output,
+        Command::Convert(c) => {
+            if c.encoding != Encoding::Exact && c.format != Some(Format::Archive) {
+                return Err(MestoloError::EncodingNotArchive);
+            }
+            let profile = matches!(c.format, Some(Format::Cache | Format::Archive));
+            if c.format_version != FormatVersion::default() && !profile {
+                return Err(MestoloError::VersionNotProfile);
+            }
+            if c.output.is_standard() && c.format.is_none() {
+                return Err(MestoloError::StandardOutputFormat);
+            }
+            &c.output
+        }
+        Command::Help | Command::HelpOn(_) | Command::Version | Command::Info(_) => {
+            return Ok(());
+        }
+    };
+    if output.is_standard() && output.force {
+        return Err(MestoloError::ForceStandardOutput);
+    }
+    Ok(())
 }
 
 /// The command `name` of the options `given`, refusing what it needs and was not given and
@@ -312,14 +345,6 @@ fn command(name: &str, given: Given) -> Result<Command, MestoloError> {
     }
     let force = given.force;
     let output = given.output.map(|path| Output { path, force });
-    if output.as_ref().is_some_and(|o| o.is_standard()) {
-        if force {
-            return Err(MestoloError::ForceStandardOutput);
-        }
-        if name == "convert" && given.format.is_none() {
-            return Err(MestoloError::StandardOutputFormat);
-        }
-    }
     if name == "info" {
         return Ok(Command::Info(Info { input }));
     }

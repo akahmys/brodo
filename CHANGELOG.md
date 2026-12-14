@@ -51,6 +51,11 @@ are recorded here when they change (V6).
   argument naming no command, `help look`, is refused as `UnknownCommand` and a second
   argument as `Extra`, each with status 2, where both wrote the whole usage and
   succeeded. `help help`, `help -h` and `help --help` write the whole usage.
+- `mestolo::run` refuses a `Command` a caller made whose options do not go together, as
+  `parse` refuses its command line, by the same errors, where it ignored them: an encoding
+  other than `exact` without the archive format, a format version other than 3 without a
+  profile, `-o -` with `force` or, for `convert`, without a format, and `HelpOn` naming no
+  command (ADR-0050's amendment of 2026-12-15).
 - `mestolo convert --skip-unsupported` is refused as `SkipNotVdb`, status 2, where the
   file written is not a `.vdb`, by `--as` or by the output's name, where it was ignored
   (ADR-0050's amendment of 2026-12-15).

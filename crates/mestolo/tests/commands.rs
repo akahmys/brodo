@@ -1201,3 +1201,39 @@ fn a_file_cut_short_on_standard_output_fails() {
         assert!(String::from_utf8_lossy(&run.stderr).contains("pipe"), "{words:?}");
     }
 }
+
+/// A command a library caller makes is refused by `run` as its command line is by
+/// `parse`, before its input is read: options that do not go together, and help on no
+/// command (ADR-0050's amendment of 2026-12-15).
+#[test]
+fn run_refuses_a_command_whose_options_do_not_go_together() {
+    use brodo::archive::Encoding;
+    use mestolo::args::{FormatVersion, Slice};
+    let absent = fresh("absent.cache");
+    let input = || Input::new(absent.clone());
+    let to = |name: &str, force: bool| Output::new(PathBuf::from(name), force);
+    let convert = |format: Option<Format>, output: Output| {
+        let mut c = Convert::new(input(), output);
+        c.format = format;
+        c
+    };
+    let mut encoded = convert(Some(Format::Vdb), to(fresh("o.vdb").to_str().unwrap(), false));
+    encoded.encoding = Encoding::EightBit;
+    let mut versioned = convert(None, to(fresh("o.vtu").to_str().unwrap(), false));
+    versioned.format_version = FormatVersion::Two;
+    let forced = convert(Some(Format::Cache), to("-", true));
+    let unnamed = convert(None, to("-", false));
+    let slice = Slice::new(input(), brodo::slice::Axis::Z, 0, to("-", true));
+    let cases = [
+        (Command::Convert(encoded), "EncodingNotArchive"),
+        (Command::Convert(versioned), "VersionNotProfile"),
+        (Command::Convert(forced), "ForceStandardOutput"),
+        (Command::Convert(unnamed), "StandardOutputFormat"),
+        (Command::Slice(slice), "ForceStandardOutput"),
+        (Command::HelpOn("look".to_owned()), "UnknownCommand"),
+    ];
+    for (command, want) in cases {
+        let e = mestolo::run(&command, &mut Vec::new(), &mut std::io::sink()).unwrap_err();
+        assert!(format!("{e:?}").starts_with(want) && e.is_usage(), "{want}: {e:?}");
+    }
+}
