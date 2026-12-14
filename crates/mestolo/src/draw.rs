@@ -13,16 +13,17 @@ use crate::args::{self, Component};
 use crate::error::MestoloError;
 use crate::info::{Parts, extremes};
 use crate::load::Grid;
+use crate::output::Target;
 
 /// The most pixels a slice is drawn with: 2²⁶, a 256 MiB image of four bytes a pixel.
 pub const MOST_PIXELS: i64 = 1 << 26;
 
 /// Writes grid `g`'s plane perpendicular to `request.axis` at `request.at` as PNG at
-/// `request.output`, as `request`'s options say, refusing a plane beyond the grid's leaves
+/// `to`, `request.output` or standard output, as `request`'s options say, refusing a plane beyond the grid's leaves
 /// and tiles along the axis, a vector grid with no component named and a scalar grid with
 /// one.
-pub fn slice(g: &Grid, request: &args::Slice) -> Result<(), MestoloError> {
-    let (axis, at, path) = (request.axis, request.at, request.output.path.as_path());
+pub fn slice(g: &Grid, request: &args::Slice, to: Target<'_>) -> Result<(), MestoloError> {
+    let (axis, at) = (request.axis, request.at);
     let level_set = level_set(g);
     let t = &g.topology;
     let image = match (&g.field, request.component) {
@@ -40,7 +41,7 @@ pub fn slice(g: &Grid, request: &args::Slice) -> Result<(), MestoloError> {
         }
         _ => return Err(MestoloError::ValueType(g.field.value_type())),
     };
-    Ok(brodo::slice::write(path, &image)?)
+    to.put(|path| brodo::slice::write(path, &image), || brodo::slice::to_bytes(&image))
 }
 
 /// The field of component `c` of `f`'s values, its leaves', its tiles' and its

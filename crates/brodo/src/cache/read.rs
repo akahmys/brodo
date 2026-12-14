@@ -149,6 +149,8 @@ pub(crate) fn magic_and_version(
 /// Where a cache file's or an archive's parts lie (docs/formats.md §3, §3.5, §8, §8.8).
 #[derive(Debug, Clone)]
 pub(crate) struct Layout {
+    /// The format version.
+    pub(crate) version: u32,
     /// The count of entries.
     pub(crate) count: usize,
     /// The byte the first entry starts at.
@@ -185,7 +187,7 @@ pub(crate) fn layout(
         if first > total {
             return Err(too_long());
         }
-        return Ok(Layout { count, first, directory: BLOCK..first, end: total });
+        return Ok(Layout { version, count, first, directory: BLOCK..first, end: total });
     }
     if stated != 0 {
         return Err(CacheError::Inconsistent("header"));
@@ -201,7 +203,7 @@ pub(crate) fn layout(
         return Err(too_long());
     }
     let directory = total - blocks + BLOCK..total - BLOCK;
-    Ok(Layout { count, first: BLOCK, end: directory.start, directory })
+    Ok(Layout { version, count, first: BLOCK, end: directory.start, directory })
 }
 
 /// Reads a cache file's header: its version and its third word, refusing unused bytes but
@@ -250,7 +252,7 @@ pub(crate) fn index(all: &[u8]) -> Result<Index, CacheError> {
     let listed = all.get(l.directory.clone()).ok_or(CacheError::Truncated("directory"))?;
     let mut c = Cursor { rest: listed, what: "directory" };
     let mut after = l.first;
-    let mut index = Index { version, grids: Vec::new(), bytes: Vec::new() };
+    let mut index = Index { version: l.version, grids: Vec::new(), bytes: Vec::new() };
     for _ in 0..l.count {
         let [meta_at, meta_len, at, blocks, value_type, kind, r1, r2] = [(); 8].map(|()| c.u32());
         let kind = kind?;

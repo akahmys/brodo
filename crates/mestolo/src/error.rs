@@ -104,6 +104,17 @@ pub enum MestoloError {
     /// values, and no other format is so encoded.
     #[error("--encoding is taken only with --as archive")]
     EncodingNotArchive,
+    /// `--format-version` given where neither `--as cache` nor `--as archive` is: it
+    /// chooses the version of brodo's two profiles alone.
+    #[error("--format-version is taken only with --as cache or --as archive")]
+    VersionNotProfile,
+    /// `-o -` given to `convert` without `--as`: standard output has no name to tell the
+    /// format by.
+    #[error("-o - needs --as: standard output has no name to tell the format by")]
+    StandardOutputFormat,
+    /// `--force` given with `-o -`: standard output is no file to replace.
+    #[error("--force is not taken with -o -: standard output is no file to replace")]
+    ForceStandardOutput,
     /// The output's name ends in no format mestolo writes, and `--as` names none.
     #[error("{0:?} ends in neither .vdb nor .vtu: name the format with --as")]
     OutputKind(PathBuf),
@@ -154,6 +165,9 @@ impl MestoloError {
                 | Self::BadValue { .. }
                 | Self::NotText(_)
                 | Self::EncodingNotArchive
+                | Self::VersionNotProfile
+                | Self::StandardOutputFormat
+                | Self::ForceStandardOutput
         )
     }
 }

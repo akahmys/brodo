@@ -10,7 +10,7 @@ use std::path::Path;
 use rayon::prelude::*;
 use zerocopy::{FromZeros, IntoBytes};
 
-use super::check::{Found, find, grid, header, size, span, within};
+use super::check::{Found, find, grid, header, places, size, span, within};
 use super::source::Source;
 use super::{BYTES_CHUNK, Piece, cut};
 use crate::Limits;
@@ -43,6 +43,7 @@ pub fn from_bytes(bytes: &[u8], limits: Limits) -> Result<CacheFile, CacheError>
     within(blocks, limit)?;
     let out = unpack(&found, (&lead, &tail), blocks)?;
     let mut index = index(out.as_bytes())?;
+    index.version = places(&bytes)?.version;
     let grids = found.iter().filter(|g| g.kind == KIND_GRID);
     for (e, g) in index.grids.iter_mut().zip(grids) {
         e.encoding = g.encoding();
@@ -281,6 +282,7 @@ fn by_entry(mut s: Stream, limit: u64) -> Result<CacheFile, CacheError> {
     }
     rest.copy_from_slice(&cache_tail);
     let mut index = index(out.as_bytes())?;
+    index.version = l.version;
     for (e, encoding) in index.grids.iter_mut().zip(encodings) {
         e.encoding = encoding;
     }

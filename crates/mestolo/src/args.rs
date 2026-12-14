@@ -127,6 +127,9 @@ pub struct Convert {
     /// type, given by `--encoding`; a grid of another type, and an entry of bytes, is
     /// stored exact whatever it is. `Exact` where `--encoding` is not given.
     pub encoding: Encoding,
+    /// The format version of a cache file or an archive written, given by
+    /// `--format-version`; 3 where it is not given.
+    pub format_version: FormatVersion,
 }
 
 impl Convert {
@@ -140,6 +143,7 @@ impl Convert {
             output,
             skip_unsupported: false,
             encoding: Encoding::Exact,
+            format_version: FormatVersion::Three,
         }
     }
 }
@@ -159,10 +163,27 @@ pub enum Component {
 }
 
 impl Output {
-    /// The file at `path`, one already there replaced if `force`.
+    /// The file at `path`, one already there replaced if `force`; `-` is standard output.
     pub fn new(path: PathBuf, force: bool) -> Self {
         Self { path, force }
     }
+
+    /// Whether the output is standard output, its path `-`; a file named `-` is `./-`.
+    pub fn is_standard(&self) -> bool {
+        self.path.as_os_str() == "-"
+    }
+}
+
+/// The format version of a cache file or an archive `convert` writes (docs/formats.md §3,
+/// §8).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[non_exhaustive]
+pub enum FormatVersion {
+    /// Version 2, its directory first, for a reader of brodo before 3.0.0.
+    Two,
+    /// Version 3, its directory last.
+    #[default]
+    Three,
 }
 
 /// The format `convert` writes.
@@ -212,7 +233,7 @@ pub(crate) struct Opt {
 }
 
 /// Every option, the one list `parse` takes them from and the usage is tested against.
-pub(crate) const OPTIONS: [Opt; 12] = [
+pub(crate) const OPTIONS: [Opt; 13] = [
     Opt { name: "--limit", example: Some("1"), commands: &["info", "slice", "convert"] },
     Opt { name: "--grid", example: Some("g"), commands: &["slice", "convert"] },
     Opt { name: "--axis", example: Some("x"), commands: &["slice"] },
@@ -222,6 +243,7 @@ pub(crate) const OPTIONS: [Opt; 12] = [
     Opt { name: "--as", example: Some("archive"), commands: &["convert"] },
     Opt { name: "--skip-unsupported", example: None, commands: &["convert"] },
     Opt { name: "--encoding", example: Some("8bit"), commands: &["convert"] },
+    Opt { name: "--format-version", example: Some("2"), commands: &["convert"] },
     Opt { name: "--component", example: Some("magnitude"), commands: &["slice"] },
     Opt { name: "--range", example: Some("-1,2.5"), commands: &["slice"] },
     Opt { name: "--region", example: Some("-8,0,7,7"), commands: &["slice"] },
@@ -240,6 +262,7 @@ struct Given {
     limit: Option<u64>,
     format: Option<Format>,
     encoding: Option<Encoding>,
+    format_version: Option<FormatVersion>,
     component: Option<Component>,
     range: Option<[f64; 2]>,
     region: Option<[[i32; 2]; 2]>,
@@ -278,8 +301,20 @@ fn command(name: &str, given: Given) -> Result<Command, MestoloError> {
     if given.encoding.is_some() && given.format != Some(Format::Archive) {
         return Err(MestoloError::EncodingNotArchive);
     }
+    let profile = matches!(given.format, Some(Format::Cache | Format::Archive));
+    if given.format_version.is_some() && !profile {
+        return Err(MestoloError::VersionNotProfile);
+    }
     let force = given.force;
     let output = given.output.map(|path| Output { path, force });
+    if output.as_ref().is_some_and(|o| o.is_standard()) {
+        if force {
+            return Err(MestoloError::ForceStandardOutput);
+        }
+        if name == "convert" && given.format.is_none() {
+            return Err(MestoloError::StandardOutputFormat);
+        }
+    }
     if name == "info" {
         return Ok(Command::Info(Info { input }));
     }
@@ -292,6 +327,7 @@ fn command(name: &str, given: Given) -> Result<Command, MestoloError> {
             output,
             skip_unsupported: given.skip_unsupported,
             encoding: given.encoding.unwrap_or_default(),
+            format_version: given.format_version.unwrap_or_default(),
         }));
     }
     Ok(Command::Slice(Slice {
@@ -369,6 +405,9 @@ fn set(given: &mut Given, name: &'static str, value: Option<OsString>) -> Result
         "--at" => once(&mut given.at, number(v, name)?, twice),
         "--as" => once(&mut given.format, format(&text(v, name)?)?, twice),
         "--encoding" => once(&mut given.encoding, encoding(&text(v, name)?)?, twice),
+        "--format-version" => {
+            once(&mut given.format_version, format_version(&text(v, name)?)?, twice)
+        }
         "--limit" => once(&mut given.limit, number(v, name)?, twice),
         "--component" => once(&mut given.component, component(&text(v, name)?)?, twice),
         "--range" => once(&mut given.range, range(&text(v, name)?)?, twice),
@@ -389,74 +428,9 @@ fn once<T>(
     if slot.replace(v).is_some() { Err(twice()) } else { Ok(()) }
 }
 
-fn text(arg: OsString, what: &'static str) -> Result<String, MestoloError> {
-    arg.into_string().map_err(|_| MestoloError::NotText(what))
-}
+mod values;
 
-fn number<T: std::str::FromStr>(arg: OsString, option: &'static str) -> Result<T, MestoloError> {
-    let s = text(arg, option)?;
-    s.parse().map_err(|_| MestoloError::BadValue { option, value: s })
-}
-
-fn format(s: &str) -> Result<Format, MestoloError> {
-    match s {
-        "vdb" => Ok(Format::Vdb),
-        "vtu" => Ok(Format::Vtu),
-        "cache" => Ok(Format::Cache),
-        "archive" => Ok(Format::Archive),
-        _ => Err(MestoloError::BadValue { option: "--as", value: s.to_owned() }),
-    }
-}
-
-fn encoding(s: &str) -> Result<Encoding, MestoloError> {
-    match s {
-        "exact" => Ok(Encoding::Exact),
-        "binary16" => Ok(Encoding::Binary16),
-        "8bit" => Ok(Encoding::EightBit),
-        _ => Err(MestoloError::BadValue { option: "--encoding", value: s.to_owned() }),
-    }
-}
-
-fn component(s: &str) -> Result<Component, MestoloError> {
-    match s {
-        "x" => Ok(Component::X),
-        "y" => Ok(Component::Y),
-        "z" => Ok(Component::Z),
-        "magnitude" => Ok(Component::Magnitude),
-        _ => Err(MestoloError::BadValue { option: "--component", value: s.to_owned() }),
-    }
-}
-
-/// `N` numbers separated by commas, none else.
-fn numbers<T: std::str::FromStr, const N: usize>(s: &str) -> Option<[T; N]> {
-    let parts: Vec<T> = s.split(',').map(str::parse).collect::<Result<_, _>>().ok()?;
-    parts.try_into().ok()
-}
-
-/// `MIN,MAX`: finite, the first below the second.
-fn range(s: &str) -> Result<[f64; 2], MestoloError> {
-    match numbers::<f64, 2>(s) {
-        Some([lo, hi]) if lo.is_finite() && hi.is_finite() && lo < hi => Ok([lo, hi]),
-        _ => Err(MestoloError::BadValue { option: "--range", value: s.to_owned() }),
-    }
-}
-
-/// `U0,V0,U1,V1`: the first corner no greater than the second in either coordinate.
-fn region(s: &str) -> Result<[[i32; 2]; 2], MestoloError> {
-    match numbers::<i32, 4>(s) {
-        Some([u0, v0, u1, v1]) if u0 <= u1 && v0 <= v1 => Ok([[u0, v0], [u1, v1]]),
-        _ => Err(MestoloError::BadValue { option: "--region", value: s.to_owned() }),
-    }
-}
-
-fn axis(s: &str) -> Result<Axis, MestoloError> {
-    match s {
-        "x" => Ok(Axis::X),
-        "y" => Ok(Axis::Y),
-        "z" => Ok(Axis::Z),
-        _ => Err(MestoloError::BadValue { option: "--axis", value: s.to_owned() }),
-    }
-}
+use values::{axis, component, encoding, format, format_version, number, range, region, text};
 
 #[cfg(test)]
 mod tests;

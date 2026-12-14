@@ -52,6 +52,31 @@ are recorded here when they change (V6).
   argument naming no command, `help look`, is refused as `UnknownCommand` and a second
   argument as `Extra`, each with status 2, where both wrote the whole usage and
   succeeded. `help help`, `help -h` and `help --help` write the whole usage.
+- `CacheFile::version` gives an archive's own version for a `CacheFile` that
+  `archive::read` or `archive::from_bytes` made, 2 for an archive of version 2, where it
+  gave 3 for every archive (ADR-0067's amendment of 2026-12-14).
+- mestolo (ADR-0050's amendment of 2026-12-14):
+  - `-` names standard input as the input and standard output as `-o`, where it named a
+    file `-`: name such a file `./-`.
+  - `info` writes `version: N` after `kind:` for a cache file and an archive.
+  - `mestolo::run` takes a second writer, for the grids `convert` names beside a file it
+    writes to the first by `-o -`.
+  - `args::Convert` holds a `format_version`, and `MestoloError` gains
+    `VersionNotProfile`, `StandardOutputFormat` and `ForceStandardOutput`.
+
+### Added
+
+- `archive::Listing::version`, the listed archive's format version.
+- mestolo writes to standard output by `-o -`, a cache file or an archive one entry at a
+  time, `convert` then needing `--as`, and reads standard input as `-`.
+- `mestolo convert --format-version 2|3`, with `--as cache` or `--as archive`, writes that
+  version, 3 unless given: 2 for a reader of brodo before 3.0.0.
+
+### Fixed
+
+- mestolo reads a pipe or a device, `/dev/stdin` among them, as it reads a file, where it
+  refused one as "the file's length is inconsistent", having read its first bytes and then
+  opened it again.
 
 ## 2.0.1 (2026-12-12)
 

@@ -4,10 +4,12 @@
 //! what brodo counts thawing to make, and refused if they pass the limit.
 
 use std::io::Read;
+use std::path::Path;
 
 use brodo::Limits;
 use brodo::archive::Encoding;
 use brodo::cache::CacheFile;
+use brodo::error::{CacheError, VdbError};
 use brodo::field::AnyField;
 use brodo::hermite::HermiteView;
 use brodo::kind::FileKind;
@@ -89,6 +91,9 @@ pub enum SetRead {
 pub struct Loaded {
     /// What kind of file it is.
     pub kind: Kind,
+    /// A cache file's or an archive's format version, as the file states it; none for a
+    /// `.vdb`'s.
+    pub version: Option<u32>,
     /// Its grids, in its order.
     pub grids: Vec<Grid>,
     /// The names of a `.vdb`'s grids brodo does not read (`brodo::vdb::VdbFile::skipped`).
@@ -133,27 +138,71 @@ pub enum Opened {
 }
 
 /// Reads `input` whole, within its limit, by the kind its first bytes name, its grids not
-/// thawed.
+/// thawed. Its kind is told from the first bytes of the handle that reads it: a regular
+/// file is then read at its path by brodo's reader, which reads no more than it needs; a
+/// pipe, a device, or standard input, named `-`, is read whole from that handle, its first
+/// bytes kept, and its bytes given to brodo's reader (ADR-0050's amendment of 2026-12-14).
 pub fn open(input: &Input) -> Result<Opened, MestoloError> {
     let path = input.path.as_path();
-    let mut head = Vec::new();
-    std::fs::File::open(path)?.take(FileKind::HEAD as u64).read_to_end(&mut head)?;
-    match FileKind::of(&head) {
-        Some(FileKind::Cache) => Ok(Opened::Cache {
-            kind: Kind::Cache,
-            file: brodo::cache::read(path, Limits::new(input.limit))?,
-        }),
+    let limits = Limits::new(input.limit);
+    let (bytes, read) = if path.as_os_str() == "-" {
+        within(std::io::stdin().lock(), input.limit)?
+    } else {
+        let mut file = std::fs::File::open(path)?;
+        if file.metadata()?.is_file() {
+            let mut head = Vec::new();
+            (&mut file).take(FileKind::HEAD as u64).read_to_end(&mut head)?;
+            return by_path(path, &head, input);
+        }
+        within(file, input.limit)?
+    };
+    let (length, limit) = (read, input.limit);
+    let head = bytes.get(..FileKind::HEAD.min(bytes.len())).unwrap_or(&[]);
+    match FileKind::of(head) {
+        Some(FileKind::Cache | FileKind::Archive) if read > limit => {
+            Err(CacheError::FileTooLarge { length, limit }.into())
+        }
+        Some(FileKind::Vdb) if read > limit => Err(VdbError::FileTooLarge { length, limit }.into()),
+        Some(FileKind::Cache) => {
+            Ok(Opened::Cache { kind: Kind::Cache, file: brodo::cache::from_bytes(&bytes)? })
+        }
         Some(FileKind::Archive) => Ok(Opened::Cache {
             kind: Kind::Archive,
-            file: brodo::archive::read(path, Limits::new(input.limit))?,
+            file: brodo::archive::from_bytes(&bytes, limits)?,
         }),
-        Some(FileKind::Vdb) => Ok(Opened::Vdb(brodo::vdb::read(
-            path,
-            &Options::new(VDB_UNIT, Limits::new(input.limit)),
-        )?)),
+        Some(FileKind::Vdb) => {
+            Ok(Opened::Vdb(brodo::vdb::from_bytes(&bytes, &Options::new(VDB_UNIT, limits))?))
+        }
         Some(FileKind::Grid) => Err(MestoloError::BareGrid(path.to_path_buf())),
         _ => Err(MestoloError::UnknownKind(path.to_path_buf())),
     }
+}
+
+/// A regular file whose first bytes are `head`, read at its path by the kind they name.
+fn by_path(path: &Path, head: &[u8], input: &Input) -> Result<Opened, MestoloError> {
+    let limits = Limits::new(input.limit);
+    match FileKind::of(head) {
+        Some(FileKind::Cache) => {
+            Ok(Opened::Cache { kind: Kind::Cache, file: brodo::cache::read(path, limits)? })
+        }
+        Some(FileKind::Archive) => {
+            Ok(Opened::Cache { kind: Kind::Archive, file: brodo::archive::read(path, limits)? })
+        }
+        Some(FileKind::Vdb) => {
+            Ok(Opened::Vdb(brodo::vdb::read(path, &Options::new(VDB_UNIT, limits))?))
+        }
+        Some(FileKind::Grid) => Err(MestoloError::BareGrid(path.to_path_buf())),
+        _ => Err(MestoloError::UnknownKind(path.to_path_buf())),
+    }
+}
+
+/// What `source` gives, up to `limit` bytes and one more, so that a longer source is
+/// told by what was read: the bytes, and how many were read.
+fn within(source: impl Read, limit: u64) -> Result<(Vec<u8>, u64), MestoloError> {
+    let mut bytes = Vec::new();
+    source.take(limit.saturating_add(1)).read_to_end(&mut bytes)?;
+    let read = u64::try_from(bytes.len()).unwrap_or(u64::MAX);
+    Ok((bytes, read))
 }
 
 /// Reads `input` whole, within its limit, by the kind its first bytes name, each grid
@@ -191,7 +240,8 @@ fn from_cache(file: CacheFile, kind: Kind, limit: u64) -> Result<Loaded, Mestolo
             Set { name, read }
         })
         .collect();
-    Ok(Loaded { kind, grids, skipped: Vec::new(), bytes, sets })
+    let version = Some(file.version());
+    Ok(Loaded { kind, version, grids, skipped: Vec::new(), bytes, sets })
 }
 
 fn from_vdb(file: VdbFile) -> Loaded {
@@ -200,5 +250,12 @@ fn from_vdb(file: VdbFile) -> Loaded {
         .into_iter()
         .map(|g| Grid { meta: g.meta, topology: g.topology, field: g.field, encoding: None })
         .collect();
-    Loaded { kind: Kind::Vdb, grids, skipped: file.skipped, bytes: Vec::new(), sets: Vec::new() }
+    Loaded {
+        kind: Kind::Vdb,
+        version: None,
+        grids,
+        skipped: file.skipped,
+        bytes: Vec::new(),
+        sets: Vec::new(),
+    }
 }

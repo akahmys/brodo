@@ -47,9 +47,14 @@ fn args(words: &[&str]) -> Vec<OsString> {
 }
 
 fn info(name: &str) -> String {
+    info_at(&brodo_file(name))
+}
+
+/// `info`'s text of the file at `path`.
+fn info_at(path: &Path) -> String {
     let mut out = Vec::new();
-    mestolo::run(&parse(args(&["info", brodo_file(name).to_str().unwrap()])).unwrap(), &mut out)
-        .unwrap();
+    let command = Command::Info(Info::new(Input::new(path.to_path_buf())));
+    mestolo::run(&command, &mut out, &mut std::io::sink()).unwrap();
     String::from_utf8(out).unwrap()
 }
 
@@ -57,7 +62,7 @@ fn info(name: &str) -> String {
 fn written(words: &[&str], out: &Path) -> Vec<u8> {
     let mut all = args(words);
     all.extend([OsString::from("-o"), out.as_os_str().to_owned()]);
-    mestolo::run(&parse(all).unwrap(), &mut Vec::new()).unwrap();
+    mestolo::run(&parse(all).unwrap(), &mut Vec::new(), &mut std::io::sink()).unwrap();
     std::fs::read(out).unwrap()
 }
 
@@ -90,7 +95,8 @@ fn info_writes_each_set_of_hermite_data() {
     let path = fresh("signs_alone.cache");
     brodo::cache::write(&path, &signs, brodo::cache::WriteOptions::new()).unwrap();
     let mut out = Vec::new();
-    mestolo::run(&Command::Info(Info::new(Input::new(path))), &mut out).unwrap();
+    mestolo::run(&Command::Info(Info::new(Input::new(path))), &mut out, &mut std::io::sink())
+        .unwrap();
     let text = String::from_utf8(out).unwrap();
     let line = text.lines().find(|l| l.starts_with("hermite: ")).unwrap_or_default();
     assert!(line.starts_with("hermite: \"golden\", refused: "), "{text}");
@@ -119,7 +125,7 @@ fn what_a_format_does_not_hold_is_refused_by_name() {
     let run = |words: &[&str], out: &str| {
         let mut all = args(words);
         all.extend([OsString::from("-o"), fresh(out).into_os_string()]);
-        mestolo::run(&parse(all).unwrap(), &mut Vec::new())
+        mestolo::run(&parse(all).unwrap(), &mut Vec::new(), &mut std::io::sink())
     };
     let p = cache.to_str().unwrap();
     let hermite = brodo_file("hermite_v3.bin");
@@ -185,7 +191,8 @@ fn convert_skips_and_names_the_grids_vdb_does_not_hold_when_asked() {
         let mut all = args(words);
         all.extend([OsString::from("-o"), out.as_os_str().to_owned()]);
         let mut said = Vec::new();
-        mestolo::run(&parse(all).unwrap(), &mut said).map(|()| String::from_utf8(said).unwrap())
+        mestolo::run(&parse(all).unwrap(), &mut said, &mut std::io::sink())
+            .map(|()| String::from_utf8(said).unwrap())
     };
     let out = fresh("skipped.vdb");
     let said = run(&["convert", p, "--skip-unsupported"], &out).map_err(|e| e.to_string());
@@ -208,7 +215,11 @@ fn convert_skips_and_names_the_grids_vdb_does_not_hold_when_asked() {
 #[test]
 fn a_file_of_no_kind_read_and_a_bare_grid_are_refused() {
     let run = |name: &str| {
-        mestolo::run(&Command::Info(Info::new(Input::new(brodo_file(name)))), &mut Vec::new())
+        mestolo::run(
+            &Command::Info(Info::new(Input::new(brodo_file(name)))),
+            &mut Vec::new(),
+            &mut std::io::sink(),
+        )
     };
     assert!(matches!(run("frozen_v2_f32.bin"), Err(MestoloError::BareGrid(_))));
     assert!(matches!(run("slice_sphere.png"), Err(MestoloError::UnknownKind(_))));
@@ -220,7 +231,7 @@ fn the_limit_bounds_each_kind_of_file() {
         let words = ["info", "--limit", "1024"];
         let mut all = args(&words);
         all.push(brodo_file(name).into_os_string());
-        let refused = mestolo::run(&parse(all).unwrap(), &mut Vec::new());
+        let refused = mestolo::run(&parse(all).unwrap(), &mut Vec::new(), &mut std::io::sink());
         assert!(matches!(refused, Err(MestoloError::Cache(_) | MestoloError::Vdb(_))), "{name}");
     }
 }
@@ -231,7 +242,7 @@ fn the_limit_bounds_each_kind_of_file() {
 fn help_writes_a_commands_usage_and_version_the_version() {
     let text = |words: &[&str]| {
         let mut out = Vec::new();
-        mestolo::run(&parse(args(words)).unwrap(), &mut out).unwrap();
+        mestolo::run(&parse(args(words)).unwrap(), &mut out, &mut std::io::sink()).unwrap();
         String::from_utf8(out).unwrap()
     };
     // Which options each usage names is tested against the options' table, in `lib.rs`.
@@ -363,7 +374,10 @@ fn an_output_is_refused_before_its_input_is_read() {
     let output = Output::new(out.clone(), false);
     let command =
         Command::Convert(Convert::new(Input::new(PathBuf::from("/no/such/file")), output));
-    assert!(matches!(mestolo::run(&command, &mut Vec::new()), Err(MestoloError::Exists(_))));
+    assert!(matches!(
+        mestolo::run(&command, &mut Vec::new(), &mut std::io::sink()),
+        Err(MestoloError::Exists(_))
+    ));
 }
 
 /// A cache file of one grid, written to a fresh path.
@@ -391,7 +405,8 @@ fn info_escapes_every_string_a_file_holds() {
     m.extra.insert("key\u{7}".to_owned(), "line\r\n  least: 0\u{202e}".to_owned());
     let path = cache_file("control.cache", &m, &t, &f);
     let mut out = Vec::new();
-    mestolo::run(&Command::Info(Info::new(Input::new(path))), &mut out).unwrap();
+    mestolo::run(&Command::Info(Info::new(Input::new(path))), &mut out, &mut std::io::sink())
+        .unwrap();
     let text = String::from_utf8(out).unwrap();
     assert_eq!(text, CONTROL);
     assert!(!text.chars().any(|c| c.is_control() && c != '\n'));
@@ -418,7 +433,7 @@ fn thawing_is_counted_against_the_limit() {
         let run = |limit| {
             let mut input = Input::new(path.clone());
             input.limit = limit;
-            mestolo::run(&Command::Info(Info::new(input)), &mut Vec::new())
+            mestolo::run(&Command::Info(Info::new(input)), &mut Vec::new(), &mut std::io::sink())
         };
         assert!(run(need).is_ok(), "{name}");
         assert!(
@@ -475,7 +490,7 @@ fn a_slice_beyond_the_grid_is_refused_and_one_at_its_edge_drawn() {
         let words = ["slice", vdb.to_str().unwrap(), "--grid", "sdf", "--axis", axis, "--at", &at];
         let mut all = args(&words);
         all.extend([OsString::from("-o"), out.into_os_string()]);
-        mestolo::run(&parse(all).unwrap(), &mut Vec::new())
+        mestolo::run(&parse(all).unwrap(), &mut Vec::new(), &mut std::io::sink())
     };
     for (axis, a, min, max) in [("z", Axis::Z, 0, 23), ("x", Axis::X, 8, 23)] {
         assert!(run(axis, min).is_ok() && run(axis, max).is_ok(), "{axis}");
@@ -509,7 +524,7 @@ fn every_grid_vdb_does_not_hold_is_named() {
     brodo::cache::write(&path, &entries, brodo::cache::WriteOptions::new()).unwrap();
     let mut all = args(&["convert", path.to_str().unwrap(), "-o"]);
     all.push(fresh("three.vdb").into_os_string());
-    let refused = mestolo::run(&parse(all).unwrap(), &mut Vec::new());
+    let refused = mestolo::run(&parse(all).unwrap(), &mut Vec::new(), &mut std::io::sink());
     let want = vec![("labels".to_owned(), ValueType::U8), ("flow".to_owned(), ValueType::U32)];
     assert!(
         matches!(&refused, Err(MestoloError::NotWritten(grids)) if *grids == want),
@@ -543,7 +558,7 @@ fn converted(input: &Path, extra: &[&str], out: &str) -> PathBuf {
     let mut all = args(&["convert", input.to_str().unwrap()]);
     all.extend(args(extra));
     all.extend([OsString::from("-o"), out.clone().into_os_string()]);
-    mestolo::run(&parse(all).unwrap(), &mut Vec::new()).unwrap();
+    mestolo::run(&parse(all).unwrap(), &mut Vec::new(), &mut std::io::sink()).unwrap();
     out
 }
 
@@ -585,9 +600,10 @@ fn convert_writes_a_vdbs_grids_to_a_cache_file() {
     let vdb = brodo_file("vdb_by14_v225.bin");
     let path = converted(&vdb, &["--as", "cache"], "vdb.cache");
     let mut out = Vec::new();
-    mestolo::run(&Command::Info(Info::new(Input::new(path))), &mut out).unwrap();
+    mestolo::run(&Command::Info(Info::new(Input::new(path))), &mut out, &mut std::io::sink())
+        .unwrap();
     let want: String = INFO_VDB
-        .replacen("kind: OpenVDB file", "kind: cache file", 1)
+        .replacen("kind: OpenVDB file", "kind: cache file\nversion: 3", 1)
         .lines()
         .filter(|l| !l.starts_with("skipped: "))
         .map(|l| format!("{l}\n"))
@@ -597,8 +613,13 @@ fn convert_writes_a_vdbs_grids_to_a_cache_file() {
     let vectors = brodo_file("vdb_vec_by14_v225.bin");
     let path = converted(&vectors, &["--as", "cache"], "vectors.cache");
     let mut out = Vec::new();
-    mestolo::run(&Command::Info(Info::new(Input::new(path))), &mut out).unwrap();
-    let want = info("vdb_vec_by14_v225.bin").replacen("kind: OpenVDB file", "kind: cache file", 1);
+    mestolo::run(&Command::Info(Info::new(Input::new(path))), &mut out, &mut std::io::sink())
+        .unwrap();
+    let want = info("vdb_vec_by14_v225.bin").replacen(
+        "kind: OpenVDB file",
+        "kind: cache file\nversion: 3",
+        1,
+    );
     assert_eq!(String::from_utf8(out).unwrap(), want);
     assert!(want.contains("[f64; 3]") && want.contains("[f32; 3]"));
 }
@@ -632,7 +653,7 @@ fn run_on(input: &Path, words: &[&str], out: &str) -> Vec<u8> {
     all.push(input.as_os_str().to_owned());
     all.extend(args(&words[1..]));
     all.extend([OsString::from("-o"), out.clone().into_os_string()]);
-    mestolo::run(&parse(all).unwrap(), &mut Vec::new()).unwrap();
+    mestolo::run(&parse(all).unwrap(), &mut Vec::new(), &mut std::io::sink()).unwrap();
     std::fs::read(out).unwrap()
 }
 
@@ -660,9 +681,7 @@ fn a_grid_of_every_value_type_is_described_converted_and_drawn() {
     ];
     brodo::cache::write(&path, &entries, brodo::cache::WriteOptions::new()).unwrap();
 
-    let mut out = Vec::new();
-    mestolo::run(&Command::Info(Info::new(Input::new(path.clone()))), &mut out).unwrap();
-    let text = String::from_utf8(out).unwrap();
+    let text = info_at(&path);
     for (i, t) in ["f32", "f64", "u8", "u32", "[f32; 3]", "[f64; 3]"].iter().enumerate() {
         assert!(text.contains(&format!("\n  type: {t}\n")), "grid {i}: {text}");
     }
@@ -755,7 +774,12 @@ fn convert_stores_an_archives_floating_grids_in_the_encoding_named() {
         ];
         assert_eq!(encodings, want, "{word}");
         let mut out = Vec::new();
-        mestolo::run(&Command::Info(Info::new(Input::new(path.clone()))), &mut out).unwrap();
+        mestolo::run(
+            &Command::Info(Info::new(Input::new(path.clone()))),
+            &mut out,
+            &mut std::io::sink(),
+        )
+        .unwrap();
         let named: Vec<String> = String::from_utf8(out)
             .unwrap()
             .lines()
@@ -790,7 +814,7 @@ fn an_encoding_is_refused_where_it_cannot_be_kept() {
         let out = fresh("hot.archive");
         let mut all = args(&["convert", input.to_str().unwrap(), "--as", "archive"]);
         all.extend(args(&["--encoding", word, "-o", out.to_str().unwrap()]));
-        mestolo::run(&parse(all).unwrap(), &mut Vec::new())
+        mestolo::run(&parse(all).unwrap(), &mut Vec::new(), &mut std::io::sink())
     };
     let refused = run("binary16");
     assert!(
@@ -913,7 +937,7 @@ fn a_range_and_a_region_are_drawn_as_brodos_slice_draws_them() {
     let mut all = args(&["slice", path.to_str().unwrap(), "--axis", "z", "--at", "3"]);
     all.extend(args(&["--region", "0,0,8191,8192", "-o"]));
     all.push(fresh("huge.png").into_os_string());
-    let refused = mestolo::run(&parse(all).unwrap(), &mut Vec::new());
+    let refused = mestolo::run(&parse(all).unwrap(), &mut Vec::new(), &mut std::io::sink());
     assert!(
         matches!(refused, Err(MestoloError::ImageTooLarge { width: 8192, height: 8193, .. })),
         "{refused:?}"
@@ -930,7 +954,8 @@ fn what_a_slice_does_not_draw_is_refused() {
     let mut all = args(&["slice", path.to_str().unwrap(), "--axis", "z", "--at", "0"]);
     all.extend(args(&["--component", "x", "-o"]));
     all.push(fresh("component.png").into_os_string());
-    let refused = mestolo::run(&parse(all).unwrap(), &mut Vec::new()).unwrap_err();
+    let refused =
+        mestolo::run(&parse(all).unwrap(), &mut Vec::new(), &mut std::io::sink()).unwrap_err();
     assert!(matches!(refused, MestoloError::ComponentOfScalar(ValueType::F32)), "{refused:?}");
     assert!(!refused.is_usage());
     let not_scalar = MestoloError::NotScalar(ValueType::F32x3).to_string();
@@ -975,4 +1000,172 @@ fn the_program_ends_quietly_when_its_reader_has_closed() {
         .unwrap();
     assert_eq!(run.status.code(), Some(0), "{}", String::from_utf8_lossy(&run.stderr));
     assert!(run.stderr.is_empty());
+}
+
+/// Runs the program on `words` with `input` on its standard input, giving its status, its
+/// standard output and its standard error.
+fn piped(words: &[&str], input: &[u8]) -> (Option<i32>, Vec<u8>, String) {
+    use std::io::Write;
+    let mut child = Process::new(env!("CARGO_BIN_EXE_mestolo"))
+        .args(words)
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut stdin = child.stdin.take().unwrap();
+    let bytes = input.to_vec();
+    let feeder = std::thread::spawn(move || stdin.write_all(&bytes).unwrap_or(()));
+    let run = child.wait_with_output().unwrap();
+    feeder.join().unwrap();
+    (run.status.code(), run.stdout, String::from_utf8(run.stderr).unwrap())
+}
+
+/// A pipe, as `-` and as `/dev/stdin`, is read as the file is: each kind's `info` is the
+/// same, and the limit bounds it (ADR-0050's amendment of 2026-12-14). A file named `-` is
+/// read as `./-`.
+#[test]
+fn a_pipe_and_standard_input_are_read_as_a_file_is() {
+    for name in ["cache_v2.bin", "archive_v2_grids.bin", "vdb_by14_v225.bin", "hermite_v3.bin"] {
+        let bytes = std::fs::read(brodo_file(name)).unwrap();
+        let want = info(name);
+        for input in ["-", "/dev/stdin"] {
+            let (status, out, err) = piped(&["info", input], &bytes);
+            assert_eq!((status, err.as_str()), (Some(0), ""), "{name} as {input}");
+            assert_eq!(String::from_utf8(out).unwrap(), want, "{name} as {input}");
+        }
+        let (status, _, err) = piped(&["info", "-", "--limit", "1024"], &bytes);
+        assert_eq!(status, Some(1), "{name}");
+        assert!(err.contains("more than the limit of 1024"), "{name}: {err}");
+    }
+    let (status, _, err) = piped(&["info", "-"], b"not a file brodo reads");
+    assert_eq!(status, Some(1));
+    assert!(err.contains("\"-\" is not a cache file"), "{err}");
+    let dir = scratch::dir().join("dash");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::copy(brodo_file("cache_v2.bin"), dir.join("-")).unwrap();
+    let run = Process::new(env!("CARGO_BIN_EXE_mestolo"))
+        .args(["info", "./-"])
+        .current_dir(&dir)
+        .output()
+        .unwrap();
+    assert_eq!(String::from_utf8(run.stdout).unwrap(), info("cache_v2.bin"));
+}
+
+/// Runs `words` in the library, giving what it writes to its output and to its other writer.
+fn ran(words: &[&str]) -> Result<(Vec<u8>, Vec<u8>), MestoloError> {
+    let (mut out, mut err) = (Vec::new(), Vec::new());
+    mestolo::run(&parse(args(words))?, &mut out, &mut err)?;
+    Ok((out, err))
+}
+
+/// `-o -` writes to standard output the bytes `-o <path>` writes at the path, of every
+/// format and of a slice, of each version of brodo's profiles, and names a grid left out on
+/// the other writer (ADR-0050's amendment of 2026-12-14).
+#[test]
+fn a_file_is_written_to_standard_output_as_at_a_path() {
+    let cache = with_labels();
+    let p = cache.to_str().unwrap();
+    let cases: [&[&str]; 8] = [
+        &["convert", p, "--as", "cache"],
+        &["convert", p, "--as", "cache", "--format-version", "2"],
+        &["convert", p, "--as", "archive", "--encoding", "binary16"],
+        &["convert", p, "--as", "archive", "--format-version", "2"],
+        &["convert", p, "--as", "vdb", "--skip-unsupported"],
+        &["convert", p, "--as", "vtu", "--grid", "density"],
+        &["slice", p, "--grid", "density", "--axis", "z", "--at", "0", "--region", "0,0,7,7"],
+        &["convert", p, "--as", "cache", "--grid", "labels"],
+    ];
+    for (i, words) in cases.into_iter().enumerate() {
+        let at = written(words, &fresh(&format!("at_{i}")));
+        let (out, err) = ran(&[words, &["-o", "-"]].concat()).unwrap();
+        assert!(out == at, "{words:?}");
+        let skipped = words.contains(&"--skip-unsupported");
+        let said = if skipped { "skipped \"labels\": .vdb does not hold u8\n" } else { "" };
+        assert_eq!(String::from_utf8(err).unwrap(), said, "{words:?}");
+    }
+    // What standard output gives is read again from standard input.
+    let (archive, _) = ran(&["convert", p, "--as", "archive", "-o", "-"]).unwrap();
+    let (status, out, err) = piped(&["convert", "-", "--as", "cache", "-o", "-"], &archive);
+    assert_eq!((status, err.as_str()), (Some(0), ""));
+    assert!(out == written(&["convert", p, "--as", "cache"], &fresh("again.cache")));
+}
+
+/// `--format-version` writes the version named, 3 unless given, of a cache file and an
+/// archive, whatever the input's; `info` writes the version a file states (ADR-0050's and
+/// ADR-0067's amendments of 2026-12-14).
+#[test]
+fn the_format_version_is_written_as_chosen_and_told() {
+    let cache = brodo_file("cache_v2.bin");
+    let line = |path: &Path| {
+        let text = info_at(path);
+        text.lines().nth(1).unwrap_or_default().to_owned()
+    };
+    assert_eq!(line(&cache), "version: 2");
+    assert_eq!(line(&brodo_file("archive_v2_grids.bin")), "version: 2");
+    assert!(!info("vdb_by14_v225.bin").contains("version: "));
+    for (extra, version) in
+        [(&[][..], 3), (&["--format-version", "3"][..], 3), (&["--format-version", "2"][..], 2)]
+    {
+        let as_cache = converted(&cache, &[&["--as", "cache"][..], extra].concat(), "v.cache");
+        let as_archive =
+            converted(&cache, &[&["--as", "archive"][..], extra].concat(), "v.archive");
+        let read = brodo::cache::read(&as_cache, Limits::new(u64::MAX)).unwrap();
+        assert_eq!(read.version(), version, "{extra:?}");
+        let read = brodo::archive::read(&as_archive, Limits::new(u64::MAX)).unwrap();
+        assert_eq!(read.version(), version, "{extra:?}");
+        assert_eq!(line(&as_cache), format!("version: {version}"));
+        assert_eq!(line(&as_archive), format!("version: {version}"));
+    }
+}
+
+/// `-o -` with `--force`, `convert` to it without `--as`, `--format-version` without `--as
+/// cache` or `--as archive`, and a version not written are command lines refused.
+#[test]
+fn what_standard_output_and_the_format_version_do_not_take_is_refused() {
+    let p = brodo_file("cache_v2.bin");
+    let p = p.to_str().unwrap();
+    let refused = |words: &[&str]| parse(args(words)).unwrap_err();
+    let e = refused(&["convert", p, "-o", "-"]);
+    assert!(matches!(e, MestoloError::StandardOutputFormat) && e.is_usage(), "{e:?}");
+    let e = refused(&["convert", p, "-o", "-", "--as", "vdb", "--force"]);
+    assert!(matches!(e, MestoloError::ForceStandardOutput) && e.is_usage(), "{e:?}");
+    let e = refused(&["slice", p, "--axis", "z", "--at", "0", "-o", "-", "--force"]);
+    assert!(matches!(e, MestoloError::ForceStandardOutput), "{e:?}");
+    for words in
+        [&["-o", "x.vdb"][..], &["-o", "x.vdb", "--as", "vdb"], &["-o", "-", "--as", "vtu"]]
+    {
+        let e = refused(&[&["convert", p, "--format-version", "2"][..], words].concat());
+        assert!(matches!(e, MestoloError::VersionNotProfile) && e.is_usage(), "{e:?}");
+    }
+    for v in ["1", "4", "three"] {
+        let e = refused(&["convert", p, "--as", "cache", "-o", "x", "--format-version", v]);
+        assert!(matches!(e, MestoloError::BadValue { option: "--format-version", .. }), "{e:?}");
+    }
+    let e = refused(&["info", p, "--format-version", "2"]);
+    assert!(matches!(e, MestoloError::UnknownOption(_)), "{e:?}");
+}
+
+/// A file written to standard output that its reader closes is cut short, and fails with
+/// status 1, where `info`'s text ends quietly (ADR-0050's amendment of 2026-12-14).
+#[test]
+fn a_file_cut_short_on_standard_output_fails() {
+    let exe = env!("CARGO_BIN_EXE_mestolo");
+    let p = brodo_file("cache_v2.bin");
+    for words in [
+        &["convert", "--as", "cache"][..],
+        &["convert", "--as", "vdb"],
+        &["slice", "--grid", "density", "--axis", "z", "--at", "0", "--region", "0,0,7,7"],
+    ] {
+        let (reader, writer) = std::io::pipe().unwrap();
+        drop(reader);
+        let run = Process::new(exe)
+            .args(words)
+            .args([p.as_os_str(), "-o".as_ref(), "-".as_ref()])
+            .stdout(writer)
+            .output()
+            .unwrap();
+        assert_eq!(run.status.code(), Some(1), "{words:?}");
+        assert!(String::from_utf8_lossy(&run.stderr).contains("pipe"), "{words:?}");
+    }
 }

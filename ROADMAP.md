@@ -27,8 +27,13 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   for 26-connectivity (ADR-0025's amendment of 2026-12-13, 2026-12-13); issue 34, a
   leaf's neighbours in 112 bytes, `neighbours` returning them by value (ADR-0014's
   amendment of 2026-12-13, 2026-12-13); and issue 37, the cache and archive profiles at
-  version 3, the directory last (ADR-0067, 2026-12-14); and `mestolo`'s `help` refusing a
-  name that is no command's (ADR-0050's amendment of 2026-12-14, 2026-12-14). Issue 36 stays held (§4).
+  version 3, the directory last (ADR-0067, 2026-12-14); `mestolo`'s `help` refusing a
+  name that is no command's (ADR-0050's amendment of 2026-12-14, 2026-12-14); and T14's
+  survey (2026-12-14), whose three gaps the owner took before 3.0.0: mestolo reading a
+  pipe, `-` for standard input and output, and a format version chosen by
+  `--format-version` and told by `info`, `CacheFile::version` and `Listing::version`
+  (ADR-0050's and ADR-0067's amendments of 2026-12-14). Next: the retrospective and
+  refactoring. Issue 36 stays held (§4).
 
 ## 2. Milestones
 
@@ -92,7 +97,8 @@ entries ([Issue 37](https://github.com/akahmys/brodo/issues/37)); `owner-approve
       version 3 readers fuzzed
 - [x] `mestolo`'s `help` refusing a command name it does not know, as any argument it
       does not take is refused (ADR-0050 amended)
-- [ ] T14 API survey across all four crates and `mestolo`'s command line (TESTING.md T14)
+- [x] T14 API survey across all four crates and `mestolo`'s command line (TESTING.md T14):
+      the gaps found taken (ADR-0050's and ADR-0067's amendments of 2026-12-14)
 - [ ] The retrospective and refactoring (PLANNING.md §7)
 - [ ] Closing checks chosen by the owner, fuzzing (TESTING.md T6) among them since
       untrusted-input readers change

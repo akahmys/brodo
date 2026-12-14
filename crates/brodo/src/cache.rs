@@ -250,8 +250,9 @@ impl Storage {
 }
 
 impl CacheFile {
-    /// The file's format version: 3, or 2 for a file of that version (docs/formats.md §3,
-    /// §3.5); 3 for the cache file an archive is read into, whatever its version.
+    /// The format version of the file read: 3, or 2 for a file of that version
+    /// (docs/formats.md §3, §3.5); for the cache file an archive is read into, the
+    /// archive's (§8, §8.8), the cache file itself checked as version 3.
     pub fn version(&self) -> u32 {
         self.index.version
     }

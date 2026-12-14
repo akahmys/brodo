@@ -1,4 +1,5 @@
 kind: cache file
+version: 2
 grids: 2
 
 grid 0: "density"

@@ -1,30 +1,38 @@
 //! `convert`: a file's grids written as `.vdb`, by brodo's writer, which takes grids of
 //! `f32`, `f64`, `[f32; 3]` and `[f64; 3]`; as a cache file or an archive, a cache file's or an archive's entries
 //! copied as they were, an archive's grids of a floating value type stored in the encoding
-//! chosen; or one grid as an ASCII `.vtu` (ARCHITECTURE.md §4.7, §6.1, §6.3).
+//! chosen, of the format version chosen; or one grid as an ASCII `.vtu` (ARCHITECTURE.md
+//! §4.7, §6.1, §6.3). The file goes to a path, or to standard output for `-o -`.
 
 use std::ffi::OsStr;
-use std::path::Path;
 
 use brodo::archive::{Encoding, EntryOptions};
 use brodo::cache::{CacheEntry, CacheFile, GridEntry, WriteOptions};
+use brodo::field::Field;
 use brodo::field::{AnyField, ValueType};
+use brodo::topology::Topology;
 use brodo::vdb::{VdbEntry, VdbFile};
-use brodo::vtk::write;
+use brodo::vtk::{VtkValue, to_bytes, write};
 
 use std::io::Write;
 
-use crate::args::{Convert, Format};
+use crate::args::{Convert, Format, FormatVersion};
 use crate::error::MestoloError;
 use crate::load::{Grid, Loaded, Opened, load, open};
+use crate::output::Target;
 
-/// Writes `c.input`'s grids at `c.output` in `c.format`, or with none in the format the
-/// output's name ends in, `.vdb` or `.vtu`: every grid, or the one `c.grid` names, as
-/// `.vdb`, a cache file or an archive, an archive's grids of a floating value type in
-/// `c.encoding`; one grid as `.vtu`, its values named as the grid is. Grids `.vdb` cannot
-/// hold are refused, or, if `c.skip_unsupported`, left out and each written to `out` as a
-/// line naming it and its value type; none left is refused.
-pub fn convert(c: &Convert, out: &mut impl Write) -> Result<(), MestoloError> {
+/// Writes `c.input`'s grids at `c.output`, or to `out` for `-o -`, in `c.format`, or with
+/// none in the format the output's name ends in, `.vdb` or `.vtu`: every grid, or the one
+/// `c.grid` names, as `.vdb`, a cache file or an archive of `c.format_version`, an
+/// archive's grids of a floating value type in `c.encoding`; one grid as `.vtu`, its values
+/// named as the grid is. Grids `.vdb` cannot hold are refused, or, if `c.skip_unsupported`,
+/// left out and each named in a line with its value type, written to `out`, or to `err`
+/// when the file goes to `out`; none left is refused.
+pub fn convert(
+    c: &Convert,
+    out: &mut impl Write,
+    err: &mut impl Write,
+) -> Result<(), MestoloError> {
     let (input, grid, format) = (&c.input, c.grid.as_deref(), c.format);
     let (skip, encoding) = (c.skip_unsupported, c.encoding);
     let output = c.output.path.as_path();
@@ -33,21 +41,80 @@ pub fn convert(c: &Convert, out: &mut impl Write) -> Result<(), MestoloError> {
         Some("vtu") => Ok(Format::Vtu),
         _ => Err(MestoloError::OutputKind(output.to_path_buf())),
     };
-    match format.map_or_else(by_name, Ok)? {
-        Format::Vdb => vdb(&load(input)?, grid, output, skip.then_some(out)),
-        Format::Vtu => vtu(load(input)?.grid(grid)?, output),
+    let format = format.map_or_else(by_name, Ok)?;
+    let standard = c.output.is_standard();
+    let (to, names): (Target<'_>, &mut dyn Write) =
+        if standard { (Target::Out(out), err) } else { (Target::Path(output), out) };
+    match format {
+        Format::Vdb => vdb(&load(input)?, grid, to, skip.then_some(names)),
+        Format::Vtu => vtu(load(input)?.grid(grid)?, to),
         Format::Cache => {
             let entries = entries(&open(input)?, grid)?;
             let entries: Vec<_> = entries.into_iter().map(|(e, _)| e).collect();
-            Ok(brodo::cache::write(output, &entries, WriteOptions::new())?)
+            cache(&entries, c.format_version, to)
         }
         Format::Archive => {
             let entries = entries(&open(input)?, grid)?;
             let chosen = |floating| if floating { encoding } else { Encoding::Exact };
             let pairs: Vec<_> =
                 entries.iter().map(|(e, f)| (e, EntryOptions::new(chosen(*f)))).collect();
-            Ok(brodo::archive::write(output, &pairs, brodo::archive::WriteOptions::new())?)
+            archive(&pairs, c.format_version, to)
         }
+    }
+}
+
+/// `entries` as a cache file of `version`: at a path whole, or to a stream, one entry at a
+/// time for version 3, whose directory comes last, and whole for version 2.
+fn cache(
+    entries: &[CacheEntry],
+    version: FormatVersion,
+    to: Target<'_>,
+) -> Result<(), MestoloError> {
+    let v = match version {
+        FormatVersion::Two => brodo::cache::Version::Two,
+        FormatVersion::Three => brodo::cache::Version::Three,
+    };
+    let options = WriteOptions::new().with_version(v);
+    match to {
+        Target::Out(out) if v == brodo::cache::Version::Three => {
+            let mut w = brodo::cache::StreamWriter::new(out, options)?;
+            for e in entries {
+                w.push(e)?;
+            }
+            w.finish()?.flush()?;
+            Ok(())
+        }
+        to @ (Target::Path(_) | Target::Out(_)) => to.put(
+            |path| brodo::cache::write(path, entries, options),
+            || brodo::cache::to_bytes(entries, options),
+        ),
+    }
+}
+
+/// `pairs` as an archive of `version`, as `cache` writes a cache file.
+fn archive(
+    pairs: &[(&CacheEntry, EntryOptions)],
+    version: FormatVersion,
+    to: Target<'_>,
+) -> Result<(), MestoloError> {
+    let v = match version {
+        FormatVersion::Two => brodo::archive::Version::Two,
+        FormatVersion::Three => brodo::archive::Version::Three,
+    };
+    let options = brodo::archive::WriteOptions::new().with_version(v);
+    match to {
+        Target::Out(out) if v == brodo::archive::Version::Three => {
+            let mut w = brodo::archive::StreamWriter::new(out, options)?;
+            for (e, o) in pairs {
+                w.push(e, *o)?;
+            }
+            w.finish()?.flush()?;
+            Ok(())
+        }
+        to @ (Target::Path(_) | Target::Out(_)) => to.put(
+            |path| brodo::archive::write(path, pairs, options),
+            || brodo::archive::to_bytes(pairs, options),
+        ),
     }
 }
 
@@ -56,8 +123,8 @@ pub fn convert(c: &Convert, out: &mut impl Write) -> Result<(), MestoloError> {
 fn vdb(
     loaded: &Loaded,
     grid: Option<&str>,
-    output: &Path,
-    skipped: Option<&mut impl Write>,
+    to: Target<'_>,
+    skipped: Option<&mut dyn Write>,
 ) -> Result<(), MestoloError> {
     let grids = match grid {
         Some(_) => vec![loaded.grid(grid)?],
@@ -77,7 +144,7 @@ fn vdb(
         _ => return Err(MestoloError::NotWritten(not_written)),
     }
     let entries = grids.into_iter().map(entry).collect::<Result<Vec<_>, _>>()?;
-    Ok(brodo::vdb::write(output, &entries)?)
+    to.put(|path| brodo::vdb::write(path, &entries), || brodo::vdb::to_bytes(&entries))
 }
 
 fn entry(g: &Grid) -> Result<VdbEntry, MestoloError> {
@@ -148,16 +215,24 @@ fn from_vdb(file: &VdbFile, grid: Option<&str>) -> Result<Vec<(CacheEntry, bool)
         .collect()
 }
 
-fn vtu(g: &Grid, output: &Path) -> Result<(), MestoloError> {
+fn vtu(g: &Grid, to: Target<'_>) -> Result<(), MestoloError> {
     let (t, name) = (&g.topology, g.meta.name.as_str());
     match &g.field {
-        AnyField::F32(f) => write(output, t, f, name)?,
-        AnyField::F64(f) => write(output, t, f, name)?,
-        AnyField::U8(f) => write(output, t, f, name)?,
-        AnyField::U32(f) => write(output, t, f, name)?,
-        AnyField::F32x3(f) => write(output, t, f, name)?,
-        AnyField::F64x3(f) => write(output, t, f, name)?,
-        _ => return Err(MestoloError::ValueType(g.field.value_type())),
+        AnyField::F32(f) => vtu_of(t, f, name, to),
+        AnyField::F64(f) => vtu_of(t, f, name, to),
+        AnyField::U8(f) => vtu_of(t, f, name, to),
+        AnyField::U32(f) => vtu_of(t, f, name, to),
+        AnyField::F32x3(f) => vtu_of(t, f, name, to),
+        AnyField::F64x3(f) => vtu_of(t, f, name, to),
+        _ => Err(MestoloError::ValueType(g.field.value_type())),
     }
-    Ok(())
+}
+
+fn vtu_of<T: VtkValue>(
+    t: &Topology,
+    f: &Field<T>,
+    name: &str,
+    to: Target<'_>,
+) -> Result<(), MestoloError> {
+    to.put(|path| write(path, t, f, name), || to_bytes(t, f, name))
 }

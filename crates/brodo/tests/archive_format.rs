@@ -121,7 +121,8 @@ fn version_2() -> archive::WriteOptions {
 }
 
 /// Version 2 keeps its bytes, written on request by `to_bytes` and `write` (docs/formats.md
-/// §8.8), and reads back as version 3 does, entry for entry, whole, at a path and listed.
+/// §8.8), and reads back as version 3 does, entry for entry, whole, at a path and listed,
+/// each read telling the archive's version (ADR-0067's amendment of 2026-12-14).
 #[test]
 fn format_version_2_keeps_its_bytes() {
     let (e, g) = (all_entries(), golden_entries());
@@ -141,15 +142,17 @@ fn format_version_2_keeps_its_bytes() {
             from_bytes(golden, Limits::new(u64::MAX)).unwrap(),
             from_bytes(three, Limits::new(u64::MAX)).unwrap(),
         );
-        assert_eq!((a.version(), a.grids().len()), (b.version(), b.grids().len()));
+        assert_eq!((a.version(), b.version(), a.grids().len()), (2, 3, b.grids().len()));
         for (x, y) in a.grids().iter().zip(b.grids()) {
             assert_eq!((x.meta(), x.bounds(), x.encoding()), (y.meta(), y.bounds(), y.encoding()));
         }
         let path = scratch::dir().join(name);
         std::fs::write(&path, golden).unwrap();
         let at = read(&path, Limits::new(u64::MAX)).unwrap();
-        assert_eq!(at.grids().len(), b.grids().len());
-        assert_eq!(list(&path, Limits::new(u64::MAX)).unwrap().grids().len(), b.grids().len());
+        assert_eq!((at.version(), at.grids().len()), (2, b.grids().len()));
+        let listed = list(&path, Limits::new(u64::MAX)).unwrap();
+        assert_eq!((listed.version(), listed.grids().len()), (2, b.grids().len()));
+        assert_eq!(list_from_bytes(three).unwrap().version(), 3);
         read_both(golden, u64::MAX, true).unwrap();
     }
     let path = scratch::dir().join("written_v2.brda");
@@ -322,7 +325,7 @@ fn read_both(bytes: &[u8], limit: u64, named: bool) -> Result<CacheFile, CacheEr
     let at_path = read(&path, Limits::new(limit));
     let whole = from_bytes(bytes, Limits::new(limit));
     match (&whole, &at_path) {
-        (Ok(a), Ok(b)) => assert_eq!(held(a), held(b)),
+        (Ok(a), Ok(b)) => assert_eq!((a.version(), held(a)), (b.version(), held(b))),
         (Err(a), Err(b)) if named => assert_eq!(format!("{a:?}"), format!("{b:?}")),
         (Err(_), Err(_)) => {}
         (a, b) => {

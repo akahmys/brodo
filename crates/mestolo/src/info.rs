@@ -85,6 +85,9 @@ pub fn extremes<T: Parts>(t: &Topology, f: &Field<T>) -> Result<Extremes<T::Part
 /// Writes what `loaded` holds to `out`.
 pub fn write(loaded: &Loaded, out: &mut impl Write) -> Result<(), MestoloError> {
     writeln!(out, "kind: {}", loaded.kind.name())?;
+    if let Some(version) = loaded.version {
+        writeln!(out, "version: {version}")?;
+    }
     writeln!(out, "grids: {}", loaded.grids.len())?;
     for name in &loaded.skipped {
         writeln!(out, "skipped: {name:?}")?;

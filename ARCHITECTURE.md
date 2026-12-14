@@ -274,7 +274,9 @@ They are in the `pentola` crate (§8, ADR-0063).
   whole file, every grid's buffer and bounds included, before it answers, as
   docs/formats.md §3.4 states (ADR-0016, ADR-0052). Version 2, its directory after the
   header, is read too, and written by `to_bytes` and `write` when `WriteOptions` asks for
-  it (`cache::Version`); version 1 is not read (ADR-0054).
+  it (`cache::Version`); version 1 is not read (ADR-0054). `CacheFile::version` gives the
+  version of the file read, an archive's for the cache file an archive is read into, and
+  `archive::Listing::version` a listed archive's (ADR-0067's amendment of 2026-12-14).
 - Each format's module reads and writes in one shape (ADR-0055): `from_bytes(bytes, …)`
   reads bytes and `read(path, …)` a file, the limit last wherever reading makes more than
   its input; `to_bytes(…)` makes the bytes and `write(path, …)` a file. colino's mesh
@@ -522,13 +524,17 @@ own (ADR-0050), for someone who receives a cache file, an archive or a `.vdb` an
 Rust. It uses no GPU and no window.
 
 - **Input**: a file's kind is told by its first bytes; a bare frozen grid and any other
-  file are refused by name. Every file is read whole through brodo's readers, under a
+  file are refused by name. `-` is standard input, a file named `-` being `./-`. A
+  regular file is read at its path, and a pipe, a device or standard input whole from the
+  handle that gives its first bytes (ADR-0050's amendment of 2026-12-14). Every file
+  is read whole through brodo's readers, under a
   limit of 4 GiB that `--limit` changes, which bounds the file and what reading makes as
   each reader's does (§4.7); a cache file is read, not mapped. A cache file's or an
   archive's grids are then thawed by `GridEntry::thaw`, what thawing each is counted to
   make (§4.7) counted first against the same limit, all the grids' together. A `.vdb`'s grids take the unit `unstated`, OpenVDB stating
   none, and its grids brodo does not read are listed as skipped.
-- **`info`** writes to standard output, one fact a line, a cache file's or an archive's
+- **`info`** writes to standard output, one fact a line, the file's kind, a cache file's
+  or an archive's format version as the file states it, a cache file's or an archive's
   entries of bytes by name and length, and each set of Hermite data it holds (§4.9) by its
   name, in the order of the first entry naming it, with its crossings and its groups'
   names, or, a set refused, why; then each grid's facts indented under its name: its value
@@ -562,19 +568,26 @@ Rust. It uses no GPU and no window.
   archive stores the leaf values of its grids of a floating value type in the encoding
   `--encoding` names, `exact`, `binary16` or `8bit`, `exact` unless given, its other grids
   and its entries of bytes exact, a value the encoding cannot hold refused with the grid's
-  place; `--encoding` without `--as archive` is a command line refused.
+  place; `--encoding` without `--as archive` is a command line refused. A cache file or
+  an archive is of the format version `--format-version 2|3` names, 3 unless given, not
+  the input's; without `--as cache` or `--as archive` it is a command line refused.
 - **Output**: a file at the output's path, or a path naming no file, is refused before the
   input is read, unless `--force` is given for the first; the file is written by brodo's
-  writers, whole (§4.7). A
+  writers, whole (§4.7). `-o -` writes it to standard output instead, a cache file or an
+  archive of version 3 one entry at a time by its `StreamWriter` and any other made whole
+  first; `convert` then needs `--as`, `--force` with it is a command line refused, and
+  `--skip-unsupported`'s names go to standard error. A
   command line refused, none given among them, exits with status 2, a command failing
   with 1, its error on standard error, and standard output closed by its reader, as by
-  `head`, ends it quietly with status 0; `help` writes the usage to standard output, `help`
+  `head`, ends it quietly with status 0, but where a file is written to it, cut short,
+  which fails with 1; `help` writes the usage to standard output, `help`
   with a command's name, or `-h` or `--help` among its arguments before `--`, that
   command's usage, `help` with another argument, or more than one, being a command line
   refused; and `--version` or `-V` `mestolo` and its version (ADR-0050).
 - **Library**: `parse` gives a `Command`, each command's variant holding a
   `#[non_exhaustive]` struct of its input, output and options, `Info`, `Slice` and
-  `Convert`, so that an option added is not a break (ADR-0050).
+  `Convert`, so that an option added is not a break; `run` writes to two writers, the
+  second taking what `convert` names beside a file `-o -` writes to the first (ADR-0050).
 
 ## 7. Compatibility
 

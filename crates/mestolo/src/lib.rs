@@ -47,6 +47,13 @@ macro_rules! encoding {
                    (default exact); other grids are stored exact\n"
     };
 }
+macro_rules! format_version {
+    () => {
+        "  --format-version 2|3
+                   with --as cache or --as archive, the format version written
+                   (default 3); 2 for a reader of brodo before 3.0.0\n"
+    };
+}
 macro_rules! drawing {
     () => {
         "  --component x|y|z|magnitude
@@ -87,8 +94,11 @@ options:
     force!(),
     skip!(),
     encoding!(),
+    format_version!(),
     drawing!(),
     "  -h, --help       the command's usage
+
+A file named - is standard input, and -o - standard output.
 "
 );
 
@@ -107,7 +117,8 @@ fn usage_of(command: &str) -> Option<&'static str> {
             grid!(),
             limit!(),
             force!(),
-            drawing!()
+            drawing!(),
+            "\n-o - writes to standard output.\n"
         ),
         "convert" => concat!(
             "usage: mestolo convert <file> -o <out> [--as vdb|vtu|cache|archive] [options]\n\n",
@@ -117,16 +128,23 @@ fn usage_of(command: &str) -> Option<&'static str> {
             limit!(),
             force!(),
             skip!(),
-            encoding!()
+            encoding!(),
+            format_version!(),
+            "\n-o - writes to standard output, the format named by --as.\n"
         ),
         _ => return None,
     })
 }
 
 /// Runs `command`: `info`'s text, the usage, a command's usage and the version are written
-/// to `out`, and the grids `convert` leaves out, a slice or a
-/// conversion to its output file, a file already there refused before the input is read.
-pub fn run(command: &Command, out: &mut impl Write) -> Result<(), MestoloError> {
+/// to `out`, and the grids `convert` leaves out, a slice or a conversion to its output
+/// file, a file already there refused before the input is read. For `-o -` the slice or the
+/// conversion is written to `out` and the grids left out to `err`.
+pub fn run(
+    command: &Command,
+    out: &mut impl Write,
+    err: &mut impl Write,
+) -> Result<(), MestoloError> {
     match command {
         Command::Help => Ok(out.write_all(USAGE.as_bytes())?),
         Command::HelpOn(name) => Ok(out.write_all(usage_of(name).unwrap_or(USAGE).as_bytes())?),
@@ -135,11 +153,12 @@ pub fn run(command: &Command, out: &mut impl Write) -> Result<(), MestoloError> 
         Command::Slice(slice) => {
             output::check(&slice.output)?;
             let loaded = load::load(&slice.input)?;
-            draw::slice(loaded.grid(slice.grid.as_deref())?, slice)
+            let grid = loaded.grid(slice.grid.as_deref())?;
+            draw::slice(grid, slice, output::Target::of(&slice.output, out))
         }
         Command::Convert(convert) => {
             output::check(&convert.output)?;
-            convert::convert(convert, out)
+            convert::convert(convert, out, err)
         }
     }
 }

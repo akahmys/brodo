@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use super::Encoding;
-use super::check::find;
+use super::check::{find, places};
 use super::source::{Pieces, Source};
 use crate::Limits;
 use crate::cache::KIND_BYTES;
@@ -19,11 +19,18 @@ use crate::meta::{Bounds, GridMeta};
 /// file's order.
 #[derive(Debug, Clone)]
 pub struct Listing {
+    version: u32,
     grids: Vec<ListedGrid>,
     bytes: Vec<ListedBytes>,
 }
 
 impl Listing {
+    /// The archive's format version: 3, or 2 for an archive of that version
+    /// (docs/formats.md §8, §8.8).
+    pub fn version(&self) -> u32 {
+        self.version
+    }
+
     /// The grids, in the file's order, numbered among themselves as `GridEntry::index`
     /// numbers them: an entry of bytes is not one.
     pub fn grids(&self) -> &[ListedGrid] {
@@ -114,7 +121,8 @@ pub fn list_from_bytes(bytes: &[u8]) -> Result<Listing, CacheError> {
 
 /// The listing of the archive `all` holds.
 fn list_in<S: Source + ?Sized>(all: &S) -> Result<Listing, CacheError> {
-    let mut listing = Listing { grids: Vec::new(), bytes: Vec::new() };
+    let mut listing =
+        Listing { version: places(all)?.version, grids: Vec::new(), bytes: Vec::new() };
     for g in &find(all)? {
         if g.kind == KIND_BYTES {
             let (name, len, extra) = decode_bytes_meta(g.meta)?;
