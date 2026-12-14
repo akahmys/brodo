@@ -249,15 +249,8 @@ fn read_ascii(bytes: &[u8], limits: &Limits) -> Result<Mesh, ReadError> {
             }
             words.keyword("outer")?;
             let at = words.keyword("loop")?;
-            let mut corners = Vec::with_capacity(3);
-            while words.take_if("vertex") {
-                corners.push([words.number()?, words.number()?, words.number()?]);
-            }
-            words.keyword("endloop")?;
+            let [a, b, c] = corners(&mut words, at)?;
             words.keyword("endfacet")?;
-            let [a, b, c] = corners[..] else {
-                return Err(ReadError::NotATriangle { at, vertices: corners.len() });
-            };
             triangles += 1;
             check(limits, triangles)?;
             push(&mut mesh, [a, b, c])?;
@@ -274,6 +267,27 @@ fn read_ascii(bytes: &[u8], limits: &Limits) -> Result<Mesh, ReadError> {
         Some((at, w)) => {
             Err(ReadError::Unexpected { expected: "solid or the end", at, found: w.to_owned() })
         }
+    }
+}
+
+/// The corners of the loop begun at word `at`, to its `endloop`, refused as `NotATriangle`
+/// unless they are three. Those past the third are counted, not kept.
+fn corners<'a, I: Iterator<Item = Word<'a>>>(
+    words: &mut Words<'a, I>,
+    at: usize,
+) -> Result<[[f64; 3]; 3], ReadError> {
+    let (mut kept, mut vertices) = (Vec::with_capacity(3), 0);
+    while words.take_if("vertex") {
+        let corner = [words.number()?, words.number()?, words.number()?];
+        if vertices < 3 {
+            kept.push(corner);
+        }
+        vertices += 1;
+    }
+    words.keyword("endloop")?;
+    match (&kept[..], vertices) {
+        (&[a, b, c], 3) => Ok([a, b, c]),
+        _ => Err(ReadError::NotATriangle { at, vertices }),
     }
 }
 

@@ -64,6 +64,7 @@ fn region<T: Stored>(region: &Region) {
 /// as the listing finds them.
 fn listed_as_read(data: &[u8], file: &CacheFile) {
     let listing = list_from_bytes(data).expect("a file read whole is listed");
+    assert_eq!(Some(listing.version()), file.archive_version());
     let (listed, read) = (listing.grids(), file.grids());
     assert_eq!(listed.len(), read.len());
     for (l, g) in listed.iter().zip(&read) {
@@ -105,9 +106,13 @@ fuzz_target!(|data: &[u8]| {
             whole::<[f64; 3]>(&file, g);
         }
     }
-    // Every grid the header states, as many as a directory entry a block each could hold,
-    // and one beyond (docs/formats.md §8).
-    let stated = data.get(8..12).map_or(0, |w| u32::from_le_bytes([w[0], w[1], w[2], w[3]]));
+    // Every grid the file states, in the header at version 2 or the last block at version
+    // 3, as many as a directory entry a block each could hold, and one beyond
+    // (docs/formats.md §8, §8.8).
+    let word = |at: usize| {
+        data.get(at..at + 4).map_or(0, |w| u32::from_le_bytes([w[0], w[1], w[2], w[3]]))
+    };
+    let stated = word(8).max(data.len().checked_sub(32).map_or(0, word));
     let grids = usize::try_from(stated).unwrap_or(usize::MAX).min(data.len() / 32);
     // A fixed box about the origin, and one the input's tail chooses.
     let extents = [Some(Bounds::Box { min: [-64; 3], max: [64; 3] }), extent_of(data)];

@@ -63,7 +63,7 @@ are recorded here when they change (V6).
   `archive::EntryOptions`, a `colino::mesh::Limits` or a `pentola::morphology::Morphology`
   takes it as `&`, as `vdb::Options`, `colino::convert::Options`, `csg::Options` and
   `offset::Options` already were; the last two, with these six, lose `Copy`. An archive's
-  entries are paired with their `&EntryOptions`.
+  entries stay paired with their `EntryOptions` by value, `&[(&CacheEntry, EntryOptions)]`.
 - `colino::mesh::Limits` has no `Default` (ADR-0026's amendment of 2026-12-14): a caller
   chooses its limits, `Limits::new(1 << 26, 1 << 26, 1 << 32)` for those `default` gave.
 - `brodo::field::Value` has no zerocopy trait among its bounds (ADR-0029's amendment of
@@ -102,6 +102,16 @@ are recorded here when they change (V6).
 - mestolo reads a pipe or a device, `/dev/stdin` among them, as it reads a file, where it
   refused one as "the file's length is inconsistent", having read its first bytes and then
   opened it again.
+- `mestolo slice` draws a grid whose values are all one value too large for a range of one
+  about it, such as 10¹⁷, about the floats either side, where it was refused as a bad
+  colour map.
+- pentola's `Sdf::from_entry` refuses a grid not of `f32` values or not marked as an SDF
+  before thawing it, where it thawed it first, so that one past the limit was refused as
+  `Cache`.
+- pentola's `mass_properties` without Hermite data sums an SDF of no leaf about its first
+  tile, not the origin, so that a tile far from the origin keeps its inertia.
+- colino's ASCII STL reader keeps no more than three corners of a facet's loop while it
+  counts them, so that one loop of many vertices holds no more than a triangle's.
 
 ## 2.0.1 (2026-12-12)
 

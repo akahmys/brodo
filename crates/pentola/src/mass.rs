@@ -112,8 +112,14 @@ fn integrated(mesh: &Mesh) -> Result<MassProperties, SdfError> {
 fn summed(sdf: &Sdf) -> Result<MassProperties, SdfError> {
     let h = sdf.voxel_size();
     let (t, field) = (sdf.grid().topology(), sdf.grid().field());
-    // About the first leaf's origin, so that the sums stay near the solid.
-    let first = t.leaf_numbers().next().map(|n| t.leaf_origin(n)).transpose()?;
+    // About the first leaf's origin, or the first tile's where there is no leaf, so that the
+    // sums stay near the solid.
+    let leaf = t.leaf_numbers().next().map(|n| t.leaf_origin(n)).transpose()?;
+    let tile = || t.tile_numbers().next().map(|n| t.tile(n).map(|(_, o)| o)).transpose();
+    let first = match leaf {
+        Some(o) => Some(o),
+        None => tile()?,
+    };
     let origin = first.unwrap_or([0; 3]).map(f64::from);
     let mut sums = Sums { origin, weight: 0.0, first: [0.0; 3], second: [[0.0; 3]; 3] };
     for n in t.leaf_numbers() {

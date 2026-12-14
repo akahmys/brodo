@@ -196,11 +196,13 @@ fn by_path(path: &Path, head: &[u8], input: &Input) -> Result<Opened, MestoloErr
     }
 }
 
-/// What `source` gives, up to `limit` bytes and one more, so that a longer source is
-/// told by what was read: the bytes, and how many were read.
+/// What `source` gives, up to `limit` bytes, or the bytes naming a kind where they are more,
+/// and one more, so that a longer source is told by what was read: the bytes, and how many
+/// were read.
 fn within(source: impl Read, limit: u64) -> Result<(Vec<u8>, u64), MestoloError> {
     let mut bytes = Vec::new();
-    source.take(limit.saturating_add(1)).read_to_end(&mut bytes)?;
+    let head = u64::try_from(FileKind::HEAD).unwrap_or(u64::MAX);
+    source.take(limit.max(head).saturating_add(1)).read_to_end(&mut bytes)?;
     let read = u64::try_from(bytes.len()).unwrap_or(u64::MAX);
     Ok((bytes, read))
 }

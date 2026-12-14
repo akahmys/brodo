@@ -195,6 +195,33 @@ fn two_voxels_give_their_hand_worked_mass_properties() -> Result {
     Ok(())
 }
 
+/// An SDF holding no leaf, one tile of a leaf's region inside far from the origin, has a cube's
+/// mass properties (ARCHITECTURE.md §8.7): volume 8³, centroid its centre, and inertia
+/// 8⁵/6 about each axis through it, the sums taken about the tile as about a first leaf.
+#[test]
+fn a_tile_far_from_the_origin_keeps_its_inertia() -> Result {
+    use brodo::topology::Location;
+    use brodo::tree::TileLevel;
+    let o = [1 << 28, -(1 << 28), 1 << 27];
+    let mut g = grid(1.0, &[], &[(TileLevel::Lower, o)], &[])?;
+    let Location::Tile(n, _) = g.topology().locate(o) else { panic!("no tile") };
+    g.set_tile(n, -1.0)?;
+    let m = mass_properties(&Sdf::from_parts(g, meta(1.0, [0.0; 3]))?, None)?;
+    let e = 8.0_f64;
+    let near = |a: f64, b: f64| (a - b).abs() <= 1e-12 * b.abs().max(1.0);
+    assert!(near(m.volume, e.powi(3)), "{}", m.volume);
+    let centre = o.map(|c| f64::from(c) + e / 2.0);
+    assert!(m.centroid.iter().zip(centre).all(|(a, b)| near(*a, b)), "{:?}", m.centroid);
+    let own = e.powi(5) / 6.0;
+    for (i, row) in m.inertia.iter().enumerate() {
+        for (j, x) in row.iter().enumerate() {
+            let want = if i == j { own } else { 0.0 };
+            assert!((x - want).abs() <= 1e-9 * own, "({i}, {j}): {x}");
+        }
+    }
+    Ok(())
+}
+
 /// A void reaching past its leaves, worked out by hand (ARCHITECTURE.md §8.7): solid leaves
 /// close in three leaf-sized regions, a leaf whose voxels from x = 4 are outside, a region
 /// beside it in y holding no node, the background, and a region beside that in x holding a

@@ -8,7 +8,7 @@ use std::sync::Arc;
 use brodo::Limits;
 use brodo::cache::{CacheEntry, GridEntry};
 use brodo::error::CacheError;
-use brodo::field::{AnyField, uniform};
+use brodo::field::{AnyField, ValueType, uniform};
 use brodo::grid::Grid;
 use brodo::meta::{GridMeta, SDF_KEY, SDF_VERSION};
 use colino::convert::Converted;
@@ -32,11 +32,7 @@ impl Sdf {
     /// background is not finite and positive. That the values are distances is taken on the
     /// caller's word.
     pub fn from_parts(grid: Grid<f32>, meta: GridMeta) -> Result<Sdf, SdfError> {
-        meta.check()?;
-        if meta.extra.get(SDF_KEY).map(String::as_str) != Some(SDF_VERSION) {
-            return Err(SdfError::NotSdf);
-        }
-        voxel_size(&meta)?;
+        sdf_meta(&meta)?;
         let band = grid.field().background();
         if !(band > 0.0 && band.is_finite()) {
             return Err(SdfError::Band);
@@ -56,9 +52,14 @@ impl Sdf {
     }
 
     /// A cache file's or an archive's grid read as an SDF, thawed within `limits`
-    /// (`GridEntry::thaw`): refused as `Cache` where thawing is, as `ValueType` where its
-    /// values are not `f32`, and as `Sdf` where [`Sdf::from_parts`] refuses it.
+    /// (`GridEntry::thaw`): refused as `ValueType` where its values are not `f32` and as
+    /// `Sdf` where [`Sdf::from_parts`] refuses its metadata, both before it is thawed, as
+    /// `Cache` where thawing is, and as `Sdf` where `from_parts` refuses its background.
     pub fn from_entry(entry: &GridEntry<'_>, limits: &Limits) -> Result<Sdf, EntryError> {
+        if entry.value_type() != ValueType::F32 {
+            return Err(EntryError::ValueType(entry.value_type()));
+        }
+        sdf_meta(entry.meta())?;
         let (topology, field) = entry.thaw(limits)?;
         let AnyField::F32(field) = field else {
             return Err(EntryError::ValueType(field.value_type()));
@@ -97,6 +98,17 @@ impl Sdf {
     pub fn band(&self) -> f64 {
         f64::from(self.grid.field().background())
     }
+}
+
+/// Refuses `meta` as [`Sdf::from_parts`] refuses an SDF's metadata: as `Meta`, `NotSdf` or
+/// `Transform`.
+fn sdf_meta(meta: &GridMeta) -> Result<(), SdfError> {
+    meta.check()?;
+    if meta.extra.get(SDF_KEY).map(String::as_str) != Some(SDF_VERSION) {
+        return Err(SdfError::NotSdf);
+    }
+    voxel_size(meta)?;
+    Ok(())
 }
 
 /// The voxel size of `meta`'s transform, refused as `Transform` unless it is one positive,

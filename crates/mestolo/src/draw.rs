@@ -144,11 +144,15 @@ fn color_map(level_set: bool, background: f64, least: Option<f64>, most: Option<
         return ColorMap::Diverging { limit: band };
     }
     let (lo, hi) = (least.unwrap_or(0.0), most.unwrap_or(0.0));
-    // One value, or none but NaN, draws as the middle of a range of one around it.
+    // One value, or none but NaN, draws as the middle of a range of one around it, or of the
+    // floats either side of it where half a unit is below its precision.
     if lo < hi {
         ColorMap::Sequential { min: lo, max: hi }
     } else {
-        ColorMap::Sequential { min: lo - 0.5, max: lo + 0.5 }
+        ColorMap::Sequential {
+            min: (lo - 0.5).min(lo.next_down()),
+            max: (lo + 0.5).max(lo.next_up()),
+        }
     }
 }
 

@@ -1024,8 +1024,8 @@ fn piped(words: &[&str], input: &[u8]) -> (Option<i32>, Vec<u8>, String) {
 }
 
 /// A pipe, as `-` and, on a system that has one, as `/dev/stdin`, is read as the file is:
-/// each kind's `info` is the same, and the limit bounds it (ADR-0050's amendment of
-/// 2026-12-14). A file named `-` is read as `./-`.
+/// each kind's `info` is the same, and the limit bounds it as it does the file (ADR-0050's
+/// amendment of 2026-12-14). A file named `-` is read as `./-`.
 #[test]
 fn a_pipe_and_standard_input_are_read_as_a_file_is() {
     for name in ["cache_v2.bin", "archive_v2_grids.bin", "vdb_by14_v225.bin", "hermite_v3.bin"] {
@@ -1037,9 +1037,17 @@ fn a_pipe_and_standard_input_are_read_as_a_file_is() {
             assert_eq!((status, err.as_str()), (Some(0), ""), "{name} as {input}");
             assert_eq!(String::from_utf8(out).unwrap(), want, "{name} as {input}");
         }
-        let (status, _, err) = piped(&["info", "-", "--limit", "1024"], &bytes);
-        assert_eq!(status, Some(1), "{name}");
-        assert!(err.contains("more than the limit of 1024"), "{name}: {err}");
+        // The limit bounds a pipe as it does the file, below the bytes that name its kind.
+        let path = brodo_file(name);
+        for limit in ["1024", "4", "0"] {
+            let (status, _, err) = piped(&["info", "-", "--limit", limit], &bytes);
+            assert_eq!(status, Some(1), "{name}");
+            let want = format!("more than the limit of {limit}");
+            assert!(err.contains(&want), "{name}, {limit}: {err}");
+            let (status, _, err) = piped(&["info", path.to_str().unwrap(), "--limit", limit], b"");
+            assert_eq!(status, Some(1), "{name}");
+            assert!(err.contains(&want), "{name}, {limit}: {err}");
+        }
     }
     let (status, _, err) = piped(&["info", "-"], b"not a file brodo reads");
     assert_eq!(status, Some(1));

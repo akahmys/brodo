@@ -1,13 +1,14 @@
 //! Fuzzes `vdb::from_bytes`, with and without a grid named, the reader of OpenVDB files
-//! (`crates/brodo/src/vdb_read.rs` and `vdb_read/`), and reads of each grid it accepts, at
-//! the shared probes: no input may panic (TESTING.md T6), and a file read whole reads each of
-//! its names as the grids of that name it read.
+//! (`crates/brodo/src/vdb_read.rs` and `vdb_read/`), and reads of each grid it accepts, of
+//! every value type, at the shared probes: no input may panic (TESTING.md T6), and a file
+//! read whole reads each of its names as the grids of that name it read.
 //! The limit keeps what a file may make within the fuzzer's memory (ADR-0047).
 
 #![no_main]
 
 use brodo::Limits;
-use brodo::field::AnyField;
+use brodo::field::{AnyField, Field, Value};
+use brodo::topology::Topology;
 use brodo::vdb::{Options, from_bytes};
 use libfuzzer_sys::fuzz_target;
 
@@ -16,6 +17,13 @@ mod probes;
 use probes::PROBES;
 
 const LIMIT: u64 = 1 << 26;
+
+/// Reads `field` on `topology` at the shared probes.
+fn probe<T: Value>(topology: &Topology, field: &Field<T>) {
+    for v in PROBES {
+        let _value = field.value_at(topology, v);
+    }
+}
 
 fuzz_target!(|data: &[u8]| {
     let _unnamed = from_bytes(data, &Options::new("m", Limits::new(LIMIT)).with_name(""));
@@ -30,16 +38,12 @@ fuzz_target!(|data: &[u8]| {
         }
         for g in &file.grids {
             match &g.field {
-                AnyField::F32(f) => {
-                    for v in PROBES {
-                        let _value = f.value_at(&g.topology, v);
-                    }
-                }
-                AnyField::F64(f) => {
-                    for v in PROBES {
-                        let _value = f.value_at(&g.topology, v);
-                    }
-                }
+                AnyField::F32(f) => probe(&g.topology, f),
+                AnyField::F64(f) => probe(&g.topology, f),
+                AnyField::U8(f) => probe(&g.topology, f),
+                AnyField::U32(f) => probe(&g.topology, f),
+                AnyField::F32x3(f) => probe(&g.topology, f),
+                AnyField::F64x3(f) => probe(&g.topology, f),
                 _ => {}
             }
         }

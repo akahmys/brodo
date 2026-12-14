@@ -24,4 +24,7 @@ fn a_level_set_diverges_at_its_band_and_another_grid_runs_over_its_values() {
     assert_eq!(color_map(true, f64::INFINITY, Some(-1.0), Some(2.0)), seq(-1.0, 2.0));
     assert_eq!(color_map(false, 0.0, Some(4.0), Some(4.0)), seq(3.5, 4.5));
     assert_eq!(color_map(false, 0.0, None, None), seq(-0.5, 0.5));
+    // Where half a unit is below the value's precision, the range is the floats either side.
+    let big = 1e17_f64;
+    assert_eq!(color_map(false, 0.0, Some(big), Some(big)), seq(big.next_down(), big.next_up()));
 }

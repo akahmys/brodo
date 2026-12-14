@@ -39,7 +39,8 @@ fn a_conversion_is_taken_with_its_voxel_size_and_band() -> Result {
 }
 
 /// An SDF written as a cache file's entry reads back whole; a grid of another value type,
-/// one not marked as an SDF and one past the limit are each refused as itself.
+/// one not marked as an SDF and one past the limit are each refused as itself, the first two
+/// before thawing.
 #[test]
 fn an_sdf_is_written_to_a_cache_file_and_read_back() -> Result {
     let mesh = sphere(3, 4.0, [0.1, 0.2, 0.3]).with_unit(Some("mm".to_owned()));
@@ -69,6 +70,9 @@ fn an_sdf_is_written_to_a_cache_file_and_read_back() -> Result {
     assert!(matches!(refused(1, u64::MAX), Some(EntryError::Sdf(SdfError::NotSdf))));
     assert!(matches!(refused(2, u64::MAX), Some(EntryError::ValueType(ValueType::U8))));
     assert!(matches!(refused(0, 1), Some(EntryError::Cache(_))));
+    // Its value type and its metadata are checked before it is thawed within the limit.
+    assert!(matches!(refused(1, 1), Some(EntryError::Sdf(SdfError::NotSdf))));
+    assert!(matches!(refused(2, 1), Some(EntryError::ValueType(ValueType::U8))));
     Ok(())
 }
 
