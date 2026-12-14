@@ -4,8 +4,6 @@
 
 use std::iter::repeat_n;
 
-use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout};
-
 use crate::error::FieldError;
 use crate::topology::{
     LeafNumber, LeafSource, Location, Part, Remap, TileNumber, TileSource, Topology,

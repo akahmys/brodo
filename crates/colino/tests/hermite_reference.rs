@@ -216,7 +216,7 @@ fn the_bytes_do_not_depend_on_the_thread_count() {
         let pool = rayon::ThreadPoolBuilder::new().num_threads(threads).build().unwrap();
         let p = pool.install(|| made(&m, &Options::new(1.0)));
         let meta = GridMeta::new("torus", [1.0; 3], "millimeter").unwrap();
-        (to_bytes(&p.set.entries("torus", &meta).unwrap(), WriteOptions::new()).unwrap(), p.unhit)
+        (to_bytes(&p.set.entries("torus", &meta).unwrap(), &WriteOptions::new()).unwrap(), p.unhit)
     };
     assert_eq!(run(1), run(8));
 }
@@ -478,7 +478,7 @@ fn a_face_turned_in_gives_the_cubes_hermite_data_by_parity() {
     let meta = GridMeta::new("cube", [0.5; 3], "millimeter").unwrap();
     let set = |m: &Mesh| {
         let p = hermite(m, &convert(m, &o).unwrap()).unwrap();
-        (to_bytes(&p.set.entries("cube", &meta).unwrap(), WriteOptions::new()).unwrap(), p.unhit)
+        (to_bytes(&p.set.entries("cube", &meta).unwrap(), &WriteOptions::new()).unwrap(), p.unhit)
     };
     let (broken, unhit) = set(&m);
     assert_eq!(unhit, 0);
@@ -673,7 +673,7 @@ const BETA: f64 = 0.3;
 /// Hermite data of `m`, as the bytes of the cache file holding it.
 fn hermite_bytes(m: &Mesh) -> Vec<u8> {
     let p = made(m, &Options::new(1.0));
-    to_bytes(&p.set.entries("s", &p.meta).unwrap(), WriteOptions::new()).unwrap()
+    to_bytes(&p.set.entries("s", &p.meta).unwrap(), &WriteOptions::new()).unwrap()
 }
 
 proptest::proptest! {

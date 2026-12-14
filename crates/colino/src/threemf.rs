@@ -50,12 +50,12 @@ const UNITS: [&str; 6] = ["micron", "millimeter", "centimeter", "inch", "foot", 
 /// Reads a 3MF document at `path`, of no more than `limits.bytes`, as `from_bytes` reads its
 /// bytes: a longer file is refused by its length before any of it is read, and no more
 /// than the limit and one byte are read.
-pub fn read(path: &Path, limits: Limits) -> Result<Mesh, ReadError> {
+pub fn read(path: &Path, limits: &Limits) -> Result<Mesh, ReadError> {
     from_bytes(&limits.read_file(path)?, limits)
 }
 
 /// Reads a 3MF document's bytes.
-pub fn from_bytes(bytes: &[u8], limits: Limits) -> Result<Mesh, ReadError> {
+pub fn from_bytes(bytes: &[u8], limits: &Limits) -> Result<Mesh, ReadError> {
     let archive =
         ZipArchive::from_slice(bytes).map_err(|_| ReadError::Package("not a ZIP archive"))?;
     let parts = index(&archive)?;
@@ -99,7 +99,7 @@ fn part<T: AsRef<[u8]>>(
     archive: &ZipSliceArchive<T>,
     parts: &BTreeMap<String, (ZipArchiveEntryWayfinder, CompressionMethod)>,
     name: &str,
-    limits: Limits,
+    limits: &Limits,
 ) -> Result<Vec<u8>, ReadError> {
     let (wayfinder, method) =
         parts.get(name).ok_or(ReadError::Package("a part the package names is missing"))?;

@@ -17,7 +17,7 @@ fn exercise<T: Stored>(view: &GridView<'_, T>) {
     let _read = view.get([0, 0, 0]);
     let count = u32::try_from(view.leaf_count()).unwrap_or(u32::MAX);
     for n in [0, count.saturating_sub(1), count] {
-        let _leaf = view.leaf(n);
+        let _leaf = view.leaf(brodo::topology::LeafNumber::new(n));
     }
     let _thawed = view.thaw();
 }
@@ -41,7 +41,8 @@ fuzz_target!(|data: &[u8]| {
                 for n in [0, count.saturating_sub(1), count] {
                     for axis in brodo::tree::Axis::ALL {
                         for place in [0, 511, 512] {
-                            let _crossing = view.crossing(n, axis, place);
+                            let _crossing =
+                                view.crossing(brodo::topology::LeafNumber::new(n), axis, place);
                         }
                     }
                 }

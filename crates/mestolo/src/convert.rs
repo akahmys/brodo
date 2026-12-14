@@ -77,7 +77,7 @@ fn cache(
     let options = WriteOptions::new().with_version(v);
     match to {
         Target::Out(out) if v == brodo::cache::Version::Three => {
-            let mut w = brodo::cache::StreamWriter::new(out, options)?;
+            let mut w = brodo::cache::StreamWriter::new(out, &options)?;
             for e in entries {
                 w.push(e)?;
             }
@@ -85,8 +85,8 @@ fn cache(
             Ok(())
         }
         to @ (Target::Path(_) | Target::Out(_)) => to.put(
-            |path| brodo::cache::write(path, entries, options),
-            || brodo::cache::to_bytes(entries, options),
+            |path| brodo::cache::write(path, entries, &options),
+            || brodo::cache::to_bytes(entries, &options),
         ),
     }
 }
@@ -104,16 +104,16 @@ fn archive(
     let options = brodo::archive::WriteOptions::new().with_version(v);
     match to {
         Target::Out(out) if v == brodo::archive::Version::Three => {
-            let mut w = brodo::archive::StreamWriter::new(out, options)?;
+            let mut w = brodo::archive::StreamWriter::new(out, &options)?;
             for (e, o) in pairs {
-                w.push(e, *o)?;
+                w.push(e, o)?;
             }
             w.finish()?.flush()?;
             Ok(())
         }
         to @ (Target::Path(_) | Target::Out(_)) => to.put(
-            |path| brodo::archive::write(path, pairs, options),
-            || brodo::archive::to_bytes(pairs, options),
+            |path| brodo::archive::write(path, pairs, &options),
+            || brodo::archive::to_bytes(pairs, &options),
         ),
     }
 }

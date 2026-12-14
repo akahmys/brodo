@@ -316,7 +316,7 @@ fn every_struct_a_user_builds_is_built_by_its_constructor_and_set_by_assignment(
     }
     let mut limits = brodo::Limits::new(1 << 20);
     limits.bytes = 1 << 21;
-    assert_eq!((limits.bytes, limits.with_bytes(7).bytes), (1 << 21, 7));
+    assert_eq!((limits.bytes, limits.clone().with_bytes(7).bytes), (1 << 21, 7));
     assert_eq!(brodo::cache::WriteOptions::new(), brodo::cache::WriteOptions::default());
     #[cfg(feature = "archive")]
     {
@@ -337,18 +337,9 @@ fn every_struct_a_user_builds_is_built_by_its_constructor_and_set_by_assignment(
     }
 }
 
-/// A value type of a user's own, two `u16`, as `spikes/value/` used one.
-#[derive(
-    Debug,
-    Clone,
-    Copy,
-    PartialEq,
-    zerocopy::FromBytes,
-    zerocopy::IntoBytes,
-    zerocopy::Immutable,
-    zerocopy::KnownLayout,
-)]
-#[repr(C)]
+/// A value type of a user's own, two `u16`, as `spikes/value/` used one: it derives nothing
+/// of zerocopy's, which brodo's API does not name (ADR-0029's amendment of 2026-12-14).
+#[derive(Debug, Clone, Copy, PartialEq)]
 struct Material {
     id: u16,
     flags: u16,

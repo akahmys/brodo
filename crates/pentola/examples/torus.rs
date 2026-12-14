@@ -99,7 +99,7 @@ fn write(name: &str, c: &Converted, r: &Report, half: i32) -> Result<(), BoxErro
 
 /// Converts the torus, checks it and writes it.
 fn run() -> Result<(Report, f64), BoxError> {
-    let mesh = colino::obj::from_bytes(torus_obj().as_bytes(), LIMITS)?;
+    let mesh = colino::obj::from_bytes(torus_obj().as_bytes(), &LIMITS)?;
     let options = Options::new(H).with_unit(Some("millimeter".into()));
     let c = convert(&mesh, &options)?;
     let r = report(&mesh, &c, &[("hole".into(), [0.0; 3]), ("tube".into(), [RING, 0.0, 0.0])])?;
@@ -111,9 +111,9 @@ fn run() -> Result<(Report, f64), BoxError> {
 fn read(path: &Path) -> Result<Mesh, BoxError> {
     let ext = path.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase);
     Ok(match ext.as_deref() {
-        Some("stl") => colino::stl::read(path, LIMITS)?,
-        Some("obj") => colino::obj::read(path, LIMITS)?,
-        Some("3mf") => colino::threemf::read(path, LIMITS)?,
+        Some("stl") => colino::stl::read(path, &LIMITS)?,
+        Some("obj") => colino::obj::read(path, &LIMITS)?,
+        Some("3mf") => colino::threemf::read(path, &LIMITS)?,
         _ => return Err(format!("{}: not .stl, .obj or .3mf", path.display()).into()),
     })
 }

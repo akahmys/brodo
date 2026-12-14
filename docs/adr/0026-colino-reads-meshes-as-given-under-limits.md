@@ -100,3 +100,21 @@ keeps three vertices for each, and about 52 B from OBJ with shared vertices. At 
 defaults an STL is stopped by its vertices at some 22 million triangles, about 1.8 GB,
 and an OBJ by its triangles, about 3.5 GB; neither reaches the byte limit first. A
 caller reading on a smaller machine sets lower limits.
+
+## Amendment: no default limits
+
+- **Date**: 2026-12-14
+
+The amendment of 2026-11-08 gave `Limits` a `Default`, so that a caller need not choose
+numbers to read a file. `brodo::Limits` was given none on 2026-12-13 (ADR-0035), how much
+a reader may take from an untrusted file staying the caller's choice, and ADR-0036 had
+counted a limit with no default among what keeps a check from being weakened. A default
+is a guess at the machine of a user brodo and colino know nothing of (AGENTS.md S4); the
+application that knows its user chooses one, as `mestolo` does with 4 GiB. The review
+before 3.0.0 found the two disagreeing. The owner decided, on 2026-12-14, as proposed:
+
+- `colino::mesh::Limits` has no `Default`; it is made by `Limits::new(triangles,
+  vertices, bytes)`. The amendment of 2026-11-08 is withdrawn; its measurement of what
+  reading takes a triangle stays, as a guide to the numbers a caller chooses.
+- A library of the workspace gives no limit a default; an application may.
+- A break, recorded under CHANGELOG.md's `### Breaking` for 3.0.0.

@@ -252,7 +252,8 @@ pub(crate) fn index(all: &[u8]) -> Result<Index, CacheError> {
     let listed = all.get(l.directory.clone()).ok_or(CacheError::Truncated("directory"))?;
     let mut c = Cursor { rest: listed, what: "directory" };
     let mut after = l.first;
-    let mut index = Index { version: l.version, grids: Vec::new(), bytes: Vec::new() };
+    let mut index =
+        Index { version: l.version, archive: None, grids: Vec::new(), bytes: Vec::new() };
     for _ in 0..l.count {
         let [meta_at, meta_len, at, blocks, value_type, kind, r1, r2] = [(); 8].map(|()| c.u32());
         let kind = kind?;
@@ -416,7 +417,7 @@ fn fill(source: &mut impl Read, blocks: &mut Vec<Block>) -> std::io::Result<usiz
 /// `limits.bytes` + 1 bytes are read (ADR-0036). A read interrupted is tried again; another
 /// error ends it as `CacheError::Io`. The bytes are checked as `from_bytes` checks them;
 /// of several broken rules, which is named is not promised.
-pub fn read(path: &Path, limits: Limits) -> Result<CacheFile, CacheError> {
+pub fn read(path: &Path, limits: &Limits) -> Result<CacheFile, CacheError> {
     let limit = limits.bytes;
     let file = std::fs::File::open(path)?;
     let length = file.metadata()?.len();

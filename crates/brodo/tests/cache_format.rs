@@ -84,8 +84,8 @@ proptest! {
         let mut m = meta(&name, &[]);
         m.extra = extra.clone();
         let entries = [CacheEntry::new(&m, &t, &f).unwrap(), CacheEntry::new(&meta("second", &[("k", "v")]), &t, &g).unwrap()];
-        let bytes = to_bytes(&entries, WriteOptions::new()).unwrap();
-        prop_assert_eq!(&to_bytes(&entries, WriteOptions::new()).unwrap(), &bytes, "same grids, same bytes");
+        let bytes = to_bytes(&entries, &WriteOptions::new()).unwrap();
+        prop_assert_eq!(&to_bytes(&entries, &WriteOptions::new()).unwrap(), &bytes, "same grids, same bytes");
         let file = brodo::cache::from_bytes(&bytes).unwrap();
         prop_assert_eq!(file.grids().len(), 2);
         prop_assert_eq!(file.grids()[0].meta(), &m);
@@ -123,7 +123,8 @@ fn grids_are_listed_in_order_past_the_entries_of_bytes() {
         CacheEntry::bytes("first", BTreeMap::new(), vec![4]).unwrap(),
         CacheEntry::new(&meta("first", &[]), &t, &Field::new(&t, 2_u8)).unwrap(),
     ];
-    let file = brodo::cache::from_bytes(&to_bytes(&entries, WriteOptions::new()).unwrap()).unwrap();
+    let file =
+        brodo::cache::from_bytes(&to_bytes(&entries, &WriteOptions::new()).unwrap()).unwrap();
     let grids = file.grids();
     let names: Vec<_> = grids.iter().map(|g| (g.index(), g.meta().name.as_str())).collect();
     assert_eq!(names, [(0, "first"), (1, "first")]);
@@ -147,7 +148,7 @@ fn a_refused_grid_is_named_by_its_place_among_the_grids() {
         CacheEntry::bytes("a", BTreeMap::new(), vec![1, 2, 3]).unwrap(),
         CacheEntry::new(&meta("g", &[]), &t, &Field::new(&t, 1.0_f32)).unwrap(),
     ];
-    let g = to_bytes(&entries, WriteOptions::new()).unwrap();
+    let g = to_bytes(&entries, &WriteOptions::new()).unwrap();
     let read = |b: &[u8]| brodo::cache::from_bytes(b).map(|_| ());
     // The grid is directory entry 1: metadata at, length, grid at, blocks, type.
     let d = listed(&g) + 8;
@@ -186,9 +187,11 @@ fn a_brodo_key_is_written_on_purpose_only() {
     ));
     let free = BTreeMap::from([("brodosity".to_owned(), "x".to_owned())]);
     assert!(CacheEntry::bytes("b", free, vec![1]).is_ok());
-    let file =
-        to_bytes(&[CacheEntry::bytes_with_reserved_keys("b", extra, vec![1])], WriteOptions::new())
-            .unwrap();
+    let file = to_bytes(
+        &[CacheEntry::bytes_with_reserved_keys("b", extra, vec![1])],
+        &WriteOptions::new(),
+    )
+    .unwrap();
     let read = brodo::cache::from_bytes(&file).unwrap();
     assert_eq!(read.bytes_entries()[0].extra.get("brodo.kind").map(String::as_str), Some("x"));
 }
@@ -221,7 +224,7 @@ fn golden_entries() -> Vec<CacheEntry> {
 
 /// The bytes of a file of the committed file's grids alone.
 fn golden() -> Vec<u8> {
-    to_bytes(&golden_entries(), WriteOptions::new()).unwrap()
+    to_bytes(&golden_entries(), &WriteOptions::new()).unwrap()
 }
 
 const GOLDEN_3: &[u8] = include_bytes!("data/cache_v3.bin");
@@ -259,18 +262,21 @@ fn version_2() -> WriteOptions {
 /// back as version 3.
 #[test]
 fn format_version_3_keeps_its_bytes() {
-    let bytes = to_bytes(&golden_entries_v2(), WriteOptions::new()).unwrap();
+    let bytes = to_bytes(&golden_entries_v2(), &WriteOptions::new()).unwrap();
     keeps(&bytes, GOLDEN_3, "cache_v3.bin");
-    keeps(&to_bytes(&[], WriteOptions::default()).unwrap(), EMPTY_3, "cache_v3_empty.bin");
+    keeps(&to_bytes(&[], &WriteOptions::default()).unwrap(), EMPTY_3, "cache_v3_empty.bin");
     let file = brodo::cache::from_bytes(GOLDEN_3).unwrap();
-    assert_eq!((file.version(), file.grids().len()), (3, 2));
+    assert_eq!((file.version(), file.grids().len()), (Some(Version::Three), 2));
     assert!(file.bytes_entries()[0].bytes == b"brodo, 2026");
     let two = brodo::cache::from_bytes(GOLDEN_2).unwrap();
     for (a, b) in file.grids().iter().zip(two.grids()) {
         assert_eq!((a.meta(), a.bounds()), (b.meta(), b.bounds()));
     }
     let empty = brodo::cache::from_bytes(EMPTY_3).unwrap();
-    assert_eq!((empty.version(), empty.grids().len(), EMPTY_3.len()), (3, 0, 64));
+    assert_eq!(
+        (empty.version(), empty.grids().len(), EMPTY_3.len()),
+        (Some(Version::Three), 0, 64)
+    );
 }
 
 /// Version 2 keeps its bytes, written on request by `to_bytes` and `write`: its grids'
@@ -278,10 +284,10 @@ fn format_version_3_keeps_its_bytes() {
 /// its bytes read back (docs/formats.md §3.5).
 #[test]
 fn format_version_2_keeps_its_bytes() {
-    let bytes = to_bytes(&golden_entries_v2(), version_2()).unwrap();
+    let bytes = to_bytes(&golden_entries_v2(), &version_2()).unwrap();
     keeps(&bytes, GOLDEN_2, "cache_v2.bin");
     let file = brodo::cache::from_bytes(GOLDEN_2).unwrap();
-    assert_eq!((file.version(), file.grids().len()), (2, 2));
+    assert_eq!((file.version(), file.grids().len()), (Some(Version::Two), 2));
     let entries = file.bytes_entries();
     assert_eq!(entries.len(), 1);
     assert_eq!((entries[0].name, entries[0].bytes), ("readme", &b"brodo, 2026"[..]));
@@ -297,7 +303,7 @@ fn format_version_2_keeps_its_bytes() {
 fn an_entry_of_bytes_padded_a_whole_block_is_refused() {
     let file = to_bytes(
         &[CacheEntry::bytes("zeros", BTreeMap::new(), vec![0; 64]).unwrap()],
-        WriteOptions::new(),
+        &WriteOptions::new(),
     )
     .unwrap();
     let name = file.windows(5).position(|w| w == b"zeros").unwrap();
@@ -329,10 +335,10 @@ fn a_file_is_replaced_whole() {
     let path = dir.join("grids.brdc");
     let t = build(&[[3, 3, 3]], &[]);
     let entry = |x: f32| CacheEntry::new(&meta("g", &[]), &t, &Field::new(&t, x)).unwrap();
-    write(&path, &[entry(1.0)], WriteOptions::new()).unwrap();
+    write(&path, &[entry(1.0)], &WriteOptions::new()).unwrap();
     let old = std::fs::read(&path).unwrap();
     let mut held = std::fs::File::open(&path).unwrap();
-    write(&path, &[entry(2.0)], WriteOptions::new()).unwrap();
+    write(&path, &[entry(2.0)], &WriteOptions::new()).unwrap();
     let mut seen = Vec::new();
     held.read_to_end(&mut seen).unwrap();
     assert_eq!(seen, old);
@@ -343,7 +349,7 @@ fn a_file_is_replaced_whole() {
     // was, and the hidden file is removed.
     let blocked = dir.join("blocked");
     std::fs::create_dir(&blocked).unwrap();
-    assert!(write(&blocked, &[entry(3.0)], WriteOptions::new()).is_err());
+    assert!(write(&blocked, &[entry(3.0)], &WriteOptions::new()).is_err());
     assert!(std::fs::read_dir(&blocked).unwrap().next().is_none());
     let mut names: Vec<_> =
         std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().file_name()).collect();
@@ -377,9 +383,9 @@ fn a_file_written_entry_by_entry_is_the_one_written_at_once() {
     let dir = fresh("entry_by_entry");
     let path = dir.join("grids.brdc");
     let entries = golden_entries_v2();
-    write(&path, &entries[..1], WriteOptions::new()).unwrap();
+    write(&path, &entries[..1], &WriteOptions::new()).unwrap();
     let old = std::fs::read(&path).unwrap();
-    let mut w = Writer::create(&path, WriteOptions::new()).unwrap();
+    let mut w = Writer::create(&path, &WriteOptions::new()).unwrap();
     for e in &entries {
         w.push(e).unwrap();
         assert_eq!(std::fs::read(&path).unwrap(), old);
@@ -387,11 +393,11 @@ fn a_file_written_entry_by_entry_is_the_one_written_at_once() {
     assert_eq!(names(&dir).len(), 2, "the hidden file beside the old");
     w.finish().unwrap();
     assert!(std::fs::read(&path).unwrap() == GOLDEN_3);
-    Writer::create(&path, WriteOptions::new()).unwrap().finish().unwrap();
+    Writer::create(&path, &WriteOptions::new()).unwrap().finish().unwrap();
     assert!(std::fs::read(&path).unwrap() == EMPTY_3);
-    write(&path, &entries, version_2()).unwrap();
+    write(&path, &entries, &version_2()).unwrap();
     assert!(std::fs::read(&path).unwrap() == GOLDEN_2);
-    write(&path, &entries, WriteOptions::new()).unwrap();
+    write(&path, &entries, &WriteOptions::new()).unwrap();
     assert!(std::fs::read(&path).unwrap() == GOLDEN_3);
     assert_eq!(names(&dir), ["grids.brdc"]);
 }
@@ -404,16 +410,16 @@ fn a_writer_refuses_version_2_and_one_dropped_leaves_the_old_file() {
     let dir = fresh("writer_dropped");
     let path = dir.join("grids.brdc");
     let entries = golden_entries_v2();
-    write(&path, &entries[..1], WriteOptions::new()).unwrap();
+    write(&path, &entries[..1], &WriteOptions::new()).unwrap();
     let old = std::fs::read(&path).unwrap();
-    assert!(matches!(Writer::create(&path, version_2()), Err(CacheError::Streamed(2))));
-    assert!(matches!(StreamWriter::new(Vec::new(), version_2()), Err(CacheError::Streamed(2))));
+    assert!(matches!(Writer::create(&path, &version_2()), Err(CacheError::Streamed(2))));
+    assert!(matches!(StreamWriter::new(Vec::new(), &version_2()), Err(CacheError::Streamed(2))));
     assert_eq!(names(&dir), ["grids.brdc"]);
-    let mut w = Writer::create(&path, WriteOptions::new()).unwrap();
+    let mut w = Writer::create(&path, &WriteOptions::new()).unwrap();
     w.push(&entries[0]).unwrap();
     drop(w);
     assert_eq!((std::fs::read(&path).unwrap(), names(&dir)), (old, vec!["grids.brdc".into()]));
-    assert!(Writer::create(&dir.join("absent").join("grids.brdc"), WriteOptions::new()).is_err());
+    assert!(Writer::create(&dir.join("absent").join("grids.brdc"), &WriteOptions::new()).is_err());
 }
 
 /// A file streamed to a writer that cannot seek, a pipe, holds the bytes `to_bytes` gives
@@ -427,7 +433,7 @@ fn a_file_streamed_to_a_pipe_is_the_one_written_at_once() {
         std::io::Read::read_to_end(&mut reader, &mut bytes).unwrap();
         bytes
     });
-    let mut w = StreamWriter::new(writer, WriteOptions::new()).unwrap();
+    let mut w = StreamWriter::new(writer, &WriteOptions::new()).unwrap();
     for e in &entries {
         w.push(e).unwrap();
     }
@@ -451,7 +457,7 @@ fn writes_at_once_each_replace_the_file_whole() {
         .map(|i| {
             to_bytes(
                 &[CacheEntry::new(&meta("g", &[]), &t, &Field::new(&t, i as f32)).unwrap()],
-                WriteOptions::new(),
+                &WriteOptions::new(),
             )
             .unwrap()
         })
@@ -465,7 +471,7 @@ fn writes_at_once_each_replace_the_file_whole() {
                     write(
                         path,
                         &[CacheEntry::new(&meta("g", &[]), t, &f).unwrap()],
-                        WriteOptions::new(),
+                        &WriteOptions::new(),
                     )
                     .unwrap();
                 }
@@ -483,9 +489,9 @@ fn a_file_round_trips() {
     let path = scratch::dir().join("round_trip.brdc");
     let t = build(&[[3, 3, 3]], &[]);
     let f = numbered(&t, 0.0_f64, f64::from);
-    write(&path, &[CacheEntry::new(&meta("on disk", &[]), &t, &f).unwrap()], WriteOptions::new())
+    write(&path, &[CacheEntry::new(&meta("on disk", &[]), &t, &f).unwrap()], &WriteOptions::new())
         .unwrap();
-    let file = brodo::cache::read(&path, Limits::new(u64::MAX)).unwrap();
+    let file = brodo::cache::read(&path, &Limits::new(u64::MAX)).unwrap();
     assert_eq!(
         file.grids()[0].view::<f64>().unwrap().get([3, 3, 3]).unwrap().to_bits(),
         f.value_at(&t, [3, 3, 3]).unwrap().to_bits()
@@ -513,8 +519,8 @@ fn listed(bytes: &[u8]) -> usize {
 /// such; one of version 2, its header alone.
 #[test]
 fn a_file_of_no_grid_is_its_header() {
-    assert_eq!(to_bytes(&[], version_2()).unwrap().len(), 32);
-    let bytes = to_bytes(&[], WriteOptions::new()).unwrap();
+    assert_eq!(to_bytes(&[], &version_2()).unwrap().len(), 32);
+    let bytes = to_bytes(&[], &WriteOptions::new()).unwrap();
     assert_eq!(bytes.len(), 64);
     assert_eq!(brodo::cache::from_bytes(&bytes).unwrap().grids().len(), 0);
     let mut longer = bytes.clone();
@@ -532,9 +538,11 @@ fn bounds_that_contradict_themselves_are_refused() {
     let read = |b: &[u8]| brodo::cache::from_bytes(b).map(|_| ());
     let empty = Topology::new();
     let field = Field::new(&empty, 0.0_f32);
-    let bytes =
-        to_bytes(&[CacheEntry::new(&meta("g", &[]), &empty, &field).unwrap()], WriteOptions::new())
-            .unwrap();
+    let bytes = to_bytes(
+        &[CacheEntry::new(&meta("g", &[]), &empty, &field).unwrap()],
+        &WriteOptions::new(),
+    )
+    .unwrap();
     assert_eq!(word(&bytes, at(&bytes)), 0, "kind");
     assert!(read(&bytes).is_ok());
     assert!(matches!(
@@ -544,7 +552,7 @@ fn bounds_that_contradict_themselves_are_refused() {
     let t = build(&[[3, 3, 3]], &[]);
     let field = Field::new(&t, 0.0_f32);
     let bytes =
-        to_bytes(&[CacheEntry::new(&meta("g", &[]), &t, &field).unwrap()], WriteOptions::new())
+        to_bytes(&[CacheEntry::new(&meta("g", &[]), &t, &field).unwrap()], &WriteOptions::new())
             .unwrap();
     let k = at(&bytes);
     assert_eq!(word(&bytes, k), 1, "kind");
@@ -605,7 +613,7 @@ fn each_check_refuses_its_damage() {
 fn one(name: &str, extra: &[(&str, &str)], leaves: &[Coord]) -> Vec<u8> {
     let t = build(leaves, &[]);
     let f = numbered(&t, 0.0_f32, |k| k as f32);
-    to_bytes(&[CacheEntry::new(&meta(name, extra), &t, &f).unwrap()], WriteOptions::new()).unwrap()
+    to_bytes(&[CacheEntry::new(&meta(name, extra), &t, &f).unwrap()], &WriteOptions::new()).unwrap()
 }
 
 #[test]
@@ -754,7 +762,7 @@ fn a_grid_of_f64_vectors_reads_copied_and_mapped() {
                 .unwrap(),
             CacheEntry::new(&meta("velocity", &[("precision", "double")]), &t, &f).unwrap(),
         ],
-        WriteOptions::new(),
+        &WriteOptions::new(),
     )
     .unwrap();
     let path = tmp("f64_vectors.brdc");
@@ -802,7 +810,7 @@ fn a_file_unfit_to_map_is_refused() {
         Err(CacheError::Truncated("header"))
     ));
     assert!(matches!(
-        brodo::cache::read(&empty, Limits::new(1024)),
+        brodo::cache::read(&empty, &Limits::new(1024)),
         Err(CacheError::Truncated("header"))
     ));
     assert!(matches!(brodo::cache::from_bytes(&[]), Err(CacheError::Truncated("header"))));
@@ -844,18 +852,19 @@ fn a_grid_thaws_as_its_type_within_its_limit() {
         CacheEntry::new(&m, &t, &numbered(&t, 0.5_f32, |n| n as f32)).unwrap(),
         CacheEntry::new(&m, &t, &numbered(&t, [0.0_f64; 3], |n| [f64::from(n); 3])).unwrap(),
     ];
-    let file = brodo::cache::from_bytes(&to_bytes(&entries, WriteOptions::new()).unwrap()).unwrap();
+    let file =
+        brodo::cache::from_bytes(&to_bytes(&entries, &WriteOptions::new()).unwrap()).unwrap();
     let grids = file.grids();
     let sizes = [3 * (512 * 4 + 1024) + 256, 3 * (512 * 24 + 1024) + 256];
     for (i, need) in sizes.into_iter().enumerate() {
         assert_eq!(grids[i].thaw_size().unwrap(), need);
         assert!(matches!(
-            grids[i].thaw(Limits::new(need - 1)),
+            grids[i].thaw(&Limits::new(need - 1)),
             Err(CacheError::ThawTooLarge { index, need: n, limit }) if index == i && n == need && limit == need - 1
         ));
     }
-    let (t0, f0) = grids[0].thaw(Limits::new(sizes[0])).unwrap();
-    let (t1, f1) = grids[1].thaw(Limits::new(u64::MAX)).unwrap();
+    let (t0, f0) = grids[0].thaw(&Limits::new(sizes[0])).unwrap();
+    let (t1, f1) = grids[1].thaw(&Limits::new(u64::MAX)).unwrap();
     assert_eq!((f0.value_type(), f1.value_type()), (ValueType::F32, ValueType::F64x3));
     let (AnyField::F32(f0), AnyField::F64x3(f1)) = (f0, f1) else { panic!("other types") };
     let (v0, v1) = (grids[0].view::<f32>().unwrap(), grids[1].view::<[f64; 3]>().unwrap());
@@ -894,9 +903,9 @@ fn every_value_type_is_written_and_read_back() {
     let path = tmp("every_type.brdc");
     // A file left by an earlier run would pass for one written now.
     let _absent = std::fs::remove_file(&path);
-    write(&path, &entries, WriteOptions::new()).unwrap();
-    assert_eq!(std::fs::read(&path).ok(), Some(to_bytes(&entries, WriteOptions::new()).unwrap()));
-    let file = brodo::cache::read(&path, Limits::new(u64::MAX)).unwrap();
+    write(&path, &entries, &WriteOptions::new()).unwrap();
+    assert_eq!(std::fs::read(&path).ok(), Some(to_bytes(&entries, &WriteOptions::new()).unwrap()));
+    let file = brodo::cache::read(&path, &Limits::new(u64::MAX)).unwrap();
     let codes: Vec<u32> = (0..6).map(|i| file.grids()[i].value_type().code()).collect();
     assert_eq!(codes, [1, 2, 3, 4, 5, 6]);
     let (u8s, u32s, f64s) =
@@ -924,13 +933,13 @@ fn a_file_beyond_the_read_limit_is_refused_unread() {
     write(
         &path,
         &[CacheEntry::new(&meta("small", &[]), &t, &numbered(&t, 0.0_f32, |k| k as f32)).unwrap()],
-        WriteOptions::new(),
+        &WriteOptions::new(),
     )
     .unwrap();
     let length = std::fs::metadata(&path).unwrap().len();
-    assert!(brodo::cache::read(&path, Limits::new(length)).is_ok());
+    assert!(brodo::cache::read(&path, &Limits::new(length)).is_ok());
     assert!(matches!(
-        brodo::cache::read(&path, Limits::new(length - 1)),
+        brodo::cache::read(&path, &Limits::new(length - 1)),
         Err(CacheError::FileTooLarge { length: l, limit }) if l == length && limit == length - 1
     ));
 }
@@ -955,11 +964,11 @@ fn a_file_longer_than_the_limit_is_refused_whatever_length_it_reports() {
             pipe.write_all(&vec![0_u8; 1 << 20]).unwrap_or(());
         })
     };
-    let read = brodo::cache::read(&path, Limits::new(1024));
+    let read = brodo::cache::read(&path, &Limits::new(1024));
     writer.join().unwrap();
     std::fs::remove_file(&path).unwrap_or(());
     assert!(matches!(read, Err(CacheError::FileTooLarge { limit: 1024, .. })), "{read:?}");
-    let zero = brodo::cache::read(std::path::Path::new("/dev/zero"), Limits::new(1024));
+    let zero = brodo::cache::read(std::path::Path::new("/dev/zero"), &Limits::new(1024));
     assert!(
         matches!(zero, Err(CacheError::FileTooLarge { length: 1025, limit: 1024 })),
         "{zero:?}"

@@ -42,7 +42,7 @@ pub(crate) const LEAF_EDGE: i64 = 8;
 const DEFAULT_MAX_REGIONS: u64 = 1 << 18;
 
 /// An offset's settings: the most leaf-sized regions it may make leaves.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct Options {
     max_regions: u64,

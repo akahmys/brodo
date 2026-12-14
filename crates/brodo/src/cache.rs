@@ -226,7 +226,10 @@ pub struct CacheFile {
 /// What a file holds, found by checking it whole.
 #[derive(Debug, Clone)]
 pub(crate) struct Index {
+    /// The cache file's version.
     pub(crate) version: u32,
+    /// The version of the archive the cache file was read from, if it was.
+    pub(crate) archive: Option<u32>,
     pub(crate) grids: Vec<Entry>,
     pub(crate) bytes: Vec<BytesIndex>,
 }
@@ -250,11 +253,21 @@ impl Storage {
 }
 
 impl CacheFile {
-    /// The format version of the file read: 3, or 2 for a file of that version
-    /// (docs/formats.md §3, §3.5); for the cache file an archive is read into, the
-    /// archive's (§8, §8.8), the cache file itself checked as version 3.
-    pub fn version(&self) -> u32 {
-        self.index.version
+    /// The format version of the cache file read (docs/formats.md §3, §3.5), to write it
+    /// back at; none for the cache file an archive is read into, whose version is
+    /// `archive_version`'s.
+    pub fn version(&self) -> Option<Version> {
+        match self.index.archive {
+            None => Some(Version::read(self.index.version)),
+            Some(_) => None,
+        }
+    }
+
+    /// The format version of the archive read into this cache file (docs/formats.md §8,
+    /// §8.8), to write it back at; none for a cache file read as one.
+    #[cfg(feature = "archive")]
+    pub fn archive_version(&self) -> Option<crate::archive::Version> {
+        self.index.archive.map(crate::archive::Version::read)
     }
 
     /// The grids, in the file's order, numbered among themselves: an entry of bytes is not
@@ -366,7 +379,7 @@ impl<'a> GridEntry<'a> {
     /// It thawed into its topology and a field of the type the file states, refused as
     /// `CacheError::ThawTooLarge` if thawing it is counted (`thaw_size`) to make more than
     /// `limits.bytes` bytes.
-    pub fn thaw(&self, limits: Limits) -> Result<(Topology, AnyField), CacheError> {
+    pub fn thaw(&self, limits: &Limits) -> Result<(Topology, AnyField), CacheError> {
         let limit = limits.bytes;
         struct Thaw<'a>(GridEntry<'a>);
         impl ForType for Thaw<'_> {

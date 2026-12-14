@@ -201,7 +201,7 @@ fn same_leaves<T: Value>(t: &Topology, a: &Field<T>, b: &Field<T>) -> Result<boo
 pub fn dilate_values<T: Ordered>(
     t: &Topology,
     f: &Field<T>,
-    m: Morphology,
+    m: &Morphology,
 ) -> Result<Field<T>, FieldError> {
     filter(t, f, m.connectivity, m.steps, Ordering::Greater)
 }
@@ -214,7 +214,7 @@ pub fn dilate_values<T: Ordered>(
 pub fn erode_values<T: Ordered>(
     t: &Topology,
     f: &Field<T>,
-    m: Morphology,
+    m: &Morphology,
 ) -> Result<Field<T>, FieldError> {
     filter(t, f, m.connectivity, m.steps, Ordering::Less)
 }

@@ -134,7 +134,7 @@ proptest! {
             f.set_tile(&t, n, tiles[j % tiles.len()].1).unwrap();
         }
         let conn = if six { Connectivity::Six } else { Connectivity::TwentySix };
-        let got = if larger { dilate_values(&t, &f, Morphology::new(conn, k)) } else { erode_values(&t, &f, Morphology::new(conn, k)) }.unwrap();
+        let got = if larger { dilate_values(&t, &f, &Morphology::new(conn, k)) } else { erode_values(&t, &f, &Morphology::new(conn, k)) }.unwrap();
         let want = dense(&t, &f, conn, k, larger);
         for (i, w) in want.iter().enumerate() {
             let g = got.value_at(&t, voxel(i)).unwrap();
@@ -155,15 +155,15 @@ fn an_integer_peak_spreads_and_shrinks() {
     let n = t.leaf_numbers().next().unwrap();
     f.leaf_mut(&t, n).unwrap()[3 + 8 * 3 + 64 * 3] = 9;
     let count = |g: &Field<u8>| g.leaf(&t, n).unwrap().iter().filter(|x| **x == 9).count();
-    assert_eq!(count(&dilate_values(&t, &f, Morphology::new(Connectivity::Six, 1)).unwrap()), 7);
+    assert_eq!(count(&dilate_values(&t, &f, &Morphology::new(Connectivity::Six, 1)).unwrap()), 7);
     assert_eq!(
-        count(&dilate_values(&t, &f, Morphology::new(Connectivity::TwentySix, 2)).unwrap()),
+        count(&dilate_values(&t, &f, &Morphology::new(Connectivity::TwentySix, 2)).unwrap()),
         125
     );
-    assert_eq!(count(&erode_values(&t, &f, Morphology::new(Connectivity::Six, 1)).unwrap()), 0);
-    let grown = dilate_values(&t, &f, Morphology::new(Connectivity::TwentySix, 1)).unwrap();
+    assert_eq!(count(&erode_values(&t, &f, &Morphology::new(Connectivity::Six, 1)).unwrap()), 0);
+    let grown = dilate_values(&t, &f, &Morphology::new(Connectivity::TwentySix, 1)).unwrap();
     assert_eq!(
-        count(&erode_values(&t, &grown, Morphology::new(Connectivity::TwentySix, 1)).unwrap()),
+        count(&erode_values(&t, &grown, &Morphology::new(Connectivity::TwentySix, 1)).unwrap()),
         1
     );
 }
@@ -181,10 +181,10 @@ fn the_largest_k_ends_once_the_values_settle() {
     f.leaf_mut(&t, n).unwrap()[0] = 5.0;
     let (t2, f2) = (t.clone(), f.clone());
     let all = timed::in_time(move || {
-        dilate_values(&t2, &f2, Morphology::new(Connectivity::TwentySix, u32::MAX))
+        dilate_values(&t2, &f2, &Morphology::new(Connectivity::TwentySix, u32::MAX))
     })
     .unwrap();
-    let some = dilate_values(&t, &f, Morphology::new(Connectivity::TwentySix, 20)).unwrap();
+    let some = dilate_values(&t, &f, &Morphology::new(Connectivity::TwentySix, 20)).unwrap();
     let bits = |f: &Field<f32>| f.leaf(&t, n).unwrap().map(f32::to_bits);
     assert_eq!(bits(&all), bits(&some));
     assert_eq!(bits(&all), [5.0_f32.to_bits(); 512]);
@@ -202,7 +202,7 @@ fn a_field_of_another_topology_is_refused_whatever_k() {
     for k in [0, 1] {
         for g in [dilate_values, erode_values] {
             let m = Morphology::new(Connectivity::Six, k);
-            assert_eq!(g(&t2, &f, m).err(), Some(FieldError::StaleField), "{k}");
+            assert_eq!(g(&t2, &f, &m).err(), Some(FieldError::StaleField), "{k}");
         }
     }
 }
@@ -223,18 +223,18 @@ fn each_type_keeps_the_same_order() {
         let mut f = Field::new(&t, 1.0_f64);
         f.leaf_mut(&t, n).unwrap()[..2].copy_from_slice(&[high, low]);
         for g in [dilate_values, erode_values] {
-            let out = g(&t, &f, m).unwrap();
+            let out = g(&t, &f, &m).unwrap();
             assert_eq!(out.leaf(&t, n).unwrap()[1].to_bits(), high.to_bits(), "{conn:?}");
         }
         let mut f = Field::new(&t, 0.0_f64);
         f.leaf_mut(&t, n).unwrap()[0] = -0.0;
         let first = |g: &Field<f64>, i: usize| g.leaf(&t, n).unwrap()[i].to_bits();
-        assert_eq!(first(&dilate_values(&t, &f, m).unwrap(), 0), 0.0_f64.to_bits());
-        assert_eq!(first(&erode_values(&t, &f, m).unwrap(), 1), (-0.0_f64).to_bits());
+        assert_eq!(first(&dilate_values(&t, &f, &m).unwrap(), 0), 0.0_f64.to_bits());
+        assert_eq!(first(&erode_values(&t, &f, &m).unwrap(), 1), (-0.0_f64).to_bits());
         let mut f = Field::new(&t, 7_u32);
         f.leaf_mut(&t, n).unwrap()[9] = 3;
         f.leaf_mut(&t, n).unwrap()[10] = 11;
-        assert_eq!(dilate_values(&t, &f, m).unwrap().leaf(&t, n).unwrap()[9], 11);
-        assert_eq!(erode_values(&t, &f, m).unwrap().leaf(&t, n).unwrap()[10], 3);
+        assert_eq!(dilate_values(&t, &f, &m).unwrap().leaf(&t, n).unwrap()[9], 11);
+        assert_eq!(erode_values(&t, &f, &m).unwrap().leaf(&t, n).unwrap()[10], 3);
     }
 }

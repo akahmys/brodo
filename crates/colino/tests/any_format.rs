@@ -73,28 +73,29 @@ fn each_format_reads_as_its_own_reader_reads_it() {
     let cases: [(Vec<u8>, Mesh); 4] = [
         (
             binary_stl(b"solid but binary"),
-            colino::stl::from_bytes(&binary_stl(b"solid but binary"), LIMITS).unwrap(),
+            colino::stl::from_bytes(&binary_stl(b"solid but binary"), &LIMITS).unwrap(),
         ),
-        (ASCII_STL.into(), colino::stl::from_bytes(ASCII_STL.as_bytes(), LIMITS).unwrap()),
-        (OBJ.into(), colino::obj::from_bytes(OBJ.as_bytes(), LIMITS).unwrap()),
-        (threemf(), colino::threemf::from_bytes(&threemf(), LIMITS).unwrap()),
+        (ASCII_STL.into(), colino::stl::from_bytes(ASCII_STL.as_bytes(), &LIMITS).unwrap()),
+        (OBJ.into(), colino::obj::from_bytes(OBJ.as_bytes(), &LIMITS).unwrap()),
+        (threemf(), colino::threemf::from_bytes(&threemf(), &LIMITS).unwrap()),
     ];
     let dir = scratch::dir();
     for (i, (bytes, expected)) in cases.iter().enumerate() {
         assert!(!expected.triangles.is_empty(), "case {i}");
-        assert!(same(&from_bytes(bytes, LIMITS).unwrap(), expected), "case {i}");
+        assert!(same(&from_bytes(bytes, &LIMITS).unwrap(), expected), "case {i}");
         let path = dir.join(format!("any_format_case_{i}"));
         std::fs::write(&path, bytes).unwrap();
-        assert!(same(&read(&path, LIMITS).unwrap(), expected), "case {i} at a path");
+        assert!(same(&read(&path, &LIMITS).unwrap(), expected), "case {i} at a path");
         let len = u64::try_from(bytes.len()).unwrap();
-        for refused in
-            [from_bytes(bytes, LIMITS.with_bytes(len - 1)), read(&path, LIMITS.with_bytes(len - 1))]
-        {
+        for refused in [
+            from_bytes(bytes, &LIMITS.with_bytes(len - 1)),
+            read(&path, &LIMITS.with_bytes(len - 1)),
+        ] {
             assert!(matches!(refused, Err(ReadError::TooLarge { what: "bytes", .. })), "case {i}");
         }
     }
     // What is none of the formats is refused by OBJ's reader, with its error.
-    assert!(matches!(from_bytes(&[0xff, 0xfe], LIMITS), Err(ReadError::NotText)));
+    assert!(matches!(from_bytes(&[0xff, 0xfe], &LIMITS), Err(ReadError::NotText)));
 }
 
 /// A file reporting no length, as a device does, is refused by the bytes read: no more
@@ -102,6 +103,6 @@ fn each_format_reads_as_its_own_reader_reads_it() {
 #[cfg(unix)]
 #[test]
 fn a_device_longer_than_the_limit_is_refused_by_the_bytes_read() {
-    let zero = read(std::path::Path::new("/dev/zero"), LIMITS.with_bytes(1024));
+    let zero = read(std::path::Path::new("/dev/zero"), &LIMITS.with_bytes(1024));
     assert!(matches!(zero, Err(ReadError::TooLarge { what: "bytes", limit: 1024 })), "{zero:?}");
 }

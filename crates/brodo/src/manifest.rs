@@ -2,7 +2,7 @@
 //! leaf in each of the 26 directions, rebuilt with its topology at each commit. A row is 26
 //! numbers and a `u64` of what each numbers, 112 bytes: a leaf, a tile, or the background,
 //! whose number is never read. A tile's level is its topology's, so the topology makes a
-//! row's `Location`s; the directions, `Offset`, are public.
+//! row's `Location`s; the directions, `Offset`, are public as `topology::Offset`.
 
 use crate::error::TreeError;
 use crate::topology::{LeafNumber, Location};

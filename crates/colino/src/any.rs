@@ -66,7 +66,7 @@ fn ascii_stl(bytes: &[u8]) -> bool {
 /// bytes: a longer file is refused by its length before any of it is read, and no more
 /// than the limit and one byte are read. Left out of a build with none of the readers.
 #[cfg(any(feature = "stl", feature = "obj", feature = "threemf"))]
-pub fn read(path: &Path, limits: Limits) -> Result<Mesh, ReadError> {
+pub fn read(path: &Path, limits: &Limits) -> Result<Mesh, ReadError> {
     from_bytes(&limits.read_file(path)?, limits)
 }
 
@@ -74,7 +74,7 @@ pub fn read(path: &Path, limits: Limits) -> Result<Mesh, ReadError> {
 /// reader this build leaves out, by its feature (`stl`, `obj`, `threemf`), is refused as
 /// `ReadError::NotBuilt`. Left out of a build with none of the readers.
 #[cfg(any(feature = "stl", feature = "obj", feature = "threemf"))]
-pub fn from_bytes(bytes: &[u8], limits: Limits) -> Result<Mesh, ReadError> {
+pub fn from_bytes(bytes: &[u8], limits: &Limits) -> Result<Mesh, ReadError> {
     limits.check_bytes(u64::try_from(bytes.len()).unwrap_or(u64::MAX))?;
     match format_of(bytes) {
         #[cfg(feature = "stl")]

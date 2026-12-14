@@ -168,7 +168,7 @@ pub fn open(input: &Input) -> Result<Opened, MestoloError> {
         }
         Some(FileKind::Archive) => Ok(Opened::Cache {
             kind: Kind::Archive,
-            file: brodo::archive::from_bytes(&bytes, limits)?,
+            file: brodo::archive::from_bytes(&bytes, &limits)?,
         }),
         Some(FileKind::Vdb) => {
             Ok(Opened::Vdb(brodo::vdb::from_bytes(&bytes, &Options::new(VDB_UNIT, limits))?))
@@ -183,10 +183,10 @@ fn by_path(path: &Path, head: &[u8], input: &Input) -> Result<Opened, MestoloErr
     let limits = Limits::new(input.limit);
     match FileKind::of(head) {
         Some(FileKind::Cache) => {
-            Ok(Opened::Cache { kind: Kind::Cache, file: brodo::cache::read(path, limits)? })
+            Ok(Opened::Cache { kind: Kind::Cache, file: brodo::cache::read(path, &limits)? })
         }
         Some(FileKind::Archive) => {
-            Ok(Opened::Cache { kind: Kind::Archive, file: brodo::archive::read(path, limits)? })
+            Ok(Opened::Cache { kind: Kind::Archive, file: brodo::archive::read(path, &limits)? })
         }
         Some(FileKind::Vdb) => {
             Ok(Opened::Vdb(brodo::vdb::read(path, &Options::new(VDB_UNIT, limits))?))
@@ -225,7 +225,7 @@ fn from_cache(file: CacheFile, kind: Kind, limit: u64) -> Result<Loaded, Mestolo
             counted: (limit - left).saturating_add(need),
             limit,
         })?;
-        let (topology, field) = g.thaw(Limits::new(need))?;
+        let (topology, field) = g.thaw(&Limits::new(need))?;
         let encoding = (kind == Kind::Archive).then(|| g.encoding());
         grids.push(Grid { meta: g.meta().clone(), topology, field, encoding });
     }
@@ -240,7 +240,10 @@ fn from_cache(file: CacheFile, kind: Kind, limit: u64) -> Result<Loaded, Mestolo
             Set { name, read }
         })
         .collect();
-    let version = Some(file.version());
+    let version = file
+        .version()
+        .map(brodo::cache::Version::number)
+        .or_else(|| file.archive_version().map(brodo::archive::Version::number));
     Ok(Loaded { kind, version, grids, skipped: Vec::new(), bytes, sets })
 }
 

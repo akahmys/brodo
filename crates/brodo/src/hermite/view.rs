@@ -48,7 +48,7 @@ impl Source for Viewed<'_, '_> {
     }
 
     fn sign_leaf(&self, n: u32) -> Result<&[u8; LEAF_VOXELS], HermiteError> {
-        Ok(self.set.signs.leaf(n)?)
+        Ok(self.set.signs.leaf(LeafNumber(n))?)
     }
 
     fn crossing(
@@ -289,12 +289,12 @@ impl<'a> HermiteView<'a> {
     /// (x + 8y + 64z), if the edge holds one.
     pub fn crossing(
         &self,
-        leaf: u32,
+        leaf: LeafNumber,
         axis: Axis,
         place: usize,
     ) -> Result<Option<Crossing>, HermiteError> {
         let c = &self.crossings;
-        sparse_crossing(c.masks, c.items, &c.starts, leaf, axis.index(), place)
+        sparse_crossing(c.masks, c.items, &c.starts, leaf.0, axis.index(), place)
     }
 
     /// Each group's name, by id; empty, every group is 0.

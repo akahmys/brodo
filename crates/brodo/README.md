@@ -77,7 +77,7 @@ for n in t.leaf_numbers() {
 
 // Serialised as a cache file's bytes, and read back from a copy of them.
 let meta = GridMeta::new("ball", [0.1; 3], "millimeter")?;
-let bytes = to_bytes(&[CacheEntry::new(&meta, &t, &solid)?], WriteOptions::new())?;
+let bytes = to_bytes(&[CacheEntry::new(&meta, &t, &solid)?], &WriteOptions::new())?;
 let file = brodo::cache::from_bytes(&bytes)?;
 let grid = file.grids()[0];
 assert_eq!(grid.meta().name, "ball");

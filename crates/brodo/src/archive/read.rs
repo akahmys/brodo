@@ -27,7 +27,7 @@ use crate::quantise::{self};
 /// into the cache file of the same grids, of at most `limits.bytes` bytes: a larger one is refused
 /// by the lengths the archive states, before any of it is made. Of several broken rules,
 /// which is named is not promised.
-pub fn from_bytes(bytes: &[u8], limits: Limits) -> Result<CacheFile, CacheError> {
+pub fn from_bytes(bytes: &[u8], limits: &Limits) -> Result<CacheFile, CacheError> {
     let limit = limits.bytes;
     let found = find(&bytes)?;
     let parts: Vec<_> = found
@@ -43,7 +43,7 @@ pub fn from_bytes(bytes: &[u8], limits: Limits) -> Result<CacheFile, CacheError>
     within(blocks, limit)?;
     let out = unpack(&found, (&lead, &tail), blocks)?;
     let mut index = index(out.as_bytes())?;
-    index.version = places(&bytes)?.version;
+    index.archive = Some(places(&bytes)?.version);
     let grids = found.iter().filter(|g| g.kind == KIND_GRID);
     for (e, g) in index.grids.iter_mut().zip(grids) {
         e.encoding = g.encoding();
@@ -219,7 +219,7 @@ pub(super) fn run(
 /// `from_bytes` does of the file's bytes, but for which rule is named of several broken,
 /// and holds the cache file and one entry's compressed bytes, not the file's; a pipe or a
 /// device, which states no length, is held whole (ADR-0016's amendment of 2026-11-28).
-pub fn read(path: &Path, limits: Limits) -> Result<CacheFile, CacheError> {
+pub fn read(path: &Path, limits: &Limits) -> Result<CacheFile, CacheError> {
     let limit = limits.bytes;
     let file = File::open(path)?;
     let stated = file.metadata()?;
@@ -282,7 +282,7 @@ fn by_entry(mut s: Stream, limit: u64) -> Result<CacheFile, CacheError> {
     }
     rest.copy_from_slice(&cache_tail);
     let mut index = index(out.as_bytes())?;
-    index.version = l.version;
+    index.archive = Some(l.version);
     for (e, encoding) in index.grids.iter_mut().zip(encodings) {
         e.encoding = encoding;
     }

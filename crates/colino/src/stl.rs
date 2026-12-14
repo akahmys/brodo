@@ -46,12 +46,12 @@ const WRITTEN: &[u8] = b"binary STL written by colino";
 /// Reads a binary or ASCII STL file at `path`, of no more than `limits.bytes`, as
 /// `from_bytes` reads its bytes: a longer file is refused by its length before any of it is
 /// read, and no more than the limit and one byte are read.
-pub fn read(path: &Path, limits: Limits) -> Result<Mesh, ReadError> {
+pub fn read(path: &Path, limits: &Limits) -> Result<Mesh, ReadError> {
     from_bytes(&limits.read_file(path)?, limits)
 }
 
 /// Reads a binary or ASCII STL file's bytes.
-pub fn from_bytes(bytes: &[u8], limits: Limits) -> Result<Mesh, ReadError> {
+pub fn from_bytes(bytes: &[u8], limits: &Limits) -> Result<Mesh, ReadError> {
     limits.check_bytes(u64::try_from(bytes.len()).unwrap_or(u64::MAX))?;
     match binary_count(bytes) {
         Some(n) => read_binary(bytes, n, limits),
@@ -67,7 +67,7 @@ fn binary_count(bytes: &[u8]) -> Option<u64> {
     (n.checked_mul(50)?.checked_add(84)? == len).then_some(n)
 }
 
-fn check(limits: Limits, triangles: u64) -> Result<(), ReadError> {
+fn check(limits: &Limits, triangles: u64) -> Result<(), ReadError> {
     if triangles > limits.triangles {
         return Err(ReadError::TooLarge { what: "triangles", limit: limits.triangles });
     }
@@ -90,7 +90,7 @@ fn push(mesh: &mut Mesh, corners: [[f64; 3]; 3]) -> Result<(), ReadError> {
     Ok(())
 }
 
-fn read_binary(bytes: &[u8], n: u64, limits: Limits) -> Result<Mesh, ReadError> {
+fn read_binary(bytes: &[u8], n: u64, limits: &Limits) -> Result<Mesh, ReadError> {
     // The count is checked against the length first, so it allocates for what is there.
     check(limits, n)?;
     let records = bytes.get(HEADER + 4..).ok_or(ReadError::NotStl("no triangles"))?;
@@ -226,7 +226,7 @@ fn words(text: &str) -> Words<'_, impl Iterator<Item = Word<'_>>> {
     Words { words, ahead: std::collections::VecDeque::new(), line: 0, read: 0 }
 }
 
-fn read_ascii(bytes: &[u8], limits: Limits) -> Result<Mesh, ReadError> {
+fn read_ascii(bytes: &[u8], limits: &Limits) -> Result<Mesh, ReadError> {
     // Looked for in the bytes first, so that a damaged binary file is not taken for text.
     let start = bytes.iter().position(|b| !b.is_ascii_whitespace()).unwrap_or(bytes.len());
     let solid = bytes.get(start..start + 5).is_some_and(|w| w.eq_ignore_ascii_case(b"solid"));

@@ -44,17 +44,41 @@ are recorded here when they change (V6).
   - Version 2 is still read. `to_bytes` and `write` write it when asked, by
     `WriteOptions::new().with_version(Version::Two)` (`cache::Version`,
     `archive::Version`); a writer taking entries one by one refuses it,
-    `CacheError::Streamed(2)`. `CacheFile::version` gives 3 for a file of version 3 and
-    for any archive read.
+    `CacheError::Streamed(2)`.
   - A reader of an older brodo refuses a file of version 3,
     `CacheError::UnsupportedVersion(3)`: write version 2 for one.
 - `mestolo help` refuses what it does not take (ADR-0050's amendment of 2026-12-14): an
   argument naming no command, `help look`, is refused as `UnknownCommand` and a second
   argument as `Extra`, each with status 2, where both wrote the whole usage and
   succeeded. `help help`, `help -h` and `help --help` write the whole usage.
-- `CacheFile::version` gives an archive's own version for a `CacheFile` that
-  `archive::read` or `archive::from_bytes` made, 2 for an archive of version 2, where it
-  gave 3 for every archive (ADR-0067's amendment of 2026-12-14).
+- The version read is given as the type a writer is told it by, so that a file is written
+  back at it (ADR-0067's amendments of 2026-12-14): `CacheFile::version` gives an
+  `Option<cache::Version>`, none for a `CacheFile` that `archive::read` or
+  `archive::from_bytes` made, where it gave a `u32`, 3 for every archive; the new
+  `CacheFile::archive_version` gives such a one's `archive::Version`, and
+  `Listing::version` an `archive::Version`. `Version::number` gives the number.
+- Settings are taken by reference and are not `Copy` (ADR-0035's amendment of
+  2026-12-14), so that one holding memory can be added without a break: every function
+  taking a `brodo::Limits`, a `cache::WriteOptions`, an `archive::WriteOptions`, an
+  `archive::EntryOptions`, a `colino::mesh::Limits` or a `pentola::morphology::Morphology`
+  takes it as `&`, as `vdb::Options`, `colino::convert::Options`, `csg::Options` and
+  `offset::Options` already were; the last two, with these six, lose `Copy`. An archive's
+  entries are paired with their `&EntryOptions`.
+- `colino::mesh::Limits` has no `Default` (ADR-0026's amendment of 2026-12-14): a caller
+  chooses its limits, `Limits::new(1 << 26, 1 << 26, 1 << 32)` for those `default` gave.
+- `brodo::field::Value` has no zerocopy trait among its bounds (ADR-0029's amendment of
+  2026-12-14): zerocopy is in no public bound, and a release of it no longer needs a major
+  release of brodo. A value type of your own derives no zerocopy trait; generic code that
+  read a `T: Value`'s bytes names zerocopy's traits itself.
+- pentola's `label` and `flood_fill` take `meets: impl Fn(T) -> bool + Sync`, as `euler`
+  does (ADR-0035's amendment of 2026-12-14), so that labelling may later ask it from
+  several threads.
+- A view names leaves and tiles by the topology's numbers (ADR-0042's amendment of
+  2026-12-14): `ViewLocation::Leaf` holds a `LeafNumber` and `ViewLocation::Tile` a
+  `TileNumber`; `GridView::leaf`, `RegionView::leaf` and `HermiteView::crossing` take a
+  `LeafNumber` and `RegionView::leaves` gives one, each where it took or gave a `u32`.
+- `Offset` and `DIRECTIONS` are `brodo::topology::Offset` and `brodo::topology::DIRECTIONS`;
+  the module `brodo::manifest` is private (ADR-0014's amendment of 2026-12-14).
 - mestolo (ADR-0050's amendment of 2026-12-14):
   - `-` names standard input as the input and standard output as `-o`, where it named a
     file `-`: name such a file `./-`.
@@ -66,7 +90,8 @@ are recorded here when they change (V6).
 
 ### Added
 
-- `archive::Listing::version`, the listed archive's format version.
+- `archive::Listing::version`, the listed archive's format version, and
+  `CacheFile::archive_version`.
 - mestolo writes to standard output by `-o -`, a cache file or an archive one entry at a
   time, `convert` then needing `--as`, and reads standard input as `-`.
 - `mestolo convert --format-version 2|3`, with `--as cache` or `--as archive`, writes that

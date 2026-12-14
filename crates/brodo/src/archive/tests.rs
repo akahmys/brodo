@@ -34,9 +34,9 @@ fn entries() -> Vec<CacheEntry> {
 fn an_archive_reads_back_as_the_cache_file_of_the_same_grids() {
     let e = entries();
     let grids: Vec<_> = e.iter().map(|e| (e, EntryOptions::default())).collect();
-    let file =
-        from_bytes(&to_bytes(&grids, WriteOptions::new()).unwrap(), Limits::new(u64::MAX)).unwrap();
-    let cached = crate::cache::to_bytes(&e, crate::cache::WriteOptions::new()).unwrap();
+    let file = from_bytes(&to_bytes(&grids, &WriteOptions::new()).unwrap(), &Limits::new(u64::MAX))
+        .unwrap();
+    let cached = crate::cache::to_bytes(&e, &crate::cache::WriteOptions::new()).unwrap();
     assert!(file.storage.bytes() == cached.as_slice());
     let leaves = 16 * 4 * 1100;
     // The frozen buffer itself, aligned as the header needs; a copy may not be.
@@ -61,5 +61,5 @@ fn a_grid_cut_otherwise_is_refused() {
     let e = entries();
     let one = |b: &[u8]| Ok(vec![(b.len() / BLOCK, false)]);
     let bytes = bytes_with(&exact(&e), one, Version::Three).unwrap();
-    assert!(matches!(from_bytes(&bytes, Limits::new(u64::MAX)), Err(CacheError::Chunks(0))));
+    assert!(matches!(from_bytes(&bytes, &Limits::new(u64::MAX)), Err(CacheError::Chunks(0))));
 }

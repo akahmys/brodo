@@ -25,7 +25,7 @@ pub struct Mesh {
 }
 
 /// The most a reader takes from an untrusted file; beyond them it fails.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct Limits {
     /// The most triangles.
@@ -34,14 +34,6 @@ pub struct Limits {
     pub vertices: u64,
     /// The most bytes read: a file's own, or each part a package holds, once expanded.
     pub bytes: u64,
-}
-
-/// At most 2²⁶ triangles, 2²⁶ vertices and 2³² bytes (4 GiB): a mesh read at them is held
-/// in a few GiB, the limits a caller who knows its machine and files sets otherwise.
-impl Default for Limits {
-    fn default() -> Limits {
-        Limits::new(1 << 26, 1 << 26, 1 << 32)
-    }
 }
 
 impl Limits {

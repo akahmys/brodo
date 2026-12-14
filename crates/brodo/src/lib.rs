@@ -19,7 +19,7 @@ pub mod grid;
 pub mod hermite;
 pub mod kind;
 mod limits;
-pub mod manifest;
+mod manifest;
 #[cfg(feature = "mmap")]
 mod mapping;
 pub mod meta;

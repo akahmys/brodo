@@ -114,6 +114,8 @@ fn fits_units(leaves: usize, tiles: usize) -> Result<(), AnalysisError> {
 }
 
 /// Labels the voxels of `f` whose value meets `meets`, with the given connectivity.
+/// `meets` is `Sync`, as `euler`'s is, so that it may be asked from several threads
+/// (ADR-0035).
 ///
 /// Refused as `TooLarge`, before any label is made, when the outside, 512 units for each
 /// leaf and one for each tile are more than a `u32` numbers, about 8.4 million leaves, or
@@ -122,7 +124,7 @@ fn fits_units(leaves: usize, tiles: usize) -> Result<(), AnalysisError> {
 pub fn label<T: Value>(
     t: &Topology,
     f: &Field<T>,
-    meets: impl Fn(T) -> bool,
+    meets: impl Fn(T) -> bool + Sync,
     conn: Connectivity,
 ) -> Result<Labels, AnalysisError> {
     f.belongs_to(t)?;
@@ -316,7 +318,7 @@ impl Flood {
 pub fn flood_fill<T: Value>(
     t: &Topology,
     f: &Field<T>,
-    meets: impl Fn(T) -> bool,
+    meets: impl Fn(T) -> bool + Sync,
     conn: Connectivity,
     seed: Coord,
 ) -> Result<Flood, AnalysisError> {

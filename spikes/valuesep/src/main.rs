@@ -185,7 +185,7 @@ fn main() {
         let m = Morphology::new(Connectivity::TwentySix, 1);
         // The voxels whose bits the order changes from what pentola gives now: a NaN or a
         // zero of another sign or payload.
-        let released = dilate_values(&t, &f, m).unwrap();
+        let released = dilate_values(&t, &f, &m).unwrap();
         let mut changed = 0_u64;
         for n in t.leaf_numbers() {
             for (x, y) in released.leaf(&t, n).unwrap().iter().zip(c1.leaf(&t, n).unwrap()) {
@@ -195,7 +195,7 @@ fn main() {
                 }
             }
         }
-        let now = time(rounds, 1, || dilate_values(&t, &f, m).unwrap());
+        let now = time(rounds, 1, || dilate_values(&t, &f, &m).unwrap());
         let c = time(rounds, 1, || cube(&t, &f));
         let a = time(rounds, 1, || axes(&t, &f));
         println!(

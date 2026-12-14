@@ -21,7 +21,7 @@ fn debug(e: impl std::fmt::Debug) -> String {
 }
 
 fn read_str(s: &str) -> Result<Mesh, ReadError> {
-    from_bytes(s.as_bytes(), ROOMY)
+    from_bytes(s.as_bytes(), &ROOMY)
 }
 
 #[test]
@@ -125,20 +125,20 @@ fn each_damage_is_its_own_error() {
     let limits = |triangles, vertices| Limits::new(triangles, vertices, 1 << 30);
     let quad = "v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nf 1 2 3 4\n";
     assert_eq!(
-        from_bytes(quad.as_bytes(), limits(1, 10)).map_err(debug),
+        from_bytes(quad.as_bytes(), &limits(1, 10)).map_err(debug),
         Err(debug(ReadError::TooLarge { what: "triangles", limit: 1 }))
     );
     assert_eq!(
-        from_bytes(quad.as_bytes(), limits(10, 3)).map_err(debug),
+        from_bytes(quad.as_bytes(), &limits(10, 3)).map_err(debug),
         Err(debug(ReadError::TooLarge { what: "vertices", limit: 3 }))
     );
     assert_eq!(
-        from_bytes(&[b'v', b' ', 0xff], ROOMY).map_err(debug),
+        from_bytes(&[b'v', b' ', 0xff], &ROOMY).map_err(debug),
         Err(debug(ReadError::NotText))
     );
     let tiny = ROOMY.with_bytes(10);
     assert_eq!(
-        from_bytes(quad.as_bytes(), tiny).map_err(debug),
+        from_bytes(quad.as_bytes(), &tiny).map_err(debug),
         Err(debug(ReadError::TooLarge { what: "bytes", limit: 10 }))
     );
 }
@@ -149,7 +149,7 @@ fn a_file_at_a_path_reads_as_its_bytes() {
     let text = "v 0 0 0\nv 1 0 0\nv 0 1 0\nv 0 0 1\nf 1 2 3\nf 1 2 4\n";
     let path = scratch::dir().join("tetrahedron.obj");
     std::fs::write(&path, text).unwrap();
-    let read = colino::obj::read(&path, ROOMY).unwrap();
+    let read = colino::obj::read(&path, &ROOMY).unwrap();
     assert_eq!(read.triangles.len(), 2);
     assert_eq!(read, read_str(text).unwrap());
 }
@@ -228,7 +228,7 @@ proptest! {
             let i = at.index(bytes.len());
             bytes[i] = TEXT[usize::from(b) % TEXT.len()];
         }
-        if let Ok(m) = from_bytes(&bytes, ROOMY) {
+        if let Ok(m) = from_bytes(&bytes, &ROOMY) {
             let n = m.vertices.len();
             prop_assert!(m.triangles.iter().flatten().all(|i| usize::try_from(*i).unwrap() < n));
             prop_assert!(m.vertices.iter().flatten().all(|c| c.is_finite()));

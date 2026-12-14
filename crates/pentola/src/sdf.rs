@@ -58,7 +58,7 @@ impl Sdf {
     /// A cache file's or an archive's grid read as an SDF, thawed within `limits`
     /// (`GridEntry::thaw`): refused as `Cache` where thawing is, as `ValueType` where its
     /// values are not `f32`, and as `Sdf` where [`Sdf::from_parts`] refuses it.
-    pub fn from_entry(entry: &GridEntry<'_>, limits: Limits) -> Result<Sdf, EntryError> {
+    pub fn from_entry(entry: &GridEntry<'_>, limits: &Limits) -> Result<Sdf, EntryError> {
         let (topology, field) = entry.thaw(limits)?;
         let AnyField::F32(field) = field else {
             return Err(EntryError::ValueType(field.value_type()));

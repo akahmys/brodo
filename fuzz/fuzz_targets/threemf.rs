@@ -12,7 +12,7 @@ use libfuzzer_sys::fuzz_target;
 const LIMITS: Limits = Limits::new(1 << 16, 1 << 18, 1 << 24);
 
 fuzz_target!(|data: &[u8]| {
-    if let Ok(mesh) = from_bytes(data, LIMITS) {
+    if let Ok(mesh) = from_bytes(data, &LIMITS) {
         let n = mesh.vertices.len();
         assert!(mesh.triangles.iter().flatten().all(|i| (*i as usize) < n));
         assert!(mesh.vertices.iter().flatten().all(|c| c.is_finite()));

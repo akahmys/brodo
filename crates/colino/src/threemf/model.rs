@@ -121,9 +121,9 @@ fn transform(attrs: &[(String, String)], at: u64) -> Result<Transform, ReadError
 }
 
 impl Reading {
-    pub(super) fn new(limits: Limits) -> Self {
+    pub(super) fn new(limits: &Limits) -> Self {
         Reading {
-            limits,
+            limits: limits.clone(),
             path: Vec::new(),
             objects: Vec::new(),
             ids: BTreeMap::new(),

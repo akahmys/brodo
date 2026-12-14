@@ -18,6 +18,7 @@ use crate::field::local_index;
 use crate::field::{ForType, LEAF_VOXELS, Stored, ValueType, with_type};
 use crate::frozen::{BLOCK, Block};
 use crate::meta::{Bounds, GridMeta};
+use crate::topology::LeafNumber;
 use crate::tree::Coord;
 use crate::view::{GridView, ViewLocation};
 
@@ -55,7 +56,7 @@ pub fn read_region(
     path: &Path,
     index: usize,
     extent: Bounds,
-    limits: Limits,
+    limits: &Limits,
 ) -> Result<Region, CacheError> {
     let limit = limits.bytes;
     region_in(&mut Pieces::open(path, limit)?, index, extent, limit)
@@ -69,7 +70,7 @@ pub fn region_from_bytes(
     bytes: &[u8],
     index: usize,
     extent: Bounds,
-    limits: Limits,
+    limits: &Limits,
 ) -> Result<Region, CacheError> {
     let limit = limits.bytes;
     let mut all = bytes;
@@ -296,8 +297,8 @@ impl<'a, T: Stored> RegionView<'a, T> {
     }
 
     /// The number and origin of every leaf whose voxels meet the box, in number order.
-    pub fn leaves(&self) -> impl Iterator<Item = (u32, Coord)> + '_ {
-        self.leaves.iter().copied()
+    pub fn leaves(&self) -> impl Iterator<Item = (LeafNumber, Coord)> + '_ {
+        self.leaves.iter().map(|&(n, o)| (LeafNumber(n), o))
     }
 
     /// What holds a voxel within the box.
@@ -321,22 +322,22 @@ impl<'a, T: Stored> RegionView<'a, T> {
     pub fn get(&self, v: Coord) -> Result<T, FormatError> {
         match self.locate(v)? {
             ViewLocation::Leaf(n) => self
-                .values(n)?
+                .values(n.0)?
                 .get(local_index(v))
                 .copied()
                 .ok_or(FormatError::Inconsistent("leaf value")),
-            ViewLocation::Tile(t, _) => self.nodes.tile_value(t),
+            ViewLocation::Tile(t, _) => self.nodes.tile_value(t.get()),
             ViewLocation::Background => Ok(self.nodes.background()),
         }
     }
 
     /// A leaf's 512 values, x fastest, for a leaf meeting the box; another is refused as
     /// `FormatError::OutsideRegion`.
-    pub fn leaf(&self, n: u32) -> Result<&'a [T; LEAF_VOXELS], FormatError> {
+    pub fn leaf(&self, n: LeafNumber) -> Result<&'a [T; LEAF_VOXELS], FormatError> {
         self.leaves
-            .binary_search_by_key(&n, |(m, _)| *m)
+            .binary_search_by_key(&n.0, |(m, _)| *m)
             .map_err(|_| FormatError::OutsideRegion)?;
-        self.values(n)
+        self.values(n.0)
     }
 
     /// A leaf's 512 values from its chunk, for a leaf known to meet the box: one that holds

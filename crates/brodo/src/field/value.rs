@@ -9,21 +9,21 @@ use super::*;
 /// frozen grid or a file (ADR-0029).
 ///
 /// A method added to it later comes with a default, so that a type implementing it keeps
-/// building. Its bounds are zerocopy 0.8's traits, which such a type derives: zerocopy is a
-/// public dependency, and a release of it breaking 0.8 is taken in a major release of brodo.
-pub trait Value:
-    Copy + Send + Sync + 'static + FromBytes + IntoBytes + Immutable + KnownLayout
-{
+/// building. It asks nothing of a type's bytes: only a `Stored` type is laid out as bytes
+/// (ADR-0029's amendment of 2026-12-14).
+pub trait Value: Copy + Send + Sync + 'static {
     /// Whether two values have the same bits.
     fn same_bits(&self, other: &Self) -> bool;
 }
 
 mod sealed {
     use super::{AnyField, Field};
+    use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout};
 
-    /// Keeps [`super::Stored`] to the types brodo names in its files, and wraps a field of
-    /// one in its variant of [`AnyField`].
-    pub trait Sealed: Sized {
+    /// Keeps [`super::Stored`] to the types brodo names in its files, wraps a field of one in
+    /// its variant of [`AnyField`], and lays its values out as bytes, so that zerocopy is in
+    /// no public bound.
+    pub trait Sealed: Sized + FromBytes + IntoBytes + Immutable + KnownLayout {
         fn any(f: Field<Self>) -> AnyField;
         fn from_any(a: AnyField) -> Result<Field<Self>, AnyField>;
     }
@@ -194,8 +194,7 @@ impl<T: Stored> TryFrom<AnyField> for Field<T> {
 /// no other type takes one of them (ADR-0029).
 ///
 /// ```compile_fail
-/// #[derive(Clone, Copy, zerocopy::FromBytes, zerocopy::IntoBytes, zerocopy::Immutable, zerocopy::KnownLayout)]
-/// #[repr(transparent)]
+/// #[derive(Clone, Copy)]
 /// struct Count(i32);
 /// impl brodo::field::Value for Count {
 ///     fn same_bits(&self, other: &Self) -> bool { self.0 == other.0 }

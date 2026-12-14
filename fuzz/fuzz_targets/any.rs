@@ -12,11 +12,11 @@ use libfuzzer_sys::fuzz_target;
 const LIMITS: Limits = Limits::new(1 << 16, 1 << 18, 1 << 30);
 
 fuzz_target!(|data: &[u8]| {
-    let read = from_bytes(data, LIMITS);
+    let read = from_bytes(data, &LIMITS);
     let by_its_reader = match format_of(data) {
-        Format::Stl => colino::stl::from_bytes(data, LIMITS),
-        Format::Obj => colino::obj::from_bytes(data, LIMITS),
-        Format::ThreeMf => colino::threemf::from_bytes(data, LIMITS),
+        Format::Stl => colino::stl::from_bytes(data, &LIMITS),
+        Format::Obj => colino::obj::from_bytes(data, &LIMITS),
+        Format::ThreeMf => colino::threemf::from_bytes(data, &LIMITS),
         _ => unreachable!("a format colino does not read"),
     };
     assert_eq!(read.is_ok(), by_its_reader.is_ok());

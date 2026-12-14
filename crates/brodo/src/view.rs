@@ -13,7 +13,7 @@ use crate::frozen::{
     UpperNode, VERSION, local, place,
 };
 
-use crate::topology::{Location, Topology, morton};
+use crate::topology::{LeafNumber, Location, TileNumber, Topology, morton};
 use crate::tree::{Coord, TileLevel};
 use crate::tree::{LEAF_LOG2, LOWER_DIM_LOG2, LOWER_SPAN_LOG2, UPPER_DIM_LOG2, UPPER_SPAN_LOG2};
 
@@ -22,10 +22,11 @@ mod check;
 /// What holds a voxel in a view.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ViewLocation {
-    /// A leaf, by number: the topology's leaf number.
-    Leaf(u32),
-    /// A tile, by its place among the view's tile values, with its level.
-    Tile(u32, TileLevel),
+    /// A leaf, by number: the thawed topology's leaf number.
+    Leaf(LeafNumber),
+    /// A tile, by number, with its level: its place among the view's tile values, and the
+    /// thawed topology's tile number.
+    Tile(TileNumber, TileLevel),
     /// Nothing: the background.
     Background,
 }
@@ -146,13 +147,13 @@ impl<'a, T: Stored> GridView<'a, T> {
     pub fn locate(&self, v: Coord) -> Result<ViewLocation, FormatError> {
         let Some(e) = self.root_entry(v) else { return Ok(ViewLocation::Background) };
         if e.kind.get() == ROOT_TILE {
-            return Ok(ViewLocation::Tile(e.index.get(), TileLevel::Root));
+            return Ok(ViewLocation::Tile(TileNumber(e.index.get()), TileLevel::Root));
         }
         let u = self.uppers.get(e.index.get() as usize).ok_or(lost("root"))?;
         let p = place(local(v, LOWER_SPAN_LOG2, UPPER_DIM_LOG2), UPPER_DIM_LOG2);
         if is_set(&u.tiles, p) {
             return Ok(ViewLocation::Tile(
-                nth(u.first_tile, &u.tiles, p, "upper node")?,
+                TileNumber(nth(u.first_tile, &u.tiles, p, "upper node")?),
                 TileLevel::Upper,
             ));
         }
@@ -163,9 +164,10 @@ impl<'a, T: Stored> GridView<'a, T> {
         let l = l.ok_or(lost("upper node"))?;
         let p = place(local(v, LEAF_LOG2, LOWER_DIM_LOG2), LOWER_DIM_LOG2);
         Ok(if is_set(&l.children, p) {
-            ViewLocation::Leaf(nth(l.first_child, &l.children, p, "lower node")?)
+            ViewLocation::Leaf(LeafNumber(nth(l.first_child, &l.children, p, "lower node")?))
         } else if is_set(&l.tiles, p) {
-            ViewLocation::Tile(nth(l.first_tile, &l.tiles, p, "lower node")?, TileLevel::Lower)
+            let n = nth(l.first_tile, &l.tiles, p, "lower node")?;
+            ViewLocation::Tile(TileNumber(n), TileLevel::Lower)
         } else {
             ViewLocation::Background
         })
@@ -197,15 +199,15 @@ impl<'a, T: Stored> GridView<'a, T> {
                 self.leaf(n)?.get(local_index(v)).copied().ok_or(lost("leaf value"))
             }
             ViewLocation::Tile(t, _) => {
-                self.tiles.get(t as usize).copied().ok_or(lost("tile value"))
+                self.tiles.get(t.0 as usize).copied().ok_or(lost("tile value"))
             }
             ViewLocation::Background => Ok(self.background),
         }
     }
 
-    /// A leaf's 512 values, x fastest.
-    pub fn leaf(&self, n: u32) -> Result<&'a [T; LEAF_VOXELS], FormatError> {
-        self.leaves.get(n as usize).ok_or(lost("leaf value"))
+    /// A leaf's 512 values, x fastest, by the thawed topology's number.
+    pub fn leaf(&self, n: LeafNumber) -> Result<&'a [T; LEAF_VOXELS], FormatError> {
+        self.leaves.get(n.0 as usize).ok_or(lost("leaf value"))
     }
 
     /// A tile's value, by its place among the view's tile values (`ViewLocation::Tile`).
@@ -248,7 +250,7 @@ impl<'a, T: Stored> GridView<'a, T> {
         let mut f = Field::new(t, self.background);
         for (n, o) in (0_u32..).zip(r.leaves()) {
             let Location::Leaf(m) = t.locate(*o) else { return Err(FormatError::OtherTopology) };
-            *f.leaf_mut(t, m).map_err(|_| lost("leaf value"))? = *self.leaf(n)?;
+            *f.leaf_mut(t, m).map_err(|_| lost("leaf value"))? = *self.leaf(LeafNumber(n))?;
         }
         for (level, o, value) in r.tiles() {
             let Location::Tile(m, _) = t.locate(*o) else {

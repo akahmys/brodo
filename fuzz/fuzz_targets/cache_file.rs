@@ -23,7 +23,7 @@ fn exercise<T: Stored>(file: &CacheFile, g: GridEntry<'_>) {
     }
     let count = u32::try_from(view.leaf_count()).unwrap_or(u32::MAX);
     for n in [0, count.saturating_sub(1), count] {
-        let _leaf = view.leaf(n);
+        let _leaf = view.leaf(brodo::topology::LeafNumber::new(n));
     }
     if let Ok((t, _)) = view.thaw() {
         let _again = view.thaw_on(&t);

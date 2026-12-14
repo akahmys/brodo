@@ -20,7 +20,7 @@ use brodo::tree::Axis as EdgeAxis;
 /// crossing.
 const NO_CROSSING: (f32, [f32; 3], u32) = (-1.0, [0.0; 3], 0);
 use brodo::meta::{GridMeta, SDF_KEY, SDF_VERSION};
-use brodo::topology::{Location, Topology};
+use brodo::topology::{LeafNumber, Location, Topology};
 use brodo::tree::{Coord, TileLevel};
 
 /// One axis's crossings as dense fields, as `Hermite::expand` gives them: the parts a test
@@ -549,7 +549,7 @@ fn the_builder_refuses_crossings_out_of_its_order() {
 }
 
 fn file(entries: &[CacheEntry]) -> CacheFile {
-    brodo::cache::from_bytes(&to_bytes(entries, WriteOptions::new()).unwrap()).unwrap()
+    brodo::cache::from_bytes(&to_bytes(entries, &WriteOptions::new()).unwrap()).unwrap()
 }
 
 #[test]
@@ -596,7 +596,7 @@ fn a_set_round_trips_through_a_file_among_others() {
             for axis in EdgeAxis::ALL {
                 let held = set.crossings().get(n, axis, place);
                 seen += usize::from(held.is_some());
-                assert_eq!(bits(read.crossing(n.get(), axis, place).unwrap()), bits(held));
+                assert_eq!(bits(read.crossing(n, axis, place).unwrap()), bits(held));
             }
         }
     }
@@ -610,8 +610,8 @@ fn a_set_round_trips_through_a_file_among_others() {
     let again = owned.entries("box", &meta("b")).unwrap();
     let first = set.entries("box", &meta("b")).unwrap();
     assert_eq!(
-        to_bytes(&again, WriteOptions::new()).unwrap(),
-        to_bytes(&first, WriteOptions::new()).unwrap()
+        to_bytes(&again, &WriteOptions::new()).unwrap(),
+        to_bytes(&first, &WriteOptions::new()).unwrap()
     );
     assert_eq!(HermiteView::find(&f, "small").unwrap().signs().get([2, 2, 2]).unwrap(), 1);
     assert!(matches!(HermiteView::find(&f, "none"), Err(HermiteError::Missing("sign"))));
@@ -635,22 +635,22 @@ fn a_set_and_an_sdf_copied_from_a_file_are_written_again_as_they_were() {
     sdf.extra.insert(SDF_KEY.to_owned(), SDF_VERSION.to_owned());
     let mut entries = vec![CacheEntry::new(&sdf, &t, &Field::new(&t, 1.0_f32)).unwrap()];
     entries.extend(set.entries("box", &meta("b")).unwrap());
-    let bytes = to_bytes(&entries, WriteOptions::new()).unwrap();
+    let bytes = to_bytes(&entries, &WriteOptions::new()).unwrap();
     let f = brodo::cache::from_bytes(&bytes).unwrap();
-    assert_eq!(to_bytes(&copied(&f), WriteOptions::new()).unwrap(), bytes);
+    assert_eq!(to_bytes(&copied(&f), &WriteOptions::new()).unwrap(), bytes);
     #[cfg(feature = "archive")]
     {
         let entries = copied(&f);
         let entries: Vec<_> =
             entries.iter().map(|e| (e, brodo::archive::EntryOptions::default())).collect();
         let archive =
-            brodo::archive::to_bytes(&entries, brodo::archive::WriteOptions::new()).unwrap();
-        let back = brodo::archive::from_bytes(&archive, brodo::Limits::new(u64::MAX)).unwrap();
-        assert_eq!(to_bytes(&copied(&back), WriteOptions::new()).unwrap(), bytes);
+            brodo::archive::to_bytes(&entries, &brodo::archive::WriteOptions::new()).unwrap();
+        let back = brodo::archive::from_bytes(&archive, &brodo::Limits::new(u64::MAX)).unwrap();
+        assert_eq!(to_bytes(&copied(&back), &WriteOptions::new()).unwrap(), bytes);
         assert_eq!(HermiteView::find(&back, "box").unwrap().group_names(), ["", "a", "b"]);
     }
     let again =
-        brodo::cache::from_bytes(&to_bytes(&copied(&f), WriteOptions::new()).unwrap()).unwrap();
+        brodo::cache::from_bytes(&to_bytes(&copied(&f), &WriteOptions::new()).unwrap()).unwrap();
     assert_eq!(HermiteView::find(&again, "box").unwrap().group_names(), ["", "a", "b"]);
     assert_eq!(again.grids()[0].meta().extra.get(SDF_KEY).map(String::as_str), Some(SDF_VERSION));
 }
@@ -842,7 +842,7 @@ const EARLIER: [(&[u8], &str); 1] = [(include_bytes!("data/hermite_v2.bin"), "2"
 #[test]
 fn format_version_3_keeps_its_bytes() {
     let bytes =
-        to_bytes(&golden_set().entries("golden", &meta("cube")).unwrap(), WriteOptions::new())
+        to_bytes(&golden_set().entries("golden", &meta("cube")).unwrap(), &WriteOptions::new())
             .unwrap();
     if bytes != GOLDEN {
         let path = scratch::dir().join("hermite_v3.bin");
@@ -851,12 +851,13 @@ fn format_version_3_keeps_its_bytes() {
     }
     // The same set in a cache file of version 2, as an earlier brodo wrote it (ADR-0067).
     let two = WriteOptions::new().with_version(brodo::cache::Version::Two);
-    let earlier = to_bytes(&golden_set().entries("golden", &meta("cube")).unwrap(), two).unwrap();
+    let earlier = to_bytes(&golden_set().entries("golden", &meta("cube")).unwrap(), &two).unwrap();
     assert!(earlier == EARLIER_FILE, "version 2 keeps its bytes");
     for bytes in [GOLDEN, &earlier] {
         let f = brodo::cache::from_bytes(bytes).unwrap();
         let view = HermiteView::find(&f, "golden").unwrap();
-        let c = view.crossing(0, EdgeAxis::X, 5 + 8 * 3 + 64 * 3).unwrap().unwrap();
+        let c =
+            view.crossing(LeafNumber::new(0), EdgeAxis::X, 5 + 8 * 3 + 64 * 3).unwrap().unwrap();
         assert_eq!((c.fraction.to_bits(), c.group), (0.5_f32.to_bits(), 1));
     }
 }
@@ -928,7 +929,7 @@ fn a_file_decides_as_memory_does() {
         ("a hole by a tile's face", shell_with_hole(), false),
     ];
     for (name, p, taken) in cases.into_iter().chain(tile_sets()) {
-        let bytes = to_bytes(&unchecked(&p), WriteOptions::new()).unwrap();
+        let bytes = to_bytes(&unchecked(&p), &WriteOptions::new()).unwrap();
         let in_memory = verdict(p.make());
         assert_eq!(in_memory.is_ok(), taken, "{name}: {in_memory:?}");
         let f = brodo::cache::from_bytes(&bytes).unwrap();

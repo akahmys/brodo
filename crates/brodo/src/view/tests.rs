@@ -32,7 +32,7 @@ fn walking_a_view_finds_the_topologys_leaves_and_tiles() {
     want.sort_by_key(|(_, o)| *o);
     assert_eq!(tiles, want);
     for ((level, o, _), i) in r.tiles().iter().zip(0_u32..) {
-        assert_eq!(view.locate(*o).unwrap(), ViewLocation::Tile(i, *level), "at {o:?}");
+        assert_eq!(view.locate(*o).unwrap(), ViewLocation::Tile(TileNumber(i), *level), "at {o:?}");
     }
 }
 

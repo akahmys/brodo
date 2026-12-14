@@ -6,7 +6,7 @@
 use brodo::error::FormatError;
 use brodo::field::{Field, Stored, Value, ValueType};
 use brodo::frozen::{FrozenGrid, freeze};
-use brodo::topology::{Location, Topology};
+use brodo::topology::{Location, TileNumber, Topology};
 use brodo::tree::{Coord, TileLevel};
 use brodo::view::{GridView, ViewLocation};
 use proptest::prelude::*;
@@ -120,7 +120,7 @@ fn same<T: Stored>(
     let got = view.get(v).unwrap();
     prop_assert!(got.same_bits(&f.value_at(t, v).unwrap()), "value at {:?}", v);
     match (view.locate(v).unwrap(), t.locate(v)) {
-        (ViewLocation::Leaf(a), Location::Leaf(b)) => prop_assert_eq!(a, b.get()),
+        (ViewLocation::Leaf(a), Location::Leaf(b)) => prop_assert_eq!(a, b),
         (ViewLocation::Tile(_, a), Location::Tile(_, b)) => prop_assert_eq!(a, b),
         (ViewLocation::Background, Location::Background) => {}
         (a, b) => prop_assert!(false, "{:?} against {:?} at {:?}", a, b, v),
@@ -206,7 +206,7 @@ proptest! {
         let (leaves, mut tiles) = tree(&t);
         prop_assert_eq!(r.leaves(), &leaves[..]);
         for n in t.leaf_numbers() {
-            let (mine, frozen) = (view.leaf(n.get()).unwrap(), f.leaf(&t, n).unwrap());
+            let (mine, frozen) = (view.leaf(n).unwrap(), f.leaf(&t, n).unwrap());
             prop_assert!(mine.iter().zip(frozen).all(|(a, b)| a.same_bits(b)), "leaf {}", n.get());
         }
         let mut found: Vec<(TileLevel, Coord)> = r.tiles().iter().map(|(l, o, _)| (*l, *o)).collect();
@@ -214,7 +214,7 @@ proptest! {
         tiles.sort_by_key(|(_, o)| *o);
         prop_assert_eq!(found, tiles);
         for ((level, o, value), i) in r.tiles().iter().zip(0_u32..) {
-            prop_assert_eq!(view.locate(*o).unwrap(), ViewLocation::Tile(i, *level));
+            prop_assert_eq!(view.locate(*o).unwrap(), ViewLocation::Tile(TileNumber::new(i), *level));
             prop_assert!(f.value_at(&t, *o).unwrap().same_bits(value), "tile at {:?}", o);
         }
     }

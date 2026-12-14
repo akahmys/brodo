@@ -33,7 +33,7 @@ fn whole<T: Stored>(file: &CacheFile, g: GridEntry<'_>) {
     }
     let count = u32::try_from(view.leaf_count()).unwrap_or(u32::MAX);
     for n in [0, count.saturating_sub(1), count] {
-        let _leaf = view.leaf(n);
+        let _leaf = view.leaf(brodo::topology::LeafNumber::new(n));
     }
     if let Ok((t, _)) = view.thaw() {
         let _again = view.thaw_on(&t);
@@ -57,7 +57,7 @@ fn region<T: Stored>(region: &Region) {
         let _leaf = view.leaf(n);
         let _value = view.get(o);
     }
-    let _beyond = view.leaf(u32::MAX);
+    let _beyond = view.leaf(brodo::topology::LeafNumber::new(u32::MAX));
 }
 
 /// Fails unless `file`, read whole, is listed as it was read, and its grids found by name
@@ -89,7 +89,7 @@ fuzz_target!(|data: &[u8]| {
             let _named = listing.grids_named(&g.meta().name);
         }
     }
-    if let Ok(file) = from_bytes(data, Limits::new(LIMIT)) {
+    if let Ok(file) = from_bytes(data, &Limits::new(LIMIT)) {
         listed_as_read(data, &file);
         for g in file.grids() {
             let _meta = g.meta();
@@ -112,7 +112,7 @@ fuzz_target!(|data: &[u8]| {
     // A fixed box about the origin, and one the input's tail chooses.
     let extents = [Some(Bounds::Box { min: [-64; 3], max: [64; 3] }), extent_of(data)];
     for (i, extent) in (0..=grids).flat_map(|i| extents.iter().flatten().map(move |e| (i, *e))) {
-        if let Ok(r) = region_from_bytes(data, i, extent, Limits::new(LIMIT)) {
+        if let Ok(r) = region_from_bytes(data, i, extent, &Limits::new(LIMIT)) {
             region::<f32>(&r);
             region::<f64>(&r);
             region::<u8>(&r);

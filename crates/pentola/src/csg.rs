@@ -47,7 +47,7 @@ impl Join {
 
 /// How a Boolean joins its operands: hard by default, or blended by a rolling ball
 /// (`with_round`) or chamfered by a bevel (`with_bevel`), each in the SDFs' unit.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct Options {
     join: Join,

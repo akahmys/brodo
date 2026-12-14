@@ -55,7 +55,7 @@ impl Grid {
         let view = GridView::<f32>::new(&bytes).unwrap();
         // Leaf numbers are the buffer's order.
         for n in t.leaf_numbers().step_by(97) {
-            assert!(view.leaf(n.get()).unwrap().iter().zip(f.leaf(t, n).unwrap()).all(|(a, b)| a.to_bits() == b.to_bits()));
+            assert!(view.leaf(n).unwrap().iter().zip(f.leaf(t, n).unwrap()).all(|(a, b)| a.to_bits() == b.to_bits()));
         }
         let leaf_start = word(&bytes, 48) * BLOCK;
         assert_eq!(word(&bytes, 28), origins.len());

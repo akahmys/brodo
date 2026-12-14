@@ -63,7 +63,7 @@ pub enum Encoding {
 }
 
 /// How an entry is written in an archive (ADR-0035): its encoding, `Exact` by default.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 #[non_exhaustive]
 pub struct EntryOptions {
     /// How a grid's leaf values are stored; an entry of bytes is stored exact, and another
@@ -96,8 +96,23 @@ pub enum Version {
     Three,
 }
 
+impl Version {
+    /// The number docs/formats.md writes for the version.
+    pub const fn number(self) -> u32 {
+        match self {
+            Version::Two => VERSION_2,
+            Version::Three => VERSION,
+        }
+    }
+
+    /// The version a file's header names, read as 2 or 3: a reader refuses any other.
+    pub(crate) const fn read(number: u32) -> Version {
+        if number == VERSION_2 { Version::Two } else { Version::Three }
+    }
+}
+
 /// How an archive is written (ADR-0035): its version, 3 by `Default`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 #[non_exhaustive]
 pub struct WriteOptions {
     /// The format version written.

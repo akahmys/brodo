@@ -203,7 +203,7 @@ impl Data {
                 "dilate",
                 1,
                 Box::new(|| {
-                    Ok(dilate(t, Morphology::new(Connectivity::TwentySix, STEPS))?.0.leaf_count()
+                    Ok(dilate(t, &Morphology::new(Connectivity::TwentySix, STEPS))?.0.leaf_count()
                         as f64)
                 }),
             ),
@@ -211,7 +211,7 @@ impl Data {
                 "erode",
                 1,
                 Box::new(|| {
-                    Ok(erode(t, Morphology::new(Connectivity::TwentySix, STEPS))?.0.leaf_count()
+                    Ok(erode(t, &Morphology::new(Connectivity::TwentySix, STEPS))?.0.leaf_count()
                         as f64)
                 }),
             ),

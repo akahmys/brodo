@@ -27,11 +27,11 @@ fn refusals(t: &Topology, f: &Field<f32>) -> Vec<(&'static str, String)> {
     for k in [0, 1] {
         out.push((
             "dilate_values",
-            format!("{:?}", dilate_values(t, f, Morphology::new(conn, k)).err()),
+            format!("{:?}", dilate_values(t, f, &Morphology::new(conn, k)).err()),
         ));
         out.push((
             "erode_values",
-            format!("{:?}", erode_values(t, f, Morphology::new(conn, k)).err()),
+            format!("{:?}", erode_values(t, f, &Morphology::new(conn, k)).err()),
         ));
     }
     out

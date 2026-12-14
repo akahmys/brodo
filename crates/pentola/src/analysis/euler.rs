@@ -14,7 +14,7 @@ use rayon::prelude::*;
 use super::Connectivity;
 use brodo::field::{Field, Value};
 use brodo::gather::{GATHER_EDGE, GATHER_VOXELS, gather};
-use brodo::manifest::Offset;
+use brodo::topology::Offset;
 use brodo::topology::{LeafNumber, Location, Path, TileNumber, Topology};
 use brodo::tree::Coord;
 

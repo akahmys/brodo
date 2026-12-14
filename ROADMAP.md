@@ -32,8 +32,14 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   survey (2026-12-14), whose three gaps the owner took before 3.0.0: mestolo reading a
   pipe, `-` for standard input and output, and a format version chosen by
   `--format-version` and told by `info`, `CacheFile::version` and `Listing::version`
-  (ADR-0050's and ADR-0067's amendments of 2026-12-14). Next: the retrospective and
-  refactoring. Issue 36 stays held (§4).
+  (ADR-0050's and ADR-0067's amendments of 2026-12-14); and a review of what only a
+  major release can change (2026-12-14), whose seven findings the owner took: zerocopy
+  out of `Value`'s bounds, colino's `Limits` without `Default`, settings by reference and
+  not `Copy` (CODING.md Rule 22), the versions read as `Version`s, `label`'s and
+  `flood_fill`'s condition `Sync`, a view's numbers the topology's, and `Offset` in
+  `topology` (ADR-0014's, ADR-0026's, ADR-0029's, ADR-0035's, ADR-0042's and ADR-0067's
+  amendments of 2026-12-14). Next: the retrospective and refactoring. Issue 36 stays
+  held (§4).
 
 ## 2. Milestones
 
@@ -99,6 +105,9 @@ entries ([Issue 37](https://github.com/akahmys/brodo/issues/37)); `owner-approve
       does not take is refused (ADR-0050 amended)
 - [x] T14 API survey across all four crates and `mestolo`'s command line (TESTING.md T14):
       the gaps found taken (ADR-0050's and ADR-0067's amendments of 2026-12-14)
+- [x] A review of what only a major release can change, its findings taken
+      (ADR-0014's, ADR-0026's, ADR-0029's, ADR-0035's, ADR-0042's and ADR-0067's
+      amendments of 2026-12-14)
 - [ ] The retrospective and refactoring (PLANNING.md §7)
 - [ ] Closing checks chosen by the owner, fuzzing (TESTING.md T6) among them since
       untrusted-input readers change

@@ -53,9 +53,9 @@ fn reads_as(view: &GridView<'_, f32>, t: &Topology, f: &Field<f32>) {
     for v in probes(t) {
         assert_eq!(view.get(v).unwrap().to_bits(), f.value_at(t, v).unwrap().to_bits(), "at {v:?}");
     }
-    for (k, n) in (0_u32..).zip(t.leaf_numbers()) {
+    for n in t.leaf_numbers() {
         let bits = |l: &[f32; 512]| l.map(f32::to_bits);
-        assert_eq!(bits(view.leaf(k).unwrap()), bits(f.leaf(t, n).unwrap()));
+        assert_eq!(bits(view.leaf(n).unwrap()), bits(f.leaf(t, n).unwrap()));
     }
 }
 
@@ -70,7 +70,7 @@ fn miri_a_frozen_grid_reads_in_place() {
 fn miri_a_cache_files_bytes_read_in_place() {
     let (t, f) = grid();
     let meta = GridMeta::new("probe", [1.0; 3], "voxel").unwrap();
-    let bytes = to_bytes(&[CacheEntry::new(&meta, &t, &f).unwrap()], WriteOptions::new()).unwrap();
+    let bytes = to_bytes(&[CacheEntry::new(&meta, &t, &f).unwrap()], &WriteOptions::new()).unwrap();
     let file = brodo::cache::from_bytes(&bytes).unwrap();
     assert_eq!(file.grids()[0].meta(), &meta);
     reads_as(&file.grids()[0].view::<f32>().unwrap(), &t, &f);

@@ -38,8 +38,8 @@ colino = "2"
 pentola = "2"
 ```
 
-- zerocopy 0.8 is a public dependency: a type of your own that a field holds implements
-  `brodo::field::Value`, whose bounds are zerocopy's traits it derives.
+- A type of your own that a field holds implements `brodo::field::Value`, which asks only
+  `Copy`, `Send`, `Sync` and a comparison by bits; no dependency's trait is in brodo's API.
 - They need Rust 1.98 or later, and build for 64-bit, little-endian targets alone, which
   the frozen layout reads in place. Their tests run on Linux (x86-64), macOS (arm64) and
   Windows (x86-64) after each push.

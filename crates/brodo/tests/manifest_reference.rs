@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use brodo::manifest::Offset;
+use brodo::topology::Offset;
 use brodo::topology::{LeafNumber, Location, TileNumber, Topology};
 use brodo::tree::{Coord, TileLevel};
 use proptest::prelude::*;

@@ -18,6 +18,7 @@ use brodo::field::Field;
 use brodo::field::Stored;
 use brodo::hermite::HermiteView;
 use brodo::meta::Bounds;
+use brodo::topology::LeafNumber;
 use brodo::tree::TileLevel;
 use brodo::view::{GridView, ViewLocation};
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout};
@@ -50,7 +51,7 @@ const GOLDEN: &[&str] = &[
 fn cache_file(bytes: &[u8]) -> Result<CacheFile, brodo::error::CacheError> {
     #[cfg(feature = "archive")]
     if bytes.starts_with(b"BRDA") {
-        return brodo::archive::from_bytes(bytes, Limits::new(u64::MAX));
+        return brodo::archive::from_bytes(bytes, &Limits::new(u64::MAX));
     }
     brodo::cache::from_bytes(bytes)
 }
@@ -128,8 +129,9 @@ fn same_values<T: Stored>(view: &GridView<'_, T>, lines: &[String]) {
             "background" => assert_eq!(w[1], hex(view.background().as_bytes()), "background"),
             "leaf" => {
                 let at = coord(&w[1..4]);
-                assert_eq!(view.locate(at).unwrap(), ViewLocation::Leaf(leaves), "leaf at {at:?}");
-                assert_eq!(w[4], hex(view.leaf(leaves).unwrap().as_bytes()), "leaf {leaves}");
+                let n = LeafNumber::new(leaves);
+                assert_eq!(view.locate(at).unwrap(), ViewLocation::Leaf(n), "leaf at {at:?}");
+                assert_eq!(w[4], hex(view.leaf(n).unwrap().as_bytes()), "leaf {leaves}");
                 leaves += 1;
             }
             "voxel" => {
@@ -315,7 +317,7 @@ fn golden_set_as(edit: impl Fn(usize, &mut BTreeMap<String, String>)) -> Vec<Cac
     let g = file.grids()[0];
     let mut meta = g.meta().clone();
     edit(0, &mut meta.extra);
-    let (t, signs) = g.thaw(Limits::new(u64::MAX)).unwrap();
+    let (t, signs) = g.thaw(&Limits::new(u64::MAX)).unwrap();
     let signs = Field::<u8>::try_from(signs).unwrap();
     let b = file.bytes_entries()[0];
     let mut extra = b.extra.clone();
@@ -352,7 +354,7 @@ fn the_document_s_reader_finds_the_sets_the_crates_find() {
     for ((entries, name), expected) in
         [(beside, "beside.bin"), (alone, "alone.bin")].into_iter().zip(expected)
     {
-        let bytes = brodo::cache::to_bytes(&entries, brodo::cache::WriteOptions::new()).unwrap();
+        let bytes = brodo::cache::to_bytes(&entries, &brodo::cache::WriteOptions::new()).unwrap();
         let path = dir.join(name);
         std::fs::write(&path, &bytes).unwrap();
         let ours = crates_read(&bytes);
@@ -448,8 +450,10 @@ const BOXES: [[i32; 6]; 6] = [
 fn crates_region(bytes: &[u8], index: usize, b: [i32; 6]) -> Option<Vec<String>> {
     fn lines<T: Stored>(r: &brodo::archive::Region, b: [i32; 6]) -> Vec<String> {
         let view = r.view::<T>().unwrap();
-        let mut out: Vec<String> =
-            view.leaves().map(|(n, o)| format!("leaf {n} {} {} {}", o[0], o[1], o[2])).collect();
+        let mut out: Vec<String> = view
+            .leaves()
+            .map(|(n, o)| format!("leaf {} {} {} {}", n.get(), o[0], o[1], o[2]))
+            .collect();
         for z in b[2]..=b[5] {
             for y in b[1]..=b[4] {
                 for x in b[0]..=b[3] {
@@ -461,7 +465,7 @@ fn crates_region(bytes: &[u8], index: usize, b: [i32; 6]) -> Option<Vec<String>>
         out
     }
     let extent = Bounds::Box { min: [b[0], b[1], b[2]], max: [b[3], b[4], b[5]] };
-    let r = region_from_bytes(bytes, index, extent, Limits::new(u64::MAX)).ok()?;
+    let r = region_from_bytes(bytes, index, extent, &Limits::new(u64::MAX)).ok()?;
     Some(match r.value_type().code() {
         1 => lines::<f32>(&r, b),
         2 => lines::<f64>(&r, b),
@@ -563,7 +567,7 @@ fn archive_with_a_shared_leaf() -> Vec<u8> {
     let entry = CacheEntry::new(&meta, &t, &Field::new(&t, 1.0_f32)).unwrap();
     // The writer's rules refuse a shared leaf (§2.5, rule 11), a region's read among them.
     let grids = [(&entry, brodo::archive::EntryOptions::default())];
-    let bytes = brodo::archive::to_bytes(&grids, brodo::archive::WriteOptions::new()).unwrap();
+    let bytes = brodo::archive::to_bytes(&grids, &brodo::archive::WriteOptions::new()).unwrap();
     let word = |b: &[u8], at: usize| u32::from_le_bytes(b[at..at + 4].try_into().unwrap()) as usize;
     // The one entry's directory entry, before the last block: its chunk table and count.
     let d = bytes.len() - 64;

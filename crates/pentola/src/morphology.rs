@@ -123,7 +123,7 @@ fn around(lo: [i64; 3], side: i64, k: u32, conn: Connectivity, mut visit: impl F
 
 /// How far, and by which neighbours, a morphology reaches (ADR-0035): taken by `dilate`,
 /// `erode`, `dilate_values` and `erode_values`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct Morphology {
     /// The neighbours one step reaches.
@@ -160,7 +160,7 @@ impl Morphology {
 /// by those of the box holding the regions grown by k's reach and kept to the range,
 /// whichever is fewer: one whose leaves would fit may be refused when that bound does not.
 /// One that merely needs more memory than there is is not refused.
-pub fn dilate(t: &Topology, m: Morphology) -> Result<(Topology, Remap), TreeError> {
+pub fn dilate(t: &Topology, m: &Morphology) -> Result<(Topology, Remap), TreeError> {
     let (conn, k) = (m.connectivity, m.steps);
     within_count(&regions(t)?, k)?;
     let mut e = t.edit();
@@ -242,7 +242,7 @@ fn near_background(
 /// background cell, the space beyond
 /// the `i32` range counted as background; a larger tile is split where its cells within
 /// reach must go.
-pub fn erode(t: &Topology, m: Morphology) -> Result<(Topology, Remap), TreeError> {
+pub fn erode(t: &Topology, m: &Morphology) -> Result<(Topology, Remap), TreeError> {
     let (conn, k) = (m.connectivity, m.steps);
     // Every cell of the box holding the regions lies within its widest side's steps of the
     // background beyond it: a larger k removes no more.

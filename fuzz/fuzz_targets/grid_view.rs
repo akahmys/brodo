@@ -20,7 +20,6 @@ use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout};
 #[repr(C, align(32))]
 struct Block([u8; 32]);
 
-
 /// Reads, thaws and compares any view of `bytes` as a grid of `T` accepts: its voxels, its
 /// leaves and one beyond them, its values on its own topology and on an empty one.
 fn exercise<T: Stored>(bytes: &[u8]) {
@@ -30,7 +29,7 @@ fn exercise<T: Stored>(bytes: &[u8]) {
     }
     let count = u32::try_from(view.leaf_count()).unwrap_or(u32::MAX);
     for n in [0, count / 2, count.saturating_sub(1), count] {
-        let _leaf = view.leaf(n);
+        let _leaf = view.leaf(brodo::topology::LeafNumber::new(n));
     }
     if let Ok((t, _)) = view.thaw() {
         let _again = view.thaw_on(&t);

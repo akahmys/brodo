@@ -275,11 +275,11 @@ fn a_conversion_read_back_gives_the_same_report() {
     options.accuracy = Accuracy::Approximate { beta: 3.0 };
     let c = convert(&mesh, &options).unwrap();
     let bytes =
-        to_bytes(&[CacheEntry::new(&c.meta, &c.topology, &c.field).unwrap()], WriteOptions::new())
+        to_bytes(&[CacheEntry::new(&c.meta, &c.topology, &c.field).unwrap()], &WriteOptions::new())
             .unwrap();
     let file = from_bytes(&bytes).unwrap();
     let grid = &file.grids()[0];
-    let (t, f) = grid.thaw(Limits::new(u64::MAX)).unwrap();
+    let (t, f) = grid.thaw(&Limits::new(u64::MAX)).unwrap();
     let AnyField::F32(f) = f else { panic!("not f32") };
     let back = Converted::from_parts(t, f, grid.meta().clone(), c.sign, c.accuracy).unwrap();
     let points = [("hole".to_owned(), [0.0, 0.0, 0.0]), ("ring".to_owned(), [2.0, 0.0, 0.0])];

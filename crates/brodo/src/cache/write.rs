@@ -73,8 +73,23 @@ pub enum Version {
     Three,
 }
 
+impl Version {
+    /// The number docs/formats.md writes for the version.
+    pub const fn number(self) -> u32 {
+        match self {
+            Version::Two => VERSION_2,
+            Version::Three => VERSION,
+        }
+    }
+
+    /// The version a file's header names, read as 2 or 3: a reader refuses any other.
+    pub(crate) const fn read(number: u32) -> Version {
+        if number == VERSION_2 { Version::Two } else { Version::Three }
+    }
+}
+
 /// How a cache file is written (ADR-0035): its version, 3 by `Default`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 #[non_exhaustive]
 pub struct WriteOptions {
     /// The format version written.
@@ -95,7 +110,7 @@ impl WriteOptions {
 }
 
 /// The bytes of a cache file holding `entries`, in order, written by `options`.
-pub fn to_bytes(entries: &[CacheEntry], options: WriteOptions) -> Result<Vec<u8>, CacheError> {
+pub fn to_bytes(entries: &[CacheEntry], options: &WriteOptions) -> Result<Vec<u8>, CacheError> {
     let out = std::io::Cursor::new(Vec::new());
     Ok(whole(out, entries, options.version)?.into_inner())
 }
@@ -307,7 +322,7 @@ pub struct StreamWriter<W: std::io::Write> {
 impl<W: std::io::Write> StreamWriter<W> {
     /// Begins a cache file on `out`, written by `options`, its header written. Version 2,
     /// whose directory comes first, is refused, `CacheError::Streamed`.
-    pub fn new(out: W, options: WriteOptions) -> Result<Self, CacheError> {
+    pub fn new(out: W, options: &WriteOptions) -> Result<Self, CacheError> {
         streamed(options.version)?;
         Ok(Self { sink: Sink::begin(out, top(Version::Three, 0)?, 0)? })
     }
@@ -351,7 +366,7 @@ impl Writer {
     /// Begins a cache file at `path`, written by `options`: its hidden file made new and
     /// its header written. Version 2, whose directory comes first, is refused,
     /// `CacheError::Streamed`, before the hidden file is made.
-    pub fn create(path: &Path, options: WriteOptions) -> Result<Self, CacheError> {
+    pub fn create(path: &Path, options: &WriteOptions) -> Result<Self, CacheError> {
         streamed(options.version)?;
         let (file, out) = Hidden::create(path)?;
         Ok(Self { stream: StreamWriter::new(out, options)?, file })
@@ -382,7 +397,11 @@ static WRITES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(
 /// a process mapping the old file among them, sees the old file or the new one whole, and a
 /// write that fails leaves the old one. The directory must be writable; a process killed
 /// while writing may leave the hidden file behind.
-pub fn write(path: &Path, entries: &[CacheEntry], options: WriteOptions) -> Result<(), CacheError> {
+pub fn write(
+    path: &Path,
+    entries: &[CacheEntry],
+    options: &WriteOptions,
+) -> Result<(), CacheError> {
     let (file, out) = Hidden::create(path)?;
     let out = whole(out, entries, options.version)?;
     file.commit(out)?;

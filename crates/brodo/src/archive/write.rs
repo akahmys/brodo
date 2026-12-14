@@ -217,7 +217,7 @@ fn whole<W: std::io::Write + std::io::Seek>(
 /// another encoding for one is refused, `NotQuantised`.
 pub fn to_bytes(
     grids: &[(&CacheEntry, EntryOptions)],
-    options: WriteOptions,
+    options: &WriteOptions,
 ) -> Result<Vec<u8>, CacheError> {
     bytes_with(&encodings(grids), cuts, options.version)
 }
@@ -232,7 +232,7 @@ fn encodings<'a>(grids: &[(&'a CacheEntry, EntryOptions)]) -> Vec<(&'a CacheEntr
 pub fn write(
     path: &Path,
     grids: &[(&CacheEntry, EntryOptions)],
-    options: WriteOptions,
+    options: &WriteOptions,
 ) -> Result<(), CacheError> {
     let (file, out) = Hidden::create(path)?;
     let out = whole(out, &encodings(grids), cuts, options.version)?;
@@ -252,7 +252,7 @@ pub struct StreamWriter<W: std::io::Write> {
 impl<W: std::io::Write> StreamWriter<W> {
     /// Begins an archive on `out`, written by `options`, its header written. Version 2,
     /// whose directory comes first, is refused, `CacheError::Streamed`.
-    pub fn new(out: W, options: WriteOptions) -> Result<Self, CacheError> {
+    pub fn new(out: W, options: &WriteOptions) -> Result<Self, CacheError> {
         streamed(options.version)?;
         Ok(Self { sink: Sink::begin(out, top(Version::Three, 0)?, 0)? })
     }
@@ -261,7 +261,7 @@ impl<W: std::io::Write> StreamWriter<W> {
     /// encoding. An entry refused for itself, as `to_bytes` refuses one, naming the place
     /// it would take, is not written, and the writer goes on; after an error writing,
     /// every call is refused, `WriterFailed`.
-    pub fn push(&mut self, entry: &CacheEntry, options: EntryOptions) -> Result<(), CacheError> {
+    pub fn push(&mut self, entry: &CacheEntry, options: &EntryOptions) -> Result<(), CacheError> {
         push_to(&mut self.sink, entry, options.encoding, cuts)
     }
 
@@ -298,14 +298,14 @@ impl Writer {
     /// Begins an archive at `path`, written by `options`: its hidden file made new and its
     /// header written. Version 2, whose directory comes first, is refused,
     /// `CacheError::Streamed`, before the hidden file is made.
-    pub fn create(path: &Path, options: WriteOptions) -> Result<Self, CacheError> {
+    pub fn create(path: &Path, options: &WriteOptions) -> Result<Self, CacheError> {
         streamed(options.version)?;
         let (file, out) = Hidden::create(path)?;
         Ok(Self { stream: StreamWriter::new(out, options)?, file })
     }
 
     /// Writes `entry` as the next entry, as `StreamWriter::push` does.
-    pub fn push(&mut self, entry: &CacheEntry, options: EntryOptions) -> Result<(), CacheError> {
+    pub fn push(&mut self, entry: &CacheEntry, options: &EntryOptions) -> Result<(), CacheError> {
         self.stream.push(entry, options)
     }
 

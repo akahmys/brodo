@@ -4,9 +4,9 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use super::Encoding;
 use super::check::{find, places};
 use super::source::{Pieces, Source};
+use super::{Encoding, Version};
 use crate::Limits;
 use crate::cache::KIND_BYTES;
 use crate::cache::read::{decode_bytes_meta, decode_meta, value_type_of, within_blocks};
@@ -25,10 +25,9 @@ pub struct Listing {
 }
 
 impl Listing {
-    /// The archive's format version: 3, or 2 for an archive of that version
-    /// (docs/formats.md §8, §8.8).
-    pub fn version(&self) -> u32 {
-        self.version
+    /// The archive's format version (docs/formats.md §8, §8.8), to write it back at.
+    pub fn version(&self) -> Version {
+        Version::read(self.version)
     }
 
     /// The grids, in the file's order, numbered among themselves as `GridEntry::index`
@@ -106,7 +105,7 @@ pub struct ListedBytes {
 /// all: more is refused by the lengths the archive states, before it is read (ADR-0016,
 /// ADR-0036). The padding of a chunk is not checked (docs/formats.md §8.7). A file that
 /// cannot be read at an offset, a pipe among them, is refused by the error reading it gives.
-pub fn list(path: &Path, limits: Limits) -> Result<Listing, CacheError> {
+pub fn list(path: &Path, limits: &Limits) -> Result<Listing, CacheError> {
     let limit = limits.bytes;
     list_in(&Pieces::open(path, limit)?)
 }

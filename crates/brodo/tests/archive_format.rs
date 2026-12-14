@@ -20,7 +20,7 @@ use brodo::cache::{self, CacheEntry, CacheFile};
 use brodo::error::{CacheError, FormatError};
 use brodo::field::{Field, Value, ValueType};
 use brodo::meta::{Bounds, GridMeta};
-use brodo::topology::Topology;
+use brodo::topology::{LeafNumber, Topology};
 use brodo::tree::{Coord, TileLevel};
 use brodo::view::ViewLocation;
 use brodo::{Limits, archive};
@@ -127,10 +127,10 @@ fn version_2() -> archive::WriteOptions {
 fn format_version_2_keeps_its_bytes() {
     let (e, g) = (all_entries(), golden_entries());
     let v2 = [
-        (to_bytes(&exact(&e), version_2()).unwrap(), V2_ALL, GOLDEN_2, "archive_v2.bin"),
-        (to_bytes(&exact(&g), version_2()).unwrap(), V2_GRIDS, GOLDEN, "archive_v2_grids.bin"),
+        (to_bytes(&exact(&e), &version_2()).unwrap(), V2_ALL, GOLDEN_2, "archive_v2.bin"),
+        (to_bytes(&exact(&g), &version_2()).unwrap(), V2_GRIDS, GOLDEN, "archive_v2_grids.bin"),
         (
-            to_bytes(&encoded(&quantised(&g)), version_2()).unwrap(),
+            to_bytes(&encoded(&quantised(&g)), &version_2()).unwrap(),
             V2_QUANTISED,
             QUANTISED,
             "archive_v2_quantised.bin",
@@ -139,24 +139,27 @@ fn format_version_2_keeps_its_bytes() {
     for (bytes, golden, three, name) in v2 {
         keeps(&bytes, golden, name);
         let (a, b) = (
-            from_bytes(golden, Limits::new(u64::MAX)).unwrap(),
-            from_bytes(three, Limits::new(u64::MAX)).unwrap(),
+            from_bytes(golden, &Limits::new(u64::MAX)).unwrap(),
+            from_bytes(three, &Limits::new(u64::MAX)).unwrap(),
         );
-        assert_eq!((a.version(), b.version(), a.grids().len()), (2, 3, b.grids().len()));
+        assert_eq!(
+            (a.archive_version(), b.archive_version(), a.version(), a.grids().len()),
+            (Some(Version::Two), Some(Version::Three), None, b.grids().len())
+        );
         for (x, y) in a.grids().iter().zip(b.grids()) {
             assert_eq!((x.meta(), x.bounds(), x.encoding()), (y.meta(), y.bounds(), y.encoding()));
         }
         let path = scratch::dir().join(name);
         std::fs::write(&path, golden).unwrap();
-        let at = read(&path, Limits::new(u64::MAX)).unwrap();
-        assert_eq!((at.version(), at.grids().len()), (2, b.grids().len()));
-        let listed = list(&path, Limits::new(u64::MAX)).unwrap();
-        assert_eq!((listed.version(), listed.grids().len()), (2, b.grids().len()));
-        assert_eq!(list_from_bytes(three).unwrap().version(), 3);
+        let at = read(&path, &Limits::new(u64::MAX)).unwrap();
+        assert_eq!((at.archive_version(), at.grids().len()), (Some(Version::Two), b.grids().len()));
+        let listed = list(&path, &Limits::new(u64::MAX)).unwrap();
+        assert_eq!((listed.version(), listed.grids().len()), (Version::Two, b.grids().len()));
+        assert_eq!(list_from_bytes(three).unwrap().version().number(), 3);
         read_both(golden, u64::MAX, true).unwrap();
     }
     let path = scratch::dir().join("written_v2.brda");
-    write(&path, &exact(&e), version_2()).unwrap();
+    write(&path, &exact(&e), &version_2()).unwrap();
     assert!(std::fs::read(&path).unwrap() == V2_ALL);
 }
 
@@ -166,13 +169,17 @@ fn format_version_2_keeps_its_bytes() {
 #[test]
 fn format_version_3_keeps_its_bytes() {
     let e = all_entries();
-    let bytes = to_bytes(&exact(&e), archive::WriteOptions::new()).unwrap();
+    let bytes = to_bytes(&exact(&e), &archive::WriteOptions::new()).unwrap();
     keeps(&bytes, GOLDEN_2, "archive_v3.bin");
-    let file = from_bytes(GOLDEN_2, Limits::new(u64::MAX)).unwrap();
+    let file = from_bytes(GOLDEN_2, &Limits::new(u64::MAX)).unwrap();
     let cached =
-        brodo::cache::from_bytes(&cache::to_bytes(&e, cache::WriteOptions::new()).unwrap())
+        brodo::cache::from_bytes(&cache::to_bytes(&e, &cache::WriteOptions::new()).unwrap())
             .unwrap();
-    assert_eq!((file.version(), file.grids().len()), (cached.version(), cached.grids().len()));
+    assert_eq!(
+        (file.archive_version(), file.version(), file.grids().len()),
+        (Some(archive::Version::Three), None, cached.grids().len())
+    );
+    assert_eq!(cached.version(), Some(cache::Version::Three));
     assert!(file.bytes_entries()[0].bytes == b"brodo, 2026");
     assert_eq!(file.bytes_entries()[0].name, cached.bytes_entries()[0].name);
     for i in 0..2 {
@@ -181,20 +188,20 @@ fn format_version_3_keeps_its_bytes() {
     let large: Vec<u8> = (0..600_000_u32).map(|i| (i % 251) as u8).collect();
     let big = [CacheEntry::bytes("large", Default::default(), large.clone()).unwrap()];
     let read = from_bytes(
-        &to_bytes(&exact(&big), archive::WriteOptions::new()).unwrap(),
-        Limits::new(u64::MAX),
+        &to_bytes(&exact(&big), &archive::WriteOptions::new()).unwrap(),
+        &Limits::new(u64::MAX),
     )
     .unwrap();
     assert!(read.bytes_entries()[0].bytes == large.as_slice());
-    let packed = to_bytes(&exact(&big), archive::WriteOptions::new()).unwrap();
+    let packed = to_bytes(&exact(&big), &archive::WriteOptions::new()).unwrap();
     assert_eq!(word(&packed, dir(&packed, 0) + 3), 3, "chunks of 8192, 8192 and the rest");
     let encoded =
-        to_bytes(&encoded(&[(&big[0], Encoding::Binary16)]), archive::WriteOptions::new());
+        to_bytes(&encoded(&[(&big[0], Encoding::Binary16)]), &archive::WriteOptions::new());
     assert!(matches!(encoded, Err(CacheError::NotQuantised { index: 0, value_type: None })));
     let mut one = GOLDEN_2.to_vec();
     one[4..8].copy_from_slice(&1_u32.to_le_bytes());
     assert!(matches!(
-        from_bytes(&one, Limits::new(u64::MAX)),
+        from_bytes(&one, &Limits::new(u64::MAX)),
         Err(CacheError::UnsupportedVersion(1))
     ));
 }
@@ -253,12 +260,12 @@ fn an_archive_reads_as_the_cache_file_of_the_same_grids() {
         let coords: Vec<Coord> = (0..leaves).map(|i| [8 * i, 0, 8 * (i % 5)]).collect();
         let t = build(&coords, &[(TileLevel::Upper, [0, 4096, 0])]);
         let archived = from_bytes(
-            &to_bytes(&exact(&e), archive::WriteOptions::new()).unwrap(),
-            Limits::new(u64::MAX),
+            &to_bytes(&exact(&e), &archive::WriteOptions::new()).unwrap(),
+            &Limits::new(u64::MAX),
         )
         .unwrap();
         let cached =
-            brodo::cache::from_bytes(&cache::to_bytes(&e, cache::WriteOptions::new()).unwrap())
+            brodo::cache::from_bytes(&cache::to_bytes(&e, &cache::WriteOptions::new()).unwrap())
                 .unwrap();
         same(&archived, &cached, &t);
     }
@@ -271,13 +278,13 @@ fn the_same_grids_give_the_same_bytes_whatever_the_threads() {
     let e = row(1300);
     let on = |n: usize| {
         let pool = rayon::ThreadPoolBuilder::new().num_threads(n).build().unwrap();
-        pool.install(|| to_bytes(&exact(&e), archive::WriteOptions::new()).unwrap())
+        pool.install(|| to_bytes(&exact(&e), &archive::WriteOptions::new()).unwrap())
     };
     let one = on(1);
     assert_eq!(on(8), one);
     let file = |n: usize| {
         let pool = rayon::ThreadPoolBuilder::new().num_threads(n).build().unwrap();
-        pool.install(|| from_bytes(&one, Limits::new(u64::MAX)).unwrap())
+        pool.install(|| from_bytes(&one, &Limits::new(u64::MAX)).unwrap())
     };
     let coords: Vec<Coord> = (0..1300).map(|i| [8 * i, 0, 8 * (i % 5)]).collect();
     same(&file(1), &file(8), &build(&coords, &[(TileLevel::Upper, [0, 4096, 0])]));
@@ -286,23 +293,23 @@ fn the_same_grids_give_the_same_bytes_whatever_the_threads() {
 #[test]
 fn an_archive_of_grids_keeps_its_bytes_and_a_file_round_trips() {
     keeps(
-        &to_bytes(&exact(&golden_entries()), archive::WriteOptions::new()).unwrap(),
+        &to_bytes(&exact(&golden_entries()), &archive::WriteOptions::new()).unwrap(),
         GOLDEN,
         "archive_v3_grids.bin",
     );
     let path = scratch::dir().join("archive_grids.brda");
     // A file an earlier run left must not stand in for this one's.
     let _absent = std::fs::remove_file(&path);
-    write(&path, &exact(&golden_entries()), archive::WriteOptions::new()).unwrap();
+    write(&path, &exact(&golden_entries()), &archive::WriteOptions::new()).unwrap();
     let cached = brodo::cache::from_bytes(
-        &cache::to_bytes(&golden_entries(), cache::WriteOptions::new()).unwrap(),
+        &cache::to_bytes(&golden_entries(), &cache::WriteOptions::new()).unwrap(),
     )
     .unwrap();
     let t = build(
         &[[-1, 0, 0], [4096, 7, 9]],
         &[(TileLevel::Lower, [8, 8, 8]), (TileLevel::Root, [0, 8192, 0])],
     );
-    same(&read(&path, Limits::new(u64::MAX)).unwrap(), &cached, &t);
+    same(&read(&path, &Limits::new(u64::MAX)).unwrap(), &cached, &t);
 }
 
 /// What `file` holds: the cache file of its grids, then its entries of bytes, and each
@@ -311,7 +318,7 @@ fn held(file: &CacheFile) -> (Vec<u8>, Vec<Encoding>) {
     let mut e: Vec<CacheEntry> = file.grids().into_iter().map(CacheEntry::copy).collect();
     e.extend(file.bytes_entries().into_iter().map(CacheEntry::copy_bytes));
     (
-        cache::to_bytes(&e, cache::WriteOptions::new()).unwrap(),
+        cache::to_bytes(&e, &cache::WriteOptions::new()).unwrap(),
         file.grids().iter().map(|g| g.encoding()).collect(),
     )
 }
@@ -322,10 +329,12 @@ fn held(file: &CacheFile) -> (Vec<u8>, Vec<Encoding>) {
 fn read_both(bytes: &[u8], limit: u64, named: bool) -> Result<CacheFile, CacheError> {
     let path = scratch::dir().join("read_both.brda");
     std::fs::write(&path, bytes).unwrap();
-    let at_path = read(&path, Limits::new(limit));
-    let whole = from_bytes(bytes, Limits::new(limit));
+    let at_path = read(&path, &Limits::new(limit));
+    let whole = from_bytes(bytes, &Limits::new(limit));
     match (&whole, &at_path) {
-        (Ok(a), Ok(b)) => assert_eq!((a.version(), held(a)), (b.version(), held(b))),
+        (Ok(a), Ok(b)) => {
+            assert_eq!((a.archive_version(), held(a)), (b.archive_version(), held(b)))
+        }
         (Err(a), Err(b)) if named => assert_eq!(format!("{a:?}"), format!("{b:?}")),
         (Err(_), Err(_)) => {}
         (a, b) => {
@@ -357,9 +366,9 @@ fn a_read_at_a_path_gives_what_its_bytes_give() {
         GOLDEN.to_vec(),
         GOLDEN_2.to_vec(),
         QUANTISED.to_vec(),
-        to_bytes(&exact(&[]), archive::WriteOptions::new()).unwrap(),
-        to_bytes(&exact(&many), archive::WriteOptions::new()).unwrap(),
-        to_bytes(&encoded(&with), archive::WriteOptions::new()).unwrap(),
+        to_bytes(&exact(&[]), &archive::WriteOptions::new()).unwrap(),
+        to_bytes(&exact(&many), &archive::WriteOptions::new()).unwrap(),
+        to_bytes(&encoded(&with), &archive::WriteOptions::new()).unwrap(),
     ] {
         read_both(&bytes, u64::MAX, true).unwrap();
     }
@@ -396,14 +405,14 @@ fn cut_short(bytes: &[u8]) -> Vec<u8> {
 /// A file of no grid is its header alone (docs/formats.md §8), and is read as such.
 #[test]
 fn a_file_of_no_grid_is_its_header() {
-    assert_eq!(to_bytes(&exact(&[]), version_2()).unwrap().len(), 32);
-    let bytes = to_bytes(&exact(&[]), archive::WriteOptions::new()).unwrap();
+    assert_eq!(to_bytes(&exact(&[]), &version_2()).unwrap().len(), 32);
+    let bytes = to_bytes(&exact(&[]), &archive::WriteOptions::new()).unwrap();
     assert_eq!(bytes.len(), 64);
-    assert_eq!(from_bytes(&bytes, Limits::new(u64::MAX)).unwrap().grids().len(), 0);
+    assert_eq!(from_bytes(&bytes, &Limits::new(u64::MAX)).unwrap().grids().len(), 0);
     let mut longer = bytes.clone();
     longer.extend([0; 32]);
     assert!(matches!(
-        from_bytes(&longer, Limits::new(u64::MAX)),
+        from_bytes(&longer, &Limits::new(u64::MAX)),
         Err(CacheError::Inconsistent("end"))
     ));
 }
@@ -412,12 +421,13 @@ fn a_file_of_no_grid_is_its_header() {
 /// it is made; a file longer than it, before it is read (ADR-0036).
 #[test]
 fn the_limit_bounds_the_file_and_what_it_decompresses_into() {
-    let g = to_bytes(&exact(&golden_entries()), archive::WriteOptions::new()).unwrap();
-    let made = cache::to_bytes(&golden_entries(), cache::WriteOptions::new()).unwrap().len() as u64;
+    let g = to_bytes(&exact(&golden_entries()), &archive::WriteOptions::new()).unwrap();
+    let made =
+        cache::to_bytes(&golden_entries(), &cache::WriteOptions::new()).unwrap().len() as u64;
     assert!(made > g.len() as u64, "the golden file compresses");
-    assert!(from_bytes(&g, Limits::new(made)).is_ok());
+    assert!(from_bytes(&g, &Limits::new(made)).is_ok());
     assert!(matches!(
-        from_bytes(&g, Limits::new(made - 1)),
+        from_bytes(&g, &Limits::new(made - 1)),
         Err(CacheError::FileTooLarge { length, limit }) if length == made && limit == made - 1
     ));
     // A frozen buffer said to be 2²⁴ blocks, 512 MiB, its first chunk the more: refused by
@@ -426,18 +436,18 @@ fn the_limit_bounds_the_file_and_what_it_decompresses_into() {
     let first = (1 << 24) - (word(&g, dir(&g, 0) + 4) - word(&g, table));
     let huge = with_word(&with_word(&g, dir(&g, 0) + 4, 1 << 24), table, first);
     assert!(matches!(
-        from_bytes(&huge, Limits::new(1 << 20)),
+        from_bytes(&huge, &Limits::new(1 << 20)),
         Err(CacheError::FileTooLarge { .. })
     ));
     let path = scratch::dir().join("archive_limit.brda");
     std::fs::write(&path, &g).unwrap();
     assert!(matches!(
-        read(&path, Limits::new(g.len() as u64 - 1)),
+        read(&path, &Limits::new(g.len() as u64 - 1)),
         Err(CacheError::FileTooLarge { length, .. }) if length == g.len() as u64
     ));
     // A file of exactly the limit is read, and refused only for the cache file it makes.
     assert!(matches!(
-        read(&path, Limits::new(g.len() as u64)),
+        read(&path, &Limits::new(g.len() as u64)),
         Err(CacheError::FileTooLarge { length, .. }) if length == made
     ));
 }
@@ -473,21 +483,21 @@ fn read_of_a_fifo<T>(name: &str, read_from: impl FnOnce(&std::path::Path) -> T) 
 #[test]
 fn an_archive_longer_than_the_limit_is_refused_whatever_length_it_reports() {
     let extent = Bounds::Box { min: [0; 3], max: [7; 3] };
-    let whole = read_of_a_fifo("archive_longer.fifo", |p| read(p, Limits::new(1024)).map(|_| ()));
+    let whole = read_of_a_fifo("archive_longer.fifo", |p| read(p, &Limits::new(1024)).map(|_| ()));
     assert!(matches!(whole, Err(CacheError::FileTooLarge { limit: 1024, .. })), "{whole:?}");
     let region = read_of_a_fifo("archive_region_longer.fifo", |p| {
-        read_region(p, 0, extent, Limits::new(1024)).map(|_| ())
+        read_region(p, 0, extent, &Limits::new(1024)).map(|_| ())
     });
     assert!(matches!(region, Err(CacheError::Truncated("header"))), "{region:?}");
     let zero = std::path::Path::new("/dev/zero");
-    let zero_whole = read(zero, Limits::new(1024)).map(|_| ());
+    let zero_whole = read(zero, &Limits::new(1024)).map(|_| ());
     assert!(
         matches!(zero_whole, Err(CacheError::FileTooLarge { length: 1025, limit: 1024 })),
         "{zero_whole:?}"
     );
-    let zero_region = read_region(zero, 0, extent, Limits::new(1024)).map(|_| ());
+    let zero_region = read_region(zero, 0, extent, &Limits::new(1024)).map(|_| ());
     assert!(matches!(zero_region, Err(CacheError::Truncated("header"))), "{zero_region:?}");
-    let zero_list = list(zero, Limits::new(1024)).map(|_| ());
+    let zero_list = list(zero, &Limits::new(1024)).map(|_| ());
     assert!(matches!(zero_list, Err(CacheError::Truncated("header"))), "{zero_list:?}");
 }
 
@@ -496,7 +506,7 @@ fn each_check_refuses_its_damage() {
     let g = GOLDEN.to_vec();
     let d = dir(&g, 0);
     let read = |b: &[u8]| read_both(b, u64::MAX, true).map(|_| ());
-    let cache_file = cache::to_bytes(&golden_entries(), cache::WriteOptions::new()).unwrap();
+    let cache_file = cache::to_bytes(&golden_entries(), &cache::WriteOptions::new()).unwrap();
     assert!(matches!(read(&cache_file), Err(CacheError::BadMagic(_))));
     assert!(matches!(read(&with_word(&g, 1, 4)), Err(CacheError::UnsupportedVersion(4))));
     assert!(matches!(read(&with_word(&g, 3, 2)), Err(CacheError::Inconsistent("header"))));
@@ -585,7 +595,7 @@ proptest! {
             }
         }
         let extent = Bounds::Box { min: [-16; 3], max: [16; 3] };
-        if let Ok(region) = region_from_bytes(&bytes, 0, extent, Limits::new(1 << 24))
+        if let Ok(region) = region_from_bytes(&bytes, 0, extent, &Limits::new(1 << 24))
             && let Ok(view) = region.view::<f32>()
         {
             let _read = view.get([0, 0, 0]);
@@ -610,19 +620,19 @@ fn each_grid_read_gives_the_encoding_it_was_written_with() {
         (&e[1], Encoding::EightBit),
         (&e[2], Encoding::Exact),
     ];
-    let bytes = to_bytes(&encoded(&written), archive::WriteOptions::new()).unwrap();
+    let bytes = to_bytes(&encoded(&written), &archive::WriteOptions::new()).unwrap();
     let expected = [Encoding::Binary16, Encoding::EightBit, Encoding::Exact];
-    let file = from_bytes(&bytes, Limits::new(u64::MAX)).unwrap();
+    let file = from_bytes(&bytes, &Limits::new(u64::MAX)).unwrap();
     assert_eq!(file.grids().iter().map(|g| g.encoding()).collect::<Vec<_>>(), expected);
     let all = Bounds::Box { min: [0; 3], max: [9; 3] };
     for (i, encoding) in expected.into_iter().enumerate() {
         assert_eq!(
-            region_from_bytes(&bytes, i, all, Limits::new(u64::MAX)).unwrap().encoding(),
+            region_from_bytes(&bytes, i, all, &Limits::new(u64::MAX)).unwrap().encoding(),
             encoding
         );
     }
     let cache =
-        cache::from_bytes(&cache::to_bytes(&e, cache::WriteOptions::new()).unwrap()).unwrap();
+        cache::from_bytes(&cache::to_bytes(&e, &cache::WriteOptions::new()).unwrap()).unwrap();
     assert!(cache.grids().iter().all(|g| g.encoding() == Encoding::Exact));
 }
 
@@ -632,19 +642,20 @@ fn each_grid_read_gives_the_encoding_it_was_written_with() {
 #[test]
 fn quantised_values_keep_their_bytes_and_read_back_within_their_bounds() {
     let e = golden_entries();
-    let bytes = to_bytes(&encoded(&quantised(&e)), archive::WriteOptions::new()).unwrap();
+    let bytes = to_bytes(&encoded(&quantised(&e)), &archive::WriteOptions::new()).unwrap();
     keeps(&bytes, QUANTISED, "archive_v3_quantised.bin");
     assert!(bytes.len() < GOLDEN.len(), "quantised is smaller");
     let path = scratch::dir().join("archive_q.brda");
     let _absent = std::fs::remove_file(&path);
-    write(&path, &encoded(&quantised(&e)), archive::WriteOptions::new()).unwrap();
+    write(&path, &encoded(&quantised(&e)), &archive::WriteOptions::new()).unwrap();
     assert!(
         std::fs::read(&path).unwrap()
-            == to_bytes(&encoded(&quantised(&e)), archive::WriteOptions::new()).unwrap()
+            == to_bytes(&encoded(&quantised(&e)), &archive::WriteOptions::new()).unwrap()
     );
-    let file = read(&path, Limits::new(u64::MAX)).unwrap();
-    let exact = brodo::cache::from_bytes(&cache::to_bytes(&e, cache::WriteOptions::new()).unwrap())
-        .unwrap();
+    let file = read(&path, &Limits::new(u64::MAX)).unwrap();
+    let exact =
+        brodo::cache::from_bytes(&cache::to_bytes(&e, &cache::WriteOptions::new()).unwrap())
+            .unwrap();
     let t = build(
         &[[-1, 0, 0], [4096, 7, 9]],
         &[(TileLevel::Lower, [8, 8, 8]), (TileLevel::Root, [0, 8192, 0])],
@@ -692,7 +703,7 @@ fn a_value_its_encoding_cannot_hold_is_refused() {
         assert!(matches!(
             to_bytes(
                 &encoded(&[(&exact, encoding), (&bytes, encoding)]),
-                archive::WriteOptions::new()
+                &archive::WriteOptions::new()
             ),
             Err(CacheError::NotQuantised { index: 1, value_type: Some(ValueType::U8) })
         ));
@@ -714,7 +725,7 @@ fn a_value_its_encoding_cannot_hold_is_refused() {
             matches!(
                 to_bytes(
                     &encoded(&[(&exact, Encoding::Exact), (&g, encoding)]),
-                    archive::WriteOptions::new()
+                    &archive::WriteOptions::new()
                 ),
                 Err(CacheError::Unrepresentable(1))
             ),
@@ -728,11 +739,11 @@ fn a_value_its_encoding_cannot_hold_is_refused() {
     leaf[1] = [-f64::MAX; 3];
     let g = CacheEntry::new(&m, &t, &f).unwrap();
     assert!(matches!(
-        to_bytes(&encoded(&[(&g, Encoding::EightBit)]), archive::WriteOptions::new()),
+        to_bytes(&encoded(&[(&g, Encoding::EightBit)]), &archive::WriteOptions::new()),
         Err(CacheError::Unrepresentable(0))
     ));
     assert!(
-        to_bytes(&encoded(&[(&with(65504.0), Encoding::Binary16)]), archive::WriteOptions::new())
+        to_bytes(&encoded(&[(&with(65504.0), Encoding::Binary16)]), &archive::WriteOptions::new())
             .is_ok()
     );
 }
@@ -745,17 +756,17 @@ fn quantised_grids_give_the_same_bytes_whatever_the_threads() {
     let grids = quantised(&e);
     let on = |n: usize| {
         let pool = rayon::ThreadPoolBuilder::new().num_threads(n).build().unwrap();
-        pool.install(|| to_bytes(&encoded(&grids), archive::WriteOptions::new()).unwrap())
+        pool.install(|| to_bytes(&encoded(&grids), &archive::WriteOptions::new()).unwrap())
     };
     let one = on(1);
     assert_eq!(on(8), one);
-    let back = from_bytes(&one, Limits::new(u64::MAX)).unwrap();
+    let back = from_bytes(&one, &Limits::new(u64::MAX)).unwrap();
     let (t, f) = back.grids()[0].view::<f32>().unwrap().thaw().unwrap();
     let again = CacheEntry::new(back.grids()[0].meta(), &t, &f).unwrap();
     let first =
-        to_bytes(&encoded(&[(&e[0], Encoding::Binary16)]), archive::WriteOptions::new()).unwrap();
+        to_bytes(&encoded(&[(&e[0], Encoding::Binary16)]), &archive::WriteOptions::new()).unwrap();
     assert_eq!(
-        to_bytes(&encoded(&[(&again, Encoding::Binary16)]), archive::WriteOptions::new()).unwrap(),
+        to_bytes(&encoded(&[(&again, Encoding::Binary16)]), &archive::WriteOptions::new()).unwrap(),
         first
     );
 }
@@ -764,7 +775,7 @@ fn quantised_grids_give_the_same_bytes_whatever_the_threads() {
 #[test]
 fn an_eight_bit_grids_ranges_are_checked() {
     let q = QUANTISED.to_vec();
-    let read = |b: &[u8]| from_bytes(b, Limits::new(u64::MAX)).map(|_| ());
+    let read = |b: &[u8]| from_bytes(b, &Limits::new(u64::MAX)).map(|_| ());
     assert!(read(&q).is_ok());
     // Grid 1's directory entry is the second; its ranges follow its table's entries.
     let ranges = word(&q, dir(&q, 1) + 2) as usize * 8 + word(&q, dir(&q, 1) + 3) as usize * 2;
@@ -815,10 +826,10 @@ fn a_region_answers_within_its_box_as_the_whole_grid_does() {
     for encoding in [Encoding::Exact, Encoding::Binary16, Encoding::EightBit] {
         let bytes = to_bytes(
             &encoded(&[(&e[0], encoding), (&e[1], Encoding::Exact)]),
-            archive::WriteOptions::new(),
+            &archive::WriteOptions::new(),
         )
         .unwrap();
-        let whole = from_bytes(&bytes, Limits::new(u64::MAX)).unwrap();
+        let whole = from_bytes(&bytes, &Limits::new(u64::MAX)).unwrap();
         for (min, max) in boxes {
             same_within(&bytes, &whole, &t, min, max);
         }
@@ -826,7 +837,7 @@ fn a_region_answers_within_its_box_as_the_whole_grid_does() {
             &bytes,
             1,
             Bounds::Box { min: [0; 3], max: [9; 3] },
-            Limits::new(u64::MAX),
+            &Limits::new(u64::MAX),
         );
         let v = region.unwrap();
         assert_eq!(v.value_type(), whole.grids()[1].value_type());
@@ -838,12 +849,12 @@ fn a_region_answers_within_its_box_as_the_whole_grid_does() {
     }
     let path = scratch::dir().join("archive_region.brda");
     let _absent = std::fs::remove_file(&path);
-    write(&path, &exact(&e), archive::WriteOptions::new()).unwrap();
+    write(&path, &exact(&e), &archive::WriteOptions::new()).unwrap();
     let extent = Bounds::Box { min: [0; 3], max: [7; 3] };
-    let r = read_region(&path, 0, extent, Limits::new(u64::MAX)).unwrap();
+    let r = read_region(&path, 0, extent, &Limits::new(u64::MAX)).unwrap();
     assert_eq!(r.view::<f32>().unwrap().leaves().count(), 1);
     assert!(matches!(
-        read_region(&path, 0, extent, Limits::new(31)),
+        read_region(&path, 0, extent, &Limits::new(31)),
         Err(CacheError::FileTooLarge { .. })
     ));
 }
@@ -853,15 +864,15 @@ fn a_region_answers_within_its_box_as_the_whole_grid_does() {
 fn same_within(bytes: &[u8], whole: &CacheFile, t: &Topology, min: Coord, max: Coord) {
     let w = whole.grids()[0].view::<f32>().unwrap();
     let region =
-        region_from_bytes(bytes, 0, Bounds::Box { min, max }, Limits::new(u64::MAX)).unwrap();
+        region_from_bytes(bytes, 0, Bounds::Box { min, max }, &Limits::new(u64::MAX)).unwrap();
     assert_eq!(region.meta(), whole.grids()[0].meta());
     assert_eq!(region.bounds(), whole.grids()[0].bounds());
     assert_eq!(region.extent(), Bounds::Box { min, max });
     assert_eq!(region.value_type(), whole.grids()[0].value_type());
     let r = region.view::<f32>().unwrap();
-    let want: Vec<(u32, Coord)> = t
+    let want: Vec<(LeafNumber, Coord)> = t
         .leaf_numbers()
-        .map(|n| (n.get(), t.leaf_origin(n).unwrap()))
+        .map(|n| (n, t.leaf_origin(n).unwrap()))
         .filter(|(_, o)| meets(*o, 8, min, max))
         .collect();
     assert_eq!(r.leaves().collect::<Vec<_>>(), want, "{min:?}");
@@ -878,7 +889,7 @@ fn same_within(bytes: &[u8], whole: &CacheFile, t: &Topology, min: Coord, max: C
     for v in [[min[0] - 1, min[1], min[2]], [max[0], max[1], max[2] + 1]] {
         assert_eq!(r.get(v), Err(FormatError::OutsideRegion), "at {v:?}");
     }
-    let away = t.leaf_numbers().map(|n| n.get()).find(|n| want.iter().all(|(m, _)| m != n));
+    let away = t.leaf_numbers().find(|n| want.iter().all(|(m, _)| m != n));
     if let Some(n) = away {
         assert_eq!(r.leaf(n), Err(FormatError::OutsideRegion));
     }
@@ -906,30 +917,30 @@ fn chunk_at(bytes: &[u8], e: usize, k: usize) -> std::ops::Range<usize> {
 #[test]
 fn a_region_holds_and_checks_only_the_chunks_it_needs() {
     let e = row(1300);
-    let bytes = to_bytes(&exact(&e), archive::WriteOptions::new()).unwrap();
+    let bytes = to_bytes(&exact(&e), &archive::WriteOptions::new()).unwrap();
     // Grid 0: the nodes, three chunks of leaves, the tiles.
     assert_eq!(word(&bytes, dir(&bytes, 0) + 3), 5);
     let table = word(&bytes, dir(&bytes, 0) + 2) as usize * 8;
     let raw = |k: usize| u64::from(word(&bytes, table + 2 * k)) * 32;
     let near = Bounds::Box { min: [0; 3], max: [7; 3] };
     let held = raw(0) + raw(1) + raw(4);
-    assert!(region_from_bytes(&bytes, 0, near, Limits::new(held)).is_ok());
+    assert!(region_from_bytes(&bytes, 0, near, &Limits::new(held)).is_ok());
     assert!(matches!(
-        region_from_bytes(&bytes, 0, near, Limits::new(held - 1)),
+        region_from_bytes(&bytes, 0, near, &Limits::new(held - 1)),
         Err(CacheError::FileTooLarge { length, .. }) if length == held
     ));
     let mut broken = bytes.clone();
     broken[chunk_at(&bytes, 0, 3)].fill(0xff);
     assert!(matches!(
-        from_bytes(&broken, Limits::new(u64::MAX)),
+        from_bytes(&broken, &Limits::new(u64::MAX)),
         Err(CacheError::Decompress { index: 0, chunk: 3 })
     ));
-    let r = region_from_bytes(&broken, 0, near, Limits::new(u64::MAX)).unwrap();
+    let r = region_from_bytes(&broken, 0, near, &Limits::new(u64::MAX)).unwrap();
     assert_eq!(r.view::<f32>().unwrap().get([1, 0, 0]).unwrap().to_bits(), 0.25_f32.to_bits());
     // Leaf 1299, at z = 8 × (1299 mod 5).
     let far = Bounds::Box { min: [8 * 1299, 0, 32], max: [8 * 1299, 0, 32] };
     assert!(matches!(
-        region_from_bytes(&broken, 0, far, Limits::new(u64::MAX)),
+        region_from_bytes(&broken, 0, far, &Limits::new(u64::MAX)),
         Err(CacheError::Decompress { index: 0, chunk: 3 })
     ));
 }
@@ -945,10 +956,10 @@ fn a_refused_grid_is_named_by_its_place_among_the_grids() {
         CacheEntry::bytes("a", BTreeMap::new(), vec![1, 2, 3]).unwrap(),
         CacheEntry::new(&meta("f", &[]), &t, &f).unwrap(),
     ];
-    let g = to_bytes(&exact(&entries), archive::WriteOptions::new()).unwrap();
+    let g = to_bytes(&exact(&entries), &archive::WriteOptions::new()).unwrap();
     let extent = Bounds::Box { min: [0; 3], max: [9; 3] };
-    let whole = |b: &[u8]| from_bytes(b, Limits::new(u64::MAX)).map(|_| ());
-    let region = |b: &[u8]| region_from_bytes(b, 0, extent, Limits::new(u64::MAX)).map(|_| ());
+    let whole = |b: &[u8]| from_bytes(b, &Limits::new(u64::MAX)).map(|_| ());
+    let region = |b: &[u8]| region_from_bytes(b, 0, extent, &Limits::new(u64::MAX)).map(|_| ());
     // The grid is directory entry 1: metadata at, length, table at, chunks,
     // blocks, type, encoding, kind. Its chunks: the nodes, the leaves, the tile.
     assert_eq!(word(&g, dir(&g, 1) + 3), 3);
@@ -975,11 +986,11 @@ fn a_refused_grid_is_named_by_its_place_among_the_grids() {
         CacheEntry::new(&meta("f", &[]), &t, &f).unwrap(),
         CacheEntry::new(&meta("g", &[]), &t, &f).unwrap(),
     ];
-    let g2 = to_bytes(&exact(&two), archive::WriteOptions::new()).unwrap();
+    let g2 = to_bytes(&exact(&two), &archive::WriteOptions::new()).unwrap();
     let mut broken2 = g2.clone();
     broken2[chunk_at(&g2, 2, 0)].fill(0xff);
     assert!(matches!(
-        region_from_bytes(&broken2, 1, extent, Limits::new(u64::MAX)),
+        region_from_bytes(&broken2, 1, extent, &Limits::new(u64::MAX)),
         Err(CacheError::Decompress { index: 1, chunk: 0 })
     ));
 }
@@ -997,8 +1008,8 @@ fn a_refused_entry_of_bytes_is_named_by_its_place_among_them() {
         CacheEntry::new(&meta("f", &[]), &t, &f).unwrap(),
         CacheEntry::bytes("b", BTreeMap::new(), long).unwrap(),
     ];
-    let g = to_bytes(&exact(&entries), archive::WriteOptions::new()).unwrap();
-    let read = |b: &[u8]| from_bytes(b, Limits::new(u64::MAX)).map(|_| ());
+    let g = to_bytes(&exact(&entries), &archive::WriteOptions::new()).unwrap();
+    let read = |b: &[u8]| from_bytes(b, &Limits::new(u64::MAX)).map(|_| ());
     assert!(read(&g).is_ok());
     // "b" is directory entry 2, words 24..32: metadata at, length, table at, chunks, ...
     // Its chunks: 512 × 512 bytes, as many again, the rest.
@@ -1019,14 +1030,14 @@ fn a_refused_entry_of_bytes_is_named_by_its_place_among_them() {
 fn a_region_checks_the_archives_structure() {
     let g = GOLDEN.to_vec();
     let extent = Bounds::Box { min: [0; 3], max: [9; 3] };
-    let region = |b: &[u8]| region_from_bytes(b, 0, extent, Limits::new(u64::MAX)).map(|_| ());
+    let region = |b: &[u8]| region_from_bytes(b, 0, extent, &Limits::new(u64::MAX)).map(|_| ());
     assert!(region(&g).is_ok());
     assert!(matches!(
-        region_from_bytes(&g, 2, extent, Limits::new(u64::MAX)),
+        region_from_bytes(&g, 2, extent, &Limits::new(u64::MAX)),
         Err(CacheError::NoGrid(2))
     ));
     assert!(matches!(
-        region(&cache::to_bytes(&golden_entries(), cache::WriteOptions::new()).unwrap()),
+        region(&cache::to_bytes(&golden_entries(), &cache::WriteOptions::new()).unwrap()),
         Err(CacheError::BadMagic(_))
     ));
     assert!(matches!(region(&with_word(&g, 4, 256)), Err(CacheError::Inconsistent("header"))));
@@ -1045,17 +1056,17 @@ fn a_region_checks_the_archives_structure() {
     let mut padded = g.clone();
     padded[table] = 1;
     assert!(matches!(region(&padded), Err(CacheError::Inconsistent("padding"))));
-    let empty = region_from_bytes(&g, 0, Bounds::Empty, Limits::new(u64::MAX)).unwrap();
+    let empty = region_from_bytes(&g, 0, Bounds::Empty, &Limits::new(u64::MAX)).unwrap();
     let view = empty.view::<f32>().unwrap();
     assert_eq!(view.leaves().count(), 0);
     assert_eq!(view.locate([0, 0, 0]), Err(FormatError::OutsideRegion));
     let full =
-        region_from_bytes(&g, 0, Bounds::Box { min: [-9; 3], max: [9; 3] }, Limits::new(u64::MAX));
+        region_from_bytes(&g, 0, Bounds::Box { min: [-9; 3], max: [9; 3] }, &Limits::new(u64::MAX));
     let full = full.unwrap();
     let r = full.view::<f32>().unwrap();
     assert_eq!(
         r.locate([8, 8, 8]).unwrap(),
-        from_bytes(&g, Limits::new(u64::MAX)).unwrap().grids()[0]
+        from_bytes(&g, &Limits::new(u64::MAX)).unwrap().grids()[0]
             .view::<f32>()
             .unwrap()
             .locate([8, 8, 8])
@@ -1073,7 +1084,7 @@ fn a_region_about_a_root_tile_answers_as_the_whole_grid_does() {
         &[[-1, 0, 0], [4096, 7, 9]],
         &[(TileLevel::Lower, [8, 8, 8]), (TileLevel::Root, [0, 8192, 0])],
     );
-    let whole = from_bytes(GOLDEN, Limits::new(u64::MAX)).unwrap();
+    let whole = from_bytes(GOLDEN, &Limits::new(u64::MAX)).unwrap();
     same_within(GOLDEN, &whole, &t, [0, 8192, 0], [4095, 12287, 4095]);
     same_within(GOLDEN, &whole, &t, [-5000; 3], [5000, 13000, 5000]);
 }
@@ -1084,14 +1095,14 @@ fn a_region_about_a_root_tile_answers_as_the_whole_grid_does() {
 fn a_region_of_a_grid_of_one_chunk_holds_that_chunk_alone() {
     let t = build(&[], &[]);
     let e = CacheEntry::new(&meta("g", &[]), &t, &Field::new(&t, 2.0_f32)).unwrap();
-    let bytes = to_bytes(&exact(std::slice::from_ref(&e)), archive::WriteOptions::new()).unwrap();
+    let bytes = to_bytes(&exact(std::slice::from_ref(&e)), &archive::WriteOptions::new()).unwrap();
     assert_eq!(word(&bytes, dir(&bytes, 0) + 3), 1, "one chunk");
     let held = u64::from(word(&bytes, word(&bytes, dir(&bytes, 0) + 2) as usize * 8)) * 32;
     let extent = Bounds::Box { min: [0; 3], max: [9; 3] };
-    let r = region_from_bytes(&bytes, 0, extent, Limits::new(held)).unwrap();
+    let r = region_from_bytes(&bytes, 0, extent, &Limits::new(held)).unwrap();
     assert_eq!(r.view::<f32>().unwrap().get([1, 2, 3]).unwrap().to_bits(), 2.0_f32.to_bits());
     assert!(matches!(
-        region_from_bytes(&bytes, 0, extent, Limits::new(held - 1)),
+        region_from_bytes(&bytes, 0, extent, &Limits::new(held - 1)),
         Err(CacheError::FileTooLarge { length, .. }) if length == held
     ));
 }
@@ -1110,13 +1121,13 @@ fn each_grid_is_restored_by_its_own_cut() {
     );
     let bits = |file: &CacheFile, i: usize, t: &Topology| -> Vec<u32> {
         let v = file.grids()[i].view::<f32>().unwrap();
-        t.leaf_numbers().flat_map(|n| v.leaf(n.get()).unwrap().map(f32::to_bits)).collect()
+        t.leaf_numbers().flat_map(|n| v.leaf(n).unwrap().map(f32::to_bits)).collect()
     };
     for encoding in [Encoding::Binary16, Encoding::EightBit] {
         let alone = |e: &CacheEntry| {
             from_bytes(
-                &to_bytes(&encoded(&[(e, encoding)]), archive::WriteOptions::new()).unwrap(),
-                Limits::new(u64::MAX),
+                &to_bytes(&encoded(&[(e, encoding)]), &archive::WriteOptions::new()).unwrap(),
+                &Limits::new(u64::MAX),
             )
             .unwrap()
         };
@@ -1126,15 +1137,15 @@ fn each_grid_is_restored_by_its_own_cut() {
         {
             let both = to_bytes(
                 &encoded(&[(first.0, encoding), (second.0, Encoding::Exact)]),
-                archive::WriteOptions::new(),
+                &archive::WriteOptions::new(),
             )
             .unwrap();
-            let file = from_bytes(&both, Limits::new(u64::MAX)).unwrap();
+            let file = from_bytes(&both, &Limits::new(u64::MAX)).unwrap();
             assert_eq!(bits(&file, 0, first.1), bits(first.2, 0, first.1), "{encoding:?}");
             let exact = from_bytes(
-                &to_bytes(&exact(std::slice::from_ref(second.0)), archive::WriteOptions::new())
+                &to_bytes(&exact(std::slice::from_ref(second.0)), &archive::WriteOptions::new())
                     .unwrap(),
-                Limits::new(u64::MAX),
+                &Limits::new(u64::MAX),
             )
             .unwrap();
             assert_eq!(bits(&file, 1, second.1), bits(&exact, 0, second.1), "{encoding:?}");
@@ -1167,7 +1178,7 @@ fn with_bytes() -> Vec<u8> {
     let mut e = golden_entries();
     let extra = BTreeMap::from([("kind".to_owned(), "notes".to_owned())]);
     e.insert(1, CacheEntry::bytes("readme", extra, b"brodo, 2026".to_vec()).unwrap());
-    to_bytes(&exact(&e), archive::WriteOptions::new()).unwrap()
+    to_bytes(&exact(&e), &archive::WriteOptions::new()).unwrap()
 }
 
 /// A listing gives each grid's number, metadata, bounds, value type and encoding, and each
@@ -1180,11 +1191,11 @@ fn a_listing_gives_what_a_whole_read_gives_without_decompressing() {
         GOLDEN.to_vec(),
         QUANTISED.to_vec(),
         with_bytes(),
-        to_bytes(&exact(&[]), archive::WriteOptions::new()).unwrap(),
+        to_bytes(&exact(&[]), &archive::WriteOptions::new()).unwrap(),
     ] {
         lists(
             &list_from_bytes(&bytes).unwrap(),
-            &from_bytes(&bytes, Limits::new(u64::MAX)).unwrap(),
+            &from_bytes(&bytes, &Limits::new(u64::MAX)).unwrap(),
         );
     }
     let g = with_bytes();
@@ -1195,8 +1206,8 @@ fn a_listing_gives_what_a_whole_read_gives_without_decompressing() {
     for e in 0..3 {
         broken[chunk_at(&g, e, 0)].fill(0xff);
     }
-    assert!(from_bytes(&broken, Limits::new(u64::MAX)).is_err());
-    lists(&list_from_bytes(&broken).unwrap(), &from_bytes(&g, Limits::new(u64::MAX)).unwrap());
+    assert!(from_bytes(&broken, &Limits::new(u64::MAX)).is_err());
+    lists(&list_from_bytes(&broken).unwrap(), &from_bytes(&g, &Limits::new(u64::MAX)).unwrap());
     assert_eq!(listed.grids().len(), 2);
     let path = scratch::dir().join("listed.brda");
     std::fs::write(&path, &broken).unwrap();
@@ -1204,11 +1215,11 @@ fn a_listing_gives_what_a_whole_read_gives_without_decompressing() {
     let structure = structure_len(&g);
     assert!(structure < g.len() as u64);
     lists(
-        &list(&path, Limits::new(structure)).unwrap(),
-        &from_bytes(&g, Limits::new(u64::MAX)).unwrap(),
+        &list(&path, &Limits::new(structure)).unwrap(),
+        &from_bytes(&g, &Limits::new(u64::MAX)).unwrap(),
     );
     assert!(matches!(
-        list(&path, Limits::new(structure - 1)),
+        list(&path, &Limits::new(structure - 1)),
         Err(CacheError::FileTooLarge { length, .. }) if length == structure
     ));
 }
@@ -1230,7 +1241,7 @@ fn structure_len(bytes: &[u8]) -> u64 {
 
 /// `row(1300)`'s archive, written at a path of its own under `name`.
 fn seek_archive(name: &str) -> (Vec<u8>, std::path::PathBuf) {
-    let bytes = to_bytes(&exact(&row(1300)), archive::WriteOptions::new()).unwrap();
+    let bytes = to_bytes(&exact(&row(1300)), &archive::WriteOptions::new()).unwrap();
     let path = scratch::dir().join(name);
     std::fs::write(&path, &bytes).unwrap();
     (bytes, path)
@@ -1260,9 +1271,9 @@ fn a_region_read_at_a_path_takes_only_what_it_needs() {
     let near = Bounds::Box { min: [0; 3], max: [7; 3] };
     let far = Bounds::Box { min: [8 * 1299, 0, 32], max: [8 * 1299, 0, 32] };
     for extent in [near, far, Bounds::Box { min: [0; 3], max: [8 * 1300, 8, 40] }] {
-        let read = |grid| read_region(&path, grid, extent, Limits::new(u64::MAX)).unwrap();
+        let read = |grid| read_region(&path, grid, extent, &Limits::new(u64::MAX)).unwrap();
         let of_bytes =
-            |grid| region_from_bytes(&bytes, grid, extent, Limits::new(u64::MAX)).unwrap();
+            |grid| region_from_bytes(&bytes, grid, extent, &Limits::new(u64::MAX)).unwrap();
         same_region::<f32>(&read(0), &of_bytes(0), |v| vec![u64::from(v.to_bits())]);
         same_region::<[f64; 3]>(&read(1), &of_bytes(1), |v| v.map(f64::to_bits).to_vec());
     }
@@ -1278,9 +1289,9 @@ fn a_region_read_at_a_path_takes_only_what_it_needs() {
     let raw = |k: usize| u64::from(word(&bytes, table + 2 * k)) * 32;
     let limit = read_len.max(raw(0) + raw(1) + raw(4));
     assert!(limit < bytes.len() as u64);
-    assert!(read_region(&path, 0, near, Limits::new(limit)).is_ok());
+    assert!(read_region(&path, 0, near, &Limits::new(limit)).is_ok());
     assert!(matches!(
-        read_region(&path, 0, near, Limits::new(limit - 1)),
+        read_region(&path, 0, near, &Limits::new(limit - 1)),
         Err(CacheError::FileTooLarge { length, .. }) if length == limit
     ));
 }
@@ -1303,11 +1314,11 @@ fn a_region_read_at_a_path_checks_the_padding_it_reads() {
         let mut damaged = bytes.clone();
         damaged[at] = 1;
         assert!(matches!(
-            region_from_bytes(&damaged, 0, near, Limits::new(u64::MAX)),
+            region_from_bytes(&damaged, 0, near, &Limits::new(u64::MAX)),
             Err(CacheError::Inconsistent("padding"))
         ));
         std::fs::write(&path, &damaged).unwrap();
-        let at_path = read_region(&path, 0, near, Limits::new(u64::MAX));
+        let at_path = read_region(&path, 0, near, &Limits::new(u64::MAX));
         if answered {
             assert!(at_path.is_ok(), "{at}: {at_path:?}");
         } else {
@@ -1319,7 +1330,7 @@ fn a_region_read_at_a_path_checks_the_padding_it_reads() {
     }
     std::fs::write(&path, &bytes[..bytes.len() - 32]).unwrap();
     assert!(matches!(
-        read_region(&path, 0, near, Limits::new(u64::MAX)),
+        read_region(&path, 0, near, &Limits::new(u64::MAX)),
         Err(CacheError::Truncated(_) | CacheError::Inconsistent(_))
     ));
 }
@@ -1332,7 +1343,7 @@ fn a_listing_checks_the_structure_and_every_entrys_metadata() {
     let listed = |b: &[u8]| list_from_bytes(b).map(|_| ());
     assert!(listed(&g).is_ok());
     assert!(matches!(
-        listed(&cache::to_bytes(&golden_entries(), cache::WriteOptions::new()).unwrap()),
+        listed(&cache::to_bytes(&golden_entries(), &cache::WriteOptions::new()).unwrap()),
         Err(CacheError::BadMagic(_))
     ));
     assert!(matches!(listed(&with_word(&g, 1, 1)), Err(CacheError::UnsupportedVersion(1))));
@@ -1389,15 +1400,16 @@ fn grids_are_found_by_name_every_match_in_order() {
         grid("b"),
         grid("a"),
     ];
-    let bytes = to_bytes(&exact(&entries), archive::WriteOptions::new()).unwrap();
+    let bytes = to_bytes(&exact(&entries), &archive::WriteOptions::new()).unwrap();
     let listing = list_from_bytes(&bytes).unwrap();
     let numbers = |name: &str| -> Vec<usize> {
         listing.grids_named(name).iter().map(|g| g.index()).collect()
     };
     assert_eq!((numbers("a"), numbers("b"), numbers("c")), (vec![0, 2], vec![1], vec![]));
     for file in [
-        from_bytes(&bytes, Limits::new(u64::MAX)).unwrap(),
-        cache::from_bytes(&cache::to_bytes(&entries, cache::WriteOptions::new()).unwrap()).unwrap(),
+        from_bytes(&bytes, &Limits::new(u64::MAX)).unwrap(),
+        cache::from_bytes(&cache::to_bytes(&entries, &cache::WriteOptions::new()).unwrap())
+            .unwrap(),
     ] {
         let numbers = |name: &str| -> Vec<usize> {
             file.grids_named(name).iter().map(|g| g.index()).collect()
@@ -1407,7 +1419,7 @@ fn grids_are_found_by_name_every_match_in_order() {
     // The grid found is read alone as a region over its bounds.
     let found = listing.grids_named("b")[0];
     let region =
-        region_from_bytes(&bytes, found.index(), found.bounds(), Limits::new(u64::MAX)).unwrap();
+        region_from_bytes(&bytes, found.index(), found.bounds(), &Limits::new(u64::MAX)).unwrap();
     assert_eq!(region.meta(), found.meta());
 }
 
@@ -1422,39 +1434,39 @@ fn an_archive_written_entry_by_entry_is_the_one_written_at_once() {
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("grids.brda");
     let e = all_entries();
-    let mut w = Writer::create(&path, archive::WriteOptions::new()).unwrap();
+    let mut w = Writer::create(&path, &archive::WriteOptions::new()).unwrap();
     for x in &e {
-        w.push(x, EntryOptions::default()).unwrap();
+        w.push(x, &EntryOptions::default()).unwrap();
     }
     w.finish().unwrap();
     assert!(std::fs::read(&path).unwrap() == GOLDEN_2);
     let g = golden_entries();
-    let mut w = Writer::create(&path, archive::WriteOptions::new()).unwrap();
+    let mut w = Writer::create(&path, &archive::WriteOptions::new()).unwrap();
     for (x, encoding) in quantised(&g) {
-        w.push(x, EntryOptions::new(encoding)).unwrap();
+        w.push(x, &EntryOptions::new(encoding)).unwrap();
     }
     w.finish().unwrap();
     assert!(std::fs::read(&path).unwrap() == QUANTISED);
     let t = build(&[[0, 0, 0]], &[]);
     let bytes = CacheEntry::new(&meta("g", &[]), &t, &Field::new(&t, 3_u8)).unwrap();
-    let mut w = Writer::create(&path, archive::WriteOptions::new()).unwrap();
-    w.push(&g[0], EntryOptions::default()).unwrap();
+    let mut w = Writer::create(&path, &archive::WriteOptions::new()).unwrap();
+    w.push(&g[0], &EntryOptions::default()).unwrap();
     assert!(matches!(
-        w.push(&bytes, EntryOptions::new(Encoding::Binary16)),
+        w.push(&bytes, &EntryOptions::new(Encoding::Binary16)),
         Err(CacheError::NotQuantised { index: 1, value_type: Some(ValueType::U8) })
     ));
-    w.push(&g[1], EntryOptions::new(Encoding::EightBit)).unwrap();
+    w.push(&g[1], &EntryOptions::new(Encoding::EightBit)).unwrap();
     w.finish().unwrap();
     let want = to_bytes(
         &encoded(&[(&g[0], Encoding::Exact), (&g[1], Encoding::EightBit)]),
-        archive::WriteOptions::new(),
+        &archive::WriteOptions::new(),
     )
     .unwrap();
     assert_eq!(std::fs::read(&path).unwrap(), want);
-    assert!(matches!(Writer::create(&path, version_2()), Err(CacheError::Streamed(2))));
-    assert!(matches!(StreamWriter::new(Vec::new(), version_2()), Err(CacheError::Streamed(2))));
-    let mut w = Writer::create(&path, archive::WriteOptions::new()).unwrap();
-    w.push(&g[0], EntryOptions::default()).unwrap();
+    assert!(matches!(Writer::create(&path, &version_2()), Err(CacheError::Streamed(2))));
+    assert!(matches!(StreamWriter::new(Vec::new(), &version_2()), Err(CacheError::Streamed(2))));
+    let mut w = Writer::create(&path, &archive::WriteOptions::new()).unwrap();
+    w.push(&g[0], &EntryOptions::default()).unwrap();
     drop(w);
     assert_eq!(std::fs::read(&path).unwrap(), want);
     let names: Vec<_> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().file_name()).collect();
@@ -1472,25 +1484,25 @@ fn an_archive_streamed_to_a_pipe_is_the_one_written_at_once() {
         bytes
     });
     let g = golden_entries();
-    let mut w = StreamWriter::new(writer, archive::WriteOptions::new()).unwrap();
+    let mut w = StreamWriter::new(writer, &archive::WriteOptions::new()).unwrap();
     for (x, encoding) in quantised(&g) {
-        w.push(x, EntryOptions::new(encoding)).unwrap();
+        w.push(x, &EntryOptions::new(encoding)).unwrap();
     }
     drop(w.finish().unwrap());
     let bytes = read_all.join().unwrap();
     assert!(bytes == QUANTISED);
-    assert_eq!(from_bytes(&bytes, Limits::new(u64::MAX)).unwrap().grids().len(), 2);
+    assert_eq!(from_bytes(&bytes, &Limits::new(u64::MAX)).unwrap().grids().len(), 2);
 }
 
 /// Reads an archive of `n` entries of one byte three times, returning the seconds the
 /// fastest read took, so that a test run beside it slows one read and not the verdict.
 fn seconds_to_read(n: usize) -> f64 {
     let one = CacheEntry::bytes("b", BTreeMap::new(), vec![1]).unwrap();
-    let bytes = to_bytes(&exact(&vec![one; n]), archive::WriteOptions::new()).unwrap();
+    let bytes = to_bytes(&exact(&vec![one; n]), &archive::WriteOptions::new()).unwrap();
     (0..3)
         .map(|_| {
             let start = std::time::Instant::now();
-            let read = from_bytes(&bytes, Limits::new(u64::MAX)).unwrap();
+            let read = from_bytes(&bytes, &Limits::new(u64::MAX)).unwrap();
             let took = start.elapsed().as_secs_f64();
             assert_eq!(read.bytes_entries().len(), n);
             took
@@ -1519,15 +1531,15 @@ fn a_paths_listing_and_region_read_what_the_bytes_do() {
         let e = row(leaves);
         let bytes = to_bytes(
             &encoded(&[(&e[0], Encoding::EightBit), (&e[1], Encoding::EightBit)]),
-            archive::WriteOptions::new(),
+            &archive::WriteOptions::new(),
         )
         .unwrap();
         std::fs::write(&path, &bytes).unwrap();
-        let at_path = format!("{:?}", list(&path, Limits::new(u64::MAX)).unwrap());
+        let at_path = format!("{:?}", list(&path, &Limits::new(u64::MAX)).unwrap());
         assert_eq!(at_path, format!("{:?}", list_from_bytes(&bytes).unwrap()), "{leaves}");
         for index in 0..2 {
-            let a = read_region(&path, index, extent, Limits::new(u64::MAX)).unwrap();
-            let b = region_from_bytes(&bytes, index, extent, Limits::new(u64::MAX)).unwrap();
+            let a = read_region(&path, index, extent, &Limits::new(u64::MAX)).unwrap();
+            let b = region_from_bytes(&bytes, index, extent, &Limits::new(u64::MAX)).unwrap();
             assert_eq!(format!("{:?}", a.meta()), format!("{:?}", b.meta()), "{leaves}");
             assert_eq!(a.extent(), b.extent(), "{leaves}");
         }
@@ -1535,14 +1547,14 @@ fn a_paths_listing_and_region_read_what_the_bytes_do() {
     let g = GOLDEN.to_vec();
     let refused = |bytes: &[u8]| {
         std::fs::write(&path, bytes).unwrap();
-        list(&path, Limits::new(u64::MAX)).map(|_| ())
+        list(&path, &Limits::new(u64::MAX)).map(|_| ())
     };
     assert!(matches!(refused(&g[..32]), Err(CacheError::Truncated("last block"))));
     assert!(matches!(refused(&g[..64]), Err(CacheError::Inconsistent("last block"))));
     let table_beyond = with_word(&g, dir(&g, 0) + 2, 1 << 20);
     assert!(matches!(refused(&table_beyond), Err(CacheError::Inconsistent("chunk table"))));
-    std::fs::write(&path, to_bytes(&exact(&[]), archive::WriteOptions::new()).unwrap()).unwrap();
-    assert_eq!(list(&path, Limits::new(u64::MAX)).unwrap().grids().len(), 0);
+    std::fs::write(&path, to_bytes(&exact(&[]), &archive::WriteOptions::new()).unwrap()).unwrap();
+    assert_eq!(list(&path, &Limits::new(u64::MAX)).unwrap().grids().len(), 0);
 }
 
 /// A chunk may end at the end of the file, its length a whole number of blocks: an entry of
@@ -1564,7 +1576,7 @@ fn a_chunk_ending_at_the_end_of_the_file_is_read() {
     );
 
     let e = CacheEntry::bytes("b", BTreeMap::new(), bytes.clone()).unwrap();
-    let written = to_bytes(&exact(&[e]), archive::WriteOptions::new()).unwrap();
+    let written = to_bytes(&exact(&[e]), &archive::WriteOptions::new()).unwrap();
     let table = word(&written, dir(&written, 0) + 2) as usize * 8;
     let start = (table * 4 + 8).next_multiple_of(32);
     let mut file = with_word(&written, table + 1, 32);
@@ -1573,9 +1585,9 @@ fn a_chunk_ending_at_the_end_of_the_file_is_read() {
     file.extend(&block);
     file.resize(file.len().next_multiple_of(32), 0);
     file.extend(&tail);
-    let read = from_bytes(&file, Limits::new(u64::MAX)).unwrap();
+    let read = from_bytes(&file, &Limits::new(u64::MAX)).unwrap();
     assert_eq!(read.bytes_entries()[0].bytes, &bytes[..]);
     let path = scratch::dir().join("archive_chunk_at_end.brda");
     std::fs::write(&path, &file).unwrap();
-    assert_eq!(list(&path, Limits::new(u64::MAX)).unwrap().bytes_entries().len(), 1);
+    assert_eq!(list(&path, &Limits::new(u64::MAX)).unwrap().bytes_entries().len(), 1);
 }

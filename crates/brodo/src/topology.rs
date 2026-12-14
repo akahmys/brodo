@@ -6,7 +6,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::error::TreeError;
-use crate::manifest::{DIRECTIONS, LeafManifest, Neighbour, Offset};
+pub use crate::manifest::{DIRECTIONS, Offset};
+use crate::manifest::{LeafManifest, Neighbour};
 use crate::tree::{
     Activation, Coord, Deactivation, LOWER_DIM_LOG2, LeafId, Probe, Step, TileLevel, Tree,
     UPPER_DIM_LOG2,

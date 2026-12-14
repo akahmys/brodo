@@ -181,7 +181,8 @@ the background. A leaf's row is 26 numbers of 4 bytes and a `u64` of what each n
 112 bytes; a background neighbour is told by that alone, its number never read (CODING.md
 Rule 5). `Topology::neighbours` and `neighbour` make a row's `Location`s, a tile with its
 level taken from the topology's tiles. Directions are numbered with x fastest, and an
-`Offset` is made from its number or its step as from what gives them (ADR-0062). A
+`Offset`, `topology::Offset`, is made from its number or its step as from what gives them
+(ADR-0062); the manifest's module is private (ADR-0014). A
 neighbour beyond the `i32` coordinate range is the background.
 
 ### 4.4 Access and parallel work (ADR-0015)
@@ -274,9 +275,11 @@ They are in the `pentola` crate (§8, ADR-0063).
   whole file, every grid's buffer and bounds included, before it answers, as
   docs/formats.md §3.4 states (ADR-0016, ADR-0052). Version 2, its directory after the
   header, is read too, and written by `to_bytes` and `write` when `WriteOptions` asks for
-  it (`cache::Version`); version 1 is not read (ADR-0054). `CacheFile::version` gives the
-  version of the file read, an archive's for the cache file an archive is read into, and
-  `archive::Listing::version` a listed archive's (ADR-0067's amendment of 2026-12-14).
+  it (`cache::Version`); version 1 is not read (ADR-0054). The version read is
+  given as the type a writer is told it by, so that a file is written back at it:
+  `CacheFile::version` a cache file's, `CacheFile::archive_version` an archive's for the
+  cache file it is read into, and `archive::Listing::version` a listed archive's (ADR-0067's
+  amendments of 2026-12-14).
 - Each format's module reads and writes in one shape (ADR-0055): `from_bytes(bytes, …)`
   reads bytes and `read(path, …)` a file, the limit last wherever reading makes more than
   its input; `to_bytes(…)` makes the bytes and `write(path, …)` a file. colino's mesh
@@ -376,11 +379,11 @@ They are in the `pentola` crate (§8, ADR-0063).
 ### 4.8 Value types
 
 A field holds any type implementing brodo's `Value` trait: `Copy`, `Send` and `Sync`, with
-a comparison by bits for merge rules, and `zerocopy`'s traits, so that its values are plain
-bytes. `Value` is open: a field, its parallel update, gathers, accessors and analyses take
+a comparison by bits for merge rules, and nothing of its bytes. `Value` is open: a field, its parallel update, gathers, accessors and analyses take
 a type of a user's own. Frozen grids and cache files hold only `Stored` types, a sealed
 trait over `Value` that brodo implements for `f32`, `f64`, `u8`, `u32`, `[f32; 3]` and
-`[f64; 3]`, each named by a type code brodo assigns (docs/formats.md §1.1, ADR-0029). A
+`[f64; 3]`, each named by a type code brodo assigns and laid out as bytes by `zerocopy`
+behind the seal, so that zerocopy is in no public bound (docs/formats.md §1.1, ADR-0029). A
 stored type is named at run time by `ValueType`, which gives its code and its name and is
 what a file's accessors and errors name a type by; a field of a type chosen at run time, a
 grid read from a file whose type its reader did not choose, is an `AnyField`, one variant a
@@ -428,7 +431,7 @@ are in ADR-0030.
 - Input: STL (binary and ASCII), OBJ, 3MF, in that order, each under a default feature a
   user may leave out (`stl`, `obj`, `threemf`; ADR-0036) and read into a `Mesh` of `f64`
   vertices, `u32` triangles, a group per triangle (ADR-0030) and the file's unit, if any,
-  under limits its caller sets, or `Limits::default` (ADR-0026), from bytes (`from_bytes`) or a file (`read`), as
+  under limits its caller sets, with no default (ADR-0026), from bytes (`from_bytes`) or a file (`read`), as
   §4.7's readers are shaped (ADR-0055); or of any of them, its format told from its bytes
   (`any`: a ZIP header is 3MF, a binary STL's length or a first word `solid` is STL, and
   anything else OBJ), a format whose reader the build leaves out refused. Badly oriented, holed and degenerate meshes are

@@ -90,10 +90,10 @@ fn info_writes_each_set_of_hermite_data() {
         text.contains("\nhermite: \"golden\", 96 crossings, groups \"\" \"a\" \"b\"\n"),
         "{text}"
     );
-    let file = brodo::cache::read(&brodo_file("hermite_v3.bin"), Limits::new(u64::MAX)).unwrap();
+    let file = brodo::cache::read(&brodo_file("hermite_v3.bin"), &Limits::new(u64::MAX)).unwrap();
     let signs: Vec<CacheEntry> = file.grids().into_iter().map(CacheEntry::copy).collect();
     let path = fresh("signs_alone.cache");
-    brodo::cache::write(&path, &signs, brodo::cache::WriteOptions::new()).unwrap();
+    brodo::cache::write(&path, &signs, &brodo::cache::WriteOptions::new()).unwrap();
     let mut out = Vec::new();
     mestolo::run(&Command::Info(Info::new(Input::new(path))), &mut out, &mut std::io::sink())
         .unwrap();
@@ -154,8 +154,8 @@ fn convert_writes_a_vector_grid_as_vdb() {
     let cache = brodo_file("cache_v2.bin");
     let out = fresh("velocity.vdb");
     written(&["convert", cache.to_str().unwrap(), "--grid", "velocity"], &out);
-    let file = brodo::cache::read(&cache, Limits::new(DEFAULT_LIMIT)).unwrap();
-    let (t, f) = file.grids_named("velocity").remove(0).thaw(Limits::new(DEFAULT_LIMIT)).unwrap();
+    let file = brodo::cache::read(&cache, &Limits::new(DEFAULT_LIMIT)).unwrap();
+    let (t, f) = file.grids_named("velocity").remove(0).thaw(&Limits::new(DEFAULT_LIMIT)).unwrap();
     let brodo::field::AnyField::F32x3(f) = f else { panic!("not [f32; 3]") };
     let vdb =
         brodo::vdb::read(&out, &brodo::vdb::Options::new("m", Limits::new(DEFAULT_LIMIT))).unwrap();
@@ -171,13 +171,14 @@ fn convert_writes_a_vector_grid_as_vdb() {
 
 /// A cache file of `cache_v2.bin`'s grids and a grid of `u8`.
 fn with_labels() -> PathBuf {
-    let file = brodo::cache::read(&brodo_file("cache_v2.bin"), Limits::new(DEFAULT_LIMIT)).unwrap();
+    let file =
+        brodo::cache::read(&brodo_file("cache_v2.bin"), &Limits::new(DEFAULT_LIMIT)).unwrap();
     let mut entries: Vec<CacheEntry> = file.grids().into_iter().map(CacheEntry::copy).collect();
-    let (t, _) = file.grids_named("density").remove(0).thaw(Limits::new(DEFAULT_LIMIT)).unwrap();
+    let (t, _) = file.grids_named("density").remove(0).thaw(&Limits::new(DEFAULT_LIMIT)).unwrap();
     let labels = GridMeta::new("labels", [1.0; 3], "m").unwrap();
     entries.push(CacheEntry::new(&labels, &t, &Field::new(&t, 1_u8)).unwrap());
     let path = fresh("labels.cache");
-    brodo::cache::write(&path, &entries, brodo::cache::WriteOptions::new()).unwrap();
+    brodo::cache::write(&path, &entries, &brodo::cache::WriteOptions::new()).unwrap();
     path
 }
 
@@ -386,7 +387,7 @@ fn cache_file(name: &str, meta: &GridMeta, t: &Topology, f: &Field<f32>) -> Path
     brodo::cache::write(
         &path,
         &[CacheEntry::new(meta, t, f).unwrap()],
-        brodo::cache::WriteOptions::new(),
+        &brodo::cache::WriteOptions::new(),
     )
     .unwrap();
     path
@@ -521,7 +522,7 @@ fn every_grid_vdb_does_not_hold_is_named() {
         CacheEntry::new(&meta("density"), &t, &Field::new(&t, 0.5_f32)).unwrap(),
         CacheEntry::new(&meta("flow"), &t, &Field::new(&t, 0_u32)).unwrap(),
     ];
-    brodo::cache::write(&path, &entries, brodo::cache::WriteOptions::new()).unwrap();
+    brodo::cache::write(&path, &entries, &brodo::cache::WriteOptions::new()).unwrap();
     let mut all = args(&["convert", path.to_str().unwrap(), "-o"]);
     all.push(fresh("three.vdb").into_os_string());
     let refused = mestolo::run(&parse(all).unwrap(), &mut Vec::new(), &mut std::io::sink());
@@ -546,7 +547,7 @@ fn entries_of(file: &CacheFile) -> Vec<Vec<u8>> {
     copies
         .iter()
         .map(|c| {
-            brodo::cache::to_bytes(std::slice::from_ref(c), brodo::cache::WriteOptions::new())
+            brodo::cache::to_bytes(std::slice::from_ref(c), &brodo::cache::WriteOptions::new())
                 .unwrap()
         })
         .collect()
@@ -566,18 +567,18 @@ fn converted(input: &Path, extra: &[&str], out: &str) -> PathBuf {
 fn convert_writes_a_cache_file_and_an_archive_holding_the_entries_as_they_were() {
     let cache = brodo_file("cache_v2.bin");
     let archive = brodo_file("archive_v2_grids.bin");
-    let original = entries_of(&brodo::cache::read(&cache, Limits::new(u64::MAX)).unwrap());
+    let original = entries_of(&brodo::cache::read(&cache, &Limits::new(u64::MAX)).unwrap());
     assert_eq!(original.len(), 3, "two grids and an entry of bytes");
-    let in_archive = entries_of(&brodo::archive::read(&archive, Limits::new(u64::MAX)).unwrap());
+    let in_archive = entries_of(&brodo::archive::read(&archive, &Limits::new(u64::MAX)).unwrap());
     assert_eq!(in_archive.len(), 2, "two grids");
     for (input, held) in [(&cache, &original), (&archive, &in_archive)] {
         let as_cache = converted(input, &["--as", "cache"], "as.cache");
         let as_archive = converted(input, &["--as", "archive"], "as.archive");
         let head = std::fs::read(&as_archive).unwrap();
         assert_eq!(FileKind::of(&head), Some(FileKind::Archive), "{input:?}");
-        let from_archive = brodo::archive::read(&as_archive, Limits::new(u64::MAX)).unwrap();
+        let from_archive = brodo::archive::read(&as_archive, &Limits::new(u64::MAX)).unwrap();
         assert_eq!(
-            &entries_of(&brodo::cache::read(&as_cache, Limits::new(u64::MAX)).unwrap()),
+            &entries_of(&brodo::cache::read(&as_cache, &Limits::new(u64::MAX)).unwrap()),
             held
         );
         assert_eq!(&entries_of(&from_archive), held);
@@ -585,7 +586,7 @@ fn convert_writes_a_cache_file_and_an_archive_holding_the_entries_as_they_were()
     // One grid by name; and --as names the format whatever the output's name.
     let one = brodo::cache::read(
         &converted(&cache, &["--as", "cache", "--grid", "velocity"], "v.vdb"),
-        Limits::new(u64::MAX),
+        &Limits::new(u64::MAX),
     )
     .unwrap();
     assert_eq!(entries_of(&one), [original[1].clone()]);
@@ -679,7 +680,7 @@ fn a_grid_of_every_value_type_is_described_converted_and_drawn() {
         CacheEntry::new(&meta("f32x3"), &t, &f32x3).unwrap(),
         CacheEntry::new(&meta("f64x3"), &t, &f64x3).unwrap(),
     ];
-    brodo::cache::write(&path, &entries, brodo::cache::WriteOptions::new()).unwrap();
+    brodo::cache::write(&path, &entries, &brodo::cache::WriteOptions::new()).unwrap();
 
     let text = info_at(&path);
     for (i, t) in ["f32", "f64", "u8", "u32", "[f32; 3]", "[f64; 3]"].iter().enumerate() {
@@ -734,9 +735,10 @@ fn a_grid_is_drawn_as_a_level_set_by_its_class() {
 /// A cache file of `cache_v2.bin`'s grids, grids of `u8`, `f64` and `[f64; 3]`, and
 /// `cache_v2.bin`'s entry of bytes.
 fn with_labels_and_bytes() -> PathBuf {
-    let file = brodo::cache::read(&brodo_file("cache_v2.bin"), Limits::new(DEFAULT_LIMIT)).unwrap();
+    let file =
+        brodo::cache::read(&brodo_file("cache_v2.bin"), &Limits::new(DEFAULT_LIMIT)).unwrap();
     let mut entries: Vec<CacheEntry> = file.grids().into_iter().map(CacheEntry::copy).collect();
-    let (t, _) = file.grids_named("density").remove(0).thaw(Limits::new(DEFAULT_LIMIT)).unwrap();
+    let (t, _) = file.grids_named("density").remove(0).thaw(&Limits::new(DEFAULT_LIMIT)).unwrap();
     let labels = GridMeta::new("labels", [1.0; 3], "m").unwrap();
     entries.push(CacheEntry::new(&labels, &t, &Field::new(&t, 1_u8)).unwrap());
     let wide = GridMeta::new("wide", [1.0; 3], "m").unwrap();
@@ -745,7 +747,7 @@ fn with_labels_and_bytes() -> PathBuf {
     entries.push(CacheEntry::new(&flow, &t, &Field::new(&t, [0.5_f64; 3])).unwrap());
     entries.extend(file.bytes_entries().into_iter().map(CacheEntry::copy_bytes));
     let path = fresh("labels_bytes.cache");
-    brodo::cache::write(&path, &entries, brodo::cache::WriteOptions::new()).unwrap();
+    brodo::cache::write(&path, &entries, &brodo::cache::WriteOptions::new()).unwrap();
     path
 }
 
@@ -755,14 +757,14 @@ fn with_labels_and_bytes() -> PathBuf {
 #[test]
 fn convert_stores_an_archives_floating_grids_in_the_encoding_named() {
     let input = with_labels_and_bytes();
-    let held = entries_of(&brodo::cache::read(&input, Limits::new(u64::MAX)).unwrap());
+    let held = entries_of(&brodo::cache::read(&input, &Limits::new(u64::MAX)).unwrap());
     let plain = std::fs::read(converted(&input, &["--as", "archive"], "plain.archive")).unwrap();
     for (word, encoding) in
         [("exact", Encoding::Exact), ("binary16", Encoding::Binary16), ("8bit", Encoding::EightBit)]
     {
         let words = ["--as", "archive", "--encoding", word];
         let path = converted(&input, &words, &format!("{word}.archive"));
-        let file = brodo::archive::read(&path, Limits::new(u64::MAX)).unwrap();
+        let file = brodo::archive::read(&path, &Limits::new(u64::MAX)).unwrap();
         let encodings: Vec<_> =
             file.grids().iter().map(|g| (g.meta().name.clone(), g.encoding())).collect();
         let want = [
@@ -796,7 +798,7 @@ fn convert_stores_an_archives_floating_grids_in_the_encoding_named() {
     }
     let vdb = brodo_file("vdb_by14_v225.bin");
     let path = converted(&vdb, &["--as", "archive", "--encoding", "8bit"], "vdb.archive");
-    let file = brodo::archive::read(&path, Limits::new(u64::MAX)).unwrap();
+    let file = brodo::archive::read(&path, &Limits::new(u64::MAX)).unwrap();
     assert!(!file.grids().is_empty());
     for g in file.grids() {
         assert_eq!(g.encoding(), Encoding::EightBit, "{}", g.meta().name);
@@ -885,7 +887,7 @@ fn a_component_of_a_vector_grid_is_drawn_as_a_grid_of_its_values() {
         entries.push(CacheEntry::new(&meta(name), &t, &f).unwrap());
     }
     let path = fresh("components.cache");
-    brodo::cache::write(&path, &entries, brodo::cache::WriteOptions::new()).unwrap();
+    brodo::cache::write(&path, &entries, &brodo::cache::WriteOptions::new()).unwrap();
     let draw = |grid: &str, extra: &[&str]| {
         let mut words = vec!["slice", "--grid", grid, "--axis", "z", "--at", "3"];
         words.extend(extra);
@@ -1110,10 +1112,11 @@ fn the_format_version_is_written_as_chosen_and_told() {
         let as_cache = converted(&cache, &[&["--as", "cache"][..], extra].concat(), "v.cache");
         let as_archive =
             converted(&cache, &[&["--as", "archive"][..], extra].concat(), "v.archive");
-        let read = brodo::cache::read(&as_cache, Limits::new(u64::MAX)).unwrap();
-        assert_eq!(read.version(), version, "{extra:?}");
-        let read = brodo::archive::read(&as_archive, Limits::new(u64::MAX)).unwrap();
-        assert_eq!(read.version(), version, "{extra:?}");
+        let read = brodo::cache::read(&as_cache, &Limits::new(u64::MAX)).unwrap();
+        assert_eq!(read.version().map(brodo::cache::Version::number), Some(version), "{extra:?}");
+        let read = brodo::archive::read(&as_archive, &Limits::new(u64::MAX)).unwrap();
+        let archive = read.archive_version().map(brodo::archive::Version::number);
+        assert_eq!(archive, Some(version), "{extra:?}");
         assert_eq!(line(&as_cache), format!("version: {version}"));
         assert_eq!(line(&as_archive), format!("version: {version}"));
     }

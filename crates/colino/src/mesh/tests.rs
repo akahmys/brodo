@@ -1,11 +1,5 @@
 use super::*;
 
-/// The default limits are those `Default` states.
-#[test]
-fn the_default_limits_are_two_to_the_26_triangles_and_vertices_and_4_gib() {
-    assert_eq!(Limits::default(), Limits::new(1 << 26, 1 << 26, 1 << 32));
-}
-
 /// Two triangles over four vertices, the first two of them at one position.
 fn pair(groups: Vec<u32>, names: &[&str]) -> Mesh {
     Mesh {
