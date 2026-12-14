@@ -45,8 +45,15 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   reading every value type, a pipe's limit below its first bytes refusing it as a file's
   does, one large value drawn, `Sdf::from_entry` checking before thawing, an SDF of tiles
   alone summed about its first, an STL loop's extra corners counted, not kept, and the
-  code the milestone changed refactored. Next: the owner's decisions on the
-  retrospective's proposals and on four findings that change a promise: `--version` and
+  code the milestone changed refactored; and the retrospective's proposals decided by the
+  owner (2026-12-14): `### Breaking` read against the code and `cargo semver-checks`
+  before a version (TESTING.md V3, ADR-0011's amendment of 2026-12-14), a fuzz target
+  shown to reach what it reads (T6), and one input reaching a reader two ways tested
+  through both (T16, ADR-0020's amendment of 2026-12-14). Next: the readers that already
+  have two ways in, brodo's and colino's `read` and `from_bytes`, `read_region` and
+  `region_from_bytes`, `list` and `list_from_bytes`, surveyed against T16, a test added
+  where one is missing; then the owner's decisions on four findings that change a
+  promise: `--version` and
   `--skip-unsupported` refusing what they do not take (CODING.md Rule 21), `run` taking
   a `Command` that `parse` would refuse, and `colino::stl::write` replacing a file
   whole. Issue 36 stays held (§4).

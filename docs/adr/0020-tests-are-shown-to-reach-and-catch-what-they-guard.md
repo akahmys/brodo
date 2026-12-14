@@ -62,3 +62,35 @@ the working tree, and undoing the break with `git checkout` undid edits to the s
 not yet committed, which were written again. The owner decided, on 2026-12-06, that a
 break made to show a test or check fails (T3) is made in a copy of the tree, a
 `git worktree` outside it, never in the working tree. Nothing checks it.
+
+## Amendment: fuzz targets shown to reach, and two ways in tested alike
+
+- **Date**: 2026-12-14
+
+P16's retrospective found two more ways a check had passed while checking less than it
+seemed to. The archive fuzz target took the count of grids whose regions it read from a
+version 2 header's third word, which version 3 leaves zero: run on `archive_v3_grids.bin`,
+it read a region of grid 0 alone, where `archive_v2_grids.bin` gave grids 0 and 1, so no
+version 3 archive's later grids had been fuzzed. And mestolo read a pipe within its limit
+before telling its kind, a file at its path after: under a limit below the 8 bytes that
+name a kind, a pipe was refused as of no kind and the file as too large, and no test gave
+both ways the same input at that limit.
+
+The owner decided, on 2026-12-14, as proposed:
+
+- **A fuzz target is shown to reach what it reads**, as a property test is (TESTING.md
+  T9): the commit that adds or changes one, or adds a format version it reads, runs it
+  once on docs/formats.md §7's files of each version it reads, counts by instrumentation
+  removed before the commit the reads each reaches, of each grid, index or region, and
+  states the counts in its message (TESTING.md T6).
+- **One input reaching a reader two ways is tested through both** (TESTING.md T16): at a
+  path and as bytes, or from a regular file and from a stream, each kind of input given to
+  both at the edges of the limits each takes, a limit below the bytes that name its kind
+  among them, the two giving the same result or the same refusal.
+
+Both are held by review alone: what a target reaches is not counted by the gate, which
+does not fuzz, and which readers have two ways in is not listed by a script.
+
+A failure seen once in P16, a test reading `/dev/stdin` on Windows, which has none, was
+caught by the gate's run on Windows (TESTING.md §4) and fixed the next commit; no rule was
+added for it.

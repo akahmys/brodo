@@ -165,3 +165,18 @@ that 1.0 is the owner's decision in an ADR, is retired, met by ADR-0061; its num
 left a gap. The record's run results, the check's times and the removal of the entries
 once `v1.3.0` was tagged, were taken out the same day, as reports of runs rather than
 decisions; the text before is in git, this file as of `a53f106`.
+
+## Amendment: the breaking entries read against the code
+
+- **Date**: 2026-12-14
+
+P16's retrospective found that `## Unreleased`'s `### Breaking` said an archive's entries
+were paired with `&EntryOptions`, as a proposal had put it, while the code, and the
+amendment of ADR-0035 that decided it, kept them by value. Nothing had read the entry
+against the code, and it would have gone into 3.0.0's notes.
+
+The owner decided, on 2026-12-14, as proposed: before the commit that sets a version, each
+entry under `### Breaking` is read against the code and against the output of `cargo
+semver-checks --workspace --baseline-rev v<previous> --all-features`, and one either does
+not bear out is corrected (TESTING.md V3). Held by review alone: whether an entry says what
+the code does is not read by a script.
