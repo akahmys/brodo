@@ -1,5 +1,8 @@
 # Spike: the ghost layer's width (B-002), and gathering several fields at once
 
+Run at `8cf729df09c5`: `git worktree add <dir> 8cf729df09c5` gives back its code as it ran
+(PLANNING.md §3).
+
 Measured on 2026-10-20 on an Apple M5 at rest (load average 1.33 before, 1.93 after), with
 brodo at 98b6f34, on brodo's benchmark harness (ADR-0019): two fresh processes, 20 rounds
 each, the fastest time kept; every pair agreed within 4.2 %. Times below are the faster of

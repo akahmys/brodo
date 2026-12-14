@@ -1,5 +1,8 @@
 # Spike: the memory mestolo's thawing makes
 
+Run at `3660ba5ece33`: `git worktree add <dir> 3660ba5ece33` gives back its code as it ran
+(PLANNING.md §3).
+
 Measured on 2026-11-03 with rustc 1.98.1 on an Apple M5, against brodo and mestolo at the
 commit that adds this spike. Peak resident memory is not a timing, so the load was not
 held at rest. Reproduce from the repository's root:

@@ -1,5 +1,8 @@
 # Spike: value quantisation in the archive
 
+Run at `727506444269`: `git worktree add <dir> 727506444269` gives back its code as it ran
+(PLANNING.md §3).
+
 Measured on 2026-10-29 with rustc 1.98.1 on an Apple M5, 10 threads, against brodo at
 `be8721b`, each run started at rest (one-minute load below 2.5, five-minute below 4.0; the
 loads are in `out/quantise-spike/*.load`). Reproduce from the repository's root:

@@ -1,5 +1,8 @@
 # Spike: merge (B-010)
 
+Run at `5578aa4b2ade`: `git worktree add <dir> 5578aa4b2ade` gives back its code as it ran
+(PLANNING.md §3).
+
 Measured on 2026-10-17 with rustc 1.98.1, rayon 1.12.0 (rayon-core 1.13.0) and proptest
 1.12.0, on an Apple M5 (10 cores, 32 GiB). Reproduce from this directory:
 

@@ -1,5 +1,8 @@
 # Spike: farfield (B-028)
 
+Run at `a9369086db2b`: `git worktree add <dir> a9369086db2b` gives back its code as it ran
+(PLANNING.md §3).
+
 Plan and pass conditions written on 2026-12-03, before any case was timed (PLANNING.md §3,
 §5). Reproduce from the repository's root:
 

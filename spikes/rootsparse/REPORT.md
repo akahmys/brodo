@@ -1,5 +1,8 @@
 # Spike: rootsparse (B-025, issue 6)
 
+Run at `1df519aeba1b`: `git worktree add <dir> 1df519aeba1b` gives back its code as it ran
+(PLANNING.md §3).
+
 Measured on 2026-11-11 with rustc 1.98.1 and proptest 1.12.0, on an Apple M5, against
 brodo at `3be0a13`. Reproduce from this directory:
 

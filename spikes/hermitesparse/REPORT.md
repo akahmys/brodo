@@ -1,5 +1,8 @@
 # Spike: Hermite data held sparsely (B-023)
 
+Run at `a456c9399232`: `git worktree add <dir> a456c9399232` gives back its code as it ran
+(PLANNING.md §3).
+
 Measured on 2026-11-03 with rustc 1.98.1 on an Apple M5 of 32 GB, against brodo at
 `75eae29`. Peak resident memory does not depend on load; the times do, and were taken at a
 load average of about 11, another program using eight cores, so they compare the two

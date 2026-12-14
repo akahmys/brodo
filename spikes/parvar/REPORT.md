@@ -1,5 +1,8 @@
 # Spike: parvar (B-024)
 
+Run at `11e13a659915`: `git worktree add <dir> 11e13a659915` gives back its code as it ran
+(PLANNING.md §3).
+
 Measured on 2026-10-31 with rustc 1.98.1, release build, on an Apple M5 (Mac17,2; 10
 cores: cpu0–5 efficiency, cpu6–9 performance, as the IORegistry's `cluster-type` names
 them). Every child started at a one-minute load below 2.5 and a five-minute load below

@@ -1,5 +1,8 @@
 # Spike: the memory `vdb::read` makes
 
+Run at `7a183f818616`: `git worktree add <dir> 7a183f818616` gives back its code as it ran
+(PLANNING.md §3).
+
 Measured on 2026-11-02 with rustc 1.98 on an Apple M5, against brodo at `c262672`. Peak
 resident memory is not a timing, so the load was not held at rest. Reproduce from the
 repository's root:

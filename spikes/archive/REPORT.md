@@ -1,5 +1,8 @@
 # Spike: archive (B-005)
 
+Run at `90d387bcc211`: `git worktree add <dir> 90d387bcc211` gives back its code as it ran
+(PLANNING.md §3).
+
 Measured on 2026-10-29 with rustc 1.98.1 on an Apple M5, against brodo at `c120a23`, twice,
 at load averages of 2.41 and 2.87 (one minute). Reproduce from the repository's root:
 

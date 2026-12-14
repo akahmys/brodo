@@ -1,5 +1,8 @@
 # Spike: threads (B-014)
 
+Run at `5398d3eabf44`: `git worktree add <dir> 5398d3eabf44` gives back its code as it ran
+(PLANNING.md §3).
+
 Measured on 2026-10-17 with rustc 1.98.1 (release) and Miri 0.1.0 (nightly of
 2026-07-21), on an Apple M5 (10 cores), one-minute load average 2.38 to 2.48. Reproduce
 from this directory:

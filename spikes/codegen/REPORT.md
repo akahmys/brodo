@@ -1,5 +1,8 @@
 # Spike: codegen (B-033)
 
+Run at `1a6e5f88d56e`: `git worktree add <dir> 1a6e5f88d56e` gives back its code as it ran
+(PLANNING.md §3).
+
 Measured on 2026-12-06 with rustc 1.98.1, on an Apple M5 (Mac17,2, macOS 27.2.1), every
 child started at a one-minute load of 2.41 to 2.99 and a five-minute load of 2.91 to 3.23.
 Each figure below is in `output.txt`.

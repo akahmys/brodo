@@ -1,5 +1,8 @@
 # Spike: vtk (B-012)
 
+Run at `f6009e785f57`: `git worktree add <dir> f6009e785f57` gives back its code as it ran
+(PLANNING.md §3).
+
 Measured on 2026-10-17 with rustc 1.98.1 and VTK 9.6.2's Python package (in a virtual
 environment, as the human allowed, under `out/`; ADR-0003's amendment lets the secret
 scan skip it), on an Apple M5. Reproduce from the

@@ -1,5 +1,8 @@
 # Spike: chunkread (B-027)
 
+Run at `6c66f980b716`: `git worktree add <dir> 6c66f980b716` gives back its code as it ran
+(PLANNING.md §3).
+
 Measured on 2026-11-16 with rustc 1.98.1, release build, on an Apple M5 (macOS 27.2.1, its
 internal SSD), against brodo at `3471e70`, 10 rayon threads; every case started at a
 one-minute load of 2.22 to 3.30 and a five-minute load of 2.02 to 2.28. Reproduce from the

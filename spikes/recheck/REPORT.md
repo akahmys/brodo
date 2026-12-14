@@ -1,5 +1,8 @@
 # Spike: recheck (B-020, checking)
 
+Run at `32ca03e4470b`: `git worktree add <dir> 32ca03e4470b` gives back its code as it ran
+(PLANNING.md §3).
+
 Measured on 2026-10-26 with rustc 1.98.1 (release), on an Apple M5 (10 cores, 32 GB).
 Invariants do not depend on load; times are rough, on all ten cores. Reproduce from the
 repository's root:

@@ -1,5 +1,8 @@
 # Spike: vdbread (P7's reading step, ADR-0045)
 
+Run at `2b5f50f636fb`: `git worktree add <dir> 2b5f50f636fb` gives back its code as it ran
+(PLANNING.md §3).
+
 Measured on 2026-11-01 on an Apple M5 against three OpenVDB libraries: 14.0.0 as Homebrew
 installs it, and 12.0.0 and 13.0.0 built by hand from their tags' archives with Boost
 1.92.0, c-blosc 1.21.7, TBB 2023.2 and the system's zlib. Reproduce from the repository's

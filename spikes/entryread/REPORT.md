@@ -1,5 +1,8 @@
 # Spike: entryread (B-032)
 
+Run at `7019770092fc`: `git worktree add <dir> 7019770092fc` gives back its code as it ran
+(PLANNING.md §3).
+
 Plan and pass conditions written on 2026-11-27, before any case was timed (PLANNING.md §3,
 §5). Reproduce from the repository's root:
 

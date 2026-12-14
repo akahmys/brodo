@@ -28,7 +28,11 @@
    run's output as `output.txt` beside its `REPORT.md`, and every figure the report quotes
    outside code, a number with a unit of time, size or a percentage, or with a decimal
    point, is a number of the output, read with its thousands' spaces or commas dropped.
-   Whether the output is the run's, nothing checks.
+   Whether the output is the run's, nothing checks. A spike whose report has a line `Run
+   at` and a commit, and maybe `against` and another, holds nothing but its report, its
+   output and what a tracked file outside `spikes/` names by its path under the spike, and
+   the commit holds its report, the other being a commit (ADR-0001). That the commit is
+   the one run, nothing checks.
 11. Scripts (AUDITING.md): every file git tracks under `scripts/audit/` and `scripts/hooks/`
    is named in AUDITING.md by its path. What it says of the file, nothing checks.
 """
@@ -305,6 +309,54 @@ def spikes() -> list[str]:
         out += [f"  {report.relative_to(ROOT)} quotes {n}, not in its output.txt" for n in missing]
     listed = [n for n in SPIKES_WITHOUT_OUTPUT if not (ROOT / "spikes" / n).is_dir()]
     out += [f"  SPIKES_WITHOUT_OUTPUT names {n}, no spike" for n in listed]
+    return out + finished_spikes()
+
+
+# A finished spike's line naming the commit it ran at, and the crates' if another.
+RUN_AT = re.compile(r"^Run at `([0-9a-f]{12,40})`(?: against `([0-9a-f]{12,40})`)?", re.MULTILINE)
+# A path under a spike, as a file outside `spikes/` names it.
+SPIKE_PATH = re.compile(r"spikes/([a-z0-9_-]+)/([A-Za-z0-9_.-][A-Za-z0-9_./-]*)")
+
+
+def git_holds(spec: str) -> bool:
+    return subprocess.run(["git", "cat-file", "-e", spec], cwd=ROOT,
+                          capture_output=True).returncode == 0
+
+
+def finished_spikes() -> list[str]:
+    """A spike whose report names the commit it ran at holds only its report, its output
+    and what a tracked file outside `spikes/` names under it (ADR-0001)."""
+    tracked = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard"],
+                             cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
+    named: dict[str, set[str]] = {}
+    for f in tracked:
+        if f.startswith("spikes/"):
+            continue
+        try:
+            text = (ROOT / f).read_text()
+        except (UnicodeDecodeError, OSError):
+            continue
+        for spike, rest in SPIKE_PATH.findall(text):
+            named.setdefault(spike, set()).add(rest.rstrip("."))
+    out = []
+    for report in sorted((ROOT / "spikes").glob("*/REPORT.md")):
+        spike = report.parent.name
+        run = RUN_AT.search(report.read_text())
+        if not run:
+            continue
+        if not git_holds(f"{run[1]}:spikes/{spike}/REPORT.md"):
+            out.append(f"  spikes/{spike}/REPORT.md runs at {run[1]}, which does not hold it")
+        if run[2] and not git_holds(f"{run[2]}^{{commit}}"):
+            out.append(f"  spikes/{spike}/REPORT.md runs against {run[2]}, no commit")
+        kept = {"REPORT.md", "output.txt"}
+        for f in tracked:
+            if not f.startswith(f"spikes/{spike}/"):
+                continue
+            rel = f[len(f"spikes/{spike}/"):]
+            if rel in kept or any(rel == n or rel.startswith(n.rstrip("/") + "/")
+                                  for n in named.get(spike, ())):
+                continue
+            out.append(f"  {f}: its spike is finished, its code at its commit (PLANNING.md §3)")
     return out
 
 

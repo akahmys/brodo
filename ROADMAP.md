@@ -38,8 +38,9 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   not `Copy` (CODING.md Rule 22), the versions read as `Version`s, `label`'s and
   `flood_fill`'s condition `Sync`, a view's numbers the topology's, and `Offset` in
   `topology` (ADR-0014's, ADR-0026's, ADR-0029's, ADR-0035's, ADR-0042's and ADR-0067's
-  amendments of 2026-12-14). Next: the retrospective and refactoring. Issue 36 stays
-  held (§4).
+  amendments of 2026-12-14); and a finished spike keeping its report and output, not its
+  code, its report naming the commit it ran at (ADR-0001's amendment of 2026-12-14). Next:
+  the retrospective and refactoring. Issue 36 stays held (§4).
 
 ## 2. Milestones
 

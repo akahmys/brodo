@@ -1,5 +1,8 @@
 # Spike: mutants (the audit review's proposal C)
 
+Run at `b271bd3c7db3`: `git worktree add <dir> b271bd3c7db3` gives back its code as it ran
+(PLANNING.md §3).
+
 Measured on 2026-10-18 with cargo-mutants 27.1.0 (installed with `cargo install --locked`,
 as the human allowed) and rustc 1.98.1, debug builds, on an Apple M5 (10 cores, 32 GB).
 Reproduced from the repository's root, now through the script T11 settled on (TESTING.md

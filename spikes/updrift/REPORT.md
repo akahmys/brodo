@@ -1,5 +1,8 @@
 # Spike: updrift (B-026)
 
+Run at `8e54e6116849`: `git worktree add <dir> 8e54e6116849` gives back its code as it ran
+(PLANNING.md §3).
+
 Measured on 2026-11-12 with rustc 1.98.1, release build, on an Apple M5 (Mac17,2, macOS
 27.0.1; four performance cores, six efficiency), on AC power with Low Power Mode off
 (`pmset -g`). Every child started at a one-minute load of 1.58 to 3.00 and a five-minute

@@ -1,5 +1,8 @@
 # Spike: reading a region of an archive
 
+Run at `e027da1b8008`: `git worktree add <dir> e027da1b8008` gives back its code as it ran
+(PLANNING.md §3).
+
 Measured on 2026-10-29 with rustc 1.98.1 on an Apple M5, 10 threads, against brodo at
 `7275064`, each run started at rest (one-minute load below 2.5, five-minute below 4.0; the
 loads are in `out/region-spike/*.load`). Reproduce from `spikes/region/`:

@@ -1,5 +1,9 @@
 # Spike: value (B-017)
 
+Run at `16dce0665096` against `803a161aaa3e`: `git worktree add <dir> 16dce0665096` gives
+back its code as it ran, and that of `803a161aaa3e` the crates it ran against (PLANNING.md
+§3).
+
 Measured on 2026-10-26 with rustc 1.98.1, against brodo at `803a161`, before `Value` was
 split; it does not build against the split trait. Reproduce from the repository's root at
 that commit:

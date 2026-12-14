@@ -1,5 +1,8 @@
 # Spike: thin (B-020, finding)
 
+Run at `620f3ff77603`: `git worktree add <dir> 620f3ff77603` gives back its code as it ran
+(PLANNING.md §3).
+
 Measured on 2026-10-26 with rustc 1.98.1 (release), on an Apple M5 (10 cores, 32 GB), at a
 one-minute load average near 1.8; times are wall-clock on all ten cores. Reproduce from the
 repository's root:

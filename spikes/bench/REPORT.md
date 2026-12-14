@@ -1,5 +1,8 @@
 # Spike: bench (B-007)
 
+Run at `0eaf55dceb9f`: `git worktree add <dir> 0eaf55dceb9f` gives back its code as it ran
+(PLANNING.md §3).
+
 Measured on 2026-10-17 with rustc 1.98.1, release build, on an Apple M5 (Mac17,2; 10
 cores; L2 16 MiB on the performance cores, 6 MiB on the efficiency cores, as `sysctl`
 reports; no last-level cache size is reported). Reproduce from the repository's root:

@@ -1,5 +1,8 @@
 # Spike: remap (B-001, B-008)
 
+Run at `676fa253389f`: `git worktree add <dir> 676fa253389f` gives back its code as it ran
+(PLANNING.md §3).
+
 Measured on 2026-10-16 with rustc 1.98.1, rayon 1.12.0 (rayon-core 1.13.0) and proptest
 1.12.0, on an Apple M5 (10 cores, 32 GiB). Reproduce from this directory:
 

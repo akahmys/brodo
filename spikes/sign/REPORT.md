@@ -1,5 +1,8 @@
 # Spike: sign (B-016)
 
+Run at `cd703797dbff`: `git worktree add <dir> cd703797dbff` gives back its code as it ran
+(PLANNING.md §3).
+
 Measured on 2026-10-26 with rustc 1.98.1 (release), on an Apple M5 (10 cores, 32 GB),
 every method on all ten cores. Counts do not depend on load; times were taken with the
 spike itself loading the machine (a one-minute load average near 20 after the runs), so

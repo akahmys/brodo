@@ -1,5 +1,8 @@
 # Spike: value dilation along each axis (issue 35)
 
+Run at `dfbe9fa89bc3`: `git worktree add <dir> dfbe9fa89bc3` gives back its code as it ran
+(PLANNING.md §3).
+
 Measured on 2026-12-13 on an Apple M5 (10 cores), with the toolchain of
 `rust-toolchain.toml`, at a one-minute load average below 4. Reproduce from this
 directory:

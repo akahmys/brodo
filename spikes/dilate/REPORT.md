@@ -1,5 +1,8 @@
 # Spike: dilate (B-011)
 
+Run at `d0f6eb8c60e6`: `git worktree add <dir> d0f6eb8c60e6` gives back its code as it ran
+(PLANNING.md §3).
+
 Measured on 2026-10-19 with rustc 1.98.1 (release), on an Apple M5 (10 cores, 32 GB).
 Sizes and results do not depend on load; times were taken at a one-minute load average
 of 4.4 to 4.9, so they are rough. Reproduce from this directory:

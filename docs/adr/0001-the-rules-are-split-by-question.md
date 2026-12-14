@@ -127,3 +127,30 @@ which `.github/workflows/audit.yml` already held. The owner approved, on 2026-12
 a phase document states what to run and how long to expect in words, not what a run gave,
 and names a tool's version only by its home; those figures were taken out, as was its
 account of which checks closed each milestone through P4, which ADR-0033 records.
+
+## Amendment: a finished spike keeps its report, not its code
+
+- **Date**: 2026-12-14
+
+Each spike builds against `crates/` by path, so a break of the API leaves the spikes before
+it unbuildable: on 2026-12-14, 14 of the 33 failed to build against the crates of 3.0.0,
+and two more were rewritten to the API that commit broke, though neither will run again.
+Checked at the commit each was last committed at, every spike with a `Cargo.toml` built but
+three: `value`, written against the code its own commit replaced, built at that commit's
+parent, and `farfield` and `sah`, whose crates `run.sh` makes, were not run. The code in
+the tree serves no reader. The report and output are what an ADR quotes, and git keeps
+the code at the commit it ran at. The owner decided, on 2026-12-14, as proposed:
+
+- A spike whose question is answered keeps in `spikes/<name>/` its `REPORT.md`, its
+  `output.txt`, and any file or directory that a tracked file outside `spikes/` names
+  by its path under the spike. For example, `spikes/vdbread/oracle/`, which made test
+  vectors, and `spikes/vtk/check.py`, which checks brodo's VTK files. Its other files
+  are removed, in the commit that lands its ADR.
+- Its report names, in a line `Run at` and a commit, the commit whose tree holds its code
+  as it was run. If the spike ran against the crates of another commit, that commit
+  follows `against`. `git worktree add <dir> <commit>` gives the spike back as it ran.
+- `documents.py` fails where a spike whose report has that line holds another file, or
+  where the line names a commit that does not hold `spikes/<name>/REPORT.md`. A spike
+  without the line is in progress, and keeps its code.
+- The 33 spikes in the tree get the line, and their code is removed, in the commit of
+  this amendment.

@@ -38,6 +38,9 @@ def make_copy() -> None:
     shutil.rmtree(COPY, ignore_errors=True)
     COPY.mkdir(parents=True)
     git("init", "-q")
+    # The repository's objects, so that a commit a spike's report names resolves (ADR-0001).
+    common = git("rev-parse", "--path-format=absolute", "--git-common-dir", cwd=ROOT).strip()
+    (COPY / ".git" / "objects" / "info" / "alternates").write_text(f"{common}/objects\n")
     names = git("ls-files", "-co", "--exclude-standard", "-z", cwd=ROOT).split("\0")
     for name in filter(None, names):
         source = ROOT / name
@@ -112,6 +115,10 @@ CASES: list[Case] = [
      [PY, "scripts/audit/documents.py"], None, None,
      lambda: (append("spikes/selftest/REPORT.md", "# Spike\n\nIt took 12.5 ms.\n")(),
               append("spikes/selftest/output.txt", "took 12.6 ms\n")()), 1),
+    ("documents.py: a finished spike keeping its code",
+     [PY, "scripts/audit/documents.py"], None, None,
+     # Built in two, so that this file does not name the path, which would keep it.
+     append("spikes/archive/" + "Cargo.toml", "[package]\nname = \"archive-spike\"\n"), 1),
     ("source.py: an assert in production code",
      [PY, "scripts/audit/source.py"], None, None,
      append(LIB, "\npub fn selftest() { assert!(1 + 1 == 2); }\n"), 1),

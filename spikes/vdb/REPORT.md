@@ -1,5 +1,8 @@
 # Spike: vdb (P7's writing step, ADR-0045)
 
+Run at `ede8360aa78f`: `git worktree add <dir> ede8360aa78f` gives back its code as it ran
+(PLANNING.md §3).
+
 Measured on 2026-10-31 with rustc 1.98.1, release build, on an Apple M5, against
 OpenVDB 14.0.0 as Homebrew installs it (`libopenvdb.14.0.0.dylib`, `vdb_print`).
 Reproduce from the repository's root:

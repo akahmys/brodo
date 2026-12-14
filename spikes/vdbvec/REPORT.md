@@ -1,5 +1,8 @@
 # Spike: vdbvec (P12's issue 3)
 
+Run at `e12f7d644d74`: `git worktree add <dir> e12f7d644d74` gives back its code as it ran
+(PLANNING.md §3).
+
 Measured on 2026-11-10 on an Apple M5 against brodo at `153fd00` and three OpenVDB
 libraries: 14.0.0 as Homebrew installs it, and 12.0.0 and 13.0.0 built by hand as
 `spikes/vdbread/REPORT.md` builds them. Nothing here is a timing. Reproduce from the

@@ -1,5 +1,8 @@
 # Spike: the size of a leaf's table of neighbours (issue 34)
 
+Run at `5b809bc3218b`: `git worktree add <dir> 5b809bc3218b` gives back its code as it ran
+(PLANNING.md §3).
+
 Measured on 2026-12-13 on an Apple M5, with the toolchain of `rust-toolchain.toml`.
 Reproduce from this directory:
 

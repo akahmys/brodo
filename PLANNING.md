@@ -68,6 +68,13 @@ the spikes run before the rule, listed in `SPIKES_WITHOUT_OUTPUT` in
 `scripts/audit/project.py`, whose figures stand as recorded; that the output is the run's,
 and the rest, review alone (ADR-0001).
 
+Once its ADR lands, a spike keeps only its report, its output, and what a file outside
+`spikes/` names by its path under it; its report names the commit it ran at, `Run at
+<commit>`, and the commit of the crates it ran against if another, `against <commit>`,
+from which `git worktree add` gives it back. Enforced by `scripts/audit/documents.py`: a
+report with the line beside any other file, or naming a commit that does not hold it,
+fails; that the commit is the one run, review alone (ADR-0001).
+
 ## 4. Keeping it small
 
 Before adding a decision, a type or a mechanism, look for an existing one it can join

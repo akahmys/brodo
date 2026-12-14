@@ -1,5 +1,8 @@
 # Spike: vdbclass (ROADMAP.md P9, D5)
 
+Run at `b464fd4b92fb`: `git worktree add <dir> b464fd4b92fb` gives back its code as it ran
+(PLANNING.md §3).
+
 Measured on 2026-11-06 on an Apple M5 with rustc 1.98.1, against brodo at `64f594a` and
 OpenVDB 14.0.0 as Homebrew installs it. Nothing here is a timing, so the load was not held
 at rest. Reproduce from the repository's root:
