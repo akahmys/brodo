@@ -78,6 +78,10 @@ required-features = ["vdb"]
 name = "cache_format"
 required-features = ["mmap"]
 
+[[test]]
+name = "two_ways"
+required-features = ["archive", "mmap", "vdb"]
+
 # The Benchmark tier on brodo's own harness (TESTING.md §1, ADR-0019).
 [[bench]]
 name = "brodo"

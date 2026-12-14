@@ -110,6 +110,9 @@ are recorded here when they change (V6).
   `Cache`.
 - pentola's `mass_properties` without Hermite data sums an SDF of no leaf about its first
   tile, not the origin, so that a tile far from the origin keeps its inertia.
+- colino's `threemf::from_bytes` refuses a package longer than `limits.bytes`, as
+  `threemf::read`, `any::from_bytes` and the other readers do, where it checked only each
+  part it expanded.
 - colino's ASCII STL reader keeps no more than three corners of a facet's loop while it
   counts them, so that one loop of many vertices holds no more than a triangle's.
 

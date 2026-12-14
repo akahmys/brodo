@@ -108,7 +108,8 @@ pub enum CacheError {
     #[error("the file holds {length} bytes or more, more than the limit of {limit}")]
     FileTooLarge {
         /// The file's length, or, where it reported less, the bytes read before the limit
-        /// stopped the reading.
+        /// stopped the reading, or, for an archive, the length of the cache file it would
+        /// decompress to.
         length: u64,
         /// The limit given.
         limit: u64,

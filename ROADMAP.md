@@ -49,11 +49,14 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   owner (2026-12-14): `### Breaking` read against the code and `cargo semver-checks`
   before a version (TESTING.md V3, ADR-0011's amendment of 2026-12-14), a fuzz target
   shown to reach what it reads (T6), and one input reaching a reader two ways tested
-  through both (T16, ADR-0020's amendment of 2026-12-14). Next: the readers that already
-  have two ways in, brodo's and colino's `read` and `from_bytes`, `read_region` and
-  `region_from_bytes`, `list` and `list_from_bytes`, surveyed against T16, a test added
-  where one is missing; then the owner's decisions on four findings that change a
-  promise: `--version` and
+  through both (T16, ADR-0020's amendment of 2026-12-14). The readers with two ways in
+  surveyed against T16 (2026-12-14), a test of each added at its limits' edges
+  (`crates/brodo/tests/two_ways.rs`, `crates/colino/tests/two_ways.rs`): colino's
+  `threemf::from_bytes` refused a package longer than its limit, as the other readers do;
+  brodo's `read_region` and `vdb::read` count at a path what they read as well as what
+  they make, which bytes in memory do not, so that the two ways refuse alike only where
+  that count does not decide, as T16 says since (ADR-0020's amendment of 2026-12-15).
+  Next: the owner's decisions on four findings that change a promise: `--version` and
   `--skip-unsupported` refusing what they do not take (CODING.md Rule 21), `run` taking
   a `Command` that `parse` would refuse, and `colino::stl::write` replacing a file
   whole. Issue 36 stays held (§4).

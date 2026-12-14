@@ -94,3 +94,23 @@ does not fuzz, and which readers have two ways in is not listed by a script.
 A failure seen once in P16, a test reading `/dev/stdin` on Windows, which has none, was
 caught by the gate's run on Windows (TESTING.md §4) and fixed the next commit; no rule was
 added for it.
+
+## Amendment: a limit one way alone counts
+
+- **Date**: 2026-12-15
+
+Surveying the readers with two ways in against TESTING.md T16 found that two of brodo's
+count against their limit at a path what they read as well as what they make, which bytes
+in memory do not, as their documentation states: `archive::read_region` the bytes it
+reads, and `vdb::read` the file's length. Under a limit below what reading takes, the
+path is refused as `FileTooLarge` where the bytes are read, or refused otherwise: asked
+for grid 2 of an archive of two under a limit of 0, the path gave `FileTooLarge` and the
+bytes `NoGrid`. A refusal's figures differed too, a length counted first from the file
+at a path and from what the bytes make, as `CacheError::FileTooLarge` and
+`VdbError::FileTooLarge` allow. T16 as written held neither.
+
+The owner decided, on 2026-12-15, as proposed: T16 compares refusals by their kind, their
+figures aside, and where a limit counts what one way alone reads, that way may be refused
+by it where the other is not, but never the other alone. The survey's tests are
+`crates/brodo/tests/two_ways.rs` and `crates/colino/tests/two_ways.rs`; it found
+`colino::threemf::from_bytes` taking a package longer than its limit, fixed.
