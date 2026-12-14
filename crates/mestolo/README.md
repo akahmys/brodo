@@ -30,7 +30,8 @@ mestolo convert grids.cache --as archive -o - | ssh host 'cat > grids.archive'
   then needing `--as`; a file named `-` is `./-`. A pipe or a device is read as a file is.
 - `convert` writes the format `--as` names, `vdb`, `vtu`, `cache` or `archive`, or else
   the one the output's name ends in, `.vdb` or `.vtu`. `--skip-unsupported` leaves out,
-  and names, the grids `.vdb` cannot hold, rather than refusing them. `--encoding
+  and names, the grids `.vdb` cannot hold, rather than refusing them, and is taken with
+  `.vdb` alone. `--encoding
   exact|binary16|8bit`, with `--as archive` alone, stores the values of every grid of
   `f32`, `f64`, `[f32; 3]` or `[f64; 3]` so, `exact` unless given; other grids and entries
   of bytes are stored exact, and a grid holding a value the encoding cannot hold is

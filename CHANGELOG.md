@@ -51,6 +51,9 @@ are recorded here when they change (V6).
   argument naming no command, `help look`, is refused as `UnknownCommand` and a second
   argument as `Extra`, each with status 2, where both wrote the whole usage and
   succeeded. `help help`, `help -h` and `help --help` write the whole usage.
+- `mestolo convert --skip-unsupported` is refused as `SkipNotVdb`, status 2, where the
+  file written is not a `.vdb`, by `--as` or by the output's name, where it was ignored
+  (ADR-0050's amendment of 2026-12-15).
 - `mestolo --version` and `-V` refuse an argument after them as `Extra`, status 2, where
   they wrote the version and ignored it (ADR-0050's amendment of 2026-12-15).
 - The version read is given as the type a writer is told it by, so that a file is written

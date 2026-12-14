@@ -564,7 +564,8 @@ Rust. It uses no GPU and no window.
   or `.vtu`: every grid or the one `--grid` names as `.vdb` (§4.7), refused naming every
   grid of a type it does not hold, `u8` and `u32`, with its value type, or, by `--skip-unsupported`, every
   grid it holds, each other named on standard output with its value type and none left
-  refused; one grid as `.vtu` (§6.1); or, by
+  refused, `--skip-unsupported` for another format a command line refused; one grid as
+  `.vtu` (§6.1); or, by
   `--as cache` or `--as archive`, a cache file or an archive (§4.7), a
   cache file's or an archive's entries copied as they were, its grids and then its
   entries of bytes, and a `.vdb`'s grids as read, or the one grid `--grid` names. An

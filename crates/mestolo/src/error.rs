@@ -108,6 +108,10 @@ pub enum MestoloError {
     /// chooses the version of brodo's two profiles alone.
     #[error("--format-version is taken only with --as cache or --as archive")]
     VersionNotProfile,
+    /// `--skip-unsupported` given where the file written is not a `.vdb`, by `--as` or by
+    /// the output's name: only `.vdb` leaves grids out.
+    #[error("--skip-unsupported is taken only where the file written is a .vdb")]
+    SkipNotVdb,
     /// `-o -` given to `convert` without `--as`: standard output has no name to tell the
     /// format by.
     #[error("-o - needs --as: standard output has no name to tell the format by")]
@@ -166,6 +170,7 @@ impl MestoloError {
                 | Self::NotText(_)
                 | Self::EncodingNotArchive
                 | Self::VersionNotProfile
+                | Self::SkipNotVdb
                 | Self::StandardOutputFormat
                 | Self::ForceStandardOutput
         )

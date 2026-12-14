@@ -183,7 +183,8 @@ fn with_labels() -> PathBuf {
 }
 
 /// `--skip-unsupported` writes as `.vdb` the grids it holds, as `--grid` writes the one, and
-/// names each it leaves out; a conversion leaving none is refused as without it.
+/// names each it leaves out; a conversion leaving none is refused as without it, and one to
+/// another format refused.
 #[test]
 fn convert_skips_and_names_the_grids_vdb_does_not_hold_when_asked() {
     let cache = with_labels();
@@ -211,6 +212,19 @@ fn convert_skips_and_names_the_grids_vdb_does_not_hold_when_asked() {
     assert!(matches!(twice, Err(MestoloError::Repeated(o)) if o == "--skip-unsupported"));
     let info = parse(args(&["info", p, "--skip-unsupported"]));
     assert!(matches!(info, Err(MestoloError::UnknownOption(o)) if o == "--skip-unsupported"));
+    // Another format, by `--as` or by the name, is refused before the input is read
+    // (ADR-0050's amendment of 2026-12-15).
+    let absent = fresh("absent.cache");
+    let absent = absent.to_str().unwrap();
+    for (format, out) in [("cache", "o.vdb"), ("archive", "o.vdb"), ("vtu", "o.vdb"), ("", "o.vtu")]
+    {
+        let mut words = vec!["convert", absent, "--skip-unsupported"];
+        if !format.is_empty() {
+            words.extend(["--as", format]);
+        }
+        let e = run(&words, &fresh(out)).unwrap_err();
+        assert!(matches!(e, MestoloError::SkipNotVdb) && e.is_usage(), "{format} {out}: {e:?}");
+    }
 }
 
 #[test]

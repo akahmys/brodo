@@ -273,3 +273,19 @@ The owner decided, on 2026-12-15, as proposed: an argument after `--version` or 
 refused as `Extra`, naming the first, the usage on standard error and status 2, as `help`
 refuses its second. The change is a break, recorded under CHANGELOG.md's `### Breaking`
 for 3.0.0.
+
+## Amendment: `--skip-unsupported` refused where nothing is skipped
+
+- **Date**: 2026-12-15
+
+P16's retrospective found that `convert --skip-unsupported` was taken and ignored where the
+file written is not a `.vdb`: with `--as cache`, `--as archive` or `--as vtu`, or an output
+named `.vtu`, as CODING.md Rule 21 forbids, where `--encoding` without `--as archive` and
+`--format-version` without a profile are refused. The format may be told by the output's
+name, known only once `convert` runs, not when the command line is parsed.
+
+The owner decided, on 2026-12-15, as proposed: `--skip-unsupported` where the file written
+is not a `.vdb` is refused as `SkipNotVdb`, a command line refused, status 2, checked where
+`convert` tells the format, before its input is read, so that a format told by `--as` and
+one told by the name are refused alike. The change is a break, recorded under
+CHANGELOG.md's `### Breaking` for 3.0.0.

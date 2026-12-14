@@ -27,7 +27,8 @@ use crate::output::Target;
 /// archive's grids of a floating value type in `c.encoding`; one grid as `.vtu`, its values
 /// named as the grid is. Grids `.vdb` cannot hold are refused, or, if `c.skip_unsupported`,
 /// left out and each named in a line with its value type, written to `out`, or to `err`
-/// when the file goes to `out`; none left is refused.
+/// when the file goes to `out`; none left is refused. `c.skip_unsupported` for another
+/// format is refused, as `SkipNotVdb`, before the input is read.
 pub fn convert(
     c: &Convert,
     out: &mut impl Write,
@@ -42,6 +43,9 @@ pub fn convert(
         _ => Err(MestoloError::OutputKind(output.to_path_buf())),
     };
     let format = format.map_or_else(by_name, Ok)?;
+    if skip && format != Format::Vdb {
+        return Err(MestoloError::SkipNotVdb);
+    }
     let standard = c.output.is_standard();
     let (to, names): (Target<'_>, &mut dyn Write) =
         if standard { (Target::Out(out), err) } else { (Target::Path(output), out) };
