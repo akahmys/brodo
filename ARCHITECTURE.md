@@ -379,8 +379,8 @@ They are in the `pentola` crate (§8, ADR-0063).
 ### 4.8 Value types
 
 A field holds any type implementing brodo's `Value` trait: `Copy`, `Send` and `Sync`, with
-a comparison by bits for merge rules, and nothing of its bytes. `Value` is open: a field, its parallel update, gathers, accessors and analyses take
-a type of a user's own. Frozen grids and cache files hold only `Stored` types, a sealed
+a comparison by bits for merge rules, and nothing of its bytes. `Value` is open: a field,
+its parallel update, gathers, accessors and analyses take a type of a user's own. Frozen grids and cache files hold only `Stored` types, a sealed
 trait over `Value` that brodo implements for `f32`, `f64`, `u8`, `u32`, `[f32; 3]` and
 `[f64; 3]`, each named by a type code brodo assigns and laid out as bytes by `zerocopy`
 behind the seal, so that zerocopy is in no public bound (docs/formats.md §1.1, ADR-0029). A
@@ -414,7 +414,7 @@ are in ADR-0030.
 - A set is checked whole when made and when read; a broken rule is a typed error naming
   the point, the axis and the rule. Of several broken rules, which is named is not
   promised.
-- In a cache file of version 2, a set is its sign grid and an entry of bytes holding its
+- In a cache file, of version 3 or 2, a set is its sign grid and an entry of bytes holding its
   crossings, told apart by keys beginning `brodo.hermite.` in their free pairs, the sign
   grid holding the group table ([docs/formats.md](docs/formats.md) §4.1). A set of an
   earlier version, its keys beginning `hermite.`, is refused by its version, not read

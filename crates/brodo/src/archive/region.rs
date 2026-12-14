@@ -45,7 +45,8 @@ pub struct Region {
 }
 
 /// Reads grid `index`'s region `extent` from the archive at `path` as `region_from_bytes`
-/// reads it from bytes, reading only the header, the directory, every entry's metadata and
+/// reads it from bytes, reading only the header, at version 3 the last block, the directory,
+/// every entry's metadata and
 /// chunk table and the chunks it decompresses, of at most `limits.bytes` bytes in all, and holding
 /// at most `limits.bytes` bytes decompressed: more of either is refused by the lengths the archive
 /// states, before it is read or made (ADR-0016, ADR-0036). The padding of a part it does

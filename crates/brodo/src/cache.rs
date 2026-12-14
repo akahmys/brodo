@@ -170,7 +170,7 @@ impl CacheEntry {
             Payload::Bytes { bytes, .. } => {
                 let padded = bytes.len().next_multiple_of(BLOCK);
                 out.write_all(bytes)?;
-                out.write_all(&vec![0; padded - bytes.len()])?;
+                out.write_all([0; BLOCK].get(..padded - bytes.len()).unwrap_or_default())?;
                 Ok(padded)
             }
         }

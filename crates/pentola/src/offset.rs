@@ -61,6 +61,7 @@ impl Options {
     }
 
     /// At most `regions` leaf-sized regions made leaves by each offset.
+    #[must_use]
     pub fn with_max_regions(self, regions: u64) -> Options {
         Options { max_regions: regions }
     }

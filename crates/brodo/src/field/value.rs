@@ -1,12 +1,11 @@
-//! The values a field holds (ARCHITECTURE.md §4.8, ADR-0029): any plain-bytes type, the
-//! types brodo stores, and a field of any of them.
+//! The values a field holds (ARCHITECTURE.md §4.8, ADR-0029): any `Copy` type, the types
+//! brodo stores, and a field of any of them.
 
 use super::*;
 
-/// A value a field holds (ARCHITECTURE.md §4.8): plain bytes, so that `freeze` can lay
-/// it out and a view read it in place. Open to types outside brodo, which a field, its
-/// parallel update, gathers and analyses take in memory; only a [`Stored`] type goes into a
-/// frozen grid or a file (ADR-0029).
+/// A value a field holds (ARCHITECTURE.md §4.8). Open to types outside brodo, which a
+/// field, its parallel update, gathers and analyses take in memory; only a [`Stored`] type
+/// goes into a frozen grid or a file (ADR-0029).
 ///
 /// A method added to it later comes with a default, so that a type implementing it keeps
 /// building. It asks nothing of a type's bytes: only a `Stored` type is laid out as bytes

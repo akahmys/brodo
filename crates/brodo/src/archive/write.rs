@@ -70,33 +70,17 @@ fn pack(index: usize, e: &CacheEntry, encoding: Encoding, cut: Cut) -> Result<Pa
                 .step_by(BYTES_CHUNK)
                 .map(|at| ((blocks - at).min(BYTES_CHUNK), false))
                 .collect();
-            return compress(meta, part, &padded, &raw, None, 0, index);
+            return compress(meta, part, &split(&padded, &raw)?, &raw, None, 0, index);
         }
     };
     let raw = cut(bytes)?;
-    let mut pieces = Vec::new();
-    let mut rest = bytes;
-    for (r, leaf) in &raw {
-        let (piece, after) =
-            rest.split_at_checked(r * BLOCK).ok_or(CacheError::Inconsistent("grid"))?;
-        pieces.push((piece, *leaf));
-        rest = after;
-    }
+    let pieces = split(bytes, &raw)?;
     let values = plan(index, value_type, encoding, &pieces)?;
-    compress(meta, part, bytes, &raw, values, encoding.code(), index)
+    compress(meta, part, &pieces, &raw, values, encoding.code(), index)
 }
 
-/// The chunks of `bytes`, cut into `raw`, encoded by `values` where they hold leaf values,
-/// each compressed: in parallel, collected in order, the same bytes whatever the threads.
-fn compress(
-    meta: Vec<u8>,
-    part: Part,
-    bytes: &[u8],
-    raw: &[Piece],
-    values: Option<(Kind, Quantised)>,
-    encoding: u32,
-    index: usize,
-) -> Result<Packed, CacheError> {
+/// `bytes` cut into `raw`'s pieces, each with whether it holds leaf values.
+fn split<'a>(bytes: &'a [u8], raw: &[Piece]) -> Result<Vec<(&'a [u8], bool)>, CacheError> {
     let mut pieces = Vec::new();
     let mut rest = bytes;
     for (r, leaf) in raw {
@@ -105,6 +89,21 @@ fn compress(
         pieces.push((piece, *leaf));
         rest = after;
     }
+    Ok(pieces)
+}
+
+/// The chunks `pieces`, cut as `raw` states, encoded by `values` where they hold leaf
+/// values, each compressed: in parallel, collected in order, the same bytes whatever the
+/// threads.
+fn compress(
+    meta: Vec<u8>,
+    part: Part,
+    pieces: &[(&[u8], bool)],
+    raw: &[Piece],
+    values: Option<(Kind, Quantised)>,
+    encoding: u32,
+    index: usize,
+) -> Result<Packed, CacheError> {
     let chunks = pieces
         .par_iter()
         .map(|(p, leaf)| match &values {

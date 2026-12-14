@@ -39,8 +39,17 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   `flood_fill`'s condition `Sync`, a view's numbers the topology's, and `Offset` in
   `topology` (ADR-0014's, ADR-0026's, ADR-0029's, ADR-0035's, ADR-0042's and ADR-0067's
   amendments of 2026-12-14); and a finished spike keeping its report and output, not its
-  code, its report naming the commit it ran at (ADR-0001's amendment of 2026-12-14). Next:
-  the retrospective and refactoring. Issue 36 stays held (§4).
+  code, its report naming the commit it ran at (ADR-0001's amendment of 2026-12-14); and
+  the retrospective and refactoring begun (2026-12-14): a review's findings fixed, the
+  archive fuzz target reaching every grid of a version 3 archive and the `.vdb` one
+  reading every value type, a pipe's limit below its first bytes refusing it as a file's
+  does, one large value drawn, `Sdf::from_entry` checking before thawing, an SDF of tiles
+  alone summed about its first, an STL loop's extra corners counted, not kept, and the
+  code the milestone changed refactored. Next: the owner's decisions on the
+  retrospective's proposals and on four findings that change a promise: `--version` and
+  `--skip-unsupported` refusing what they do not take (CODING.md Rule 21), `run` taking
+  a `Command` that `parse` would refuse, and `colino::stl::write` replacing a file
+  whole. Issue 36 stays held (§4).
 
 ## 2. Milestones
 

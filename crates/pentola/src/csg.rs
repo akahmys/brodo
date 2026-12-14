@@ -68,6 +68,7 @@ impl Options {
     /// Blended by a rolling ball of `radius`, finite and positive: where both operands lie
     /// within the radius of the union's surface, r − |(r, r) − (a, b)| clamped below, so
     /// that between two planes the surface is the circle of the radius tangent to both.
+    #[must_use]
     pub fn with_round(self, radius: f64) -> Options {
         Options { join: Join::Round(radius) }
     }
@@ -75,6 +76,7 @@ impl Options {
     /// Chamfered by a bevel meeting the first operand's face `c1` from the second's and the
     /// second's `c2` from the first's, each finite and positive: the union's value is the
     /// least of the two and (c1·a + c2·b − c1·c2) / √(c1² + c2²).
+    #[must_use]
     pub fn with_bevel(self, c1: f64, c2: f64) -> Options {
         Options { join: Join::Bevel(c1, c2) }
     }
