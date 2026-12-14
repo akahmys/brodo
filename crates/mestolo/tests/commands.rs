@@ -1023,15 +1023,16 @@ fn piped(words: &[&str], input: &[u8]) -> (Option<i32>, Vec<u8>, String) {
     (run.status.code(), run.stdout, String::from_utf8(run.stderr).unwrap())
 }
 
-/// A pipe, as `-` and as `/dev/stdin`, is read as the file is: each kind's `info` is the
-/// same, and the limit bounds it (ADR-0050's amendment of 2026-12-14). A file named `-` is
-/// read as `./-`.
+/// A pipe, as `-` and, on a system that has one, as `/dev/stdin`, is read as the file is:
+/// each kind's `info` is the same, and the limit bounds it (ADR-0050's amendment of
+/// 2026-12-14). A file named `-` is read as `./-`.
 #[test]
 fn a_pipe_and_standard_input_are_read_as_a_file_is() {
     for name in ["cache_v2.bin", "archive_v2_grids.bin", "vdb_by14_v225.bin", "hermite_v3.bin"] {
         let bytes = std::fs::read(brodo_file(name)).unwrap();
         let want = info(name);
-        for input in ["-", "/dev/stdin"] {
+        let inputs: &[&str] = if cfg!(unix) { &["-", "/dev/stdin"] } else { &["-"] };
+        for &input in inputs {
             let (status, out, err) = piped(&["info", input], &bytes);
             assert_eq!((status, err.as_str()), (Some(0), ""), "{name} as {input}");
             assert_eq!(String::from_utf8(out).unwrap(), want, "{name} as {input}");
