@@ -586,7 +586,8 @@ Rust. It uses no GPU and no window.
   which fails with 1; `help` writes the usage to standard output, `help`
   with a command's name, or `-h` or `--help` among its arguments before `--`, that
   command's usage, `help` with another argument, or more than one, being a command line
-  refused; and `--version` or `-V` `mestolo` and its version (ADR-0050).
+  refused; and `--version` or `-V` `mestolo` and its version, any argument after it a
+  command line refused (ADR-0050).
 - **Library**: `parse` gives a `Command`, each command's variant holding a
   `#[non_exhaustive]` struct of its input, output and options, `Info`, `Slice` and
   `Convert`, so that an option added is not a break; `run` writes to two writers, the

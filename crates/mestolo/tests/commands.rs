@@ -267,7 +267,8 @@ fn help_writes_a_commands_usage_and_version_the_version() {
     assert_eq!((text(&["--version"]), text(&["-V"])), (version.clone(), version));
 }
 
-/// `help` refuses an argument naming no command, as a command's place does, and a second.
+/// `help` refuses an argument naming no command, as a command's place does, and a second;
+/// `--version` and `-V` any argument.
 #[test]
 fn help_refuses_what_it_does_not_take() {
     let refused = |words: &[&str]| parse(args(words)).unwrap_err();
@@ -280,6 +281,11 @@ fn help_refuses_what_it_does_not_take() {
     }
     assert!(matches!(refused(&["help", "info", "g"]), MestoloError::Extra(e) if e == "g"));
     assert!(matches!(refused(&["--help", "look", "g"]), MestoloError::Extra(e) if e == "g"));
+    // `--version` takes nothing after it either (ADR-0050's amendment of 2026-12-15).
+    for words in [&["--version", "extra"][..], &["-V", "--bogus", "x"], &["-V", "-V"]] {
+        let extra = refused(words);
+        assert!(matches!(&extra, MestoloError::Extra(e) if e == words[1]), "{extra:?}");
+    }
 }
 
 #[test]

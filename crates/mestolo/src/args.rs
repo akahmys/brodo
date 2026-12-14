@@ -279,7 +279,12 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Command, Mestol
     let args: Vec<OsString> = args.collect();
     match name.as_str() {
         "help" | "-h" | "--help" => return help(&args),
-        "--version" | "-V" => return Ok(Command::Version),
+        "--version" | "-V" => {
+            return match args.first() {
+                Some(extra) => Err(MestoloError::Extra(extra.to_string_lossy().into_owned())),
+                None => Ok(Command::Version),
+            };
+        }
         n if COMMANDS.contains(&n) => {}
         _ => return Err(MestoloError::UnknownCommand(name)),
     }

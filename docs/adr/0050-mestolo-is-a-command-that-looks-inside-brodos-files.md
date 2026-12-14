@@ -259,3 +259,17 @@ CHANGELOG.md tells them to. The owner decided, on 2026-12-14, as proposed for P1
   `--encoding` without `--as archive` is. A file's version is not copied from the input.
 - The first is a fix. `-` and the line `info` adds are breaks, recorded under
   CHANGELOG.md's `### Breaking` for 3.0.0.
+
+## Amendment: `--version` refuses what follows it
+
+- **Date**: 2026-12-15
+
+P16's retrospective found that `--version` and `-V` wrote the version and ended with status
+0 whatever followed them: `mestolo --version extra` and `mestolo -V --bogus` each wrote
+`mestolo 2.0.1`, where `help info extra` is refused as `Extra` since the amendment of
+2026-12-14. An argument not taken was dropped silently, as CODING.md Rule 21 forbids.
+
+The owner decided, on 2026-12-15, as proposed: an argument after `--version` or `-V` is
+refused as `Extra`, naming the first, the usage on standard error and status 2, as `help`
+refuses its second. The change is a break, recorded under CHANGELOG.md's `### Breaking`
+for 3.0.0.
