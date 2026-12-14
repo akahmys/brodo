@@ -169,3 +169,35 @@ CODING.md Rule 22 holds every public function to it from 3.0.0, its exception fo
 older families gone; a value naming which operation is done is an argument. Nothing
 checks it; review does. The reference tests pass with only their calls changed, and each
 crate's `api_growth.rs` builds the new structs as a user's crate does.
+
+## Amendment: settings by reference, and room to run in parallel
+
+- **Date**: 2026-12-14
+
+The review before 3.0.0 found two ways a function would have to break to grow.
+
+Settings were taken two ways: `brodo::Limits`, the cache's and the archive's
+`WriteOptions`, `archive::EntryOptions`, `colino::mesh::Limits` and pentola's
+`Morphology` by value, each `Copy`; `vdb::Options`, colino's `convert::Options` and
+pentola's `csg::Options` and `offset::Options` by reference, the last two `Copy` too. A
+`Copy` struct cannot take a field holding memory, a `String` or a `Vec`, without losing
+`Copy`, which breaks every call passing it by value: Rule 22's aim, a setting added
+without a broken call, held only for settings of numbers. Issue 36's codec is to put its
+settings in `EntryOptions`. Passing by reference costs nothing measurable, a call taking
+one struct.
+
+`label` and `flood_fill` took their condition as `impl Fn(T) -> bool`, `euler` as `impl
+Fn(T) -> bool + Sync`: labelling, the slowest of the three, could not run in parallel
+later without adding `Sync`, a break.
+
+The owner decided, on 2026-12-14, as proposed:
+
+- **A setting struct is taken by reference and is not `Copy`**: it derives `Clone`, and
+  every public function and method of the four crates working under it takes it as `&`;
+  a setting struct holding another, as `vdb::Options` holds `Limits`, is given it by value. `brodo::Limits`,
+  both `WriteOptions`, `EntryOptions`, `colino::mesh::Limits`, `Morphology`,
+  `csg::Options` and `offset::Options` lose `Copy`; an archive's entries are paired with
+  their `EntryOptions` in a slice, as they were. An enum naming a choice within one,
+  `Encoding`, `Version`, `Connectivity`, stays `Copy`. CODING.md Rule 22 says so.
+- **`label` and `flood_fill` take `impl Fn(T) -> bool + Sync`**, as `euler` does.
+- Both are breaks, recorded under CHANGELOG.md's `### Breaking` for 3.0.0.

@@ -54,3 +54,24 @@ forbid types used in memory only. The human decided:
   `Stored` type, so that a file holds only codes brodo assigns and reads.
 - A user implementing `Value` drops `TYPE_CODE` from its implementation; CHANGELOG.md lists
   the change as breaking.
+
+## Amendment: zerocopy behind the seal
+
+- **Date**: 2026-12-14
+
+`Value` had zerocopy 0.8's `FromBytes`, `IntoBytes`, `Immutable` and `KnownLayout` as
+supertraits, so that a user's own value type derived them and zerocopy was a public
+dependency: a release of zerocopy breaking 0.8, of which `0.9.0-alpha.0` was published by
+2026-12-14, would have needed a major release of brodo. Only a `Stored` type is laid out in
+a frozen grid or a file; a field, its parallel update, gathers, accessors and analyses
+hold a `Value` in memory and read none of its bytes. Moving the four bounds from `Value`
+to `Stored` built the workspace, every target, unchanged (2026-12-14). The review before
+3.0.0 found it. The owner decided, on 2026-12-14, as proposed:
+
+- `Value` is `Copy + Send + Sync + 'static` with `same_bits`, and no zerocopy trait.
+- The four zerocopy traits are supertraits of `Stored`'s private seal, not of `Stored`, so
+  that zerocopy appears nowhere in brodo's public API and a release of it is taken in any
+  release of brodo.
+- A user's value type no longer derives zerocopy's traits; one whose generic code took
+  them from `T: Value` names them itself. A break, recorded under CHANGELOG.md's
+  `### Breaking` for 3.0.0.

@@ -120,3 +120,17 @@ The owner decided, on 2026-12-13, as proposed:
   `Location` without the topology's tiles. `Topology::neighbour` gives one direction.
 - The changes are breaks, recorded under CHANGELOG.md's `### Breaking` for 3.0.0; gather's
   and the Euler characteristic's benchmark items are held to their baselines.
+
+## Amendment: the directions are the topology's
+
+- **Date**: 2026-12-14
+
+Since the amendment of 2026-12-13 the manifest is the topology's own, `Topology::manifest`
+and `LeafManifest` removed, and the public module `brodo::manifest` held only the
+directions, `Offset` and `DIRECTIONS`, which `Topology::neighbour` and `neighbours` take
+and give. The review before 3.0.0 found the module named after what users no longer see.
+The owner decided, on 2026-12-14, as proposed:
+
+- `Offset` and `DIRECTIONS` are `brodo::topology::Offset` and
+  `brodo::topology::DIRECTIONS`; the module `manifest` is private.
+- A break, recorded under CHANGELOG.md's `### Breaking` for 3.0.0.

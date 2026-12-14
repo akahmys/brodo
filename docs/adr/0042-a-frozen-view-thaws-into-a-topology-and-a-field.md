@@ -77,3 +77,17 @@ The owner decided, on 2026-11-09, as proposed:
 - The walk thawing and the Hermite reader use is this one, so that one mechanism serves
   all three (PLANNING.md §2).
 - It lands in 1.2.0, a milestone of its own, P11, after P10's closing checks and release.
+
+## Amendment: a view's numbers are a topology's
+
+- **Date**: 2026-12-14
+
+A view named its leaves and tiles by bare `u32`s: `ViewLocation::Leaf` and `Tile`,
+`GridView::leaf`, `RegionView::leaf` and `leaves`, and `HermiteView::crossing`'s leaf,
+though each is the number the thawed topology gives the same leaf or tile, as this ADR
+and `ViewLocation`'s documentation state, and `Crossings::get` takes a `LeafNumber`. The
+review before 3.0.0 found it. The owner decided, on 2026-12-14, as proposed:
+
+- Each takes or gives a `LeafNumber` for a leaf and a `TileNumber` for a tile, the numbers
+  of the topology the view thaws into; what each refuses is as before.
+- A break, recorded under CHANGELOG.md's `### Breaking` for 3.0.0.

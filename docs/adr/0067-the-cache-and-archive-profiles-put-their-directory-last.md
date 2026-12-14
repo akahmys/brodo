@@ -72,3 +72,27 @@ The owner decided, on 2026-12-14, as proposed for P16:
   memory is still checked as version 3.
 - `Listing::version` gives the listed archive's.
 - The first is a break, recorded under CHANGELOG.md's `### Breaking` for 3.0.0.
+
+## Amendment: the version read is a `Version`
+
+- **Date**: 2026-12-14
+
+`CacheFile::version` and `Listing::version` gave the version read as a `u32`, while a
+writer is told the version to write as `cache::Version` or `archive::Version`: a reader
+writing a file back at the version it read (ADR-0038) went through a number the types do
+not check. The two profiles' versions are raised apart, the archive's again with issue 36,
+so one type cannot hold both. The review before 3.0.0 found it. The owner decided, on
+2026-12-14, that the version read is given as the writer's type; as proposed:
+
+- `CacheFile::version` gives an `Option<cache::Version>`: the cache file's, and none for
+  the cache file an archive is read into.
+- `CacheFile::archive_version`, with the feature `archive`, gives an
+  `Option<archive::Version>`: the archive's a `CacheFile` was read from, by
+  `archive::read` or `archive::from_bytes`, and none for a cache file read as one; of the
+  two, exactly one is given. `Listing::version` gives the listed archive's. This replaces
+  the first point of the amendment above.
+- `cache::Version::number` and `archive::Version::number` give the number docs/formats.md
+  writes, for a reader showing it.
+- A frozen grid's version, `FrozenGrid::version` and `GridView::version`, stays a `u32`:
+  no writer chooses it, so nothing is written back by it.
+- A break, recorded under CHANGELOG.md's `### Breaking` for 3.0.0.
