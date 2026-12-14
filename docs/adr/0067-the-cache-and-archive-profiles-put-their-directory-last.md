@@ -57,3 +57,18 @@ holds frozen buffers of layout version 2. The test
 `a_writer_short_of_its_count_or_dropped_leaves_the_old_file` goes with the count it held
 a writer to (TESTING.md T2); what else it held, a writer dropped unfinished leaving the
 old file, `a_writer_refuses_version_2_and_one_dropped_leaves_the_old_file` holds.
+
+## Amendment: an archive's version is told
+
+- **Date**: 2026-12-14
+
+`CacheFile::version` gave 3 for every archive read, the version of the cache file it is
+read into, and `Listing` gave none, so that no user could tell an archive of version 2 from
+one of version 3, nor whether an older reader takes it. T14's survey before 3.0.0 found it.
+The owner decided, on 2026-12-14, as proposed for P16:
+
+- `CacheFile::version` gives the version of the file read: a cache file's, or an archive's
+  for a `CacheFile` that `archive::read` or `archive::from_bytes` made. The cache file in
+  memory is still checked as version 3.
+- `Listing::version` gives the listed archive's.
+- The first is a break, recorded under CHANGELOG.md's `### Breaking` for 3.0.0.

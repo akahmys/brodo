@@ -223,3 +223,39 @@ The owner decided, on 2026-12-14, as proposed for P16:
   and a second as `Extra`: the usage on standard error and status 2. `Extra`'s message no
   longer speaks of the input file alone.
 - The change is a break, recorded under CHANGELOG.md's `### Breaking` for 3.0.0.
+
+## Amendment: pipes, `-`, and the format version
+
+- **Date**: 2026-12-14
+
+T14's survey before 3.0.0 found three gaps. `mestolo info /dev/stdin` fed by a pipe failed,
+"the file's length is inconsistent", though brodo's readers read a pipe whole: mestolo
+read a file's first bytes to tell its kind, then opened the path again, a pipe's first
+bytes then gone. No command wrote to a pipe, though brodo's `StreamWriter`s write to any
+`Write`: an output was written to a hidden file beside it and renamed, refused at
+`/dev/stdout`, and `-o -` made a file named `-`. And a user who writes no Rust could
+neither see a file's format version nor write version 2 for an older reader, as
+CHANGELOG.md tells them to. The owner decided, on 2026-12-14, as proposed for P16:
+
+- **A pipe is not opened twice.** A file's first bytes tell its kind; a regular file is
+  then read at its path by brodo's reader, which reads it in parts where it can, and a
+  pipe, a device or `/dev/stdin` read whole from the handle its first bytes came from,
+  within `--limit`, its bytes given to brodo's reader.
+- `run` takes a second writer, for what `convert` names beside a file `-o -` writes to the
+  first, a break of the library.
+- **`-` names standard input as the input and standard output as `-o`.** A file named `-`
+  is named `./-`. With `-o -`, `convert` needs `--as`, there being no name to tell the
+  format by, and is refused without it; `--force` with `-o -` is a command line refused.
+  A cache file or an archive of version 3 is written to it one entry at a time by its
+  `StreamWriter`; any other output is made whole and then written. What a command writes
+  to standard output besides its file, `--skip-unsupported`'s names, goes to standard
+  error instead. Standard output closed by its reader while the file is written is an
+  error, status 1, the file being cut short; `info`'s closed reader still ends quietly.
+- **`info` writes `version: N` after `kind:`**, a cache file's or an archive's format
+  version as the file states it (ADR-0067's amendment of 2026-12-14); a `.vdb`'s is not
+  written.
+- **`convert --format-version 2|3`** writes a cache file or an archive of that version, 3
+  unless given; without `--as cache` or `--as archive` it is a command line refused, as
+  `--encoding` without `--as archive` is. A file's version is not copied from the input.
+- The first is a fix. `-` and the line `info` adds are breaks, recorded under
+  CHANGELOG.md's `### Breaking` for 3.0.0.
