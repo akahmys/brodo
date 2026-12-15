@@ -548,7 +548,10 @@ Rust. It uses no GPU and no window.
   NaN never among them and of equal values the first in leaf order, then tile order, and
   its free pairs. Every string the file holds, a name, the unit and each pair's key and
   value, is written quoted and escaped as Rust's `{:?}` escapes it, so that none moves a
-  terminal or makes a line; an error naming one escapes it too.
+  terminal or makes a line; an error naming one escapes it too. A line once written keeps
+  its name, its form and its place after the lines before it; a later MINOR may add a line,
+  or a value a line did not take, so that a reader finds a fact by its name (ADR-0050's
+  amendment of 2026-12-16).
 - **`slice`** draws a plane of a scalar grid as PNG by §6.1's slice, across the grid's
   bounds in the plane's two other axes, refusing an image above 2²⁶ pixels and a plane
   beyond the bounds along its axis, one at either end drawn. A level set,

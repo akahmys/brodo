@@ -318,6 +318,10 @@ fn every_struct_a_user_builds_is_built_by_its_constructor_and_set_by_assignment(
     limits.bytes = 1 << 21;
     assert_eq!((limits.bytes, limits.clone().with_bytes(7).bytes), (1 << 21, 7));
     assert_eq!(brodo::cache::WriteOptions::new(), brodo::cache::WriteOptions::default());
+    let mut crossing = brodo::hermite::Crossing::new(0.25, [1.0, 0.0, 0.0], 0);
+    crossing.fraction = 0.5;
+    crossing.group = 2;
+    assert_eq!((crossing.fraction, crossing.normal[0], crossing.group), (0.5, 1.0, 2));
     #[cfg(feature = "archive")]
     {
         let mut entry = brodo::archive::EntryOptions::new(Encoding::Binary16);

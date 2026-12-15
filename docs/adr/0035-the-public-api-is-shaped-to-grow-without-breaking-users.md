@@ -201,3 +201,17 @@ The owner decided, on 2026-12-14, as proposed:
   `Encoding`, `Version`, `Connectivity`, stays `Copy`. CODING.md Rule 22 says so.
 - **`label` and `flood_fill` take `impl Fn(T) -> bool + Sync`**, as `euler` does.
 - Both are breaks, recorded under CHANGELOG.md's `### Breaking` for 3.0.0.
+
+## Amendment: a crossing made by its constructor
+
+- **Date**: 2026-12-16
+
+The review before 3.0.0 of what would need a later MAJOR found `brodo::hermite::Crossing`
+a struct of public fields without `#[non_exhaustive]`, made by a literal in colino, in
+pentola and in tests: a field added, as the requests held in ROADMAP.md §4 for exact
+crossings or a crossing's triangle could add, would break every caller making one.
+
+The owner decided, on 2026-12-16, as proposed: `Crossing` is `#[non_exhaustive]`, its
+fields still public to read and set, and made by `Crossing::new(fraction, normal, group)`.
+brodo's `api_growth.rs` builds one so. A break, recorded under CHANGELOG.md's
+`### Breaking` for 3.0.0.

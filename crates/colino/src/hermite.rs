@@ -240,7 +240,7 @@ fn crossings(
         #[expect(clippy::cast_possible_truncation, reason = "stored as f32 (ADR-0030)")]
         let (fraction, normal) = (f.fraction as f32, m.map(|x| x as f32));
         let group = mesh.group(usize::try_from(f.triangle).unwrap_or(usize::MAX));
-        c.push((n, i, Crossing { fraction, normal, group }));
+        c.push((n, i, Crossing::new(fraction, normal, group)));
     }
     Ok((c, unhit))
 }

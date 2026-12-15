@@ -63,7 +63,7 @@ impl Parts {
                     );
                     (0..512)
                         .filter(|&i| !is_none((f[i], v[i], g[i])))
-                        .map(|i| (i, Crossing { fraction: f[i], normal: v[i], group: g[i] }))
+                        .map(|i| (i, Crossing::new(f[i], v[i], g[i])))
                         .collect()
                 })
             })
@@ -518,7 +518,7 @@ fn group_tables_and_topologies_that_do_not_fit_are_refused() {
 fn the_builder_refuses_crossings_out_of_its_order() {
     let t = topology(2, None);
     let n: Vec<_> = t.leaf_numbers().collect();
-    let c = Crossing { fraction: 0.5, normal: [1.0, 0.0, 0.0], group: 0 };
+    let c = Crossing::new(0.5, [1.0, 0.0, 0.0], 0);
     let refused = |e: Result<(), HermiteError>| match e {
         Err(HermiteError::Build(what)) => what,
         other => panic!("{other:?}"),

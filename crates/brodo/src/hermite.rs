@@ -59,8 +59,11 @@ const PREFIX: &str = "brodo.hermite.";
 const OLD_SET: &str = "hermite.set";
 const OLD_VERSION: &str = "hermite.version";
 
-/// A crossing: where the surface crosses an edge, its normal there and its group.
+/// A crossing: where the surface crosses an edge, its normal there and its group. Made by
+/// [`Crossing::new`], so that a field added later breaks no caller (ADR-0035's amendment of
+/// 2026-12-16).
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[non_exhaustive]
 pub struct Crossing {
     /// The crossing's place from the edge's lower end, in [0, 1].
     pub fraction: f32,
@@ -87,6 +90,15 @@ pub struct Crossings {
 pub struct CrossingsBuilder {
     leaves: usize,
     built: Crossings,
+}
+
+impl Crossing {
+    /// A crossing at `fraction` of its edge from the lower end, with the surface's unit
+    /// normal `normal` there and its group `group`. Nothing is checked here: a set's
+    /// crossings are checked when the set is made (docs/formats.md §4.1).
+    pub const fn new(fraction: f32, normal: [f32; 3], group: u32) -> Crossing {
+        Crossing { fraction, normal, group }
+    }
 }
 
 /// The bits set in `masks` before place `place` of `axis`, and whether its own is set.

@@ -65,7 +65,11 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   T6), every `miri_*` test passing under Miri (T7), and the workspace's mutation run on
   GitHub Actions (run 49493877073) reporting all 6536 mutants, its 22 missed killed by
   tests, taken away with code that decided nothing, or excluded as `[same]` (T11,
-  ADR-0023). Next: version 3.0.0 of every crate (§2). Issue 36 stays held (§4).
+  ADR-0023). Then a review of what would need a MAJOR after 3.0.0 (2026-12-16), whose
+  findings the owner decided: `mestolo info` may gain lines in a MINOR (ADR-0050's
+  amendment of 2026-12-16), `Crossing` made by `Crossing::new` (ADR-0035's amendment of
+  2026-12-16), and issue 36 kept for a MAJOR, a format version raised only so (TESTING.md
+  V6). Next: version 3.0.0 of every crate (§2). Issue 36 stays held (§4).
 
 ## 2. Milestones
 

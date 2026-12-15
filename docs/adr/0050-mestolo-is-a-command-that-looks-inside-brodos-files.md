@@ -309,3 +309,18 @@ archive format, `VersionNotProfile` for a version other than 3 without a profile
 still refuses `--encoding` and `--format-version` given at their defaults without the
 format they choose for, which a `Command` cannot show. The change is a break of the
 library, recorded under CHANGELOG.md's `### Breaking` for 3.0.0.
+
+## Amendment: `info` grows by lines
+
+- **Date**: 2026-12-16
+
+The review before 3.0.0 of what would need a later MAJOR found that `info`'s output said
+what it writes, one fact a line, and nothing of how it may grow: the `version: N` line
+3.0.0 adds was a break, and so would be any fact added later, a codec's name or a set's
+new count among them.
+
+The owner decided, on 2026-12-16, as proposed: a line once written keeps its name, its
+form and its place after the lines before it, and a later MINOR may add a line, or a
+value a line did not take, such as an encoding added to `encoding:`. A reader finds a fact
+by its name, not by its line's number. Removing, renaming or reshaping a line stays a
+break. ARCHITECTURE.md §6.3 says so.

@@ -139,7 +139,7 @@ impl Edge<'_> {
         }
         #[expect(clippy::cast_possible_truncation, reason = "stored as f32 (ADR-0032)")]
         let (fraction, normal) = (fraction as f32, normal.map(|x| x as f32));
-        Crossing { fraction, normal, group: 0 }
+        Crossing::new(fraction, normal, 0)
     }
 }
 

@@ -87,12 +87,17 @@ are recorded here when they change (V6).
   2026-12-14): `ViewLocation::Leaf` holds a `LeafNumber` and `ViewLocation::Tile` a
   `TileNumber`; `GridView::leaf`, `RegionView::leaf` and `HermiteView::crossing` take a
   `LeafNumber` and `RegionView::leaves` gives one, each where it took or gave a `u32`.
+- `brodo::hermite::Crossing` is `#[non_exhaustive]`, made by `Crossing::new(fraction,
+  normal, group)` where it was made by a literal; its fields are still read and set
+  (ADR-0035's amendment of 2026-12-16).
 - `Offset` and `DIRECTIONS` are `brodo::topology::Offset` and `brodo::topology::DIRECTIONS`;
   the module `brodo::manifest` is private (ADR-0014's amendment of 2026-12-14).
 - mestolo (ADR-0050's amendment of 2026-12-14):
   - `-` names standard input as the input and standard output as `-o`, where it named a
     file `-`: name such a file `./-`.
-  - `info` writes `version: N` after `kind:` for a cache file and an archive.
+  - `info` writes `version: N` after `kind:` for a cache file and an archive. From
+    3.0.0 a line keeps its name, its form and its place after the lines before it, and a
+    later MINOR may add one: find a fact by its name (ADR-0050's amendment of 2026-12-16).
   - `mestolo::run` takes a second writer, for the grids `convert` names beside a file it
     writes to the first by `-o -`.
   - `args::Convert` holds a `format_version`, and `MestoloError` gains
@@ -100,6 +105,7 @@ are recorded here when they change (V6).
 
 ### Added
 
+- `brodo::hermite::Crossing::new`.
 - `archive::Listing::version`, the listed archive's format version, and
   `CacheFile::archive_version`.
 - mestolo writes to standard output by `-o -`, a cache file or an archive one entry at a
