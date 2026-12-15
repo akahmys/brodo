@@ -56,10 +56,12 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   brodo's `read_region` and `vdb::read` count at a path what they read as well as what
   they make, which bytes in memory do not, so that the two ways refuse alike only where
   that count does not decide, as T16 says since (ADR-0020's amendment of 2026-12-15).
-  Next: the owner's decisions on four findings that change a promise: `--version` and
-  `--skip-unsupported` refusing what they do not take (CODING.md Rule 21), `run` taking
-  a `Command` that `parse` would refuse, and `colino::stl::write` replacing a file
-  whole. Issue 36 stays held (§4).
+  And the four findings that changed a promise taken (2026-12-15): `--version` and
+  `--skip-unsupported` refusing what they do not take, `run` checking a `Command` as
+  `parse` does (ADR-0050's amendments of 2026-12-15), and `colino::stl::write` replacing
+  its file whole through brodo's `cache::replace_file` (ADR-0055's amendment of
+  2026-12-15): the retrospective and refactoring done. Next: the closing checks the
+  owner chooses, fuzzing among them (§2). Issue 36 stays held (§4).
 
 ## 2. Milestones
 
@@ -128,7 +130,7 @@ entries ([Issue 37](https://github.com/akahmys/brodo/issues/37)); `owner-approve
 - [x] A review of what only a major release can change, its findings taken
       (ADR-0014's, ADR-0026's, ADR-0029's, ADR-0035's, ADR-0042's and ADR-0067's
       amendments of 2026-12-14)
-- [ ] The retrospective and refactoring (PLANNING.md §7)
+- [x] The retrospective and refactoring (PLANNING.md §7)
 - [ ] Closing checks chosen by the owner, fuzzing (TESTING.md T6) among them since
       untrusted-input readers change
 - [ ] Version 3.0.0 of every crate, CHANGELOG.md telling a user each changed signature,
