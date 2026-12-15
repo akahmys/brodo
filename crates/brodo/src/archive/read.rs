@@ -323,11 +323,8 @@ impl Stream {
         let top = self.next(total.min(BLOCK))?;
         let (version, stated) = header(&mut Cursor { rest: &top, what: "header" })?;
         // Version 3's directory comes last: its last block and directory are read first.
-        let last = if version != VERSION_2_LAYOUT && total >= 2 * BLOCK {
-            Some(self.read_at(last_block(total))?)
-        } else {
-            None
-        };
+        let last =
+            if version != VERSION_2_LAYOUT { Some(self.read_at(last_block(total))?) } else { None };
         let l = layout(version, stated, total, last.as_deref())?;
         let listed = self.read_at(l.directory.clone())?;
         self.seek_to(l.first)?;

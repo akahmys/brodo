@@ -276,17 +276,17 @@ fn corners<'a, I: Iterator<Item = Word<'a>>>(
     words: &mut Words<'a, I>,
     at: usize,
 ) -> Result<[[f64; 3]; 3], ReadError> {
-    let (mut kept, mut vertices) = (Vec::with_capacity(3), 0);
+    let (mut kept, mut vertices) = ([[0.0; 3]; 3], 0);
     while words.take_if("vertex") {
         let corner = [words.number()?, words.number()?, words.number()?];
-        if vertices < 3 {
-            kept.push(corner);
+        if let Some(slot) = kept.get_mut(vertices) {
+            *slot = corner;
         }
         vertices += 1;
     }
     words.keyword("endloop")?;
-    match (&kept[..], vertices) {
-        (&[a, b, c], 3) => Ok([a, b, c]),
+    match vertices {
+        3 => Ok(kept),
         _ => Err(ReadError::NotATriangle { at, vertices }),
     }
 }

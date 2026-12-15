@@ -147,6 +147,13 @@ gone with their code were removed with it.
 - 2026-12-13: issue 35's, as approved that day: the three of value morphology's
   neighbourhood removed with it, and one `[same]` added, the test for two NaNs' larger
   bits, two NaNs of equal bits being one value.
+- 2026-12-15: four of P16's, as `[same]`: mestolo's choice of the stream writer for
+  version 3 on standard output, whose bytes `to_bytes` gives as well, and the length of an
+  archive read entry by entry, which nothing asks. Of its other eighteen missed, eight were
+  killed by tests, ten taken away with code that decided nothing: a test of the length
+  before reading the last block, a count kept by comparison in colino's ASCII STL reader,
+  and a check that a cache file made from an archive is under 2^32 blocks, a number no
+  field holds.
 
 ## Amendment: the gate's tests behind the guard, with a CPU time limit
 

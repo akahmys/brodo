@@ -181,7 +181,6 @@ pub(crate) fn head(parts: &[Part]) -> Result<Head, CacheError> {
     for x in [u32_of(parts.len())?, 0, 0, 0, 0, 0, 0, 0] {
         put_u32(&mut tail, x);
     }
-    u32_of(at + parts.len() + 1)?;
     Ok((head, tail, places))
 }
 

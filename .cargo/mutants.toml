@@ -417,4 +417,14 @@ exclude_re = [
     'rebuild\.rs:\d+:29: replace < with <= in Edge<.+>::crossing$',
     # As above.
     'rebuild\.rs:\d+:57: replace > with >= in Edge<.+>::crossing$',
+    # A file of version 3 written to standard output whole, by `to_bytes`, rather than one
+    # entry at a time by the stream writer, is the same bytes (ADR-0067).
+    # [same]
+    'convert\.rs:.*: replace match guard v == brodo::cache::Version::Three with false in cache$',
+    # As above.
+    'convert\.rs:.*: replace match guard v == brodo::archive::Version::Three with false in archive$',
+    # An archive read entry by entry is never asked its length: `by_entry` and the `grid`
+    # it calls take what `Stream::directory` found.
+    # [same]
+    'archive/read\.rs:.*: replace <impl Source for Stream>::total -> usize with (0|1)$',
 ]

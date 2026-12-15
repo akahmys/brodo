@@ -1550,6 +1550,8 @@ fn a_paths_listing_and_region_read_what_the_bytes_do() {
         list(&path, &Limits::new(u64::MAX)).map(|_| ())
     };
     assert!(matches!(refused(&g[..32]), Err(CacheError::Truncated("last block"))));
+    let whole = read(&path, &Limits::new(u64::MAX)).map(|_| ());
+    assert!(matches!(whole, Err(CacheError::Truncated("last block"))), "{whole:?}");
     assert!(matches!(refused(&g[..64]), Err(CacheError::Inconsistent("last block"))));
     let table_beyond = with_word(&g, dir(&g, 0) + 2, 1 << 20);
     assert!(matches!(refused(&table_beyond), Err(CacheError::Inconsistent("chunk table"))));
@@ -1590,4 +1592,31 @@ fn a_chunk_ending_at_the_end_of_the_file_is_read() {
     let path = scratch::dir().join("archive_chunk_at_end.brda");
     std::fs::write(&path, &file).unwrap();
     assert_eq!(list(&path, &Limits::new(u64::MAX)).unwrap().bytes_entries().len(), 1);
+}
+
+/// A region read at a path reads the last block at version 3 alone, as `read_region` states:
+/// beside an entry of bytes whose metadata it reads, larger than the chunks it
+/// decompresses, the least limit it takes at version 3 is that at version 2 and the last
+/// block's 32 bytes.
+#[test]
+fn a_region_at_a_path_reads_the_last_block_at_version_3_alone() {
+    let mut e = golden_entries();
+    let extra = BTreeMap::from([("note".to_owned(), "x".repeat(200_000))]);
+    e.push(CacheEntry::bytes("long", extra, Vec::new()).unwrap());
+    let extent = Bounds::Box { min: [1000; 3], max: [1000; 3] };
+    let least = |version: archive::WriteOptions, name: &str| {
+        let path = scratch::dir().join(name);
+        std::fs::write(&path, to_bytes(&exact(&e), &version).unwrap()).unwrap();
+        let takes = |l: u64| read_region(&path, 0, extent, &Limits::new(l)).is_ok();
+        let (mut low, mut high) = (0_u64, 1 << 30);
+        assert!(takes(high) && !takes(low));
+        while high - low > 1 {
+            let mid = low + (high - low) / 2;
+            *if takes(mid) { &mut high } else { &mut low } = mid;
+        }
+        high
+    };
+    let two = least(version_2(), "two.brda");
+    assert!(two > 200_000, "{two}: the metadata read is what the limit bounds");
+    assert_eq!(least(archive::WriteOptions::new(), "three.brda"), two + 32);
 }

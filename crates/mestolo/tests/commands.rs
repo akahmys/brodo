@@ -1045,7 +1045,8 @@ fn piped(words: &[&str], input: &[u8]) -> (Option<i32>, Vec<u8>, String) {
 
 /// A pipe, as `-` and, on a system that has one, as `/dev/stdin`, is read as the file is:
 /// each kind's `info` is the same, and the limit bounds it as it does the file (ADR-0050's
-/// amendment of 2026-12-14). A file named `-` is read as `./-`.
+/// amendment of 2026-12-14); a bare grid is refused as one. A file named `-` is read as
+/// `./-`.
 #[test]
 fn a_pipe_and_standard_input_are_read_as_a_file_is() {
     for name in ["cache_v2.bin", "archive_v2_grids.bin", "vdb_by14_v225.bin", "hermite_v3.bin"] {
@@ -1069,9 +1070,21 @@ fn a_pipe_and_standard_input_are_read_as_a_file_is() {
             assert!(err.contains(&want), "{name}, {limit}: {err}");
         }
     }
+    // A pipe of exactly the limit is read, of a kind that makes no more than it holds.
+    for name in ["cache_v2.bin", "hermite_v3.bin", "vdb_by14_none.bin"] {
+        let bytes = std::fs::read(brodo_file(name)).unwrap();
+        let exactly = bytes.len().to_string();
+        let (status, out, err) = piped(&["info", "-", "--limit", &exactly], &bytes);
+        assert_eq!((status, err.as_str()), (Some(0), ""), "{name} of {exactly}");
+        assert_eq!(String::from_utf8(out).unwrap(), info(name), "{name} of {exactly}");
+    }
     let (status, _, err) = piped(&["info", "-"], b"not a file brodo reads");
     assert_eq!(status, Some(1));
     assert!(err.contains("\"-\" is not a cache file"), "{err}");
+    let (status, _, err) =
+        piped(&["info", "-"], &std::fs::read(brodo_file("frozen_v2_f32.bin")).unwrap());
+    assert_eq!(status, Some(1));
+    assert!(err.contains("\"-\" is a bare frozen grid"), "{err}");
     let dir = scratch::dir().join("dash");
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::copy(brodo_file("cache_v2.bin"), dir.join("-")).unwrap();

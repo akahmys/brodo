@@ -57,7 +57,7 @@ impl Pieces {
         p.fetch(std::slice::from_ref(&(0..total.min(BLOCK))))?;
         let top = p.get(0..BLOCK).ok_or(CacheError::Truncated("header"))?;
         let (version, _) = header(&mut Cursor { rest: top, what: "header" })?;
-        if version != VERSION_2_LAYOUT && total >= 2 * BLOCK {
+        if version != VERSION_2_LAYOUT {
             p.fetch(std::slice::from_ref(&last_block(total)))?;
         }
         let l = places(&p)?;

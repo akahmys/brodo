@@ -281,7 +281,8 @@ fn format_version_3_keeps_its_bytes() {
 
 /// Version 2 keeps its bytes, written on request by `to_bytes` and `write`: its grids'
 /// frozen buffers of layout version 2, an entry of bytes in its place in the directory,
-/// its bytes read back (docs/formats.md §3.5).
+/// its bytes read back, a directory of none read and one longer than the file refused
+/// (docs/formats.md §3.5).
 #[test]
 fn format_version_2_keeps_its_bytes() {
     let bytes = to_bytes(&golden_entries_v2(), &version_2()).unwrap();
@@ -295,6 +296,20 @@ fn format_version_2_keeps_its_bytes() {
     assert_eq!(file.grids()[1].meta().name, "velocity");
     let one = with_word(GOLDEN_2, 1, 1);
     assert!(matches!(brodo::cache::from_bytes(&one), Err(CacheError::UnsupportedVersion(1))));
+    assert_eq!((Version::Two.number(), Version::Three.number()), (2, 3));
+    // A directory of no entries ends where the file does; one of more than the file holds
+    // is refused.
+    let none = to_bytes(&[], &version_2()).unwrap();
+    assert_eq!(none.len(), 32);
+    assert_eq!(brodo::cache::from_bytes(&none).unwrap().version(), Some(Version::Two));
+    let blocks = u32::try_from(GOLDEN_2.len() / 32).unwrap();
+    for count in [blocks, blocks + 1] {
+        let more = with_word(GOLDEN_2, 2, count);
+        assert!(
+            matches!(brodo::cache::from_bytes(&more), Err(CacheError::Truncated("directory"))),
+            "{count}"
+        );
+    }
 }
 
 /// An entry of bytes is padded to the next block and no further (docs/formats.md §3): its
