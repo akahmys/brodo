@@ -459,8 +459,8 @@ fn coordinates_round_to_f32_and_beyond_its_range_are_refused() {
     );
 }
 
-/// A file written at a path holds the bytes `to_bytes` gives; one in a directory not there
-/// is refused by the error writing it gave.
+/// A file written at a path holds the bytes `to_bytes` gives, replacing one there whole; one
+/// in a directory not there is refused by the error writing it gave.
 #[test]
 fn a_mesh_written_at_a_path_holds_its_bytes() {
     let mesh = Mesh::new(vec![[0.0; 3], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]], vec![[0, 1, 2]]);
@@ -469,4 +469,15 @@ fn a_mesh_written_at_a_path_holds_its_bytes() {
     assert_eq!(std::fs::read(&path).unwrap(), to_bytes(&mesh).unwrap());
     let absent = colino::stl::write(&path.join("absent").join("x.stl"), &mesh);
     assert!(matches!(&absent, Err(WriteError::Io(_))), "{absent:?}");
+    // The file is replaced whole, not written in place: a link to the old one keeps its
+    // bytes, and no hidden file is left (ADR-0055's amendment of 2026-12-15).
+    let old = scratch::dir().join("old.stl");
+    let _first_run = std::fs::remove_file(&old);
+    std::fs::hard_link(&path, &old).unwrap();
+    let other = Mesh::new(vec![[0.0; 3], [2.0, 0.0, 0.0], [0.0, 2.0, 0.0]], vec![[0, 1, 2]]);
+    colino::stl::write(&path, &other).unwrap();
+    assert_eq!(std::fs::read(&path).unwrap(), to_bytes(&other).unwrap());
+    assert_eq!(std::fs::read(&old).unwrap(), to_bytes(&mesh).unwrap());
+    let left = std::fs::read_dir(scratch::dir()).unwrap().count();
+    assert_eq!(left, 2, "only the file and its old link");
 }

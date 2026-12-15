@@ -82,3 +82,18 @@ whose reader a build leaves out by its feature is refused as the new
 `ReadError::NotBuilt(Format)`; `Format` and `format_of` are built always, the two readers
 with any reader. Telling the format parses untrusted bytes, so `any.rs` is listed in
 `UNTRUSTED_INPUT` and fuzzed by a target of its own (ADR-0009).
+
+## Amendment: colino's STL written whole
+
+- **Date**: 2026-12-15
+
+P16's retrospective found `colino::stl::write` writing its file in place, by
+`std::fs::write`, where this record has every format's `write(path, …)` write a hidden file
+and rename it over the path: a write failing partway left the old file cut short, where
+brodo's writers leave it whole.
+
+The owner decided, on 2026-12-15, as proposed: brodo's `cache::replace_file`, the hidden
+file renamed over the path that each of brodo's writers uses, is made public under
+`#[doc(hidden)]`, promising nothing to a user, as `cache::read_within` is for the
+readers, and `stl::write` writes through it, so that one mechanism replaces a file for
+both crates.

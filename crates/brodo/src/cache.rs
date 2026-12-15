@@ -29,6 +29,8 @@ pub(crate) mod read;
 pub(crate) mod write;
 
 pub use read::{from_bytes, read, read_within};
+#[doc(hidden)]
+pub use write::replace_file;
 pub use write::{StreamWriter, Version, WriteOptions, Writer, to_bytes, write};
 
 use write::{Part, encode_bytes_meta, encode_meta};

@@ -123,6 +123,9 @@ are recorded here when they change (V6).
 - colino's `threemf::from_bytes` refuses a package longer than `limits.bytes`, as
   `threemf::read`, `any::from_bytes` and the other readers do, where it checked only each
   part it expanded.
+- colino's `stl::write` replaces its file whole, by a hidden file renamed over it, as
+  brodo's writers do, where it wrote in place, so that a write failing partway left the
+  old file cut short (ADR-0055's amendment of 2026-12-15).
 - colino's ASCII STL reader keeps no more than three corners of a facet's loop while it
   counts them, so that one loop of many vertices holds no more than a triangle's.
 

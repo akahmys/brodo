@@ -321,10 +321,14 @@ pub fn to_bytes(mesh: &Mesh) -> Result<Vec<u8>, WriteError> {
     Ok(out)
 }
 
-/// Writes `mesh` as binary STL to a file at `path`, the bytes `to_bytes` gives.
+/// Writes `mesh` as binary STL to a file at `path`, the bytes `to_bytes` gives, replacing
+/// it whole as brodo's writers do: to a hidden file beside it, renamed over it, so that a
+/// write that fails leaves the old file (ADR-0055).
 pub fn write(path: &Path, mesh: &Mesh) -> Result<(), WriteError> {
-    std::fs::write(path, to_bytes(mesh)?)?;
-    Ok(())
+    let bytes = to_bytes(mesh)?;
+    brodo::cache::replace_file(path, |out| {
+        Ok::<(), WriteError>(std::io::Write::write_all(out, &bytes)?)
+    })
 }
 
 /// `x` rounded to the nearest `f32`, ties to even; beyond its range, an infinity.

@@ -460,9 +460,10 @@ impl Drop for Hidden {
 }
 
 /// Writes the bytes `emit` gives to a hidden file beside `path` and renames it over
-/// `path`, as `write` states.
-#[cfg(any(feature = "slice-png", feature = "vdb", feature = "vtk"))]
-pub(crate) fn replace<E: From<std::io::Error>>(
+/// `path`, as `write` states (ADR-0055). Hidden, it promises nothing to a user: brodo's
+/// writers and colino's share it.
+#[doc(hidden)]
+pub fn replace_file<E: From<std::io::Error>>(
     path: &Path,
     emit: impl FnOnce(&mut std::io::BufWriter<std::fs::File>) -> Result<(), E>,
 ) -> Result<(), E> {
