@@ -69,7 +69,18 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   findings the owner decided: `mestolo info` may gain lines in a MINOR (ADR-0050's
   amendment of 2026-12-16), `Crossing` made by `Crossing::new` (ADR-0035's amendment of
   2026-12-16), and issue 36 kept for a MAJOR, a format version raised only so (TESTING.md
-  V6). Next: version 3.0.0 of every crate (§2). Issue 36 stays held (§4).
+  V6). Then a review of the whole code before 3.0.0 (2026-12-16), its findings fixed as
+  the owner decided, each with a test that failed before it: a view naming a tile by its
+  place, a frozen grid's padding refused, the room a source is read into bounded,
+  colino's conversion holding each cell once a thread, Hermite data's crossings at a
+  mesh's edges, an SDF's values checked, a void of the background found, offsets and
+  labelling taking time as their regions do, the request to label lone leaves faster
+  among them, and mestolo naming the grids it leaves out (ADR-0013's, ADR-0023's,
+  ADR-0026's, ADR-0027's, ADR-0030's, ADR-0038's, ADR-0042's, ADR-0047's, ADR-0050's and
+  ADR-0064's amendments of 2026-12-16); the seven readers they touched fuzzed 900 s each
+  with no finding, and the mutation run of the files they touched (run 49750943313) its
+  44 missed killed, taken away or excluded as `[same]`. Next: version 3.0.0 of every
+  crate (§2). Issue 36 stays held (§4).
 
 ## 2. Milestones
 
@@ -141,6 +152,8 @@ entries ([Issue 37](https://github.com/akahmys/brodo/issues/37)); `owner-approve
 - [x] The retrospective and refactoring (PLANNING.md §7)
 - [x] Closing checks chosen by the owner, fuzzing (TESTING.md T6) among them since
       untrusted-input readers change
+- [x] A review of the whole code, its findings fixed, fuzzed and mutation-tested
+      (2026-12-16; §1)
 - [ ] Version 3.0.0 of every crate, CHANGELOG.md telling a user each changed signature,
       the bytes of version 3 and how to write version 2 (TESTING.md V2–V4)
 
@@ -237,14 +250,12 @@ No spike is running.
 - Requests from users. Held until one asks: a measure of wall thickness on an SDF, the
   Euclidean depth of each voxel or a local thickness on the medial axis, for a user to
   compare with a thickness of their own, the brought-in check of a minimum left out
-  (ADR-0064, amended 2026-12-09); merging into a root tile (ADR-0014); labelling many lone
-  leaves faster, each one's upper node costing `label` about 1.3 ms and 0.4 MiB of empty
-  places under 6-connectivity (`spikes/rootsparse/REPORT.md`, Finding 5; ADR-0013); a
-  public way to read a bare frozen buffer, a file of its own, into an aligned buffer,
-  which only tests now do (P5's review, S1, 2026-10-27); a bound on a conversion's leaves,
-  refused with a typed error before memory runs out, where now the caller bounds the cost
-  by choosing h (the review of the promises, 2026-10-28). From a user keeping time-stepped
-  fields on brodo's tree (2026-10-20), beside its requests met, answered or declined:
+  (ADR-0064, amended 2026-12-09); merging into a root tile (ADR-0014); a public way to
+  read a bare frozen buffer, a file of its own, into an aligned buffer, which only tests
+  now do (P5's review, S1, 2026-10-27); a bound on a conversion's leaves, refused with a
+  typed error before memory runs out, where now the caller bounds the cost by choosing h
+  (the review of the promises, 2026-10-28). From a user keeping time-stepped fields on
+  brodo's tree (2026-10-20), beside its requests met, answered or declined:
   - Asked, not requested: grids of several resolutions with a defined relation between
     coarse and fine voxels. The design does not decide it: a cache file holds several
     grids, each with its own affine transform, and nothing relates their voxels. The owner
