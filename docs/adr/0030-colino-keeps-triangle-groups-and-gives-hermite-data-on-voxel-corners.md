@@ -113,3 +113,21 @@ distance to a triangle; it returns brodo's set with its `unhit` count beside it.
   thread counts; signs and crossings agreeing on every band edge of a torus; by brute
   force, every crossed edge owned by a leaf; an open mesh counting its unhit edges.
 - A table in the cache file, and every crossing along an edge, wait for a user's request.
+
+## Amendment: the face an edge leaves through (2026-12-16)
+
+A review found that an edge whose inside end lay on the mesh took the lowest-numbered
+triangle with area holding that end. At a box's edge or corner that end lies on two or
+three faces, and the lowest-numbered might be one the edge runs along, its normal across
+the edge: a crossing at fraction 0 or 1 then had a normal with no component along its
+edge, and Dual Contouring placed its vertex off the corner. Of the triangles with area
+holding the end, the one whose normal lies most along the edge is taken now, the
+lowest-numbered of equals, by the owner's choice in the session; on a box the edge's
+crossing then has its face's normal, ±1 along the edge. Hermite data's bytes change
+where an edge's inside end lies on more than one face, in 3.0.0 (CHANGELOG.md).
+
+The sign of a point on the mesh, found by whether a triangle lies at distance 0, took
+triangles with no area too, though none of them gives a crossing: a mesh of only such
+triangles gave signs whose crossings no triangle could hold, and brodo refused the set.
+It takes triangles with area alone now, as the conversion does (ADR-0027's amendment of
+the same date).

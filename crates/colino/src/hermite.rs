@@ -157,10 +157,22 @@ fn gathered(t: &Topology, axes: &[Vec<Placed>]) -> Result<Crossings, HermiteErro
 /// A crossing on a leaf point's edge: the leaf, the point's index in it, and the crossing.
 type Placed = (LeafNumber, usize, Crossing);
 
-/// The triangle with area holding `p`, the lowest-numbered of those at distance 0, if `p`
-/// is on one: a triangle with none has no normal to give.
-fn on_mesh(bvh: &Bvh, p: Point) -> Option<u32> {
-    bvh.nearest_where(p, has_area).filter(|(d, _)| *d == 0.0).map(|(_, i)| i)
+/// The triangle with area holding `p` whose normal lies most along `axis`, the edge's, the
+/// lowest-numbered of equals, if `p` is on one: at an edge or a corner of the mesh, the face
+/// the edge leaves through rather than one along it (ADR-0030's amendment of 2026-12-16);
+/// a triangle with no area has no normal to give.
+fn on_mesh(bvh: &Bvh, p: Point, axis: usize) -> Option<u32> {
+    let mut best: Option<(f64, u32)> = None;
+    bvh.each_touching(p, has_area, |i| {
+        let along =
+            bvh.corners(i).map_or(0.0, |t| normal(t).get(axis).copied().unwrap_or(0.0).abs());
+        let better = best.is_none_or(|(a, j)| along.total_cmp(&a).then(j.cmp(&i)).is_gt());
+        if better {
+            best = Some((along, i));
+        }
+        false
+    });
+    best.map(|(_, i)| i)
 }
 
 /// Each leaf point's sign, tiles inside, the background outside.
@@ -176,7 +188,9 @@ fn signs(
         for (v, x) in voxels(t, n)?.zip(values) {
             let p = lattice.world(v);
             // Only whether a triangle lies at distance 0 decides it, not the distance.
-            let on = bvh.touches(p, |_| true).then_some(0.0);
+            // A triangle with no area holds no surface: it neither signs a point on it nor
+            // gives a crossing a normal (ADR-0027's amendment of 2026-12-16).
+            let on = bvh.touches(p, has_area).then_some(0.0);
             *x = u8::from(inside.at_distance(v, p, on));
         }
         Ok::<(), FieldError>(())
@@ -213,7 +227,7 @@ fn crossings(
             // graze the mesh there and hit nothing; it is not counted as unhit, and takes the
             // normal and group of the triangle holding it, not of one farther along.
             let (end, fraction) = if lower_inside { (a, 0.0) } else { (b, 1.0) };
-            if let Some(triangle) = on_mesh(bvh, end) {
+            if let Some(triangle) = on_mesh(bvh, end, axis) {
                 f = Found { fraction, triangle, hit: true };
             }
             out.push((n, i, f));

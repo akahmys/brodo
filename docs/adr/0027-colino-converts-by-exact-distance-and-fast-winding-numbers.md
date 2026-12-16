@@ -153,3 +153,18 @@ The owner decided, on 2026-12-03, to take the cut by surface area in 2.0.0, not 
   own.
 - **Building the tree** is part of each conversion, which is faster on every mesh of thin
   triangles; the spike's condition on building alone is not met and stays as written.
+
+## Amendment: a triangle with no area holds no surface (2026-12-16)
+
+A point at distance exactly 0 from the mesh is inside whichever sign is asked for. That
+distance was taken to every triangle, those with no area among them, which bound nothing:
+a point on a stray degenerate triangle in empty space was signed inside. Only a triangle
+with area makes a point on the mesh now, in the conversion and in Hermite data alike
+(ADR-0030's amendment of the same date), by the owner's choice in the session. The
+distance stored is unchanged; its sign changes for a point on such a triangle alone, in
+3.0.0.
+
+The candidate cells, gathered per triangle and joined once all were found, held a cell
+once for each triangle near it, so that what a conversion held grew with the triangles
+times the band's cells around each. Each thread now keeps each cell once as it goes, and
+the threads' sets are joined; the cells, and so the bytes, are those they were.

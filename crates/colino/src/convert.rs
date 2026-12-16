@@ -251,41 +251,49 @@ fn origin_of(cell: [i64; 3]) -> Result<Coord, ConvertError> {
 }
 
 /// The candidate cells, in ascending order: near enough a triangle that a voxel of theirs
-/// may be in the band. Each triangle's are found in parallel.
+/// may be in the band. The triangles are taken in parallel, each thread keeping each cell
+/// once, so that what is held follows the cells, not the triangles near each.
 fn candidates(winding: &Winding, o: &Options) -> Result<Vec<Coord>, ConvertError> {
-    let per_triangle = winding
+    let cells = winding
         .triangles()
         .par_iter()
-        .map(|t| near(t, o))
-        .collect::<Result<Vec<_>, ConvertError>>()?;
-    let mut cells = per_triangle.concat();
-    cells.sort_unstable();
-    cells.dedup();
-    Ok(cells)
+        .try_fold(BTreeSet::new, |mut cells, t| {
+            near(t, o, |c| {
+                cells.insert(c);
+            })?;
+            Ok::<_, ConvertError>(cells)
+        })
+        .try_reduce(BTreeSet::new, |mut a, mut b| {
+            if a.len() < b.len() {
+                std::mem::swap(&mut a, &mut b);
+            }
+            a.append(&mut b);
+            Ok(a)
+        })?;
+    Ok(cells.into_iter().collect())
 }
 
-/// The cells near triangle `t`: among those its box grown by the band overlaps, those whose
-/// centre lies within the band and half a cell's diagonal of it.
-fn near(t: &[Point; 3], o: &Options) -> Result<Vec<Coord>, ConvertError> {
+/// The cells near triangle `t`, each given to `found`: among those its box grown by the
+/// band overlaps, those whose centre lies within the band and half a cell's diagonal of it.
+fn near(t: &[Point; 3], o: &Options, mut found: impl FnMut(Coord)) -> Result<(), ConvertError> {
     let band = f64::from(o.band);
     let reach = (band + 3.0_f64.sqrt() * 4.0) * o.voxel_size;
     let ix = t.map(|p| o.index(p));
     let lo = [0, 1, 2].map(|k| ix.iter().map(|p| p[k]).fold(f64::INFINITY, f64::min) - band);
     let hi = [0, 1, 2].map(|k| ix.iter().map(|p| p[k]).fold(f64::NEG_INFINITY, f64::max) + band);
     let (first, last) = cell_range(lo, hi)?;
-    let mut cells = Vec::new();
     for z in first[2]..=last[2] {
         for y in first[1]..=last[1] {
             for x in first[0]..=last[0] {
                 let mid = [x, y, z].map(|c| (c * CELL) as f64 + 4.0);
                 let p = o.world(mid);
                 if squared(p, on_triangle(p, *t)) <= reach * reach {
-                    cells.push(origin_of([x, y, z])?);
+                    found(origin_of([x, y, z])?);
                 }
             }
         }
     }
-    Ok(cells)
+    Ok(())
 }
 
 /// A voxel's distance to the mesh, clamped to `width` and stored as `f32`: the magnitude
@@ -308,7 +316,9 @@ fn signed(
 ) -> f32 {
     let p = centre(o, v);
     // Only a distance stored as zero may be exactly zero, on the mesh and so inside.
-    let on_mesh = magnitude == 0.0 && winding.bvh().touches(p, |_| true);
+    // On a triangle with area: one with none holds no surface (ADR-0027's amendment of
+    // 2026-12-16), as in Hermite data.
+    let on_mesh = magnitude == 0.0 && winding.bvh().touches(p, crate::distance::has_area);
     if !(on_mesh || inside.off_mesh(v, p)) {
         magnitude
     } else if magnitude == 0.0 {

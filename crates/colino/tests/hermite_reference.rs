@@ -745,3 +745,40 @@ fn a_crossing_at_an_end_on_the_mesh_takes_that_ends_face() {
         [0.0_f32, 0.0, 1.0].map(f32::to_bits)
     );
 }
+
+/// A crossing at an inside end on the mesh takes, of the faces holding that end, the one
+/// whose normal lies most along the edge: at a box's edges and corners, the face the edge
+/// leaves through, not one it runs along (ADR-0030's amendment of 2026-12-16).
+#[test]
+fn a_crossing_at_a_box_edge_takes_the_face_the_edge_leaves_through() {
+    let m = boxes(&[([0.0; 3], [1.0; 3], false)]);
+    let p = made(&m, &Options::new(0.5));
+    let (set, t) = (&p.set, p.set.topology());
+    let mut at_ends = 0;
+    for n in t.leaf_numbers() {
+        for place in 0..512 {
+            for axis in brodo::tree::Axis::ALL {
+                let Some(c) = set.crossings().get(n, axis, place) else { continue };
+                if [0.0_f32, 1.0].map(f32::to_bits).contains(&c.fraction.to_bits()) {
+                    at_ends += 1;
+                    let along = c.normal[axis.index()].abs();
+                    assert_eq!(along.to_bits(), 1.0_f32.to_bits(), "{n:?} {place} {axis:?}: {c:?}");
+                }
+            }
+        }
+    }
+    assert!(at_ends > 0);
+}
+
+/// A mesh none of whose triangles has area holds no surface: its points are signed and its
+/// edges crossed as an empty mesh's, where it gave a set brodo refused (ADR-0027's
+/// amendment of 2026-12-16).
+#[test]
+fn a_mesh_of_no_area_gives_hermite_data() {
+    let mut line = Mesh::default().with_unit(Some("millimeter".into()));
+    line.vertices = vec![[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [2.0, 0.0, 0.0]];
+    line.triangles = vec![[0, 1, 2]];
+    let p = hermite(&line, &convert(&line, &Options::new(0.25)).unwrap());
+    assert!(p.is_ok(), "{p:?}");
+    assert!(p.unwrap().set.crossings().is_empty());
+}

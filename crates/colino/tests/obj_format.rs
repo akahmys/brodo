@@ -36,6 +36,19 @@ fn the_specifications_cube_with_relative_numbers_reads() {
     assert_eq!(m.triangles, vec![[0, 1, 2], [0, 2, 3], [4, 5, 6], [4, 6, 7]]);
 }
 
+/// A line ends at `\n`, `\r\n` or a lone `\r`, as in STL, and is numbered alike by each.
+#[test]
+fn a_line_ends_at_any_of_the_three_endings() {
+    let body = ["v 0 0 0", "v 1 0 0", "v 0 1 0", "f 1 2 3", "f 1 2 9"];
+    for end in ["\n", "\r\n", "\r"] {
+        let text = body.join(end);
+        let e = read_str(&text).unwrap_err();
+        assert!(matches!(e, ReadError::NoVertex { line: 5, index: 9 }), "{end:?}: {e:?}");
+        let m = read_str(&body[..4].join(end)).unwrap();
+        assert_eq!((m.vertices.len(), m.triangles.len()), (3, 1), "{end:?}");
+    }
+}
+
 #[test]
 fn a_polygon_becomes_a_fan_from_its_first_vertex() {
     let m = read_str("v 0 0 0\nv 1 0 0\nv 2 1 0\nv 1 2 0\nv 0 1 0\nf 1 2 3 4 5\n").unwrap();

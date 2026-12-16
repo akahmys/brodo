@@ -224,6 +224,17 @@ impl Bvh {
     /// finds one: a node is passed when its box lies farther than a distance found may lie
     /// below the true one, and the walk ends at the first such triangle.
     pub(crate) fn touches(&self, p: Point, keep: impl Fn([Point; 3]) -> bool) -> bool {
+        self.each_touching(p, keep, |_| true)
+    }
+
+    /// Gives `found` each triangle `keep` accepts at distance 0 from `p`, as `touches` finds
+    /// them, in no order, until it answers true: whether one did.
+    pub(crate) fn each_touching(
+        &self,
+        p: Point,
+        keep: impl Fn([Point; 3]) -> bool,
+        mut found: impl FnMut(u32) -> bool,
+    ) -> bool {
         let margin = DISTANCE_ROUNDING * self.reach(&[p]);
         let mut stack = Stack::root();
         while let Some(id) = stack.pop() {
@@ -234,7 +245,7 @@ impl Bvh {
             if node.children == 0 {
                 for i in self.order.get(node.first..node.first + node.count).unwrap_or(&[]) {
                     let Some(t) = self.corners(*i).filter(|t| keep(*t)) else { continue };
-                    if squared(p, on_triangle(p, t)) == 0.0 {
+                    if squared(p, on_triangle(p, t)) == 0.0 && found(*i) {
                         return true;
                     }
                 }

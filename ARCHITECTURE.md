@@ -459,8 +459,8 @@ are in ADR-0030.
   option that does not depend on orientation, where most of the three lines through the
   point along the axes cross the mesh an odd number of times, a line with an odd count not
   voting and a tie outside, a line exactly on an edge or a corner counted as if moved by
-  (ε, ε²). A point on the mesh, at distance exactly 0, is inside whichever is asked for, as
-  in Hermite data, and an inside voxel whose distance rounds to zero holds
+  (ε, ε²). A point on the mesh, at distance exactly 0 from a triangle with area, is inside
+  whichever is asked for, as in Hermite data, a triangle with none holding no surface, and an inside voxel whose distance rounds to zero holds
   −`f32::MIN_POSITIVE`, so that `v < 0` finds it. Both are worked in `f64`: the
   approximation holds for a mesh whose size lies between 10⁻⁷⁵ and 10⁷⁵, the exact sum
   between 10⁻¹⁰⁰ and 10¹⁰⁰. The winding number holds where parts
@@ -487,7 +487,9 @@ are in ADR-0030.
   found by the conversion's sign and its crossings found by a watertight edge test, with the count
   of crossed edges no triangle was hit on beside it, whose crossing is the nearest triangle's:
   of triangles whose distances to the edge are equal within their rounding, which is taken
-  is not promised (ADR-0030).
+  is not promised. An edge whose inside end lies on the mesh takes, of the triangles with
+  area holding that end, the one whose normal lies most along the edge, so that at the
+  mesh's edges and corners its normal is of the face the edge leaves through (ADR-0030).
 - It reports changes; it does not repair a shape or refine a grid.
 
 ## 6. Visualisation (ADR-0018)

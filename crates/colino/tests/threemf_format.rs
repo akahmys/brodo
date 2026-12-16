@@ -261,6 +261,8 @@ fn each_break_of_the_xml_is_its_own_error() {
         other => format!("{other:?}"),
     };
     let m = |body: &str| format!("<model xmlns=\"{CORE}\">{body}</model>");
+    let m_with =
+        |attrs: &str, body: &str| format!("<model xmlns=\"{CORE}\" {attrs}>{body}</model>");
     assert_eq!(
         model_error(&format!("<!DOCTYPE m [<!ENTITY e \"x\">]>{}", m(""))),
         "a document type declaration"
@@ -274,6 +276,16 @@ fn each_break_of_the_xml_is_its_own_error() {
     assert_eq!(model_error(&format!("<model xmlns=\"{CORE}\">")), "an element left open");
     assert_eq!(model_error(&format!("{} x", m(""))), "text outside the root element");
     assert_eq!(model_error("<model/>"), "an element in no namespace");
+    // A root of another namespace, or of the core namespace misspelt, is no model: it is
+    // refused, not skipped to leave an empty one.
+    let core_slash = format!("<model xmlns=\"{CORE}/\"><build/></model>");
+    assert_eq!(model_error(&core_slash), "a root element of another namespace");
+    assert_eq!(model_error("<x:a xmlns:x=\"urn:x\"/>"), "a root element of another namespace");
+    // An attribute's prefix is declared, as an element's is.
+    assert_eq!(model_error(&m_with("zz:q=\"1\"", "")), "an undeclared namespace prefix");
+    let declared = "xmlns:zz=\"urn:zz\" zz:q=\"1\"";
+    let read = from_bytes(&package(m_with(declared, "<resources/><build/>").into_bytes()), &ROOMY);
+    assert!(read.is_ok(), "{read:?}");
     assert!(matches!(
         from_bytes(&package(m("<metadata name=\"a\" name=\"b\"/>").into_bytes()), &ROOMY),
         Err(ReadError::Xml { .. })
@@ -786,4 +798,23 @@ fn a_file_at_a_path_reads_as_its_bytes() {
     let read = colino::threemf::read(&path, &ROOMY).unwrap();
     assert_eq!(read.triangles.len(), 12);
     assert_eq!(read, from_bytes(&std::fs::read(&path).unwrap(), &ROOMY).unwrap());
+}
+
+/// A model holds one `resources` and one `build`, as the format's schema asks: none of
+/// either is refused, where it read as an empty mesh, and two, where they were joined.
+#[test]
+fn a_model_holds_one_resources_and_one_build() {
+    let model_error = |body: &str| {
+        let text = format!("<model xmlns=\"{CORE}\">{body}</model>");
+        match from_bytes(&package(text.into_bytes()), &ROOMY) {
+            Err(ReadError::Model { reason, .. }) => reason.to_owned(),
+            other => format!("{other:?}"),
+        }
+    };
+    for body in ["", "<resources/>", "<build/>"] {
+        assert_eq!(model_error(body), "a model without its resources or build", "{body}");
+    }
+    for body in ["<resources/><resources/><build/>", "<resources/><build/><build/>"] {
+        assert_eq!(model_error(body), "a second resources or build", "{body}");
+    }
 }

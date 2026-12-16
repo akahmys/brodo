@@ -223,6 +223,11 @@ impl Walk {
             if self.rooted {
                 return Err(ReadError::Model { at, reason: "a second root element" });
             }
+            if ours == Some(false) {
+                // Skipping a root of another namespace would leave nothing read, and a part
+                // not of the format would read as an empty one.
+                return Err(ReadError::Model { at, reason: "a root element of another namespace" });
+            }
             self.rooted = true;
         }
         self.depth += usize::from(open);
@@ -263,6 +268,21 @@ impl Walk {
     }
 }
 
+/// Refuses an attribute of `e` whose prefix no element in scope declares, as an element's
+/// is refused: one is skipped only once its namespace is known to be another.
+fn declared(r: &NsReader<&[u8]>, e: &BytesStart<'_>, at: u64) -> Result<(), ReadError> {
+    for a in e.attributes() {
+        let a = a.map_err(|x| ReadError::Xml { at, reason: x.to_string() })?;
+        if a.key.as_namespace_binding().is_none()
+            && a.key.prefix().is_some()
+            && matches!(r.resolver().resolve_attribute(a.key).0, ResolveResult::Unknown(_))
+        {
+            return Err(ReadError::Model { at, reason: "an undeclared namespace prefix" });
+        }
+    }
+    Ok(())
+}
+
 /// Walks a well-formed document, giving `visit` the elements of namespace `home` with
 /// their attributes that have no prefix; elements of other namespaces are skipped with all
 /// they hold.
@@ -284,6 +304,9 @@ fn walk(
             ResolveResult::Unknown(_) => return Err(model(at, "an undeclared namespace prefix")),
         };
         let outside = w.depth == 0;
+        if let Event::Start(e) | Event::Empty(e) = &event {
+            declared(&r, e, at)?;
+        }
         match event {
             Event::Start(e) => w.element(&e, true, ours, at, &mut visit)?,
             Event::Empty(e) => w.element(&e, false, ours, at, &mut visit)?,

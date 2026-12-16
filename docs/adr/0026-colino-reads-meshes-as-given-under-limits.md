@@ -118,3 +118,22 @@ before 3.0.0 found the two disagreeing. The owner decided, on 2026-12-14, as pro
   reading takes a triangle stays, as a guide to the numbers a caller chooses.
 - A library of the workspace gives no limit a default; an application may.
 - A break, recorded under CHANGELOG.md's `### Breaking` for 3.0.0.
+
+## Amendment: what a 3MF model and an OBJ line are
+
+- **Date**: 2026-12-16
+
+The review before 3.0.0 found three ways a 3MF part not of the format read as a mesh,
+and one an OBJ file did not read as its sibling STL does. The owner chose, in the session,
+as proposed:
+
+- A model part whose root element is of another namespace is refused, as "a root element
+  of another namespace": skipped as a foreign element, it left nothing read and gave an
+  empty mesh.
+- A model holds one `resources` and one `build`, as the 3MF core specification's schema
+  asks: a model with neither, or with two of either, is refused, where none read as an
+  empty mesh and two were joined.
+- An attribute whose prefix no element in scope declares is refused, as an element's is,
+  where it was skipped as another namespace's.
+- An OBJ line ends at `\n`, `\r\n` or a lone `\r`, as an STL line does: a file written
+  with the old Macintosh ending read as one line, its first statement alone.

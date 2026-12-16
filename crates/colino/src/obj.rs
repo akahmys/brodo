@@ -8,7 +8,7 @@
 //! `v/vt/vn` or `v//vn`, of which only `v` is read: numbered from 1 through the file, or
 //! negative, counting back from the vertices read so far. A polygon becomes a fan of
 //! triangles from its first vertex. `#` begins a comment, and a line ending in `\` goes on
-//! in the next.
+//! in the next. A line ends at `\n`, `\r\n` or a lone `\r`.
 //!
 //! Groups (ADR-0030): a triangle takes the names of the last `g`, joined by one space;
 //! where no `g` naming a group precedes it, a bare `g` being as none, the name of the last
@@ -55,7 +55,9 @@ const REFUSED: &[&str] = &[
 /// Each statement with the line it begins on, from 1: comments dropped, continued lines
 /// joined. One at a time, so that what is held follows the longest statement, not the file.
 fn statements(text: &str) -> impl Iterator<Item = (usize, String)> + '_ {
-    let mut lines = (1..).zip(text.lines());
+    // A line ends at `\n`, `\r\n` or a lone `\r`, the old Macintosh ending, as in STL.
+    let split = text.split('\n').flat_map(|l| l.strip_suffix('\r').unwrap_or(l).split('\r'));
+    let mut lines = (1..).zip(split);
     std::iter::from_fn(move || {
         let mut pending: Option<(usize, String)> = None;
         for (n, raw) in lines.by_ref() {

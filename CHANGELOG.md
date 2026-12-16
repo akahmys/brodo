@@ -105,6 +105,18 @@ are recorded here when they change (V6).
     writes to the first by `-o -`.
   - `args::Convert` holds a `format_version`, and `MestoloError` gains
     `VersionNotProfile`, `StandardOutputFormat` and `ForceStandardOutput`.
+- colino:
+  - Hermite data's crossing at an inside end lying on more than one face, at the mesh's
+    edges and corners, takes the face whose normal lies most along the edge, where it took
+    the lowest-numbered: its normal, group and the set's bytes change there
+    (ADR-0030's amendment of 2026-12-16).
+  - A point on a triangle with no area, and on none with area, is signed as any point off
+    the mesh, in the conversion and in Hermite data, where it was inside
+    (ADR-0027's amendment of 2026-12-16).
+  - A 3MF model part whose root is of another namespace, with no `resources` or `build`
+    or with two of either, or with an attribute of an undeclared prefix, is refused as
+    `ReadError::Model`, where it read, the first as an empty mesh
+    (ADR-0026's amendment of 2026-12-16).
 
 ### Added
 
@@ -146,6 +158,10 @@ are recorded here when they change (V6).
 - A sequential colour map over a range wider than an `f64` holds, from `-f64::MAX` to
   `f64::MAX`, draws its values across the range, where every one drew alike and some as
   black.
+- colino's conversion holds each candidate cell once a thread, where it held it once for
+  each triangle near it: a mesh of many small triangles took memory in proportion to the
+  triangles times the band's cells around each. The bytes are unchanged.
+- colino reads an OBJ file whose lines end at a lone `\r`, where it read it as one line.
 - mestolo reads a pipe or a device, `/dev/stdin` among them, as it reads a file, where it
   refused one as "the file's length is inconsistent", having read its first bytes and then
   opened it again.

@@ -93,6 +93,8 @@ pub(super) struct Reading {
     items: Vec<(usize, Transform)>,
     unit: String,
     stored: [u64; 2],
+    /// Whether the model's `resources` and its `build` were met, each once at most.
+    met: [bool; 2],
 }
 
 fn number(attrs: &[(String, String)], key: &str, at: u64) -> Result<f64, ReadError> {
@@ -128,6 +130,7 @@ impl Reading {
             objects: Vec::new(),
             ids: BTreeMap::new(),
             items: Vec::new(),
+            met: [false; 2],
             unit: String::from("millimeter"),
             stored: [0, 0],
         }
@@ -169,6 +172,13 @@ impl Reading {
             return Err(ReadError::Model { at, reason: "an element where the format puts none" });
         }
         self.path.push(place);
+        if let Some(k) = ["resources", "build"].iter().position(|n| n == place) {
+            let met = self.met.get_mut(k).ok_or(ReadError::Model { at, reason: "a model" })?;
+            if *met {
+                return Err(ReadError::Model { at, reason: "a second resources or build" });
+            }
+            *met = true;
+        }
         match *place {
             "model" => self.model(attrs, at),
             "object" => self.object(attrs, at),
@@ -307,6 +317,12 @@ impl Reading {
 
     /// The mesh of every item of the build, placed.
     pub(super) fn build(self) -> Result<Mesh, ReadError> {
+        if self.met != [true; 2] {
+            return Err(ReadError::Model {
+                at: 0,
+                reason: "a model without its resources or build",
+            });
+        }
         let sizes = self.sizes();
         let total = self
             .items
