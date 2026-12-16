@@ -363,6 +363,27 @@ impl Tree {
             .collect()
     }
 
+    /// What each place of the lower node holding voxel `v` holds, x fastest; nothing when no
+    /// lower node holds it.
+    pub(crate) fn lower_places(&self, v: Coord) -> Vec<Place> {
+        let Some(RootEntry::Node(u)) = self.root.get(&align(v, UPPER_SPAN_LOG2)) else {
+            return Vec::new();
+        };
+        let Slot::Child(l) = self.upper[to_usize(*u)].slot(v) else { return Vec::new() };
+        let node = &self.lower[to_usize(l)];
+        (0..16 * 16 * 16)
+            .map(|i| {
+                if node.children.get(i) {
+                    Place::Child
+                } else if node.tiles.get(i) {
+                    Place::Tile
+                } else {
+                    Place::Empty
+                }
+            })
+            .collect()
+    }
+
     /// The root's keys, upper nodes' and root tiles' alike, in key order.
     pub(crate) fn root_keys(&self) -> impl Iterator<Item = Coord> + '_ {
         self.root.keys().copied()

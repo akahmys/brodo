@@ -130,7 +130,14 @@ fn color(map: ColorMap, v: f64) -> [u8; 3] {
             if t < 0.0 { lerp(WHITE, BLUE, -t) } else { lerp(WHITE, RED, t) }
         }
         ColorMap::Sequential { min, max } => {
-            let t = ((v - min) / (max - min)).clamp(0.0, 1.0);
+            // A range wider than an f64 holds is taken by halves, which keep its every
+            // value finite; any other by its width, so that a narrow one loses nothing.
+            let t = if (max - min).is_finite() {
+                (v - min) / (max - min)
+            } else {
+                (v * 0.5 - min * 0.5) / (max * 0.5 - min * 0.5)
+            };
+            let t = t.clamp(0.0, 1.0);
             if t < 0.5 { lerp(DARK, MIDDLE, 2.0 * t) } else { lerp(MIDDLE, LIGHT, 2.0 * t - 1.0) }
         }
     }

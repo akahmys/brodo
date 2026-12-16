@@ -954,3 +954,26 @@ fn grids_are_read_by_name_the_others_unread() {
         Err(VdbError::FileTooLarge { .. })
     ));
 }
+
+/// A grid of any voxel size a cache file takes is written and read back with it, its
+/// columns' lengths found without overflow or underflow of their squares; a transform
+/// whose voxel centres are not finite is refused when written, not written to be refused.
+#[test]
+fn any_voxel_size_brodo_writes_is_read_back() {
+    let t = Topology::new();
+    let mut e = t.edit();
+    e.activate([0, 0, 0]).unwrap();
+    let t = e.commit().unwrap().0;
+    let f = Field::new(&t, 1.0_f32);
+    for h in [1e-300, 1e-170, 1e-160, 1e160, 1e300] {
+        let m = GridMeta::new("g", [h; 3], "m").unwrap();
+        let bytes = to_bytes(&[VdbEntry::new(&m, &t, &f).unwrap()]).unwrap();
+        let file = from_bytes(&bytes, &Options::new("m", Limits::new(u64::MAX))).unwrap();
+        let read = file.grids[0].meta.voxel_size;
+        assert!(read.iter().all(|x| (x / h - 1.0).abs() < 1e-12), "{h}: {read:?}");
+    }
+    let mut m = GridMeta::new("g", [1.0; 3], "m").unwrap();
+    m.transform[0] = [1e308, 1e308, 0.0, 0.0];
+    let written = VdbEntry::new(&m, &t, &f).and_then(|e| to_bytes(&[e]));
+    assert!(matches!(written, Err(VdbError::TooLarge("transform"))), "{written:?}");
+}

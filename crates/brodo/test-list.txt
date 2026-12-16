@@ -9,7 +9,9 @@ lib brodo accessor::tests::writes_go_to_leaves_only_and_a_stale_field_is_refused
 lib brodo archive::tests::a_grid_cut_otherwise_is_refused
 lib brodo archive::tests::an_archive_reads_back_as_the_cache_file_of_the_same_grids
 lib brodo cache::read::tests::a_read_interrupted_is_tried_again_and_another_error_ends_it
+lib brodo cache::read::tests::the_room_a_source_is_read_into_grows_no_further_than_it_may_give
 lib brodo cache::write::tests::a_sink_whose_writing_failed_writes_no_more
+lib brodo cache::write::tests::an_entry_leaving_the_last_block_no_place_is_refused_before_it_is_written
 lib brodo field::tests::a_field_is_taken_from_an_any_field_of_its_type_only
 lib brodo field::tests::a_merge_weighs_each_value_by_its_voxels
 lib brodo field::tests::a_new_background_leaves_the_leaves_and_tiles_as_they_were
@@ -49,6 +51,7 @@ lib brodo slice::tests::a_colour_map_with_no_usable_range_is_refused
 lib brodo slice::tests::a_range_empty_along_one_axis_is_refused
 lib brodo slice::tests::a_range_too_large_to_hold_is_refused
 lib brodo slice::tests::a_sequential_map_spans_its_range
+lib brodo slice::tests::a_sequential_map_wider_than_an_f64_spans_its_range
 lib brodo slice::tests::a_tile_nearer_zero_than_its_leaf_neighbour_is_on_the_contour
 lib brodo slice::tests::equal_and_opposite_neighbours_are_both_on_the_contour
 lib brodo slice::tests::zeros_among_positives_are_off_the_contour
@@ -57,6 +60,7 @@ lib brodo topology::edit::tests::a_commit_leaves_the_old_topology_as_it_was
 lib brodo topology::edit::tests::a_merge_whose_origin_was_empty_merges_the_leaves
 lib brodo topology::edit::tests::a_split_records_the_tile_each_new_part_came_from
 lib brodo topology::edit::tests::what_an_edit_puts_where_it_removed_a_leaf_holds_the_background
+lib brodo topology::tests::a_path_used_with_another_topology_answers_as_a_new_one
 lib brodo topology::tests::a_topology_gives_its_upper_nodes_places
 lib brodo topology::tests::leaf_voxels_follow_the_order_of_a_leafs_values
 lib brodo topology::tests::leaves_are_numbered_in_morton_order
@@ -79,6 +83,7 @@ lib brodo view::check::tests::a_node_or_tile_value_two_root_entries_share_is_ref
 lib brodo view::check::tests::a_view_of_the_nodes_refuses_parts_off_their_blocks
 lib brodo view::check::tests::an_empty_node_is_refused
 lib brodo view::check::tests::each_writer_rule_broken_is_refused
+lib brodo view::tests::a_tiles_place_in_a_view_names_its_entry_among_the_views_tiles
 lib brodo view::tests::views_of_one_topology_share_it_whatever_their_type
 lib brodo view::tests::walking_a_view_finds_the_topologys_leaves_and_tiles
 lib brodo vtk::tests::a_field_of_another_topology_is_refused_on_an_empty_one
@@ -136,6 +141,7 @@ test cache_format a_brodo_key_is_written_on_purpose_only
 test cache_format a_file_beyond_the_read_limit_is_refused_unread
 test cache_format a_file_is_replaced_whole
 test cache_format a_file_longer_than_the_limit_is_refused_whatever_length_it_reports
+test cache_format a_file_of_a_name_near_the_longest_is_written
 test cache_format a_file_of_no_grid_is_its_header
 test cache_format a_file_reads_back_what_was_written
 test cache_format a_file_round_trips
@@ -166,6 +172,7 @@ test format_document the_document_s_reader_finds_the_sets_the_crates_find
 test format_document the_document_s_reader_reads_every_golden_file_as_the_crates_do
 test format_document the_document_s_reader_reads_every_region_of_the_archives_as_the_crates_do
 test format_document the_document_s_reader_refuses_a_region_of_nodes_sharing_a_leaf_as_the_crates_do
+test frozen_format a_byte_after_the_tile_values_other_than_zero_is_refused
 test frozen_format a_grid_of_f64_vectors_keeps_its_bytes
 test frozen_format a_section_overlapping_the_one_before_is_refused
 test frozen_format a_topology_holding_other_leaves_or_tiles_is_refused_to_thaw_on
@@ -222,6 +229,7 @@ test stale_field every_function_taking_a_field_refuses_one_of_another_topology
 test two_ways a_cache_file_at_a_path_reads_as_its_bytes
 test two_ways a_vdb_file_at_a_path_reads_as_its_bytes
 test two_ways an_archive_at_a_path_reads_as_its_bytes
+test two_ways an_archive_cut_short_is_refused_at_a_path_as_its_bytes_are
 test union_reference a_root_tile_over_a_leaf_is_split_down_to_it
 test union_reference the_union_covers_what_either_covers_the_finer_kept
 test vdb_format a_field_of_another_topology_and_bad_metadata_are_refused
@@ -245,6 +253,7 @@ test vdb_read an_instance_of_a_double_grid_is_skipped
 test vdb_read an_instance_of_a_vector_grid_is_skipped
 test vdb_read an_sdf_brodo_writes_reads_back_stating_the_convention
 test vdb_read an_uncompressed_file_reads_as_openvdb_reads_it
+test vdb_read any_voxel_size_brodo_writes_is_read_back
 test vdb_read blosc_chunks_beyond_section_9_8_are_refused
 test vdb_read every_truncation_is_refused
 test vdb_read files_openvdb_12_and_14_wrote_read_as_openvdb_reads_them

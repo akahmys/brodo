@@ -19,6 +19,31 @@ pub(super) fn mixed() -> Topology {
 }
 
 #[test]
+fn a_tiles_place_in_a_view_names_its_entry_among_the_views_tiles() {
+    // Tiles at every level, so that the view's order, by level, and the topology's, by
+    // origin, differ (ADR-0042's amendment of 2026-12-16).
+    let t = mixed();
+    let mut f = Field::new(&t, 0_u32);
+    for n in t.tile_numbers() {
+        f.set_tile(&t, n, 100 + n.get()).unwrap();
+    }
+    let frozen = freeze(&t, &f).unwrap();
+    let view = frozen.view::<u32>().unwrap();
+    let r = view.regions().unwrap();
+    let (thawed, values) = view.thaw().unwrap();
+    let mut differ = false;
+    for n in thawed.tile_numbers() {
+        let (level, o) = thawed.tile(n).unwrap();
+        let ViewLocation::Tile(p, at) = view.locate(o).unwrap() else { panic!("no tile at {o:?}") };
+        assert_eq!(at, level);
+        let (l, origin, value) = r.tiles()[p.get() as usize];
+        assert_eq!((l, origin, value), (level, o, values.tile(&thawed, n).unwrap()));
+        differ |= p.get() != n.get();
+    }
+    assert!(differ, "the two orders agree here, so the test shows nothing");
+}
+
+#[test]
 fn walking_a_view_finds_the_topologys_leaves_and_tiles() {
     let t = mixed();
     let frozen = freeze(&t, &Field::new(&t, 0_u8)).unwrap();
@@ -32,7 +57,7 @@ fn walking_a_view_finds_the_topologys_leaves_and_tiles() {
     want.sort_by_key(|(_, o)| *o);
     assert_eq!(tiles, want);
     for ((level, o, _), i) in r.tiles().iter().zip(0_u32..) {
-        assert_eq!(view.locate(*o).unwrap(), ViewLocation::Tile(TileNumber(i), *level), "at {o:?}");
+        assert_eq!(view.locate(*o).unwrap(), ViewLocation::Tile(TilePlace(i), *level), "at {o:?}");
     }
 }
 

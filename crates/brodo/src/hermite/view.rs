@@ -286,7 +286,8 @@ impl<'a> HermiteView<'a> {
     }
 
     /// The crossing on the edge along `axis` of leaf `leaf`'s point at `place`
-    /// (x + 8y + 64z), if the edge holds one.
+    /// (x + 8y + 64z), if the edge holds one: none for a leaf the set has not or a place
+    /// past 511, as `Crossings::get` gives.
     pub fn crossing(
         &self,
         leaf: LeafNumber,
@@ -294,6 +295,9 @@ impl<'a> HermiteView<'a> {
         place: usize,
     ) -> Result<Option<Crossing>, HermiteError> {
         let c = &self.crossings;
+        if place >= LEAF_VOXELS || leaf_masks(c.masks, leaf.0).is_none() {
+            return Ok(None);
+        }
         sparse_crossing(c.masks, c.items, &c.starts, leaf.0, axis.index(), place)
     }
 

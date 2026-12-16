@@ -237,7 +237,8 @@ They are in the `pentola` crate (§8, ADR-0063).
   counts agree hold one tree (`same_topology`) (ADR-0042).
 - Where a view's leaves and tiles lie is read without thawing (`GridView::regions`), by
   the same walk: each leaf's origin by leaf number, each tile's level, origin and value by
-  its place among the tile values, as `ViewLocation` numbers them; they are the leaves,
+  its place among the tile values, a `TilePlace`, as `ViewLocation` names them, not the
+  thawed topology's tile number (ADR-0042's amendment of 2026-12-16); they are the leaves,
   tiles and values `thaw` gives, and no leaf value is copied (ADR-0042).
 
 ### 4.7 Files (ADR-0016)
@@ -371,7 +372,10 @@ They are in the `pentola` crate (§8, ADR-0063).
   among them, are skipped and their names returned; a file §9.7 does not take is refused. The limits
   `vdb::from_bytes` and `vdb::read` take in their `vdb::Options` bound what reading makes, besides the file's bytes,
   counted before it is made: a leaf twice its values' bytes and 1024 more, a tile kept 256,
-  a lower node 2560 and an upper node 18 432; a grid skipped nothing. `vdb::read`'s limits
+  a lower node 2560 and an upper node 18 432; a grid skipped nothing. A node's values are
+  taken one by one as they are read, but for the bytes they decompress into, at most a
+  node's 32 768 values', 768 KiB for `[f64; 3]`, held while it is read and not counted
+  (ADR-0047's amendment of 2026-12-16). `vdb::read`'s limits
   bound the file's length too. What a file makes stays within its count, its least margin
   on upper nodes, where 617 MB was made against 696 MB counted (`spikes/vdbmemory/`'s
   cases, measured 2026-11-03; ADR-0047).

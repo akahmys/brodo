@@ -180,6 +180,13 @@ impl Topology {
         self.tree.upper_places(key)
     }
 
+    /// What each place of the lower node holding voxel `v` holds, x fastest; nothing when
+    /// no lower node holds it.
+    #[doc(hidden)]
+    pub fn lower_places(&self, v: Coord) -> Vec<crate::tree::Place> {
+        self.tree.lower_places(v)
+    }
+
     /// The root's keys, in key order.
     #[doc(hidden)]
     pub fn root_keys(&self) -> impl Iterator<Item = Coord> + '_ {
@@ -283,10 +290,14 @@ impl Topology {
     }
 
     /// What holds the voxel, starting from the deepest region of `path` that holds it, and
-    /// updating `path` (`ValueAccessor`). `path` must have been used with this topology
-    /// only, as an accessor ensures by borrowing it.
+    /// updating `path` (`ValueAccessor`). A `path` last used with another topology is
+    /// emptied first, so that it answers as a new one would.
     #[doc(hidden)]
     pub fn locate_on(&self, path: &mut Path, v: Coord) -> Location {
+        if path.stamp != self.stamp {
+            path.stamp = self.stamp;
+            (path.upper, path.lower, path.leaf) = Default::default();
+        }
         let (leaf_o, lower_o, upper_o) =
             (TileLevel::Lower.origin(v), TileLevel::Upper.origin(v), TileLevel::Root.origin(v));
         if let Cached::Warm(o, loc) = path.leaf
@@ -384,6 +395,8 @@ enum Cached<T> {
 #[doc(hidden)]
 #[derive(Debug, Clone, Default)]
 pub struct Path {
+    /// The stamp of the topology it was last used with.
+    stamp: u64,
     upper: Cached<u32>,
     lower: Cached<u32>,
     leaf: Cached<Location>,

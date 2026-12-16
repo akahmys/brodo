@@ -13,20 +13,38 @@ use crate::frozen::{
     UpperNode, VERSION, local, place,
 };
 
-use crate::topology::{LeafNumber, Location, TileNumber, Topology, morton};
+use crate::topology::{LeafNumber, Location, Topology, morton};
 use crate::tree::{Coord, TileLevel};
 use crate::tree::{LEAF_LOG2, LOWER_DIM_LOG2, LOWER_SPAN_LOG2, UPPER_DIM_LOG2, UPPER_SPAN_LOG2};
 
 mod check;
+
+/// A tile's place among a view's tile values: root tiles, then each upper node's, then each
+/// lower node's (docs/formats.md §2), the index of its entry in [`ViewRegions::tiles`]. It
+/// is not the thawed topology's [`TileNumber`](crate::topology::TileNumber), which follows the Morton order of the
+/// tiles' origins (ADR-0042's amendment of 2026-12-16).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub struct TilePlace(pub(crate) u32);
+
+impl TilePlace {
+    /// The place `n`. One a view does not hold is refused where it is used.
+    pub const fn new(n: u32) -> Self {
+        Self(n)
+    }
+
+    /// The place.
+    pub fn get(self) -> u32 {
+        self.0
+    }
+}
 
 /// What holds a voxel in a view.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ViewLocation {
     /// A leaf, by number: the thawed topology's leaf number.
     Leaf(LeafNumber),
-    /// A tile, by number, with its level: its place among the view's tile values, and the
-    /// thawed topology's tile number.
-    Tile(TileNumber, TileLevel),
+    /// A tile, by its place among the view's tile values, with its level.
+    Tile(TilePlace, TileLevel),
     /// Nothing: the background.
     Background,
 }
@@ -147,13 +165,13 @@ impl<'a, T: Stored> GridView<'a, T> {
     pub fn locate(&self, v: Coord) -> Result<ViewLocation, FormatError> {
         let Some(e) = self.root_entry(v) else { return Ok(ViewLocation::Background) };
         if e.kind.get() == ROOT_TILE {
-            return Ok(ViewLocation::Tile(TileNumber(e.index.get()), TileLevel::Root));
+            return Ok(ViewLocation::Tile(TilePlace(e.index.get()), TileLevel::Root));
         }
         let u = self.uppers.get(e.index.get() as usize).ok_or(lost("root"))?;
         let p = place(local(v, LOWER_SPAN_LOG2, UPPER_DIM_LOG2), UPPER_DIM_LOG2);
         if is_set(&u.tiles, p) {
             return Ok(ViewLocation::Tile(
-                TileNumber(nth(u.first_tile, &u.tiles, p, "upper node")?),
+                TilePlace(nth(u.first_tile, &u.tiles, p, "upper node")?),
                 TileLevel::Upper,
             ));
         }
@@ -167,7 +185,7 @@ impl<'a, T: Stored> GridView<'a, T> {
             ViewLocation::Leaf(LeafNumber(nth(l.first_child, &l.children, p, "lower node")?))
         } else if is_set(&l.tiles, p) {
             let n = nth(l.first_tile, &l.tiles, p, "lower node")?;
-            ViewLocation::Tile(TileNumber(n), TileLevel::Lower)
+            ViewLocation::Tile(TilePlace(n), TileLevel::Lower)
         } else {
             ViewLocation::Background
         })

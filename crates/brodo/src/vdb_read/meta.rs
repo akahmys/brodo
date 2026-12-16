@@ -72,9 +72,10 @@ fn scaled(fields: &[f64], t: [f64; 3]) -> [[f64; 4]; 4] {
     [[sx, 0.0, 0.0, 0.0], [0.0, sy, 0.0, 0.0], [0.0, 0.0, sz, 0.0], [tx, ty, tz, 1.0]]
 }
 
-/// The length of each of a map's first three columns.
+/// The length of each of a map's first three columns, found without overflow or underflow
+/// of the squares, so that any voxel size brodo writes is read back.
 pub(super) fn voxel_size(a: &[[f64; 4]; 3]) -> [f64; 3] {
     let [[a0, a1, a2, _], [b0, b1, b2, _], [c0, c1, c2, _]] = *a;
-    let len = |x: f64, y: f64, z: f64| (x * x + y * y + z * z).sqrt();
+    let len = |x: f64, y: f64, z: f64| x.hypot(y).hypot(z);
     [len(a0, b0, c0), len(a1, b1, c1), len(a2, b2, c2)]
 }

@@ -146,6 +146,7 @@ class Grid:
         need(all(zero(b[r + 32 * i + 20 : r + 32 * i + 32]) for i in range(counts[0])), "padding")
         need(all(zero(b[u + UPPER_NODE * i + 8200 : u + UPPER_NODE * (i + 1)]) for i in range(counts[1])), "padding")
         need(all(zero(b[lo + LOWER_NODE * i + 1032 : lo + LOWER_NODE * (i + 1)]) for i in range(counts[2])), "padding")
+        need(zero(b[self.tile_at + self.ntiles * self.size :]), "padding")
         block = 3
         for count, offset, e in zip(counts, offsets, entry):
             need(offset == block, "section place")

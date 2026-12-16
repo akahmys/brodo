@@ -369,6 +369,10 @@ fn put_transform(out: &mut Vec<u8>, a: &[[f64; 4]; 3]) -> Result<(), VdbError> {
             m[c][r] = *x;
         }
         m[3][r] = row[3] + 0.5 * (row[0] + row[1] + row[2]);
+        if !m[3][r].is_finite() {
+            // A finite transform whose voxel centre is not: no reader could map the grid.
+            return Err(VdbError::TooLarge("transform"));
+        }
     }
     m[3][3] = 1.0;
     for x in m.iter().flatten() {

@@ -206,6 +206,8 @@ pub(crate) struct Sink<W> {
     pub(crate) at: usize,
     /// Whether writing to `out` has failed.
     failed: bool,
+    /// Whether the directory follows the entries, version 3's, its room before them none.
+    last: bool,
 }
 
 impl<W: std::io::Write> Sink<W> {
@@ -218,7 +220,7 @@ impl<W: std::io::Write> Sink<W> {
         out.write_all(&words)?;
         zeros(&mut out, room.checked_mul(BLOCK).ok_or(CacheError::TooLarge)?)?;
         let at = room.checked_add(1).ok_or(CacheError::TooLarge)?;
-        Ok(Self { out, directory: Vec::new(), written: 0, at, failed: false })
+        Ok(Self { out, directory: Vec::new(), written: 0, at, failed: false, last: room == 0 })
     }
 
     /// The place the next entry takes, refused once writing has failed.
@@ -237,6 +239,12 @@ impl<W: std::io::Write> Sink<W> {
         end: usize,
         write: impl FnOnce(&mut W) -> std::io::Result<()>,
     ) -> Result<(), CacheError> {
+        if self.last {
+            // The last block's place, past this entry and the directory, is a block number
+            // too: an entry leaving it none is refused before it is written, not at the end.
+            let directory = self.written.checked_add(1).ok_or(CacheError::TooLarge)?;
+            u32_of(end.checked_add(directory).ok_or(CacheError::TooLarge)?)?;
+        }
         if let Err(e) = write(&mut self.out) {
             self.failed = true;
             return Err(e.into());
@@ -387,12 +395,16 @@ impl Writer {
     }
 }
 
+/// The longest a file's name may be, in bytes, on the file systems brodo writes to.
+const NAME_MAX: usize = 255;
+
 /// The cache files this process has begun to write, numbering their hidden files.
 static WRITES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 /// Writes a cache file holding `entries`, by `options`. The bytes go to a hidden file beside `path`,
 /// `.<name>.<process id>.<n>.tmp`, n counting the process's writes so that two at once do
-/// not share it, made new, flushed to the disk and then renamed over `path`: a reader,
+/// not share it, or `.<process id>.<n>.tmp` where that would be longer than a file's name
+/// may be, 255 bytes, made new, flushed to the disk and then renamed over `path`: a reader,
 /// a process mapping the old file among them, sees the old file or the new one whole, and a
 /// write that fails leaves the old one. The directory must be writable; a process killed
 /// while writing may leave the hidden file behind.
@@ -424,10 +436,15 @@ impl Hidden {
         let name = path.file_name().ok_or_else(|| {
             std::io::Error::new(std::io::ErrorKind::InvalidInput, "the path names no file")
         })?;
-        let mut hidden = std::ffi::OsString::from(".");
-        hidden.push(name);
         let n = WRITES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        hidden.push(format!(".{}.{n}.tmp", std::process::id()));
+        let suffix = format!(".{}.{n}.tmp", std::process::id());
+        let mut hidden = std::ffi::OsString::from(".");
+        if 1 + name.len() + suffix.len() <= NAME_MAX {
+            hidden.push(name);
+        } else {
+            hidden.clear();
+        }
+        hidden.push(suffix);
         let temp = path.with_file_name(hidden);
         let made = std::fs::OpenOptions::new().write(true).create_new(true).open(&temp)?;
         let file = Self { temp, path: path.to_path_buf(), renamed: false };

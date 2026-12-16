@@ -175,7 +175,7 @@ pub enum HermiteError {
     #[error("a grid names field {0:?}, which the format does not")]
     UnknownField(String),
     /// A grid states a format version this build does not read.
-    #[error("version {0} is not read by this build")]
+    #[error("version {0:?} is not read by this build")]
     UnsupportedVersion(String),
     /// A group's name is empty, repeated, or missing from the ids' run, or group 0 is named.
     #[error("group {0} has no name of its own")]

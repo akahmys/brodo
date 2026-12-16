@@ -143,6 +143,32 @@ fn an_archive_at_a_path_reads_as_its_bytes() {
     }
 }
 
+/// An archive cut short, inside its header or after it, is refused at a path as its bytes
+/// are, listed, read whole and read as a region.
+#[test]
+fn an_archive_cut_short_is_refused_at_a_path_as_its_bytes_are() {
+    let path = scratch::dir().join("cut.brda");
+    let extent = Bounds::Box { min: [-16; 3], max: [16; 3] };
+    let bytes = data("archive_v3_grids.bin");
+    let limits = Limits::new(u64::MAX);
+    for cut in [0, 1, 20, 31, 32, 40, 64, 95, bytes.len() - 32, bytes.len() - 1] {
+        let short = &bytes[..cut];
+        std::fs::write(&path, short).unwrap();
+        let case = format!("cut at {cut}");
+        alike(&list(&path, &limits), &list_from_bytes(short), |_, _| true, false, &case);
+        alike(
+            &archive::read(&path, &limits),
+            &archive::from_bytes(short, &limits),
+            |_, _| true,
+            false,
+            &case,
+        );
+        let a = read_region(&path, 0, extent, &limits);
+        alike(&a, &region_from_bytes(short, 0, extent, &limits), |_, _| true, false, &case);
+        assert!(a.is_err(), "{case}");
+    }
+}
+
 /// A `.vdb` file at a path gives what its bytes give, at the edges of the limit both take,
 /// which at a path counts the file's length as well as what it makes.
 #[test]

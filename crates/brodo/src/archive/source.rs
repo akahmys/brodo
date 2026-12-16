@@ -53,6 +53,11 @@ impl Pieces {
     pub(super) fn open(path: &Path, limit: u64) -> Result<Self, CacheError> {
         let file = File::open(path)?;
         let total = usize::try_from(file.metadata()?.len()).map_err(|_| CacheError::TooLarge)?;
+        if !total.is_multiple_of(BLOCK) {
+            // As `places` refuses it, before the header, so that a file cut inside its
+            // header is refused at a path as its bytes are.
+            return Err(CacheError::Inconsistent("length"));
+        }
         let mut p = Self { file, total, held: BTreeMap::new(), read: 0, limit };
         p.fetch(std::slice::from_ref(&(0..total.min(BLOCK))))?;
         let top = p.get(0..BLOCK).ok_or(CacheError::Truncated("header"))?;

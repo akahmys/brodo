@@ -121,6 +121,21 @@ fn a_sequential_map_spans_its_range() {
     assert_eq!(color(map, 25.0), lerp(MIDDLE, LIGHT, 0.5));
 }
 
+/// A range wider than an f64 holds, which a map takes, spans it as any other: the extremes
+/// at its ends, zero at its middle, and no value as black, the contour's colour.
+#[test]
+fn a_sequential_map_wider_than_an_f64_spans_its_range() {
+    let map = ColorMap::Sequential { min: -f64::MAX, max: f64::MAX };
+    let at = |c: [f64; 3]| lerp(c, c, 0.0);
+    assert_eq!(color(map, -f64::MAX), at(DARK));
+    assert_eq!(color(map, 0.0), at(MIDDLE));
+    assert_eq!(color(map, f64::MAX), at(LIGHT));
+    assert_eq!(color(map, f64::INFINITY), at(LIGHT));
+    assert_eq!(color(map, f64::MAX / 2.0), lerp(MIDDLE, LIGHT, 0.5));
+    let tiny = ColorMap::Sequential { min: 0.0, max: 5e-324 };
+    assert_eq!(color(tiny, 5e-324), at(LIGHT));
+}
+
 /// Zeros beside positive values, and beside each other, are not on the contour: zero
 /// counts with the positive side, so no sign changes there.
 #[test]

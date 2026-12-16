@@ -91,3 +91,23 @@ review before 3.0.0 found it. The owner decided, on 2026-12-14, as proposed:
 - Each takes or gives a `LeafNumber` for a leaf and a `TileNumber` for a tile, the numbers
   of the topology the view thaws into; what each refuses is as before.
 - A break, recorded under CHANGELOG.md's `### Breaking` for 3.0.0.
+
+## Amendment: a view's tiles by their place
+
+- **Date**: 2026-12-16
+
+The amendment above made `ViewLocation::Tile` hold a `TileNumber`, the thawed topology's
+number, as `ViewLocation`'s documentation said. The review before 3.0.0 found, by running
+it, that the two differ: a view numbers its tiles by their place among its tile values,
+root tiles first, then each upper node's, then each lower node's (docs/formats.md §2),
+while a topology numbers them in the Morton order of their origins (ARCHITECTURE.md
+§4.2). On a grid with tiles at two levels, a view's number given to the thawed topology
+named another tile, with no error. Leaves agree, both in Morton order.
+
+The owner decided, on 2026-12-16, as proposed: the view keeps its own order, and
+`ViewLocation::Tile` holds a `view::TilePlace`, the tile's place among the view's tile
+values and its entry in `ViewRegions::tiles`, a type of its own so that it is not given
+where a topology's number is taken. The topology's order is unchanged, since pentola's
+labels and every field's tile values follow it. A test freezes tiles at every level and
+checks each place against the thawed topology's tile at the same origin. A break,
+recorded under CHANGELOG.md's `### Breaking` for 3.0.0.

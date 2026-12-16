@@ -6,9 +6,9 @@
 use brodo::error::FormatError;
 use brodo::field::{Field, Stored, Value, ValueType};
 use brodo::frozen::{FrozenGrid, freeze};
-use brodo::topology::{Location, TileNumber, Topology};
+use brodo::topology::{Location, Topology};
 use brodo::tree::{Coord, TileLevel};
-use brodo::view::{GridView, ViewLocation};
+use brodo::view::{GridView, TilePlace, ViewLocation};
 use proptest::prelude::*;
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout};
 
@@ -214,7 +214,7 @@ proptest! {
         tiles.sort_by_key(|(_, o)| *o);
         prop_assert_eq!(found, tiles);
         for ((level, o, value), i) in r.tiles().iter().zip(0_u32..) {
-            prop_assert_eq!(view.locate(*o).unwrap(), ViewLocation::Tile(TileNumber::new(i), *level));
+            prop_assert_eq!(view.locate(*o).unwrap(), ViewLocation::Tile(TilePlace::new(i), *level));
             prop_assert!(f.value_at(&t, *o).unwrap().same_bits(value), "tile at {:?}", o);
         }
     }
@@ -566,4 +566,30 @@ fn a_section_overlapping_the_one_before_is_refused() {
             "{name}"
         );
     }
+}
+
+/// The bytes after the tile values, to the buffer's last block, are zero (docs/formats.md
+/// §2.5, rule 7): a buffer with any other there is refused, so that one grid has one
+/// buffer, the one `freeze` writes.
+#[test]
+fn a_byte_after_the_tile_values_other_than_zero_is_refused() {
+    let t = build(&[
+        Op::Activate([0, 0, 0]),
+        Op::AddTile(TileLevel::Lower, [8, 8, 8]),
+        Op::AddTile(TileLevel::Upper, [128, 0, 0]),
+    ]);
+    let frozen = freeze(&t, &Field::new(&t, 7_u8)).unwrap();
+    let bytes = frozen.as_bytes();
+    let view = |b: &[u8]| GridView::<u8>::new(aligned(b).as_bytes()).map(|_| ());
+    assert_eq!(view(bytes), Ok(()));
+    let tiles_end = bytes.len() - 32 + 2;
+    assert!(bytes[tiles_end..].iter().all(|b| *b == 0));
+    for at in tiles_end..bytes.len() {
+        let mut changed = bytes.to_vec();
+        changed[at] = 1;
+        assert_eq!(view(&changed), Err(FormatError::Inconsistent("padding")), "byte {at}");
+    }
+    let mut value = bytes.to_vec();
+    value[tiles_end - 1] = 9;
+    assert_eq!(view(&value), Ok(()));
 }

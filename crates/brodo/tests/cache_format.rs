@@ -341,6 +341,23 @@ fn an_entry_of_bytes_padded_a_whole_block_is_refused() {
 /// A file is replaced whole, not written in place (G1 of P5's review): a handle opened on
 /// the old file reads the old bytes after a new file is written over it, and nothing is
 /// left beside it; a write that cannot finish leaves the old file.
+/// A file whose name is as long as a name may be is written: its hidden file, whose name
+/// would be longer, is named without it.
+#[test]
+fn a_file_of_a_name_near_the_longest_is_written() {
+    let dir = scratch::dir().join("long_name");
+    let _fresh = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let name = format!("{}.brdc", "g".repeat(250));
+    let path = dir.join(&name);
+    let t = build(&[[3, 3, 3]], &[]);
+    let entry = CacheEntry::new(&meta("g", &[]), &t, &Field::new(&t, 1.0_f32)).unwrap();
+    write(&path, std::slice::from_ref(&entry), &WriteOptions::new()).unwrap();
+    assert_eq!(std::fs::read(&path).unwrap(), to_bytes(&[entry], &WriteOptions::new()).unwrap());
+    let names: Vec<_> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().file_name()).collect();
+    assert_eq!(names, [name.as_str()]);
+}
+
 #[test]
 fn a_file_is_replaced_whole() {
     use std::io::Read;

@@ -102,9 +102,9 @@ impl<T: Value> Node<T> {
         let n = 1_usize << (3 * log);
         let children = c.mask(n, "child mask")?;
         let active = c.mask(n, "value mask")?;
-        let values = node_values::<T>(c, n, &active, self.flags, self.background)?;
+        // Each value taken as it is read, so that no node's places are held at once.
         let mut out = Vec::new();
-        for (p, v) in values.into_iter().enumerate() {
+        values(c, n, &active, self.flags, self.background, |p, v: T| {
             let o = place_origin(origin, p, log, child)?;
             if bit(&children, p) {
                 budget.take(charge)?;
@@ -113,7 +113,8 @@ impl<T: Value> Node<T> {
                 budget.take(TILE)?;
                 tree.tiles.insert((level, o), v);
             }
-        }
+            Ok(())
+        })?;
         Ok(out)
     }
 }
@@ -127,22 +128,6 @@ fn place_origin(origin: Coord, p: usize, log: u32, child: u32) -> Result<Coord, 
         let step = i32::try_from(l << child).map_err(|_| VdbError::Malformed("origin"))?;
         *o = o.checked_add(step).ok_or(VdbError::Malformed("origin"))?;
     }
-    Ok(out)
-}
-
-/// A node's `places` values, as `values` reads them, in place order.
-fn node_values<T: Value>(
-    c: &mut Cursor<'_>,
-    places: usize,
-    mask: &[u64],
-    flags: u32,
-    background: T,
-) -> Result<Vec<T>, VdbError> {
-    let mut out = Vec::with_capacity(places);
-    values(c, places, mask, flags, background, |_, v| {
-        out.push(v);
-        Ok(())
-    })?;
     Ok(out)
 }
 

@@ -34,3 +34,25 @@ fn a_sink_whose_writing_failed_writes_no_more() {
     push_to(&mut sink, &e).unwrap();
     assert!(sink.end().is_ok());
 }
+
+/// `push`'s promise, at version 3: an entry leaving the last block no place a block number
+/// names is refused before any of it is written, not at `finish` once all were.
+#[test]
+fn an_entry_leaving_the_last_block_no_place_is_refused_before_it_is_written() {
+    let e = CacheEntry::bytes("b", BTreeMap::new(), vec![1; 64]).unwrap();
+    let three = top(Version::Three, 0).unwrap();
+    let mut sink = Sink::begin(Vec::new(), three, 0).unwrap();
+    push_to(&mut sink, &e).unwrap();
+    let blocks = sink.at - 1;
+    let most = u32::MAX as usize;
+    // The entry ends at the last block number, leaving none for the last block.
+    let mut sink = Sink::begin(Vec::new(), three, 0).unwrap();
+    sink.at = most - blocks;
+    assert!(matches!(push_to(&mut sink, &e), Err(CacheError::TooLarge)));
+    assert_eq!(sink.end().unwrap().len(), 2 * BLOCK);
+    // One block earlier, the directory's one block and the last fit.
+    let mut sink = Sink::begin(Vec::new(), three, 0).unwrap();
+    sink.at = most - blocks - 1;
+    push_to(&mut sink, &e).unwrap();
+    assert!(sink.end().is_ok());
+}

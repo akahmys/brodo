@@ -83,10 +83,13 @@ are recorded here when they change (V6).
 - pentola's `label` and `flood_fill` take `meets: impl Fn(T) -> bool + Sync`, as `euler`
   does (ADR-0035's amendment of 2026-12-14), so that labelling may later ask it from
   several threads.
-- A view names leaves and tiles by the topology's numbers (ADR-0042's amendment of
-  2026-12-14): `ViewLocation::Leaf` holds a `LeafNumber` and `ViewLocation::Tile` a
-  `TileNumber`; `GridView::leaf`, `RegionView::leaf` and `HermiteView::crossing` take a
-  `LeafNumber` and `RegionView::leaves` gives one, each where it took or gave a `u32`.
+- A view names leaves by the topology's numbers and tiles by their place (ADR-0042's
+  amendments of 2026-12-14 and 2026-12-16): `ViewLocation::Leaf` holds a `LeafNumber`;
+  `GridView::leaf`, `RegionView::leaf` and `HermiteView::crossing` take a `LeafNumber` and
+  `RegionView::leaves` gives one, each where it took or gave a `u32`.
+  `ViewLocation::Tile` holds a `view::TilePlace`, the tile's place among the view's tile
+  values and its entry in `ViewRegions::tiles`, where it held a `u32`: the thawed
+  topology numbers its tiles in another order, that of their origins.
 - `brodo::hermite::Crossing` is `#[non_exhaustive]`, made by `Crossing::new(fraction,
   normal, group)` where it was made by a literal; its fields are still read and set
   (ADR-0035's amendment of 2026-12-16).
@@ -115,6 +118,34 @@ are recorded here when they change (V6).
 
 ### Fixed
 
+- A frozen grid whose bytes after its tile values, to its last block, are not zero is
+  refused as `Inconsistent("padding")`, in a cache file, an archive and a view, where it
+  was read, so that one grid has one buffer; brodo never wrote another (docs/formats.md
+  §2.5 rule 7; ADR-0038's amendment of 2026-12-16).
+- `cache::read` and the readers sharing its way of reading a source that holds more than
+  its length says, a pipe or a device, grow the room they read into no further than the
+  limit and a block, where it doubled past it, three times the limit at most, and give
+  back the room grown past what they read.
+- A file whose name is near the longest a name may be, 255 bytes, is written: its hidden
+  file is then named `.<process id>.<n>.tmp`, where a name longer than the longest failed.
+- A cache file or an archive written entry by entry refuses, at `push`, an entry after
+  which the last block would have no place a block number names, where `finish` refused
+  the file once every entry was written.
+- An archive at a path cut short inside its header is refused as `Inconsistent("length")`,
+  as its bytes are, by `list` and `read_region`, where they named `Truncated("header")`.
+- `HermiteView::crossing` gives none for a leaf the set has not or a place past 511, as
+  `Crossings::get` does, where it was refused as `OtherTopology`; `CrossingsBuilder::leaf`
+  refusing a leaf for its count leaves the builder as it was.
+- `HermiteError::UnsupportedVersion` writes the version a file states escaped, as every
+  string a file holds is written.
+- A `.vdb` grid of a voxel size near the ends of an `f64`'s range, 10⁻³⁰⁰ or 10³⁰⁰, is
+  read back with it, where its squares overflowed or underflowed and it was refused or
+  read changed; a transform whose voxel centre is not finite is refused when written, as
+  `VdbError::TooLarge("transform")`, where a file no reader takes was written. A node's
+  values are taken one by one as they are read (ADR-0047's amendment of 2026-12-16).
+- A sequential colour map over a range wider than an `f64` holds, from `-f64::MAX` to
+  `f64::MAX`, draws its values across the range, where every one drew alike and some as
+  black.
 - mestolo reads a pipe or a device, `/dev/stdin` among them, as it reads a file, where it
   refused one as "the file's length is inconsistent", having read its first bytes and then
   opened it again.

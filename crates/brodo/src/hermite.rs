@@ -193,9 +193,11 @@ impl CrossingsBuilder {
                 *word |= 1 << (place % 64);
             }
         }
+        let held = axes.iter().map(|a| a.len()).sum::<usize>();
+        let end = b.items.len().checked_add(held).and_then(|n| u32::try_from(n).ok());
+        let end = end.ok_or(HermiteError::Build("a count"))?;
         b.items.extend(axes.iter().flat_map(|a| a.iter().map(|(_, c)| *c)));
         b.masks.push(masks);
-        let end = u32::try_from(b.items.len()).map_err(|_| HermiteError::Build("a count"))?;
         b.starts.push(end);
         Ok(())
     }

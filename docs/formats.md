@@ -144,8 +144,8 @@ A reader refuses a buffer, before reading any value, unless:
 6. in every upper node, first child + its children bits ≤ the lower node count, first
    tile + its tiles bits ≤ the tile count, and no place has both bits; in every lower node
    the same, against the leaf count and the tile count;
-7. the header's padding, the background's bytes beyond its size, and each root entry's and
-   node's padding are zero;
+7. the header's padding, the background's bytes beyond its size, each root entry's and
+   node's padding, and the bytes after the tile values to the buffer's end are zero;
 8. each section starts at the block right after the one before ends, the first at block
    3, and the buffer ends at the last section's block boundary;
 9. root tiles take tile places 0, 1, … in table order, and each upper node is named by

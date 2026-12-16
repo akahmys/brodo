@@ -603,6 +603,18 @@ fn a_set_round_trips_through_a_file_among_others() {
     assert_eq!(seen, set.crossings().len());
     assert!(seen > 0);
     assert_eq!((read.len(), read.is_empty()), (seen, false));
+    // Past the leaves and the places, the view gives none, as the crossings in memory do.
+    let past = brodo::topology::LeafNumber::new(u32::try_from(t.leaf_count()).unwrap());
+    let first = t.leaf_numbers().next().unwrap();
+    for (n, place) in [(past, 0), (first, 512), (first, usize::MAX)] {
+        for axis in EdgeAxis::ALL {
+            assert_eq!(set.crossings().get(n, axis, place), None);
+            assert!(matches!(read.crossing(n, axis, place), Ok(None)), "{n:?} at {place}");
+        }
+    }
+    // A version written in a file is named escaped, as every string a file holds is.
+    let text = HermiteError::UnsupportedVersion("3\n\u{1b}".to_owned()).to_string();
+    assert!(!text.contains('\n') && !text.contains('\u{1b}'), "{text}");
     assert_eq!(HermiteView::names(&f), ["small", "box"]);
     let owned = read.to_hermite().unwrap();
     assert_eq!(owned.group_names(), set.group_names());

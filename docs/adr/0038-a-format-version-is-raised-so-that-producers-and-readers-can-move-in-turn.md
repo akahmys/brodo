@@ -93,3 +93,20 @@ data and the SDF convention, whose keys moved under `brodo.` (ADR-0053).
 The leave of the amendment before, which held only before 1.0, is taken out of TESTING.md
 V6 (owner, 2026-12-12; ADR-0011). Every format version is now read by the release after
 it.
+
+## Amendment: the bytes after a frozen grid's tile values
+
+- **Date**: 2026-12-16
+
+The review before 3.0.0 found, by running it, that a frozen buffer's bytes after its tile
+values, to its last block boundary, were read with any value: docs/formats.md §2.5's
+rule 7 named the header's, the background's, the root entries' and the nodes' padding,
+not this, though `freeze` writes zeros there (§1). Two buffers then read as one grid, and
+a cache entry copied kept the other bytes. The tile values are the only section whose
+length need not be a multiple of a block.
+
+The owner decided, on 2026-12-16, as proposed: rule 7 also asks those bytes to be zero,
+and a reader refuses a buffer with another there, as `Inconsistent("padding")`. No writer
+of brodo ever wrote another, so the version stays 2, the rule refusing only what brodo
+never wrote. `scripts/audit/formats.py`, the reader written from the document alone,
+checks it too.

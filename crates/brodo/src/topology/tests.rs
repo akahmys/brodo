@@ -109,3 +109,23 @@ fn neighbours_beyond_the_coordinate_range_are_the_background() {
     assert_eq!(neighbour(&t, at, [0, -1, 0]), Location::Background);
     assert_eq!(neighbour(&t, at, [-1, 0, 0]), t.locate([i32::MAX - 8, i32::MIN, 0]));
 }
+
+/// A path last used with another topology answers as a new one would, where it named
+/// that topology's nodes.
+#[test]
+fn a_path_used_with_another_topology_answers_as_a_new_one() {
+    let empty = Topology::new();
+    let mut e = empty.edit();
+    for k in 0..20 {
+        e.activate([k * 128, 0, 0]).unwrap();
+    }
+    let many = e.commit().unwrap().0;
+    let mut e = empty.edit();
+    e.activate([19 * 128 + 8, 0, 0]).unwrap();
+    let one = e.commit().unwrap().0;
+    let mut path = Path::default();
+    assert!(matches!(many.locate_on(&mut path, [19 * 128, 0, 0]), Location::Leaf(_)));
+    for v in [[19 * 128 + 8, 0, 0], [19 * 128, 0, 0], [0, 0, 0]] {
+        assert_eq!(one.locate_on(&mut path, v), one.locate(v), "at {v:?}");
+    }
+}

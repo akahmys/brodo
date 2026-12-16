@@ -102,6 +102,22 @@ fn sections<'a, T>(
     Ok(out)
 }
 
+/// Rule 7's padding after the tile values, to the buffer's last block boundary, in `bytes`,
+/// the buffer's bytes from `from` to its end: the tile values are the last section, and
+/// the only one whose length need not be a multiple of a block.
+fn zero_after_tiles<T>(h: &Header, from: usize, bytes: &[u8]) -> Result<(), FormatError> {
+    let end = usize::try_from(h.offsets[4].get())
+        .ok()
+        .and_then(|o| o.checked_mul(BLOCK))
+        .zip(usize::try_from(h.counts[4].get()).ok())
+        .and_then(|(at, n)| at.checked_add(n.checked_mul(size_of::<T>())?))
+        .and_then(|end| end.checked_sub(from));
+    match end.and_then(|end| bytes.get(end..)) {
+        Some(rest) if rest.iter().all(|b| *b == 0) => Ok(()),
+        _ => Err(lost("padding")),
+    }
+}
+
 impl<'a, T: Stored> GridView<'a, T> {
     /// Checks `bytes` whole as a frozen grid of `T` values and reads it in place, as
     /// docs/formats.md §2.5 states; a broken rule is refused with the `FormatError` whose
@@ -115,7 +131,9 @@ impl<'a, T: Stored> GridView<'a, T> {
         check_header::<T>(h, bytes.len())?;
         let found =
             sections::<T>(h, |_, r, name| bytes.get(r).ok_or(FormatError::Truncated(name)))?;
-        Self::from_sections(h, found)
+        let view = Self::from_sections(h, found)?;
+        zero_after_tiles::<T>(h, 0, bytes)?;
+        Ok(view)
     }
 
     /// Checks a frozen buffer of `len` bytes of `T` values whose leaf values section is
@@ -146,7 +164,9 @@ impl<'a, T: Stored> GridView<'a, T> {
             };
             held.ok_or(FormatError::Truncated(name))
         })?;
-        Self::from_sections(h, found)
+        let view = Self::from_sections(h, found)?;
+        zero_after_tiles::<T>(h, tail_at, tail)?;
+        Ok(view)
     }
 
     /// The view of the sections `found` holds, its links checked.

@@ -160,3 +160,18 @@ and so did its exclusion. `scripts/audit/formats.py` reads the two vector types 
 docs/formats.md §9 (TESTING.md T13), and the gate holds `vdb_vec_v225.bin` to it as it
 holds `vdb_v225.bin`. Shown to fire (TESTING.md T3, 2026-11-10): `Tree_vec3d_5_4_3`'s
 value read as three `f32` failed `vdb_format.rs`.
+
+## Amendment: a node's values taken one by one
+
+- **Date**: 2026-12-16
+
+The review before 3.0.0 found, by reading, that each internal node's values were gathered
+into a buffer of all its places, 32 768 for an upper node, before any was kept, besides
+the bytes they were decompressed into, neither counted against the limit: about 1.6 MB
+for `[f64; 3]` past it, freed after each node. The owner decided, on 2026-12-16, that
+both be counted. Counting them was found to raise the least limit any file is read under
+by a node's whole values, 262 144 bytes for an `f32` upper node, past the length of
+`vdb_by14_none.bin`, whatever the file holds. The owner then chose, on 2026-12-16, as
+put to them: a node's values are taken one by one as they are read, so that no buffer of
+its places is held, and the bytes they decompress into, at most a node's values, 768 KiB,
+are held while the node is read and named in ARCHITECTURE.md §4.7 as not counted.
