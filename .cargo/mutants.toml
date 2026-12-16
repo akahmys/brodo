@@ -61,17 +61,9 @@ exclude_re = [
     # A child classified at a wrong level is split, and classified again at its own level when
     # its pairs are joined: the same units are joined.
     # [same]
-    'analysis/walk\.rs:.*: replace > with >= in Walk<._>::kinds$',
-    # As above.
     'analysis/walk\.rs:.*: replace \+ with \* in Walk<._>::kinds$',
     # As above.
     'analysis/walk\.rs:\d+:72: replace \+ with \- in Walk<._>::kinds$',
-    # A touching pair is joined once whichever way it is walked; and a first non-zero step is
-    # never zero, so `>` and `>=` agree on it.
-    # [same]
-    'analysis/walk\.rs:.*: replace > with < in Walk<._>::inside$',
-    # As above.
-    'analysis/walk\.rs:.*: replace > with >= in Walk<._>::inside$',
     # As above.
     'analysis\.rs:.*: replace > with < in forward$',
     # As above.
@@ -329,17 +321,17 @@ exclude_re = [
     # `(p, p + e)` from the other end and joins the same components.
     # [same]
     'analysis/leaves\.rs:.*: replace \+ with - in components$',
-    # Only the pruning margin of `touches` changes: a wider margin or `==` visits more nodes
+    # Only the pruning margin of `each_touching`, under `touches`, changes: a wider margin or `==` visits more nodes
     # and still checks `squared(p, on_triangle(p, t)) == 0.0`, while any point on a triangle
     # lies inside its node's exact box (`squared_to == 0.0`), never pruned while `margin > 0`.
     # [same]
-    'bvh\.rs:\d+:40: replace \* with \+ in Bvh::touches$',
+    'bvh\.rs:\d+:40: replace \* with \+ in Bvh::each_touching$',
     # As above.
-    'bvh\.rs:\d+:40: replace \* with / in Bvh::touches$',
+    'bvh\.rs:\d+:40: replace \* with / in Bvh::each_touching$',
     # As above.
-    'bvh\.rs:.*: replace > with == in Bvh::touches$',
+    'bvh\.rs:.*: replace > with == in Bvh::each_touching$',
     # As above.
-    'bvh\.rs:.*: replace > with >= in Bvh::touches$',
+    'bvh\.rs:.*: replace > with >= in Bvh::each_touching$',
     # The centres are finite, `corners` refusing a vertex that is not, so `is_nan` is false
     # and either `&&` changes only `hi <= lo`, every centre in one place: all fall in the
     # last bin and no cut leaves triangles on both sides. The least centre lies in the

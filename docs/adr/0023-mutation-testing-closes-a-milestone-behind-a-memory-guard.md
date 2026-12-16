@@ -172,3 +172,12 @@ Apple M5, the machine shared with another job): of 52 binaries, `archive_format`
 505 MiB, the most, and `hermite_reference` 368 CPU seconds, the most. A run of
 `archive_format` under 100 MiB and of colino's `convert_reference` under 5 s were each
 killed and failed (TESTING.md T3).
+
+## Amendment: exclusions moved with the review's fixes
+
+2026-12-16. The fixes of the review before 3.0.0 left seven exclusions matching no mutant,
+which `mutants.py` refuses. The owner approved, on 2026-12-16, as put to them: the four of
+`Bvh::touches`'s pruning margin name `Bvh::each_touching`, the function `touches` now calls,
+whose margin they are, for the same reason; the three of `>` in `Walk::kinds` and
+`Walk::inside` are taken away, the comparison gone from the code, a node's empty places
+now its runs and a held pair walked once by `is_forward`.

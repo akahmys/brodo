@@ -134,9 +134,6 @@ pub(crate) fn world(transform: &[[f64; 4]; 3], v: [f64; 3]) -> [f64; 3] {
     transform.map(|[a, b, c, t]| a * v[0] + b * v[1] + c * v[2] + t)
 }
 
-#[cfg(test)]
-mod tests;
-
 /// Refuses a grid with a value that is not finite or a tile, wholly inside, not below zero:
 /// every operation takes a tile for the solid's inside.
 fn values(grid: &Grid<f32>) -> Result<(), SdfError> {
@@ -154,3 +151,6 @@ fn values(grid: &Grid<f32>) -> Result<(), SdfError> {
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests;

@@ -174,8 +174,7 @@ impl Output {
     }
 }
 
-/// The format version of a cache file or an archive `convert` writes (docs/formats.md §3,
-/// §8).
+/// The format version of a cache file or an archive `convert` writes (docs/formats.md).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 #[non_exhaustive]
 pub enum FormatVersion {
