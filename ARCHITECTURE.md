@@ -536,7 +536,8 @@ Rust. It uses no GPU and no window.
 - **Input**: a file's kind is told by its first bytes; a bare frozen grid and any other
   file are refused by name. `-` is standard input, a file named `-` being `./-`. A
   regular file is read at its path, and a pipe, a device or standard input whole from the
-  handle that gives its first bytes (ADR-0050's amendment of 2026-12-14). Every file
+  handle that gives its first bytes, refused once they are read where they name no kind
+  read (ADR-0050's amendments of 2026-12-14 and 2026-12-16). Every file
   is read whole through brodo's readers, under a
   limit of 4 GiB that `--limit` changes, which bounds the file and what reading makes as
   each reader's does (§4.7); a cache file is read, not mapped. A cache file's or an
@@ -563,7 +564,7 @@ Rust. It uses no GPU and no window.
   beyond the bounds along its axis, one at either end drawn. A level set,
   by brodo's `brodo.sdf.version` or OpenVDB's `class` of `level set`, takes the diverging map
   saturated at its background's magnitude; another grid the sequential map from its least
-  value to its greatest. `--component x|y|z|magnitude` draws a component of a vector
+  finite value to its greatest, an infinity drawn at the range's end. `--component x|y|z|magnitude` draws a component of a vector
   grid, or its length found without overflow, as a grid of those values of `f64`, leaves,
   tiles and background, takes the sequential map; a vector grid without it, and a scalar
   grid with it, are refused. `--range MIN,MAX`, finite and the first below the second,
@@ -572,13 +573,16 @@ Rust. It uses no GPU and no window.
   bounds, beyond them as background, the image's size refused as above.
 - **`convert`** writes, in the format `--as` names or else by the output's name, `.vdb`
   or `.vtu`: every grid or the one `--grid` names as `.vdb` (§4.7), refused naming every
-  grid of a type it does not hold, `u8` and `u32`, with its value type, or, by `--skip-unsupported`, every
-  grid it holds, each other named on standard output with its value type and none left
-  refused, `--skip-unsupported` for another format a command line refused; one grid as
+  grid of a type it does not hold, `u8` and `u32`, with its value type, and then, writing
+  every grid of a `.vdb`, every grid of it brodo does not read; or, by
+  `--skip-unsupported`, every grid it holds, each other named on standard output, with its
+  value type or as not read, once the file is written, and none left refused,
+  `--skip-unsupported` for `.vtu` a command line refused; one grid as
   `.vtu` (§6.1); or, by
   `--as cache` or `--as archive`, a cache file or an archive (§4.7), a
   cache file's or an archive's entries copied as they were, its grids and then its
-  entries of bytes, and a `.vdb`'s grids as read, or the one grid `--grid` names. An
+  entries of bytes, and a `.vdb`'s grids as read, or the one grid `--grid` names, those
+  brodo does not read refused or, by `--skip-unsupported`, named as for `.vdb`. An
   archive stores the leaf values of its grids of a floating value type in the encoding
   `--encoding` names, `exact`, `binary16` or `8bit`, `exact` unless given, its other grids
   and its entries of bytes exact, a value the encoding cannot hold refused with the grid's
@@ -594,8 +598,9 @@ Rust. It uses no GPU and no window.
   command line refused, none given among them, exits with status 2, a command failing
   with 1, its error on standard error, and standard output closed by its reader, as by
   `head`, ends it quietly with status 0, but where a file is written to it, cut short,
-  which fails with 1; `help` writes the usage to standard output, `help`
-  with a command's name, or `-h` or `--help` among its arguments before `--`, that
+  which fails with 1, and standard error closed loses the error's message and not its
+  status; `help` writes the usage to standard output, `help` with a command's name, or
+  `-h` or `--help` among its arguments before `--` and not as an option's value, that
   command's usage, `help` with another argument, or more than one, being a command line
   refused; and `--version` or `-V` `mestolo` and its version, any argument after it a
   command line refused (ADR-0050).

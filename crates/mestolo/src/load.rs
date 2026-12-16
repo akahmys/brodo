@@ -146,7 +146,7 @@ pub fn open(input: &Input) -> Result<Opened, MestoloError> {
     let path = input.path.as_path();
     let limits = Limits::new(input.limit);
     let (bytes, read) = if path.as_os_str() == "-" {
-        within(std::io::stdin().lock(), input.limit)?
+        within(std::io::stdin().lock(), input.limit, path)?
     } else {
         let mut file = std::fs::File::open(path)?;
         if file.metadata()?.is_file() {
@@ -154,7 +154,7 @@ pub fn open(input: &Input) -> Result<Opened, MestoloError> {
             (&mut file).take(FileKind::HEAD as u64).read_to_end(&mut head)?;
             return by_path(path, &head, input);
         }
-        within(file, input.limit)?
+        within(file, input.limit, path)?
     };
     let (length, limit) = (read, input.limit);
     let head = bytes.get(..FileKind::HEAD.min(bytes.len())).unwrap_or(&[]);
@@ -198,11 +198,19 @@ fn by_path(path: &Path, head: &[u8], input: &Input) -> Result<Opened, MestoloErr
 
 /// What `source` gives, up to `limit` bytes, or the bytes naming a kind where they are more,
 /// and one more, so that a longer source is told by what was read: the bytes, and how many
-/// were read.
-fn within(source: impl Read, limit: u64) -> Result<(Vec<u8>, u64), MestoloError> {
+/// were read. Its first bytes are read first, and a source they name no kind of, or a bare
+/// grid, is refused then, as `UnknownKind` or `BareGrid` naming `path`, not read on.
+fn within(mut source: impl Read, limit: u64, path: &Path) -> Result<(Vec<u8>, u64), MestoloError> {
     let mut bytes = Vec::new();
     let head = u64::try_from(FileKind::HEAD).unwrap_or(u64::MAX);
-    source.take(limit.max(head).saturating_add(1)).read_to_end(&mut bytes)?;
+    (&mut source).take(head).read_to_end(&mut bytes)?;
+    match FileKind::of(&bytes) {
+        Some(FileKind::Grid) => return Err(MestoloError::BareGrid(path.to_path_buf())),
+        Some(FileKind::Cache | FileKind::Archive | FileKind::Vdb) => {}
+        _ => return Err(MestoloError::UnknownKind(path.to_path_buf())),
+    }
+    let more = limit.max(head).saturating_add(1).saturating_sub(head);
+    source.take(more).read_to_end(&mut bytes)?;
     let read = u64::try_from(bytes.len()).unwrap_or(u64::MAX);
     Ok((bytes, read))
 }

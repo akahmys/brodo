@@ -184,7 +184,7 @@ fn with_labels() -> PathBuf {
 
 /// `--skip-unsupported` writes as `.vdb` the grids it holds, as `--grid` writes the one, and
 /// names each it leaves out; a conversion leaving none is refused as without it, and one to
-/// another format refused.
+/// `.vtu`, which holds one grid, refused.
 #[test]
 fn convert_skips_and_names_the_grids_vdb_does_not_hold_when_asked() {
     let cache = with_labels();
@@ -212,19 +212,26 @@ fn convert_skips_and_names_the_grids_vdb_does_not_hold_when_asked() {
     assert!(matches!(twice, Err(MestoloError::Repeated(o)) if o == "--skip-unsupported"));
     let info = parse(args(&["info", p, "--skip-unsupported"]));
     assert!(matches!(info, Err(MestoloError::UnknownOption(o)) if o == "--skip-unsupported"));
-    // Another format, by `--as` or by the name, is refused before the input is read
-    // (ADR-0050's amendment of 2026-12-15).
+    // Another format, by `--as` or by the name, is refused as its command line, and by
+    // `run` before the input is read or the output looked at (ADR-0050's amendments of
+    // 2026-12-15 and 2026-12-16).
     let absent = fresh("absent.cache");
     let absent = absent.to_str().unwrap();
-    for (format, out) in [("cache", "o.vdb"), ("archive", "o.vdb"), ("vtu", "o.vdb"), ("", "o.vtu")]
-    {
-        let mut words = vec!["convert", absent, "--skip-unsupported"];
+    for (format, out) in [("vtu", "o.vdb"), ("", "o.vtu")] {
+        let mut words = vec!["convert", absent, "--skip-unsupported", "-o", out];
         if !format.is_empty() {
             words.extend(["--as", format]);
         }
-        let e = run(&words, &fresh(out)).unwrap_err();
+        let e = parse(args(&words)).unwrap_err();
         assert!(matches!(e, MestoloError::SkipNotVdb) && e.is_usage(), "{format} {out}: {e:?}");
     }
+    let Ok(Command::Convert(mut c)) = parse(args(&["convert", absent, "-o", p])) else {
+        panic!("a conversion")
+    };
+    // The output is a file already there: `run` refuses the options before it.
+    (c.skip_unsupported, c.format) = (true, Some(mestolo::args::Format::Vtu));
+    let e = mestolo::run(&Command::Convert(c), &mut Vec::new(), &mut std::io::sink());
+    assert!(matches!(e, Err(MestoloError::SkipNotVdb)), "{e:?}");
 }
 
 #[test]
@@ -615,11 +622,12 @@ fn convert_writes_a_cache_file_and_an_archive_holding_the_entries_as_they_were()
 }
 
 /// A `.vdb`'s grids are written to a cache file as read: `info` gives the same facts of
-/// each, an SDF stating the convention and another level set keeping OpenVDB's `class`.
+/// each, an SDF stating the convention and another level set keeping OpenVDB's `class`;
+/// the grids brodo does not read are left out by `--skip-unsupported`.
 #[test]
 fn convert_writes_a_vdbs_grids_to_a_cache_file() {
     let vdb = brodo_file("vdb_by14_v225.bin");
-    let path = converted(&vdb, &["--as", "cache"], "vdb.cache");
+    let path = converted(&vdb, &["--as", "cache", "--skip-unsupported"], "vdb.cache");
     let mut out = Vec::new();
     mestolo::run(&Command::Info(Info::new(Input::new(path))), &mut out, &mut std::io::sink())
         .unwrap();
@@ -817,7 +825,8 @@ fn convert_stores_an_archives_floating_grids_in_the_encoding_named() {
         }
     }
     let vdb = brodo_file("vdb_by14_v225.bin");
-    let path = converted(&vdb, &["--as", "archive", "--encoding", "8bit"], "vdb.archive");
+    let words = ["--as", "archive", "--encoding", "8bit", "--skip-unsupported"];
+    let path = converted(&vdb, &words, "vdb.archive");
     let file = brodo::archive::read(&path, &Limits::new(u64::MAX)).unwrap();
     assert!(!file.grids().is_empty());
     for g in file.grids() {
@@ -1249,4 +1258,150 @@ fn run_refuses_a_command_whose_options_do_not_go_together() {
         let e = mestolo::run(&command, &mut Vec::new(), &mut std::io::sink()).unwrap_err();
         assert!(format!("{e:?}").starts_with(want) && e.is_usage(), "{want}: {e:?}");
     }
+}
+
+/// Converting every grid of a `.vdb` holding grids brodo does not read, to a `.vdb`, a cache
+/// file or an archive, refuses, naming them, as a grid of a type `.vdb` does not hold is
+/// refused; with `--skip-unsupported` the file is written and each is named after it; a
+/// grid named by `--grid` is written alone (ADR-0050's amendment of 2026-12-16).
+#[test]
+fn convert_names_a_vdbs_grids_brodo_does_not_read() {
+    let input = brodo_file("vdb_by14_v225.bin");
+    let unread = brodo::vdb::read(&input, &brodo::vdb::Options::new("m", Limits::new(1 << 30)))
+        .unwrap()
+        .skipped;
+    assert_eq!(unread.len(), 2);
+    let p = input.to_str().unwrap();
+    let run = |words: &[&str], out: &Path| {
+        let mut all = args(words);
+        all.extend([OsString::from("-o"), out.as_os_str().to_owned()]);
+        let mut said = Vec::new();
+        mestolo::run(&parse(all).unwrap(), &mut said, &mut std::io::sink())
+            .map(|()| String::from_utf8(said).unwrap())
+    };
+    let refused = run(&["convert", p], &fresh("unread.vdb"));
+    assert!(
+        matches!(&refused, Err(MestoloError::NotRead(names)) if *names == unread),
+        "{refused:?}"
+    );
+    assert!(!fresh("unread.vdb").exists());
+    let out = fresh("read.vdb");
+    let said = run(&["convert", p, "--skip-unsupported"], &out).unwrap();
+    let want: String =
+        unread.iter().map(|n| format!("skipped {n:?}: brodo does not read it\n")).collect();
+    assert_eq!(said, want);
+    assert!(out.exists());
+    let named = mestolo::load::load(&Input::new(input.clone())).unwrap().grids[0].meta.name.clone();
+    let one = run(&["convert", p, "--grid", &named], &fresh("one.vdb"));
+    assert!(one.as_deref().is_ok_and(str::is_empty), "{one:?}");
+    // A cache file and an archive lose them alike, and are refused or name them alike.
+    for format in ["cache", "archive"] {
+        let at = fresh(&format!("unread.{format}"));
+        let refused = run(&["convert", p, "--as", format], &at);
+        assert!(matches!(&refused, Err(MestoloError::NotRead(n)) if *n == unread), "{refused:?}");
+        let said = run(&["convert", p, "--as", format, "--skip-unsupported"], &at).unwrap();
+        assert_eq!(said, want, "{format}");
+        let one = run(&["convert", p, "--as", format, "--grid", &named], &fresh("one.cache"));
+        assert!(one.as_deref().is_ok_and(str::is_empty), "{one:?}");
+    }
+}
+
+/// `--skip-unsupported` leaving no grid, of a file holding none, is refused, as one leaving
+/// none of its grids is.
+#[test]
+fn convert_refuses_to_leave_no_grid() {
+    let path = fresh("none.cache");
+    brodo::cache::write(&path, &[], &brodo::cache::WriteOptions::new()).unwrap();
+    let mut all = args(&["convert", path.to_str().unwrap(), "--skip-unsupported", "-o"]);
+    all.push(fresh("none.vdb").into_os_string());
+    let e = mestolo::run(&parse(all).unwrap(), &mut Vec::new(), &mut std::io::sink());
+    assert!(matches!(e, Err(MestoloError::NoneLeft)), "{e:?}");
+}
+
+/// The file is written before the grids left out are named, so that standard output closed
+/// by its reader, as by `head`, loses the names and not the file; the program ends with 0.
+#[test]
+fn a_reader_closing_before_the_names_leaves_the_file_written() {
+    let cache = with_labels();
+    let out = fresh("before_names.vdb");
+    let (reader, writer) = std::io::pipe().unwrap();
+    drop(reader);
+    let run = Process::new(env!("CARGO_BIN_EXE_mestolo"))
+        .args(["convert", cache.to_str().unwrap(), "--skip-unsupported", "-o"])
+        .arg(&out)
+        .stdout(writer)
+        .output()
+        .unwrap();
+    assert_eq!(run.status.code(), Some(0), "{}", String::from_utf8_lossy(&run.stderr));
+    assert!(out.exists());
+}
+
+/// Standard error closed by its reader loses the error's message, not its status: a command
+/// line refused ends with 2 and a failure with 1, where writing the message panicked.
+#[test]
+fn a_closed_standard_error_keeps_the_status() {
+    for (words, status) in [(vec!["nothing"], 2), (vec!["info", "/no/such/file"], 1)] {
+        let (reader, writer) = std::io::pipe().unwrap();
+        drop(reader);
+        let run = Process::new(env!("CARGO_BIN_EXE_mestolo"))
+            .args(&words)
+            .stderr(writer)
+            .output()
+            .unwrap();
+        assert_eq!(run.status.code(), Some(status), "{words:?}");
+    }
+}
+
+/// `-h` or `--help` asks for the command's usage only as an option: as an option's value,
+/// it is the value (ADR-0050's amendment of 2026-12-16).
+#[test]
+fn a_help_flag_as_an_options_value_is_the_value() {
+    let c = parse(args(&["convert", "in.cache", "-o", "-h", "--as", "vdb"]));
+    assert!(matches!(&c, Ok(Command::Convert(c)) if c.output.path == Path::new("-h")), "{c:?}");
+    let g = parse(args(&["convert", "in.cache", "--grid", "--help", "-o", "o.vdb"]));
+    assert!(matches!(&g, Ok(Command::Convert(c)) if c.grid.as_deref() == Some("--help")), "{g:?}");
+    let h = parse(args(&["convert", "in.cache", "-o", "o.vdb", "-h"]));
+    assert!(matches!(&h, Ok(Command::HelpOn(n)) if n == "convert"), "{h:?}");
+    let ended = parse(args(&["convert", "-o", "o.vdb", "--", "-h"]));
+    assert!(matches!(&ended, Ok(Command::Convert(c)) if c.input.path == Path::new("-h")));
+}
+
+/// A slice made by its caller with a range or a region `parse` refuses is refused by `run`
+/// as its command line is, before the input is read.
+#[test]
+fn run_refuses_a_slices_range_and_region_as_parse_does() {
+    let absent = fresh("absent_slice.cache");
+    let words = ["slice", absent.to_str().unwrap(), "--axis", "z", "--at", "0", "-o", "s.png"];
+    let Ok(Command::Slice(s)) = parse(args(&words)) else { panic!("a slice") };
+    let with = |range: Option<[f64; 2]>, region: Option<[[i32; 2]; 2]>| {
+        let mut b = s.clone();
+        (b.range, b.region) = (range, region);
+        b
+    };
+    let bad = [
+        with(Some([1.0, 1.0]), None),
+        with(Some([0.0, f64::INFINITY]), None),
+        with(Some([f64::NAN, 1.0]), None),
+        with(None, Some([[1, 0], [0, 0]])),
+    ];
+    for b in bad {
+        let e = mestolo::run(&Command::Slice(b.clone()), &mut Vec::new(), &mut std::io::sink());
+        assert!(matches!(&e, Err(MestoloError::BadValue { .. })), "{b:?}: {e:?}");
+    }
+}
+
+/// A device or a pipe whose first bytes name no kind is refused once they are read, not
+/// read on to the limit: `/dev/zero`, which never ends, is refused within a minute.
+#[cfg(unix)]
+#[test]
+fn a_source_of_no_kind_is_refused_after_its_first_bytes() {
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let input = Input::new(PathBuf::from("/dev/zero"));
+        let e =
+            mestolo::run(&Command::Info(Info::new(input)), &mut Vec::new(), &mut std::io::sink());
+        tx.send(e).unwrap_or(());
+    });
+    let e = rx.recv_timeout(std::time::Duration::from_secs(60));
+    assert!(matches!(e, Ok(Err(MestoloError::UnknownKind(_)))), "{e:?}");
 }

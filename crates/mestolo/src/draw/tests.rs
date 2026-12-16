@@ -28,3 +28,25 @@ fn a_level_set_diverges_at_its_band_and_another_grid_runs_over_its_values() {
     let big = 1e17_f64;
     assert_eq!(color_map(false, 0.0, Some(big), Some(big)), seq(big.next_down(), big.next_up()));
 }
+
+/// A grid's colours run over its finite values alone: an infinity among them draws at the
+/// range's end, where it made the range infinite and every value one colour.
+#[test]
+fn a_grids_colours_run_over_its_finite_values() {
+    let empty = Topology::new();
+    let mut e = empty.edit();
+    e.activate([0, 0, 0]).unwrap();
+    let t = e.commit().unwrap().0;
+    let mut f = Field::new(&t, 0.0_f32);
+    let n = t.leaf_numbers().next().unwrap();
+    let values = f.leaf_mut(&t, n).unwrap();
+    values[0] = f32::NEG_INFINITY;
+    values[1] = -2.0;
+    values[2] = 5.0;
+    values[3] = f32::INFINITY;
+    values[4] = f32::NAN;
+    let meta = brodo::meta::GridMeta::new("g", [1.0; 3], "m").unwrap();
+    let g = Grid { meta, topology: t, field: AnyField::F32(f.clone()), encoding: None };
+    let map = colors(false, &g, &f).unwrap();
+    assert_eq!(map, ColorMap::Sequential { min: -2.0, max: 5.0 });
+}

@@ -11,7 +11,7 @@ use brodo::topology::Topology;
 use crate::args::{self, Component};
 
 use crate::error::MestoloError;
-use crate::info::{Parts, extremes};
+use crate::info::{Parts, extremes_of};
 use crate::load::Grid;
 use crate::output::Target;
 
@@ -125,13 +125,14 @@ fn size(min: [i32; 2], max: [i32; 2]) -> Result<(), MestoloError> {
 }
 
 /// A level set's colours diverge at zero, saturated at its background's magnitude, the
-/// band's half-width; another grid's run from its least value to its greatest.
+/// band's half-width; another grid's run from its least finite value to its greatest, an
+/// infinity drawn at the range's end.
 fn colors<T>(level_set: bool, g: &Grid, f: &Field<T>) -> Result<ColorMap, MestoloError>
 where
     T: Parts + Into<f64>,
     T::Part: Into<f64>,
 {
-    let (least, most) = extremes(&g.topology, f)?;
+    let (least, most) = extremes_of(&g.topology, f, |c| c.into().is_finite())?;
     let first = |xs: Vec<Option<T::Part>>| xs.into_iter().flatten().next().map(Into::into);
     Ok(color_map(level_set, f.background().into(), first(least), first(most)))
 }

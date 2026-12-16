@@ -25,10 +25,12 @@ use crate::output::Target;
 /// none in the format the output's name ends in, `.vdb` or `.vtu`: every grid, or the one
 /// `c.grid` names, as `.vdb`, a cache file or an archive of `c.format_version`, an
 /// archive's grids of a floating value type in `c.encoding`; one grid as `.vtu`, its values
-/// named as the grid is. Grids `.vdb` cannot hold are refused, or, if `c.skip_unsupported`,
-/// left out and each named in a line with its value type, written to `out`, or to `err`
-/// when the file goes to `out`; none left is refused. `c.skip_unsupported` for another
-/// format is refused, as `SkipNotVdb`, before the input is read.
+/// named as the grid is. Grids `.vdb` cannot hold, and a `.vdb` input's grids brodo does not
+/// read where every grid is written, in any format, are refused, or, if
+/// `c.skip_unsupported`, left out and each named in a line after the file is written, to
+/// `out`, or to `err` when the file goes to `out`; none left is refused.
+/// `c.skip_unsupported` for a `.vtu`, which holds one grid, is refused, as `SkipNotVdb`,
+/// before the input is read.
 pub fn convert(
     c: &Convert,
     out: &mut impl Write,
@@ -43,7 +45,7 @@ pub fn convert(
         _ => Err(MestoloError::OutputKind(output.to_path_buf())),
     };
     let format = format.map_or_else(by_name, Ok)?;
-    if skip && format != Format::Vdb {
+    if skip && format == Format::Vtu {
         return Err(MestoloError::SkipNotVdb);
     }
     let standard = c.output.is_standard();
@@ -52,17 +54,32 @@ pub fn convert(
     match format {
         Format::Vdb => vdb(&load(input)?, grid, to, skip.then_some(names)),
         Format::Vtu => vtu(load(input)?.grid(grid)?, to),
-        Format::Cache => {
-            let entries = entries(&open(input)?, grid)?;
-            let entries: Vec<_> = entries.into_iter().map(|(e, _)| e).collect();
-            cache(&entries, c.format_version, to)
-        }
-        Format::Archive => {
-            let entries = entries(&open(input)?, grid)?;
-            let chosen = |floating| if floating { encoding } else { Encoding::Exact };
-            let pairs: Vec<_> =
-                entries.iter().map(|(e, f)| (e, EntryOptions::new(chosen(*f)))).collect();
-            archive(&pairs, c.format_version, to)
+        Format::Cache | Format::Archive => {
+            let opened = open(input)?;
+            let unread = match (&opened, grid) {
+                (Opened::Vdb(file), None) => file.skipped.clone(),
+                _ => Vec::new(),
+            };
+            if !unread.is_empty() && !skip {
+                return Err(MestoloError::NotRead(unread));
+            }
+            let entries = entries(&opened, grid)?;
+            if skip && entries.is_empty() {
+                return Err(MestoloError::NoneLeft);
+            }
+            if format == Format::Cache {
+                let entries: Vec<_> = entries.into_iter().map(|(e, _)| e).collect();
+                cache(&entries, c.format_version, to)?;
+            } else {
+                let chosen = |floating| if floating { encoding } else { Encoding::Exact };
+                let pairs: Vec<_> =
+                    entries.iter().map(|(e, f)| (e, EntryOptions::new(chosen(*f)))).collect();
+                archive(&pairs, c.format_version, to)?;
+            }
+            for name in &unread {
+                writeln!(names, "skipped {name:?}: brodo does not read it")?;
+            }
+            Ok(())
         }
     }
 }
@@ -123,7 +140,9 @@ fn archive(
 }
 
 /// Every grid, or the one `grid` names, as `.vdb`, refused naming every grid of a type
-/// `.vdb` does not hold, or, given `skipped`, each such grid left out and named there.
+/// `.vdb` does not hold, and then every grid of a `.vdb` input brodo does not read, which
+/// writing every grid would lose; or, given `skipped`, each such grid left out and named
+/// there once the file is written, none left refused.
 fn vdb(
     loaded: &Loaded,
     grid: Option<&str>,
@@ -134,21 +153,34 @@ fn vdb(
         Some(_) => vec![loaded.grid(grid)?],
         None => loaded.grids.iter().collect(),
     };
+    let unread = if grid.is_none() { loaded.skipped.clone() } else { Vec::new() };
     let (grids, not_written): (Vec<_>, Vec<_>) =
         grids.into_iter().partition(|g| floating(g.field.value_type()));
     let not_written: Vec<_> =
         not_written.iter().map(|g| (g.meta.name.clone(), g.field.value_type())).collect();
-    match skipped {
-        Some(out) if !grids.is_empty() => {
-            for (name, value_type) in &not_written {
-                writeln!(out, "skipped {name:?}: .vdb does not hold {value_type}")?;
-            }
-        }
-        _ if not_written.is_empty() => {}
-        _ => return Err(MestoloError::NotWritten(not_written)),
+    let skip = skipped.is_some();
+    if !not_written.is_empty() && (!skip || grids.is_empty()) {
+        return Err(MestoloError::NotWritten(not_written));
+    }
+    if !unread.is_empty() && (!skip || grids.is_empty()) {
+        return Err(MestoloError::NotRead(unread));
+    }
+    if skip && grids.is_empty() {
+        return Err(MestoloError::NoneLeft);
     }
     let entries = grids.into_iter().map(entry).collect::<Result<Vec<_>, _>>()?;
-    to.put(|path| brodo::vdb::write(path, &entries), || brodo::vdb::to_bytes(&entries))
+    to.put(|path| brodo::vdb::write(path, &entries), || brodo::vdb::to_bytes(&entries))?;
+    // The names after the file, so that a reader closing their stream, as `head` does,
+    // leaves the file written.
+    if let Some(out) = skipped {
+        for (name, value_type) in &not_written {
+            writeln!(out, "skipped {name:?}: .vdb does not hold {value_type}")?;
+        }
+        for name in &unread {
+            writeln!(out, "skipped {name:?}: brodo does not read it")?;
+        }
+    }
+    Ok(())
 }
 
 fn entry(g: &Grid) -> Result<VdbEntry, MestoloError> {

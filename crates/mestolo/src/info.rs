@@ -58,10 +58,20 @@ pub type Extremes<P> = (Vec<Option<P>>, Vec<Option<P>>);
 
 /// Each component's least and greatest value over `f`'s leaf voxels and tiles.
 pub fn extremes<T: Parts>(t: &Topology, f: &Field<T>) -> Result<Extremes<T::Part>, MestoloError> {
+    extremes_of(t, f, |_| true)
+}
+
+/// Each component's least and greatest value over `f`'s leaf voxels and tiles that `keep`
+/// takes.
+pub fn extremes_of<T: Parts>(
+    t: &Topology,
+    f: &Field<T>,
+    keep: impl Fn(T::Part) -> bool,
+) -> Result<Extremes<T::Part>, MestoloError> {
     let (mut least, mut most) = (vec![None; T::COUNT], vec![None; T::COUNT]);
     let mut see = |k: usize, c: T::Part| {
         // A NaN is unordered even with itself.
-        if c.partial_cmp(&c).is_none() {
+        if c.partial_cmp(&c).is_none() || !keep(c) {
             return;
         }
         if let Some(l) = least.get_mut(k).filter(|l| l.is_none_or(|x| c < x)) {

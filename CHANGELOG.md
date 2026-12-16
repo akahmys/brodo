@@ -105,6 +105,14 @@ are recorded here when they change (V6).
     writes to the first by `-o -`.
   - `args::Convert` holds a `format_version`, and `MestoloError` gains
     `VersionNotProfile`, `StandardOutputFormat` and `ForceStandardOutput`.
+  - `convert` of every grid of a `.vdb` holding grids brodo does not read, to any format
+    but `.vtu`, is refused, as the new `MestoloError::NotRead`, where they were left out
+    without a word; `--skip-unsupported` leaves them out and names each, and is taken with
+    `--as cache` and `--as archive`, `SkipNotVdb` refusing it for `.vtu` alone.
+    `--skip-unsupported` leaving no grid is refused, as the new `NoneLeft`, where an
+    empty `.vdb` was written (ADR-0050's amendment of 2026-12-16).
+  - `-h` or `--help` as an option's value, as in `-o -h`, is the value, where it asked for
+    the usage.
 - colino:
   - Hermite data's crossing at an inside end lying on more than one face, at the mesh's
     edges and corners, takes the face whose normal lies most along the edge, where it took
@@ -179,6 +187,15 @@ are recorded here when they change (V6).
   2026-12-16).
 - A bevel's reach is worked without a difference of near values: where one length was far
   below the other, it lost its digits and the band's check refused or passed wrongly.
+- mestolo's `convert` writes its file before naming the grids `--skip-unsupported` left
+  out, so that standard output closed by its reader no longer loses the file.
+- mestolo's `slice` takes its automatic colour range from finite values, where an infinity
+  drew every value alike.
+- mestolo ends with its own status where standard error is closed, where it panicked.
+- mestolo's `run` refuses a slice's range or region, made by its caller, as `parse` does,
+  and `--skip-unsupported` for `.vtu` before looking at the output.
+- mestolo refuses a pipe or a device whose first bytes name no kind once it has read
+  them, where it read to its limit first, for ever from `/dev/zero`.
 - mestolo reads a pipe or a device, `/dev/stdin` among them, as it reads a file, where it
   refused one as "the file's length is inconsistent", having read its first bytes and then
   opened it again.

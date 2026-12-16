@@ -288,14 +288,34 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Command, Mestol
         n if COMMANDS.contains(&n) => {}
         _ => return Err(MestoloError::UnknownCommand(name)),
     }
-    let mut before_end = args.iter().take_while(|a| *a != "--");
-    if before_end.any(|a| a == "-h" || a == "--help") {
+    if asks_help(&args, &name) {
         return Ok(Command::HelpOn(name));
     }
     let given = options(args.into_iter(), &name)?;
     let command = command(&name, given)?;
     check(&command)?;
     Ok(command)
+}
+
+/// Whether `-h` or `--help` stands among `command`'s arguments before `--` as an option,
+/// not as the value of one, as in `-o -h`.
+fn asks_help(args: &[OsString], command: &str) -> bool {
+    let mut args = args.iter();
+    while let Some(a) = args.next() {
+        if a == "--" {
+            return false;
+        }
+        if a == "-h" || a == "--help" {
+            return true;
+        }
+        let takes_value = OPTIONS
+            .iter()
+            .any(|o| *a == o.name && o.example.is_some() && o.commands.contains(&command));
+        if takes_value {
+            args.next();
+        }
+    }
+    false
 }
 
 /// Refuses a command whose options do not go together, as its command line is refused,
@@ -305,8 +325,23 @@ pub(crate) fn check(command: &Command) -> Result<(), MestoloError> {
         Command::HelpOn(name) if !COMMANDS.contains(&name.as_str()) => {
             return Err(MestoloError::UnknownCommand(name.clone()));
         }
-        Command::Slice(s) => &s.output,
+        Command::Slice(s) => {
+            if let Some(r) = s.range {
+                values::range(&format!("{},{}", r[0], r[1]))?;
+            }
+            if let Some([[u0, v0], [u1, v1]]) = s.region {
+                values::region(&format!("{u0},{v0},{u1},{v1}"))?;
+            }
+            &s.output
+        }
         Command::Convert(c) => {
+            // The format, given or named by the output's ending, `.vtu` the one other than
+            // `.vdb` an ending names.
+            let vtu = c.output.path.extension().is_some_and(|e| e == "vtu");
+            let format = c.format.or(vtu.then_some(Format::Vtu));
+            if c.skip_unsupported && format == Some(Format::Vtu) {
+                return Err(MestoloError::SkipNotVdb);
+            }
             if c.encoding != Encoding::Exact && c.format != Some(Format::Archive) {
                 return Err(MestoloError::EncodingNotArchive);
             }

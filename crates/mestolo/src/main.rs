@@ -1,9 +1,8 @@
 //! The `mestolo` program: runs the command its arguments give, and on an error writes it to
 //! standard error and exits with status 2 for a command line refused, 1 otherwise. Standard
 //! output closed by its reader, as by `head`, ends the program quietly with status 0, but
-//! where a file is written to it, by `-o -`, which is then cut short.
-
-#![expect(clippy::print_stderr, reason = "a program reports its error on standard error")]
+//! where a file is written to it, by `-o -`, which is then cut short. Standard error closed
+//! loses the error's message, not its status.
 
 use std::io::Write;
 use std::process::ExitCode;
@@ -24,12 +23,13 @@ fn main() -> ExitCode {
     match done {
         Ok(()) => ExitCode::SUCCESS,
         Err(_) if out.closed && !file_out => ExitCode::SUCCESS,
+        // Standard error closed by its reader loses the message, not the status.
         Err(e) if e.is_usage() => {
-            eprintln!("mestolo: {e}\n\n{}", mestolo::USAGE);
+            writeln!(std::io::stderr(), "mestolo: {e}\n\n{}", mestolo::USAGE).ok();
             ExitCode::from(2)
         }
         Err(e) => {
-            eprintln!("mestolo: {e}");
+            writeln!(std::io::stderr(), "mestolo: {e}").ok();
             ExitCode::FAILURE
         }
     }

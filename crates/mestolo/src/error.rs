@@ -108,9 +108,9 @@ pub enum MestoloError {
     /// chooses the version of brodo's two profiles alone.
     #[error("--format-version is taken only with --as cache or --as archive")]
     VersionNotProfile,
-    /// `--skip-unsupported` given where the file written is not a `.vdb`, by `--as` or by
-    /// the output's name: only `.vdb` leaves grids out.
-    #[error("--skip-unsupported is taken only where the file written is a .vdb")]
+    /// `--skip-unsupported` given where the file written is a `.vtu`, by `--as` or by the
+    /// output's name, which holds the one grid named or the file's only one.
+    #[error("--skip-unsupported is not taken for a .vtu, which holds one grid")]
     SkipNotVdb,
     /// `-o -` given to `convert` without `--as`: standard output has no name to tell the
     /// format by.
@@ -126,6 +126,13 @@ pub enum MestoloError {
     /// the file's order.
     #[error(".vdb does not hold the values of {}", not_written(.0))]
     NotWritten(Vec<(String, ValueType)>),
+    /// The grids of a `.vdb` input brodo does not read (`brodo::vdb::VdbFile::skipped`),
+    /// which a conversion of every grid would lose, in the file's order.
+    #[error("brodo does not read the grids {}: give --skip-unsupported to leave them out", names(.0))]
+    NotRead(Vec<String>),
+    /// `--skip-unsupported` left no grid to write.
+    #[error("no grid is left to write")]
+    NoneLeft,
     /// A file is at the output's path, and `--force` was not given.
     #[error("{0:?} exists: give --force to replace it")]
     Exists(PathBuf),
@@ -186,6 +193,10 @@ fn axis_name(axis: Axis) -> &'static str {
 }
 
 /// Each grid as `"name" (type)`, joined by commas.
+fn names(grids: &[String]) -> String {
+    grids.iter().map(|name| format!("{name:?}")).collect::<Vec<_>>().join(", ")
+}
+
 fn not_written(grids: &[(String, ValueType)]) -> String {
     grids.iter().map(|(name, t)| format!("{name:?} ({t})")).collect::<Vec<_>>().join(", ")
 }

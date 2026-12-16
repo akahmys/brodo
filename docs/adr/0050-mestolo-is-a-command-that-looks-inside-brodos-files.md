@@ -324,3 +324,34 @@ form and its place after the lines before it, and a later MINOR may add a line, 
 value a line did not take, such as an encoding added to `encoding:`. A reader finds a fact
 by its name, not by its line's number. Removing, renaming or reshaping a line stays a
 break. ARCHITECTURE.md §6.3 says so.
+
+## Amendment: the review's findings in mestolo
+
+- **Date**: 2026-12-16
+
+The review before 3.0.0 found seven places where mestolo lost a file, a grid or a status,
+or read more than it needed. The owner chose, in the session, as proposed:
+
+- `convert` writes the file before it names the grids `--skip-unsupported` left out:
+  standard output closed by its reader, as by `head`, lost the names and with them the
+  file, the program ending with 0.
+- Converting every grid of a `.vdb` holding grids brodo does not read, to a `.vdb`, a
+  cache file or an archive, is refused naming them, as `NotRead`, as a grid of a type
+  `.vdb` does not hold is; `--skip-unsupported` leaves them out and names each. They were
+  dropped without a word. `--skip-unsupported` is so taken for a cache file and an
+  archive, and refused, as `SkipNotVdb`, for `.vtu` alone, which holds one grid.
+- `--skip-unsupported` leaving no grid, of a file holding none among them, is refused as
+  `NoneLeft`, where an empty `.vdb` was written.
+- `slice` takes its automatic range from finite values: an infinity made it infinite and
+  every value one colour.
+- Standard error closed loses the error's message, not the status, where writing it
+  panicked and the program ended with 101.
+- `-h` or `--help` given as an option's value, as in `-o -h`, is the value, where it
+  asked for the usage.
+- The check both `parse` and `run` make refuses a slice's range and region as `parse`
+  refuses them, and `--skip-unsupported` for `.vtu`, before the output is looked at, as
+  `SkipNotVdb`; a caller of `run` had them checked after or not at all.
+
+A pipe, a device or standard input is refused once its first bytes are read where they
+name no kind mestolo reads, where it was read to its limit first, never ending for a
+device such as `/dev/zero`.

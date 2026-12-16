@@ -37,7 +37,7 @@ macro_rules! limit {
 }
 macro_rules! skip {
     () => {
-        "  --skip-unsupported  leave out, and name, the grids the format cannot hold\n"
+        "  --skip-unsupported  leave out, and name, the grids the format cannot hold or\n                      brodo does not read\n"
     };
 }
 macro_rules! encoding {
