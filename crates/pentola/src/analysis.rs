@@ -30,7 +30,7 @@ pub use euler::euler;
 use leaves::Leaves;
 use root::{RootRegion, RootRegions};
 use units::Units;
-use walk::{Walk, place};
+use walk::{Runs, Walk, local};
 
 /// Which neighbours touch; another may be added, such as 18 neighbours.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -98,7 +98,8 @@ pub struct Labels {
     /// Each unit's label.
     labels: Vec<u32>,
     tile_base: u32,
-    empty: BTreeMap<(usize, Coord), u32>,
+    /// Each node's empty places, by level and the node's origin.
+    empty: BTreeMap<(usize, Coord), Runs>,
     root: RootRegions,
     outside: u32,
     count: u32,
@@ -144,6 +145,7 @@ pub fn label<T: Value>(
         leaves: &leaves,
         tile_base,
         empty: BTreeMap::new(),
+        reach: i32::try_from(conn.reach()).unwrap_or(3),
         background,
         offsets,
         stack: Vec::new(),
@@ -211,20 +213,36 @@ impl Labels {
         match t.locate(v) {
             Location::Leaf(_) => None,
             Location::Tile(n, _) => Some(self.tile_base + n.get()),
-            Location::Background if t.has_lower_node(v) => self
-                .empty
-                .get(&(2, TileLevel::Upper.origin(v)))
-                .map(|b| b + place(TileLevel::Lower.origin(v), 2)),
-            Location::Background if t.has_upper_node(v) => self
-                .empty
-                .get(&(1, TileLevel::Root.origin(v)))
-                .map(|b| b + place(TileLevel::Upper.origin(v), 1)),
+            Location::Background if t.has_lower_node(v) => {
+                self.empty.get(&(2, TileLevel::Upper.origin(v))).and_then(|r| r.unit(local(v, 2)))
+            }
+            Location::Background if t.has_upper_node(v) => {
+                self.empty.get(&(1, TileLevel::Root.origin(v))).and_then(|r| r.unit(local(v, 1)))
+            }
             Location::Background => match self.root.locate(region_of(v)) {
                 RootRegion::Outside => Some(self.outside),
                 RootRegion::Empty(u) => Some(u),
                 RootRegion::Key(_) => None,
             },
         }
+    }
+
+    /// Each region of the background in the tree the walk met, as the least and greatest
+    /// voxel of its box and its label: a leaf-sized place of a lower node, a lower-node-sized
+    /// place of an upper node, and the root's empty runs. The unbounded background beyond
+    /// them is the outside's.
+    pub(crate) fn empty_regions(&self) -> impl Iterator<Item = ([i64; 3], [i64; 3], Label)> + '_ {
+        let label = |u: u32| self.labels.get(u as usize).map_or(Label::Excluded, |x| decode(*x));
+        let places = self.empty.iter().flat_map(move |(&(level, node), runs)| {
+            let log = LOG.get(level).copied().unwrap_or(0);
+            let at = move |c: [i32; 3], end: i64| {
+                [0, 1, 2].map(|k| i64::from(node[k]) + ((i64::from(c[k]) + end) << log) - end)
+            };
+            runs.each().map(move |(first, last, u)| (at(first, 0), at(last, 1), label(u)))
+        });
+        let shift = |r: [i64; 3], end: i64| r.map(|c| ((c + end) << LOG[0]) - end);
+        let runs = self.root.runs().map(move |(lo, hi, u)| (shift(lo, 0), shift(hi, 1), label(u)));
+        places.chain(runs)
     }
 
     /// Refuses a topology other than the one labelled.

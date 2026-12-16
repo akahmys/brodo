@@ -203,3 +203,29 @@ decided, on 2026-12-10, to take them before 2.0.0:
 A third, Hermite data carried through the offsets, Booleans and shells, so that their
 result keeps sharp edges when meshed, adds a capability, and is recorded for a later
 MINOR (ROADMAP.md §4).
+
+## Amendment: what an SDF holds, a void, and an offset's regions (2026-12-16)
+
+The review before 3.0.0 found three things the operations took on the caller's word or
+missed. The owner chose, in the session, as proposed:
+
+- `Sdf::from_parts`, and so `from_entry` and `from_converted`, refuses a value that is not
+  finite, or a tile not below zero, as `SdfError::Values`. Every operation takes a tile for
+  the inside, and `voids` took a tile of φ ≥ 0 for outside: a positive tile meant two
+  things. A NaN went through Booleans, offsets and mass properties without a refusal.
+- A closed void of the background alone, walled by leaves of inside voxels, is found:
+  only a void holding a leaf's or a tile's voxel was, the background then counted to it.
+  A void's box is its background's too, where it was its leaves' and tiles' alone.
+- An offset finds the regions it makes leaves by stepping from the leaves, a leaf's edge
+  at a time, through regions of the kind made alone, so that the work follows the regions
+  made, which its budget bounds. The cube of the reach about each leaf was walked, about
+  the leaves times the reach cubed: an inward offset of a large solid grew as its size to
+  the fifth power, and one at the least corner of brodo's coordinates stepped through the
+  regions past the coordinates' end before any it could make. A region the leaves reach
+  only across the other kind is not made; where leaves part the tiles from the
+  background, as in an SDF, there is none. The reach gains a voxel's diagonal, √3, for the
+  surface's place within a leaf's voxel, where it had one voxel.
+
+A bevel's reach, c1·c2 / (c1 + c2 − √(c1² + c2²)), is worked as the same
+(c1 + c2 + √(c1² + c2²)) / 2, which loses no digit where one length is far below the
+other.

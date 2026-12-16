@@ -117,6 +117,13 @@ are recorded here when they change (V6).
     or with two of either, or with an attribute of an undeclared prefix, is refused as
     `ReadError::Model`, where it read, the first as an empty mesh
     (ADR-0026's amendment of 2026-12-16).
+- pentola (ADR-0064's amendment of 2026-12-16):
+  - `Sdf::from_parts`, `from_entry` and `from_converted` refuse a value that is not finite,
+    or a tile not below zero, as the new `SdfError::Values`, where they took it.
+  - A void's box holds the background's regions of it, where it was its leaves' and
+    tiles' alone.
+  - An offset makes leaves of the regions a voxel's diagonal farther from the operand's
+    leaves, its values unchanged where they were made before.
 
 ### Added
 
@@ -162,6 +169,16 @@ are recorded here when they change (V6).
   each triangle near it: a mesh of many small triangles took memory in proportion to the
   triangles times the band's cells around each. The bytes are unchanged.
 - colino reads an OBJ file whose lines end at a lone `\r`, where it read it as one line.
+- pentola finds a closed void of the background alone, walled by leaves of inside voxels,
+  where `voids` gave none.
+- pentola's offset steps from the leaves through the regions it makes, its work following
+  them: an inward offset of a large solid took time as its size to the fifth power, and
+  one of an operand at the least corner of brodo's coordinates did not end.
+- pentola's labelling holds a node's empty places as runs along x: 512 lone leaves are
+  labelled in half the time and a third of the memory (ADR-0013's amendment of
+  2026-12-16).
+- A bevel's reach is worked without a difference of near values: where one length was far
+  below the other, it lost its digits and the band's check refused or passed wrongly.
 - mestolo reads a pipe or a device, `/dev/stdin` among them, as it reads a file, where it
   refused one as "the file's length is inconsistent", having read its first bytes and then
   opened it again.

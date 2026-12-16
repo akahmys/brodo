@@ -631,8 +631,8 @@ Dual Contouring, offsets and shells, and mass properties (§8.3 to §8.7).
   Labels are read a voxel, a leaf's 512 or a tile at a time.
 - The units joined are the components of each leaf's voxels, found first for every leaf
   in parallel on a mask of the voxels meeting the condition, tiles, the empty places of
-  lower and upper nodes and of the root (each a region of its own size), and the outside
-  (ADR-0013). Empty regions at the root are runs within the root's keys' bounding box,
+  lower and upper nodes, as runs along x within each node, and those of the root, and the
+  outside (ADR-0013 and its amendment of 2026-12-16). Empty regions at the root are runs within the root's keys' bounding box,
   grown by one region: of keyless z, of keyless y within a keyed z, and of x between a
   keyed row's keys, each one unit, so enclosed background stays apart from the outside and
   no spread of keys is refused. Adjacency between regions of different sizes is found by
@@ -693,8 +693,10 @@ Dual Contouring, offsets and shells, and mass properties (§8.3 to §8.7).
 
 - An `Sdf` is a `Grid<f32>` and its `GridMeta` by brodo's SDF convention (docs/formats.md
   §5): the metadata marked with its version, its transform one voxel size h along each axis
-  and a translation, and its background, the band's half-width, finite and positive; a
-  colino conversion is one. That its values are distances is taken on the caller's word.
+  and a translation, its background, the band's half-width, finite and positive, every
+  value finite and every tile, wholly inside, below zero; a colino conversion is one. That
+  its values are distances is taken on the caller's word (ADR-0064's amendment of
+  2026-12-16).
 - Surface nets give its zero set as a colino `Mesh` in world coordinates and the metadata's
   unit: a vertex in each cell between eight voxel centres where φ changes sign, the mean
   of its edges' crossings, φ interpolated linearly; and two triangles for each edge
@@ -742,8 +744,10 @@ Dual Contouring, offsets and shells, and mass properties (§8.3 to §8.7).
   data when it is given (§8.5), taken on the caller's word to be the SDF's surface on its
   lattice, so that a sharp edge or corner is kept; surface nets' otherwise (§8.3), its
   sharp edges cut. An offset by zero gives each voxel its distance to that mesh.
-- The leaf-sized regions within |r| and the band of the operand's leaves are made leaves,
-  the background's outwards and the tiles' inwards, up to the options' most; then each
+- The leaf-sized regions within |r|, the band and a voxel's diagonal of the operand's
+  leaves are made leaves, the background's outwards and the tiles' inwards, up to the
+  options' most, found by stepping from the leaves through regions of that kind alone, so
+  that the work follows the regions made; then each
   leaf holding no voxel within the band is made a tile inside or left to the background.
 - An opening by r is the offsets by −r and by r, a closing the two the other way round.
   Between them the first's surface is meshed again: by Dual Contouring of Hermite data made
@@ -770,6 +774,7 @@ Dual Contouring, offsets and shells, and mass properties (§8.3 to §8.7).
 - Its surface's area: of Dual Contouring's mesh of Hermite data when given, taken on the
   caller's word to be its surface on its lattice, and of its surface nets mesh otherwise.
 - Its closed voids: the components of the voxels with φ ≥ 0 under 6-connectivity (§8.1)
-  that do not reach the unbounded background, each with its voxels, of leaves, tiles and
-  the background alike, their volume, the box they fill and a voxel's centre in it, in
-  the components' order.
+  that do not reach the unbounded background, each with its voxels, of leaves and the
+  background alike, their volume, the box they fill and a voxel's centre in it, in the
+  components' order; a void of the background alone, walled by leaves of inside voxels, is
+  one.

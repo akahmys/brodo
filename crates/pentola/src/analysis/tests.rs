@@ -271,3 +271,28 @@ fn tiles_join_what_touches_them() {
         );
     }
 }
+
+/// A node's empty places are a unit for each run along x, not each place: a leaf alone in
+/// its upper node makes the outside, its voxels' one component, the root's runs, at most
+/// 27, and a run for each row of its upper node, 32², and of its lower node, 16², where
+/// each of their 32³ and 16³ places was a unit (ADR-0013's amendment of 2026-12-16). Their
+/// regions are the upper node's voxels but the leaf's, each once.
+#[test]
+fn a_nodes_empty_places_are_a_unit_for_each_run() {
+    let t = topology(|e| {
+        e.activate([0, 0, 0]).unwrap();
+    });
+    let l = label(&t, &Field::new(&t, 1.0_f32), positive, Connectivity::Six).unwrap();
+    let units = l.labels.len();
+    assert!(units <= 2 + 27 + 32 * 32 + 16 * 16, "{units} units");
+    assert_eq!(l.count(), 1);
+    let regions: Vec<_> = l.empty_regions().collect();
+    assert!(regions.iter().all(|(_, _, x)| *x == Label::Component(0)));
+    let voxels = |lo: [i64; 3], hi: [i64; 3]| (0..3).map(|k| hi[k] - lo[k] + 1).product::<i64>();
+    let inside: i64 = regions
+        .iter()
+        .filter(|(lo, hi, _)| lo.iter().chain(hi).all(|c| (0..4096).contains(c)))
+        .map(|(lo, hi, _)| voxels(*lo, *hi))
+        .sum();
+    assert_eq!(inside, 4096_i64.pow(3) - 512);
+}

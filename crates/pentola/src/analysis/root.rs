@@ -138,6 +138,17 @@ impl RootRegions {
         }
     }
 
+    /// Each empty run, as its least and greatest root region and its unit.
+    pub(super) fn runs(&self) -> impl Iterator<Item = (Region, Region, u32)> + '_ {
+        self.slabs.iter().flat_map(|s| {
+            s.rows.iter().flat_map(move |row| {
+                row.runs
+                    .iter()
+                    .map(move |r| ([r.x.0, row.y.0, s.z.0], [r.x.1, row.y.1, s.z.1], r.unit))
+            })
+        })
+    }
+
     /// What a root region is.
     pub(super) fn locate(&self, r: Region) -> RootRegion {
         if self.slabs.is_empty() || (0..3).any(|k| r[k] < self.lo[k] || r[k] > self.hi[k]) {

@@ -222,58 +222,74 @@ fn a_tile_far_from_the_origin_keeps_its_inertia() -> Result {
     Ok(())
 }
 
-/// A void reaching past its leaves, worked out by hand (ARCHITECTURE.md §8.7): solid leaves
-/// close in three leaf-sized regions, a leaf whose voxels from x = 4 are outside, a region
-/// beside it in y holding no node, the background, and a region beside that in x holding a
-/// leaf of outside voxels or a tile of a positive value. The void counts 256 + 512 + 512
-/// voxels and fills the box from (4, 8, 8) to (16, 24, 16), the background counted where
-/// its region lies within the box its leaf and tile give; so too moved 64 voxels below the
-/// origin along each axis.
+/// A void reaching past its leaves, worked out by hand (ARCHITECTURE.md §8.7): three
+/// leaf-sized regions closed in by leaves of inside voxels, a leaf whose
+/// voxels from x = 4 are outside, a region beside it in y holding no node, the background,
+/// and a region beside that in x holding a leaf of outside voxels. The void counts
+/// 256 + 512 + 512 voxels and fills the box from (0, 8, 8) to (16, 24, 16), the
+/// background's region from x = 0 within it, where the box was its leaves' alone; so too
+/// moved 64 voxels below the origin along each axis.
 #[test]
-fn a_void_counts_its_background_and_its_tiles() -> Result {
+fn a_void_counts_its_background_and_its_leaves() -> Result {
     use brodo::topology::Location;
-    use brodo::tree::TileLevel;
     for shift in [0, -64] {
         let at = |o: [i32; 3]| o.map(|c| c + shift);
         let (part, empty, last) = (at([0, 8, 8]), at([0, 16, 8]), at([8, 16, 8]));
-        let mut solid = Vec::new();
+        let mut leaves = vec![part, last];
         for x in [-8, 0, 8, 16] {
             for y in [0, 8, 16, 24] {
                 for z in [0, 8, 16] {
                     let o = at([x, y, z]);
                     if ![part, empty, last].contains(&o) {
-                        solid.push(o);
+                        leaves.push(o);
                     }
                 }
             }
         }
-        for tile in [false, true] {
-            let mut leaves = [solid.clone(), vec![part]].concat();
-            if !tile {
-                leaves.push(last);
+        let mut g = grid(1.0, &leaves, &[], &[])?;
+        for o in &leaves {
+            let Location::Leaf(n) = g.topology().locate(*o) else { panic!("no leaf at {o:?}") };
+            let voxels: Vec<_> = g.topology().leaf_voxels(n)?.collect();
+            let outside = |v: [i32; 3]| (*o == part && v[0] >= 4 + shift) || *o == last;
+            for (value, v) in g.leaf_mut(n)?.iter_mut().zip(voxels) {
+                *value = if outside(v) { 1.0 } else { -1.0 };
             }
-            let tiles = if tile { vec![(TileLevel::Lower, last)] } else { Vec::new() };
-            let mut g = grid(1.0, &leaves, &tiles, &[])?;
-            for o in &leaves {
-                let Location::Leaf(n) = g.topology().locate(*o) else { panic!("no leaf at {o:?}") };
-                let voxels: Vec<_> = g.topology().leaf_voxels(n)?.collect();
-                let outside = |v: [i32; 3]| (*o == part && v[0] >= 4 + shift) || *o == last;
-                for (value, v) in g.leaf_mut(n)?.iter_mut().zip(voxels) {
-                    *value = if outside(v) { 1.0 } else { -1.0 };
+        }
+        let found = voids(&Sdf::from_parts(g, meta(1.0, [0.0; 3]))?)?;
+        assert_eq!(found.len(), 1, "shift {shift}");
+        assert_eq!(found[0].voxels, 256 + 512 + 512, "shift {shift}");
+        let d = f64::from(shift);
+        let want = [[d, 8.0 + d, 8.0 + d], [16.0 + d, 24.0 + d, 16.0 + d]];
+        assert_eq!(found[0].bounds, want, "shift {shift}");
+    }
+    Ok(())
+}
+
+/// A cavity of the background alone, its walls leaves holding no voxel outside the solid,
+/// is a void: the leaf-sized region at (8, 8, 8) holds no node, and the 26 around it are
+/// leaves of inside voxels. It counts 512 voxels and fills its region's box, where it was
+/// not found, no voxel of a leaf or a tile carrying its label.
+#[test]
+fn a_cavity_of_the_background_alone_is_a_void() -> Result {
+    let mut leaves = Vec::new();
+    for x in [0, 8, 16] {
+        for y in [0, 8, 16] {
+            for z in [0, 8, 16] {
+                if [x, y, z] != [8, 8, 8] {
+                    leaves.push([x, y, z]);
                 }
             }
-            if tile {
-                let Location::Tile(n, _) = g.topology().locate(last) else { panic!("no tile") };
-                g.set_tile(n, 1.0)?;
-            }
-            let found = voids(&Sdf::from_parts(g, meta(1.0, [0.0; 3]))?)?;
-            let case = format!("tile {tile}, shift {shift}");
-            assert_eq!(found.len(), 1, "{case}");
-            assert_eq!(found[0].voxels, 256 + 512 + 512, "{case}");
-            let d = f64::from(shift);
-            let want = [[4.0 + d, 8.0 + d, 8.0 + d], [16.0 + d, 24.0 + d, 16.0 + d]];
-            assert_eq!(found[0].bounds, want, "{case}");
         }
     }
+    let mut g = grid(1.0, &leaves, &[], &[])?;
+    let numbers: Vec<_> = g.topology().leaf_numbers().collect();
+    for n in numbers {
+        g.leaf_mut(n)?.fill(-1.0);
+    }
+    let found = voids(&Sdf::from_parts(g, meta(1.0, [0.0; 3]))?)?;
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].voxels, 512);
+    assert_eq!(found[0].bounds, [[8.0; 3], [16.0; 3]]);
+    assert_eq!(found[0].point.map(f64::to_bits), [8.5_f64.to_bits(); 3]);
     Ok(())
 }

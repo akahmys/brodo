@@ -28,15 +28,17 @@ impl Sdf {
     /// A grid and its metadata taken as an SDF. Refused as `Meta` when
     /// [`GridMeta::check`] refuses the metadata, as `NotSdf` when its `extra` does not hold
     /// [`SDF_KEY`] at [`SDF_VERSION`], as `Transform` when the transform is not one positive,
-    /// finite voxel size along each axis and a finite translation, and as `Band` when the
-    /// background is not finite and positive. That the values are distances is taken on the
-    /// caller's word.
+    /// finite voxel size along each axis and a finite translation, as `Band` when the
+    /// background is not finite and positive, and as `Values` when a value is not finite or
+    /// a tile, which lies wholly inside, is not below zero. That the values are distances is
+    /// taken on the caller's word.
     pub fn from_parts(grid: Grid<f32>, meta: GridMeta) -> Result<Sdf, SdfError> {
         sdf_meta(&meta)?;
         let band = grid.field().background();
         if !(band > 0.0 && band.is_finite()) {
             return Err(SdfError::Band);
         }
+        values(&grid)?;
         Ok(Sdf { grid, meta })
     }
 
@@ -54,7 +56,8 @@ impl Sdf {
     /// A cache file's or an archive's grid read as an SDF, thawed within `limits`
     /// (`GridEntry::thaw`): refused as `ValueType` where its values are not `f32` and as
     /// `Sdf` where [`Sdf::from_parts`] refuses its metadata, both before it is thawed, as
-    /// `Cache` where thawing is, and as `Sdf` where `from_parts` refuses its background.
+    /// `Cache` where thawing is, and as `Sdf` where `from_parts` refuses its background or
+    /// values.
     pub fn from_entry(entry: &GridEntry<'_>, limits: &Limits) -> Result<Sdf, EntryError> {
         if entry.value_type() != ValueType::F32 {
             return Err(EntryError::ValueType(entry.value_type()));
@@ -133,3 +136,21 @@ pub(crate) fn world(transform: &[[f64; 4]; 3], v: [f64; 3]) -> [f64; 3] {
 
 #[cfg(test)]
 mod tests;
+
+/// Refuses a grid with a value that is not finite or a tile, wholly inside, not below zero:
+/// every operation takes a tile for the solid's inside.
+fn values(grid: &Grid<f32>) -> Result<(), SdfError> {
+    let (t, f) = (grid.topology(), grid.field());
+    for n in t.tile_numbers() {
+        let v = f.tile(t, n)?;
+        if !(v < 0.0 && v.is_finite()) {
+            return Err(SdfError::Values);
+        }
+    }
+    for n in t.leaf_numbers() {
+        if !f.leaf(t, n)?.iter().all(|v| v.is_finite()) {
+            return Err(SdfError::Values);
+        }
+    }
+    Ok(())
+}

@@ -448,3 +448,20 @@ fn an_inward_offset_reaches_into_a_tile_at_the_grids_end() -> Result {
     assert!(v > -2.9 && v < 0.0, "{v}");
     Ok(())
 }
+
+/// An offset of an operand at the least corner brodo's coordinates hold ends as soon as it
+/// has made more regions than allowed (ARCHITECTURE.md §8.6): a cube in the leaf at
+/// (−2³¹, −2³¹, −2³¹), offset by 10⁶ voxels, is refused as over the budget within a
+/// minute, where the walk stepped through the regions past the coordinates' end first.
+#[test]
+fn an_offset_at_the_least_corner_ends_at_its_budget() {
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let cube = small_cube([i32::MIN; 3], 1.0, &[]).unwrap();
+        let o = Options::new().with_max_regions(1000);
+        let far = offset(cube, None, 1e6, &o).map(|_| ());
+        tx.send(far).unwrap_or(());
+    });
+    let far = rx.recv_timeout(std::time::Duration::from_secs(60));
+    assert!(matches!(far, Ok(Err(SdfError::OverBudget { regions: 1001, most: 1000 }))), "{far:?}");
+}

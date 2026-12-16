@@ -8,7 +8,7 @@ use super::units::Units;
 use super::{LOG, Region, forward};
 use brodo::field::leaf_place;
 use brodo::topology::{Location, Topology};
-use brodo::tree::{Coord, Place, align, child_place};
+use brodo::tree::{Coord, Place, align};
 
 /// A root region to the labelling walk: the outside or an empty region, by its unit, or a
 /// key's region, classified, and its key.
@@ -36,11 +36,6 @@ pub(super) enum Work {
     Mixed(Coord, usize, u32, [i32; 3]),
 }
 
-/// The place of the region at `o`, of the size at `level`, in its node, x fastest.
-pub(super) fn place(o: Coord, level: usize) -> u32 {
-    child_place(o, LOG[level], LOG[level - 1] - LOG[level])
-}
-
 /// The place, in the other of two regions `n` children a side apart along `e`, of the
 /// neighbour by step `f` of the child at `c`.
 fn across(c: [i32; 3], f: [i32; 3], e: [i32; 3], n: i32) -> [i32; 3] {
@@ -61,6 +56,11 @@ fn children(level: usize) -> impl Iterator<Item = [i32; 3]> {
     (0..n).flat_map(move |z| (0..n).flat_map(move |y| (0..n).map(move |x| [x, y, z])))
 }
 
+/// Whether an offset's first non-zero component is positive: each touching pair once.
+fn is_forward(e: &[i32; 3]) -> bool {
+    e.iter().find(|x| **x != 0).is_some_and(|x| *x > 0)
+}
+
 /// Whether a child at `c` lies on the side of its region facing offset `e`.
 fn on_side(c: [i32; 3], e: [i32; 3], n: i32) -> bool {
     (0..3).all(|k| match e[k] {
@@ -70,45 +70,139 @@ fn on_side(c: [i32; 3], e: [i32; 3], n: i32) -> bool {
     })
 }
 
+/// A node's empty places as runs along x, each one unit (ADR-0013's amendment of
+/// 2026-12-16): a node holding few children has some n² runs, not n³ places.
+#[derive(Debug, Clone, Default)]
+pub(super) struct Runs {
+    /// The places per axis.
+    n: i32,
+    /// For each row, y + n·z, the index of its first run; one more after the last row.
+    starts: Vec<u32>,
+    /// Each run's first and last x, and its unit, row by row, x ascending.
+    runs: Vec<(i32, i32, u32)>,
+}
+
+impl Runs {
+    /// The runs of a node's places, `empty` of each x fastest, each made a unit with
+    /// `background`'s condition and those touching under `reach` joined.
+    fn new(empty: &[bool], n: i32, units: &mut Units, background: bool, reach: i32) -> Self {
+        let mut out = Self { n, starts: Vec::new(), runs: Vec::new() };
+        for row in 0..n * n {
+            out.starts.push(u32::try_from(out.runs.len()).unwrap_or(u32::MAX));
+            let mut x = 0;
+            while x < n {
+                let free = |x: i32| empty.get(usize::try_from(row * n + x).unwrap_or(usize::MAX));
+                if free(x) != Some(&true) {
+                    x += 1;
+                    continue;
+                }
+                let first = x;
+                while x + 1 < n && free(x + 1) == Some(&true) {
+                    x += 1;
+                }
+                out.runs.push((first, x, units.add(background)));
+                x += 1;
+            }
+        }
+        out.starts.push(u32::try_from(out.runs.len()).unwrap_or(u32::MAX));
+        // Each row against the rows after it it touches: along y, along z, and diagonally.
+        for z in 0..n {
+            for y in 0..n {
+                for (dy, dz) in [(1_i32, 0_i32), (0, 1), (1, 1), (-1, 1)] {
+                    let apart = dy.abs() + dz;
+                    let (by, bz) = (y + dy, z + dz);
+                    if apart > reach || !(0..n).contains(&by) || !(0..n).contains(&bz) {
+                        continue;
+                    }
+                    let tol = (reach - apart).min(1);
+                    for &(x0, x1, u) in out.row(y, z) {
+                        for &(q0, q1, v) in out.row(by, bz) {
+                            if q0 <= x1 + tol && x0 <= q1 + tol {
+                                units.join(u, v);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        out
+    }
+
+    fn row(&self, y: i32, z: i32) -> &[(i32, i32, u32)] {
+        let at = |r: i32| usize::try_from(r).ok().and_then(|r| self.starts.get(r)).copied();
+        let row = y + self.n * z;
+        match (at(row), at(row + 1)) {
+            (Some(a), Some(b)) => self.runs.get(a as usize..b as usize).unwrap_or(&[]),
+            _ => &[],
+        }
+    }
+
+    /// The unit of the empty place at `c`, if it is one.
+    pub(super) fn unit(&self, c: [i32; 3]) -> Option<u32> {
+        let row = self.row(c[1], c[2]);
+        let i = row.partition_point(|r| r.1 < c[0]);
+        row.get(i).filter(|r| r.0 <= c[0]).map(|r| r.2)
+    }
+
+    /// Each run, as its first and last place and its unit.
+    pub(super) fn each(&self) -> impl Iterator<Item = ([i32; 3], [i32; 3], u32)> + '_ {
+        (0..self.n * self.n).flat_map(move |row| {
+            let (y, z) = (row % self.n, row / self.n);
+            self.row(y, z).iter().map(move |&(x0, x1, u)| ([x0, y, z], [x1, y, z], u))
+        })
+    }
+}
+
+/// The place of `o` in the node holding it at `level`, as a child at `level`.
+pub(super) fn local(o: Coord, level: usize) -> [i32; 3] {
+    let node = align(o, LOG[level - 1]);
+    [0, 1, 2].map(|k| (o[k] - node[k]) >> LOG[level])
+}
+
 pub(super) struct Walk<'a> {
     pub(super) t: &'a Topology,
     pub(super) units: Units,
     pub(super) leaves: &'a Leaves,
     pub(super) tile_base: u32,
-    pub(super) empty: BTreeMap<(usize, Coord), u32>,
+    pub(super) empty: BTreeMap<(usize, Coord), Runs>,
+    /// How many coordinates two touching places may differ in: 1, 2 or 3.
+    pub(super) reach: i32,
     pub(super) background: bool,
     pub(super) offsets: Vec<[i32; 3]>,
     pub(super) stack: Vec<Work>,
 }
 
 impl Walk<'_> {
-    /// The unit of an empty place at `level` (1: in an upper node, 2: in a lower node).
-    /// Each node's places get consecutive units when first needed, all excluded; a place
-    /// found empty takes the background's condition.
+    /// Whether each place of the node at `level` - 1 holding `o` is empty, x fastest: at
+    /// level 1 an upper node's, at 2 a lower node's.
+    fn empty_places(&self, level: usize, o: Coord) -> Vec<bool> {
+        let places =
+            if level == 1 { self.t.upper_places(align(o, LOG[0])) } else { self.t.lower_places(o) };
+        places.into_iter().map(|p| matches!(p, Place::Empty)).collect()
+    }
+
+    /// The unit of an empty place at `level` (1: in an upper node, 2: in a lower node): its
+    /// run's, the node's runs made when one of its places is first needed. Units beyond a
+    /// `u32` set the overflow the labelling is then refused for; the walk goes on with
+    /// unit 0, its labels never read.
     fn empty_unit(&mut self, level: usize, o: Coord) -> u32 {
         let node = align(o, LOG[level - 1]);
-        let base = match self.empty.get(&(level, node)) {
-            Some(b) => *b,
-            None => {
-                let n = per_axis(level - 1);
-                let b = self.units.len();
-                for _ in 0..n * n * n {
-                    self.units.add(false);
-                }
-                self.empty.insert((level, node), b);
-                b
-            }
-        };
-        // Units beyond a `u32` set the overflow the labelling is then refused for; the walk
-        // goes on with unit 0, its labels never read.
-        let Some(u) = base.checked_add(place(o, level)) else {
-            self.units.overflow = true;
-            return 0;
-        };
-        if let Some(m) = self.units.meets.get_mut(u as usize) {
-            *m = self.background;
+        if !self.empty.contains_key(&(level, node)) {
+            let empty = self.empty_places(level, o);
+            let runs = Runs::new(
+                &empty,
+                per_axis(level - 1),
+                &mut self.units,
+                self.background,
+                self.reach,
+            );
+            self.empty.insert((level, node), runs);
         }
-        u
+        let unit = self.empty.get(&(level, node)).and_then(|r| r.unit(local(o, level)));
+        unit.unwrap_or_else(|| {
+            self.units.overflow = true;
+            0
+        })
     }
 
     /// The unit of the voxel at child `c` of the leaf numbered `n` at `r`: a leaf's
@@ -163,27 +257,21 @@ impl Walk<'_> {
         }
     }
 
-    /// Every child's kind, x fastest, of a region above a leaf. An upper node's are read
-    /// from its masks, looking up only its tiles, since most of its places are usually
-    /// empty.
-    fn kinds(&mut self, r: Coord, l: usize) -> Vec<Kind> {
-        if l > 0 {
-            return children(l).map(|c| self.classify(child(r, l, c), l + 1)).collect();
-        }
-        let places = self.t.upper_places(r);
+    /// Each child's kind, x fastest, of a node, `None` for an empty place: those are its
+    /// runs', joined as the runs were made. A node's places are read from its masks,
+    /// looking up only its tiles and children.
+    fn kinds(&mut self, r: Coord, l: usize) -> Vec<Option<Kind>> {
+        let empty = self.empty_places(l + 1, r);
         children(l)
-            .zip(places)
-            .map(|(c, p)| match p {
-                Place::Child => Kind::Split,
-                Place::Tile => self.classify(child(r, l, c), l + 1),
-                Place::Empty => Kind::Uniform(self.empty_unit(1, child(r, l, c))),
-            })
+            .zip(empty)
+            .map(|(c, e)| (!e).then(|| self.classify(child(r, l, c), l + 1)))
             .collect()
     }
 
-    /// Joins the touching children of a split region, classifying each child once: most
-    /// pairs are two uniform units, joined at once, and only pairs with a split child go on
-    /// the stack. A leaf's voxels were joined as its components were found.
+    /// Joins the touching children of a split region, classifying each held child once:
+    /// each pair with a held child is looked at from it, two uniform units joined at once
+    /// and a pair with a split child put on the stack; two empty places were joined as the
+    /// node's runs were made. A leaf's voxels were joined as its components were found.
     fn inside(&mut self, r: Coord, l: usize) {
         if l == 2 || matches!(self.classify(r, l), Kind::Uniform(_)) {
             return;
@@ -191,31 +279,33 @@ impl Walk<'_> {
         let n = per_axis(l);
         let kinds = self.kinds(r, l);
         let at = |c: [i32; 3]| usize::try_from(c[0] + n * (c[1] + n * c[2])).unwrap_or(0);
-        let forward: Vec<[i32; 3]> = self
-            .offsets
-            .iter()
-            .copied()
-            .filter(|e| e.iter().find(|x| **x != 0).is_some_and(|x| *x > 0))
-            .collect();
+        let offsets = self.offsets.clone();
         for c in children(l) {
-            let kc = kinds[at(c)];
+            let Some(kc) = kinds.get(at(c)).copied().flatten() else { continue };
             if matches!(kc, Kind::Split) {
                 self.stack.push(Work::Inside(child(r, l, c), l + 1));
             }
-            for e in &forward {
+            for e in &offsets {
                 let d = [c[0] + e[0], c[1] + e[1], c[2] + e[2]];
-                if d.iter().all(|x| (0..n).contains(x)) {
-                    let (a, b) = (child(r, l, c), child(r, l, d));
-                    match (kc, kinds[at(d)]) {
-                        (Kind::Uniform(x), Kind::Uniform(y)) => self.units.join(x, y),
-                        (Kind::Split, Kind::Uniform(y)) => {
-                            self.stack.push(Work::Mixed(a, l + 1, y, *e))
-                        }
-                        (Kind::Uniform(x), Kind::Split) => {
-                            self.stack.push(Work::Mixed(b, l + 1, x, e.map(|v| -v)))
-                        }
-                        (Kind::Split, Kind::Split) => self.stack.push(Work::Pair(a, b, l + 1, *e)),
+                if !d.iter().all(|x| (0..n).contains(x)) {
+                    continue;
+                }
+                let (a, b) = (child(r, l, c), child(r, l, d));
+                let kd = match kinds.get(at(d)).copied().flatten() {
+                    // A pair of held children is looked at once, from the first.
+                    Some(_) if !is_forward(e) => continue,
+                    Some(k) => k,
+                    None => Kind::Uniform(self.empty_unit(l + 1, b)),
+                };
+                match (kc, kd) {
+                    (Kind::Uniform(x), Kind::Uniform(y)) => self.units.join(x, y),
+                    (Kind::Split, Kind::Uniform(y)) => {
+                        self.stack.push(Work::Mixed(a, l + 1, y, *e))
                     }
+                    (Kind::Uniform(x), Kind::Split) => {
+                        self.stack.push(Work::Mixed(b, l + 1, x, e.map(|v| -v)))
+                    }
+                    (Kind::Split, Kind::Split) => self.stack.push(Work::Pair(a, b, l + 1, *e)),
                 }
             }
         }

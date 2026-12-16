@@ -321,6 +321,13 @@ fn region_origin(o: [i64; 3]) -> Option<Coord> {
 
 /// The edits that make a leaf of every leaf-sized region within `reach` of a leaf, in the
 /// unit of the voxel size `h`: of the background's when `outwards`, of the tiles' otherwise.
+///
+/// The regions are found outwards from the leaves, a step of a leaf's edge along any of the
+/// 26 directions at a time, through regions of the kind made alone: each region looked at
+/// is one made or a neighbour of one, so that the work follows the regions made, which
+/// `max_regions` bounds, not the leaves times the reach's cube. A region the leaves reach
+/// only across the other kind is not made; where leaves part the tiles from the
+/// background, as in an SDF, there is none.
 pub(crate) fn grown(
     t: &Topology,
     reach: f64,
@@ -329,44 +336,67 @@ pub(crate) fn grown(
     max_regions: u64,
 ) -> Result<Vec<Edit>, SdfError> {
     let over = |regions| SdfError::OverBudget { regions, most: max_regions };
-    // A voxel needing a value lies within `reach` of the surface, which lies within a voxel
-    // of a leaf's voxels, so within `reach` + 1 of them; the region k leaf edges away lies
-    // 8k − 7 voxels from them, so those to ⌈reach / 8⌉ voxels are the ones wanted.
-    let cells = reach / h / 8.0;
+    // A voxel needing a value lies within `reach` of the surface, which lies within a voxel's
+    // diagonal, √3, of a leaf's voxel centres, so within `reach` + √3 of them; the region
+    // k leaf edges away lies 8k − 7 voxels from them, so those to
+    // ⌊(reach + √3 + 7) / 8⌋ leaf edges are the ones wanted.
+    let cells = ((reach / h + 3.0_f64.sqrt() + 7.0) / 8.0).floor();
     if cells.partial_cmp(&(f64::from(i32::MAX) / 8.0)) != Some(Ordering::Less) {
         return Err(over(u64::MAX));
     }
     #[expect(clippy::cast_possible_truncation, reason = "a positive value checked to fit an i32")]
-    let mut k = cells.ceil() as i64;
+    let mut k = cells as i64;
     if !outwards {
         // Inwards only tiles are made leaves, and none lies past the tiles' extent.
         k = k.min(extent(t)?);
     }
     let mut made = BTreeSet::new();
-    for n in t.leaf_numbers() {
-        let o = t.leaf_origin(n)?.map(i64::from);
-        for z in -k..=k {
-            for y in -k..=k {
-                for x in -k..=k {
-                    let c = [o[0] + x * LEAF_EDGE, o[1] + y * LEAF_EDGE, o[2] + z * LEAF_EDGE];
-                    let Some(c) = region_origin(c) else { continue };
-                    let wanted = match t.locate(c) {
-                        Location::Background => outwards,
-                        Location::Tile(..) => !outwards,
-                        Location::Leaf(_) => false,
-                    };
-                    if wanted && made.insert(c) && made.len() as u64 > max_regions {
+    let mut ring = t.leaf_numbers().map(|n| t.leaf_origin(n)).collect::<Result<Vec<_>, _>>()?;
+    for _ in 0..k {
+        let mut next = Vec::new();
+        for o in &ring {
+            for step in STEPS {
+                let c = [0, 1, 2].map(|a| i64::from(o[a]) + step[a] * LEAF_EDGE);
+                let Some(c) = region_origin(c) else { continue };
+                let wanted = match t.locate(c) {
+                    Location::Background => outwards,
+                    Location::Tile(..) => !outwards,
+                    Location::Leaf(_) => false,
+                };
+                if wanted && made.insert(c) {
+                    if made.len() as u64 > max_regions {
                         return Err(over(made.len() as u64));
                     }
+                    next.push(c);
                 }
             }
         }
+        if next.is_empty() {
+            break;
+        }
+        ring = next;
     }
     Ok(made
         .into_iter()
         .map(|c| if outwards { Edit::Activate(c) } else { Edit::Split(c) })
         .collect())
 }
+
+/// The 26 steps to a region's neighbours, in leaf edges.
+const STEPS: [[i64; 3]; 26] = {
+    let mut out = [[0; 3]; 26];
+    let mut i = 0;
+    let mut n = 0;
+    while n < 27 {
+        let s = [n % 3 - 1, n / 3 % 3 - 1, n / 9 - 1];
+        if n != 13 {
+            out[i] = s;
+            i += 1;
+        }
+        n += 1;
+    }
+    out
+};
 
 /// How far the leaves and tiles reach along an axis, from the lowest origin to the farthest
 /// voxel, in leaf edges.

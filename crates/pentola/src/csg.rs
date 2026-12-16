@@ -40,7 +40,10 @@ impl Join {
         match self {
             Join::Hard => 0.0,
             Join::Round(r) => r,
-            Join::Bevel(c1, c2) => c1 * c2 / (c1 + c2 - c1.hypot(c2)),
+            // c1·c2 / (c1 + c2 − √(c1² + c2²)) as (c1 + c2 + √(c1² + c2²)) / 2, the same
+            // with no difference of near values, which lost every digit where one is far
+            // below the other.
+            Join::Bevel(c1, c2) => (c1 + c2 + c1.hypot(c2)) / 2.0,
         }
     }
 }
@@ -304,3 +307,6 @@ fn kept_in(a: &Topology, b: &Topology) -> Result<Vec<Edit>, SdfError> {
     }
     Ok(edits)
 }
+
+#[cfg(test)]
+mod tests;

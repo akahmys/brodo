@@ -67,6 +67,9 @@ pub enum SdfError {
     /// The background, the band's half-width, is not finite and positive.
     #[error("the background is not a finite, positive band")]
     Band,
+    /// A value is not finite, or a tile, all inside, is not below zero.
+    #[error("a value is not finite, or a tile is not below zero")]
+    Values,
     /// A mesh outgrows its `u32` indices, or a cell lies past brodo's coordinates.
     #[error("the mesh outgrows its u32 indices or brodo's coordinates")]
     MeshTooLarge,

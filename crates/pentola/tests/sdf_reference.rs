@@ -12,6 +12,7 @@ use brodo::cache::CacheEntry;
 use brodo::field::{Field, ValueType};
 use brodo::grid::Grid;
 use brodo::meta::{GridMeta, SDF_KEY};
+use brodo::topology::Location;
 use brodo::tree::TileLevel;
 use colino::convert::{Options, convert};
 use common::{sphere, torus};
@@ -102,6 +103,28 @@ fn each_way_of_not_being_an_sdf_is_refused() -> Result {
     let mut not_finite = meta(0.5, [0.0; 3]);
     not_finite.transform[1][3] = f64::NAN;
     assert!(matches!(ok(not_finite, 1.5), Err(SdfError::Meta(_))));
+    // A tile lies wholly inside, below zero; every value is finite.
+    let with = |tile: f32, voxel: f32| -> Result<_> {
+        let mut g =
+            grid(1.5, &[[0, 0, 0]], &[(TileLevel::Lower, [8, 0, 0])], &[([1, 2, 3], voxel)])?;
+        let Location::Tile(n, _) = g.topology().locate([8, 0, 0]) else { panic!("no tile") };
+        g.set_tile(n, tile)?;
+        Ok(Sdf::from_parts(g, meta(0.5, [0.0; 3])).map(|_| ()))
+    };
+    assert_eq!(with(-1.5, 0.25)?, Ok(()));
+    assert_eq!(with(-f32::MIN_POSITIVE, -1.5)?, Ok(()));
+    for (tile, voxel) in [
+        (0.0, 0.0),
+        (-0.0, 0.0),
+        (1.5, 0.0),
+        (f32::NAN, 0.0),
+        (f32::NEG_INFINITY, 0.0),
+        (-1.5, f32::NAN),
+        (-1.5, f32::INFINITY),
+        (-1.5, f32::NEG_INFINITY),
+    ] {
+        assert_eq!(with(tile, voxel)?, Err(SdfError::Values), "{tile} {voxel}");
+    }
     Ok(())
 }
 

@@ -127,3 +127,19 @@ ms; a leaf all or none of whose voxels met the condition, taken apart, gained un
 and was not.
 
 The owner accepted it on 2026-12-02.
+
+## Amendment: a node's empty places as runs
+
+- **Date**: 2026-12-16
+
+Labelling made a unit for each place of an upper or lower node holding an empty one,
+32³ and 16³, and joined each with its neighbours: a lone leaf's upper node cost about
+1.3 ms and 0.4 MiB (`spikes/rootsparse/REPORT.md`, Finding 5), a request held in
+ROADMAP.md §4. The owner chose, in the session, to take it before 3.0.0. A node's empty
+places are now runs along x, a unit each, those of touching rows joined as the root's
+runs are; a pair of places is looked at from a place holding a tile or a child alone.
+512 lone leaves, each in an upper node of its own, were labelled (2026-12-16, a release
+build on the owner's machine, `/usr/bin/time -l`) in 663 ms and 110 MB under
+6-connectivity before and 325 ms and 34 MB after; in 1.92 s and 1.45 s under 26. The
+labels are those they were; only the order of components holding no leaf's or tile's
+voxel, which follows their units', may change.

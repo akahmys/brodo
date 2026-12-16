@@ -4,12 +4,10 @@
 
 use std::collections::BTreeMap;
 
-use brodo::topology::{Location, Topology};
 use brodo::tree::Coord;
 
 use crate::analysis::{Connectivity, Label, Labels, label};
 use crate::error::SdfError;
-use crate::offset::LEAF_EDGE;
 use crate::sdf::{Sdf, world};
 
 /// A closed void: a region outside the solid, φ ≥ 0, that no path across voxel faces
@@ -17,7 +15,7 @@ use crate::sdf::{Sdf, world};
 #[derive(Debug, Clone, Copy, PartialEq)]
 #[non_exhaustive]
 pub struct Void {
-    /// Its voxels, of leaves, tiles and the background alike.
+    /// Its voxels, of leaves and the background alike: a tile lies inside the solid.
     pub voxels: u64,
     /// Its voxels' volume, in the SDF's unit cubed: their count times h³, whole voxels
     /// with no share at the surface.
@@ -48,14 +46,7 @@ pub fn voids(sdf: &Sdf) -> Result<Vec<Void>, SdfError> {
             enclosed(&labels, l, &mut found, v, v, 1);
         }
     }
-    for n in t.tile_numbers() {
-        let (level, lo) = t.tile(n)?;
-        let edge = level.edge();
-        let hi = lo.map(|c| c.saturating_add(edge - 1));
-        let count = u64::try_from(edge).map_or(0, |e| e * e * e);
-        enclosed(&labels, labels.tile(t, n)?, &mut found, lo, hi, count);
-    }
-    background(t, &labels, &mut found)?;
+    background(&labels, &mut found);
     let transform = &sdf.meta().transform;
     let h = sdf.voxel_size();
     let corner = |v: Coord, d: f64| world(transform, v.map(|x| f64::from(x) + d));
@@ -92,33 +83,14 @@ fn enclosed(
     }
 }
 
-/// Counts to each void the leaf-sized regions of the background within its box that carry
-/// its label: a void's background lies within the surface's leaves around it.
-fn background(
-    t: &Topology,
-    labels: &Labels,
-    found: &mut BTreeMap<u32, Found>,
-) -> Result<(), SdfError> {
-    let step = LEAF_EDGE;
-    for (id, f) in found.iter_mut() {
-        let lo = f.lo.map(|c| i64::from(c).div_euclid(step) * step);
-        let hi = f.hi.map(|c| i64::from(c).div_euclid(step) * step);
-        // A leaf's edge, 8, fits a usize.
-        let by = usize::try_from(step).unwrap_or(1);
-        let regions = |k: usize| (lo[k]..=hi[k]).step_by(by);
-        for z in regions(2) {
-            for y in regions(1) {
-                for x in regions(0) {
-                    let o = [x, y, z].map(i32::try_from);
-                    if let [Ok(ox), Ok(oy), Ok(oz)] = o
-                        && matches!(t.locate([ox, oy, oz]), Location::Background)
-                        && labels.label_at(t, [ox, oy, oz])? == Label::Component(*id)
-                    {
-                        f.voxels += 512;
-                    }
-                }
-            }
-        }
+/// Counts to each void the regions of the background in the tree carrying its label, a
+/// void of the background alone among them, as a cavity whose walls are leaves holding no
+/// voxel outside the solid.
+fn background(labels: &Labels, found: &mut BTreeMap<u32, Found>) {
+    let voxel = |c: i64| i32::try_from(c).unwrap_or(if c < 0 { i32::MIN } else { i32::MAX });
+    for (lo, hi, l) in labels.empty_regions() {
+        let count = (0..3)
+            .fold(1_u64, |n, k| n.saturating_mul(u64::try_from(hi[k] - lo[k] + 1).unwrap_or(0)));
+        enclosed(labels, l, found, lo.map(voxel), hi.map(voxel), count);
     }
-    Ok(())
 }
