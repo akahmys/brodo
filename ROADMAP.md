@@ -79,8 +79,9 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   ADR-0026's, ADR-0027's, ADR-0030's, ADR-0038's, ADR-0042's, ADR-0047's, ADR-0050's and
   ADR-0064's amendments of 2026-12-16); the seven readers they touched fuzzed 900 s each
   with no finding, and the mutation run of the files they touched (run 49750943313) its
-  44 missed killed, taken away or excluded as `[same]`. Next: version 3.0.0 of every
-  crate (§2). Issue 36 stays held (§4).
+  44 missed killed, taken away or excluded as `[same]`. P16's closing checks are done,
+  and the version is 3.0.0 (2026-12-16). Its tag, GitHub release and publication on
+  crates.io follow (TESTING.md V4). Issue 36 stays held (§4).
 
 ## 2. Milestones
 
@@ -110,6 +111,8 @@ in this file as of `53f69d5` (P0 to P9), `711cf5b` (P10), `e27fd49` (P11), `6f11
 | P13, reading only what is needed, and rounding off the issues | 1.4.0 | 2026-11-18 |
 | P14, speed and memory, outputs unchanged | 1.5.0 | 2026-12-08 |
 | P15, `pentola`, SAH split, and 2.0.0 | 2.0.0 | 2026-12-11 |
+| A fix of 2.0.0, no milestone | 2.0.1 | 2026-12-12 |
+| P16, settings as structs, a smaller manifest, writers needing no count, and 3.0.0 | 3.0.0 | 2026-12-16 |
 
 ### P16 — settings as structs, a smaller manifest, value morphology by axis, writers needing no count, and 3.0.0
 
@@ -154,7 +157,7 @@ entries ([Issue 37](https://github.com/akahmys/brodo/issues/37)); `owner-approve
       untrusted-input readers change
 - [x] A review of the whole code, its findings fixed, fuzzed and mutation-tested
       (2026-12-16; §1)
-- [ ] Version 3.0.0 of every crate, CHANGELOG.md telling a user each changed signature,
+- [x] Version 3.0.0 of every crate, CHANGELOG.md telling a user each changed signature,
       the bytes of version 3 and how to write version 2 (TESTING.md V2–V4)
 
 ## 3. Open questions and spikes

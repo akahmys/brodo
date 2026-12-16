@@ -4,7 +4,15 @@ Each version, newest first, with the milestones it closed and every change that 
 user (TESTING.md V2, V3). Format versions of the `GridView` layout and the file profiles
 are recorded here when they change (V6).
 
-## Unreleased
+## 3.0.0 (2026-12-16)
+
+Closes P16: settings are taken as structs, by reference; a leaf's table of neighbours is
+smaller; values are dilated and eroded along each axis in turn; and cache files and
+archives are written front to back, needing no count of entries (issues 33 to 35 and 37;
+TESTING.md V2). It breaks users, by the changes below, and so raises MAJOR. The cache and
+archive profiles are at format version 3, version 2 still read and written on request
+(docs/formats.md §3, §8; V6); a frozen grid's bytes after its tile values must be zero, as
+brodo always wrote them, so the `GridView` layout keeps version 2.
 
 ### Breaking
 

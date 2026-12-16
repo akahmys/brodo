@@ -1,6 +1,6 @@
 [package]
 name = "mestolo"
-description = "A command that looks inside brodo's files: what a cache file, an archive or a .vdb holds, a slice of a grid as PNG, and grids converted to .vdb or .vtu"
+description = "A command that looks inside brodo's files: what a cache file, an archive or a .vdb holds, a slice of a grid as PNG, and grids converted to .vdb, .vtu, a cache file or an archive"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
