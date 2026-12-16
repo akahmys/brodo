@@ -68,6 +68,19 @@ exclude_re = [
     'analysis\.rs:.*: replace > with < in forward$',
     # As above.
     'analysis\.rs:.*: replace > with >= in forward$',
+    # A pair of held children is looked at from one side, to look at it once; units are
+    # joined alike from either side or both, and the component compared is never zero.
+    # [same]
+    'analysis/walk\.rs:.*: replace is_forward -> bool with true$',
+    # As above.
+    'analysis/walk\.rs:.*: replace > with < in is_forward$',
+    # As above.
+    'analysis/walk\.rs:.*: replace > with >= in is_forward$',
+    # As above.
+    'analysis/walk\.rs:.*: delete ! in Walk<._>::inside$',
+    # Both sides are looked at: the patient run found its tests passing, only slower.
+    # [same]
+    'analysis/walk\.rs:.*: replace match guard !is_forward\(e\) with false in Walk<._>::inside$',
     # The root's empty regions lie in the keys' box grown by one, whose rim is all empty runs
     # joined to the outside: a region on the rim, or beyond a low face, located as the
     # outside or as a rim run is in one component either way.

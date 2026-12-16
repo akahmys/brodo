@@ -6,6 +6,7 @@
 mod common;
 mod sdfs;
 
+use brodo::tree::TileLevel;
 use colino::convert::{Options as Convert, convert};
 use colino::hermite::hermite;
 use colino::mesh::Mesh;
@@ -291,5 +292,27 @@ fn a_cavity_of_the_background_alone_is_a_void() -> Result {
     assert_eq!(found[0].voxels, 512);
     assert_eq!(found[0].bounds, [[8.0; 3], [16.0; 3]]);
     assert_eq!(found[0].point.map(f64::to_bits), [8.5_f64.to_bits(); 3]);
+    Ok(())
+}
+
+/// A cavity of the root's background, walled by root tiles, is a void of 4096³ voxels, its
+/// box the region's.
+#[test]
+fn a_cavity_of_the_roots_background_is_a_void() -> Result {
+    let mut tiles = Vec::new();
+    for x in [0, 4096, 8192] {
+        for y in [0, 4096, 8192] {
+            for z in [0, 4096, 8192] {
+                if [x, y, z] != [4096; 3] {
+                    tiles.push((TileLevel::Root, [x, y, z]));
+                }
+            }
+        }
+    }
+    let g = grid(1.0, &[], &tiles, &[])?;
+    let found = voids(&Sdf::from_parts(g, meta(1.0, [0.0; 3]))?)?;
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].voxels, 4096_u64.pow(3));
+    assert_eq!(found[0].bounds, [[4096.0; 3], [8192.0; 3]]);
     Ok(())
 }

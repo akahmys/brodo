@@ -56,3 +56,17 @@ fn an_entry_leaving_the_last_block_no_place_is_refused_before_it_is_written() {
     push_to(&mut sink, &e).unwrap();
     assert!(sink.end().is_ok());
 }
+
+/// A hidden file's name holds the file's name while the whole is at most 255 bytes, the
+/// longest a name may be, and holds the suffix alone past it.
+#[test]
+fn a_hidden_name_holds_the_files_name_while_it_fits() {
+    let suffix = ".42.7.tmp";
+    let fits = "n".repeat(NAME_MAX - 1 - suffix.len());
+    let hidden = hidden_name(std::ffi::OsStr::new(&fits), suffix);
+    assert_eq!(hidden.len(), NAME_MAX);
+    assert_eq!(hidden, std::ffi::OsString::from(format!(".{fits}{suffix}")));
+    let over = format!("{fits}n");
+    assert_eq!(hidden_name(std::ffi::OsStr::new(&over), suffix), suffix);
+    assert_eq!(hidden_name(std::ffi::OsStr::new("a"), suffix), ".a.42.7.tmp");
+}

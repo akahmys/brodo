@@ -22,6 +22,18 @@ fn a_topology_gives_its_upper_nodes_places() {
     assert_eq!(places.iter().filter(|p| **p != crate::tree::Place::Empty).count(), 1);
 }
 
+/// The places of a lower node a topology holds are its tree's.
+#[test]
+fn a_topology_gives_its_lower_nodes_places() {
+    let (t, _) = commit_with(&Topology::new(), |e| {
+        e.activate([8, 0, 0]).unwrap();
+    });
+    let places = t.lower_places([0, 0, 0]);
+    assert_eq!(places.len(), 16 * 16 * 16);
+    assert_eq!(places[1], crate::tree::Place::Child);
+    assert_eq!(places.iter().filter(|p| **p != crate::tree::Place::Empty).count(), 1);
+}
+
 #[test]
 fn leaf_voxels_follow_the_order_of_a_leafs_values() {
     let (t, _) = commit_with(&Topology::new(), |e| {

@@ -52,3 +52,38 @@ fn the_room_a_source_is_read_into_grows_no_further_than_it_may_give() {
     .unwrap();
     assert_eq!(bytes, [1, 1, 1, 2, 2, 2]);
 }
+
+/// Room is grown by doubling to the most a source may give, never past it, and not while
+/// the bytes read fit; an error but an interruption ends the read.
+#[test]
+fn the_room_bytes_are_read_into_doubles_to_the_most() {
+    let parts = |n: usize| Parts((0..n).map(|_| Ok(vec![5; 30])).collect());
+    let bytes = read_most(parts(10), 0, 300).unwrap();
+    assert_eq!((bytes.len(), bytes.capacity()), (300, 300));
+    let bytes = read_most(parts(3), 0, 1000).unwrap();
+    assert_eq!((bytes.len(), bytes.capacity()), (90, 120));
+    let bytes = read_most(parts(2), 60, 1000).unwrap();
+    assert_eq!((bytes.len(), bytes.capacity()), (60, 60));
+    let mut source = parts(1);
+    source.0.push(Err(std::io::ErrorKind::Other));
+    source.0.push(Ok(vec![5; 30]));
+    assert_eq!(read_most(source, 0, 100).map_err(|e| e.kind()), Err(std::io::ErrorKind::Other));
+}
+
+/// Blocks are added only once those held are full.
+#[test]
+fn blocks_are_added_once_those_held_are_full() {
+    let mut blocks = vec![Block::new_zeroed(); 1];
+    assert_eq!(fill(&mut Parts(vec![Ok(vec![3; 16])]), &mut blocks, 5).unwrap(), 16);
+    assert_eq!(blocks.len(), 1);
+}
+
+/// Room is given back where a source grew it past the bytes, not for the block more a
+/// file's own room holds.
+#[test]
+fn room_grown_past_the_bytes_is_given_back() {
+    assert!(!grown_past(8, 9));
+    assert!(!grown_past(5, 5));
+    assert!(grown_past(5, 8));
+    assert!(grown_past(1, 3));
+}

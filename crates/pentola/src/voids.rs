@@ -87,7 +87,9 @@ fn enclosed(
 /// void of the background alone among them, as a cavity whose walls are leaves holding no
 /// voxel outside the solid.
 fn background(labels: &Labels, found: &mut BTreeMap<u32, Found>) {
-    let voxel = |c: i64| i32::try_from(c).unwrap_or(if c < 0 { i32::MIN } else { i32::MAX });
+    let voxel = |c: i64| {
+        i32::try_from(c.clamp(i64::from(i32::MIN), i64::from(i32::MAX))).unwrap_or_default()
+    };
     for (lo, hi, l) in labels.empty_regions() {
         let count = (0..3)
             .fold(1_u64, |n, k| n.saturating_mul(u64::try_from(hi[k] - lo[k] + 1).unwrap_or(0)));

@@ -438,3 +438,6 @@ pub(crate) fn signs(
     }
     Ok(grid.into_parts().1)
 }
+
+#[cfg(test)]
+mod tests;

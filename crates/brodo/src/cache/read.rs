@@ -427,7 +427,8 @@ pub(crate) fn whole_blocks(length: u64) -> Result<(), CacheError> {
 fn fill(source: &mut impl Read, blocks: &mut Vec<Block>, most: usize) -> std::io::Result<usize> {
     let mut filled = 0_usize;
     loop {
-        if filled == blocks.len() * BLOCK && blocks.len() < most {
+        if filled == blocks.len() * BLOCK {
+            // At `most` blocks this resizes to the length they have.
             blocks.resize((blocks.len() * 2).clamp(1, most), Block::new_zeroed());
         }
         let Some(free) = blocks.as_mut_bytes().get_mut(filled..) else { return Ok(filled) };
@@ -438,6 +439,13 @@ fn fill(source: &mut impl Read, blocks: &mut Vec<Block>, most: usize) -> std::io
             Err(e) => return Err(e),
         }
     }
+}
+
+/// Whether room of `capacity` blocks holding `len` was grown past them, by a source holding
+/// more than it reported, and is given back: the block more a file's room holds is not
+/// worth copying the file for.
+fn grown_past(len: usize, capacity: usize) -> bool {
+    capacity - len > 1
 }
 
 /// Reads and checks a cache file of at most `limits.bytes` bytes; a longer one is refused by
@@ -467,9 +475,7 @@ pub fn read(path: &Path, limits: &Limits) -> Result<CacheFile, CacheError> {
     }
     whole_blocks(read)?;
     blocks.truncate(filled / BLOCK);
-    // Room grown past the bytes, by a source holding more than it reported, is given back;
-    // the block more a file's room holds is not worth copying the file for.
-    if blocks.capacity() - blocks.len() > blocks.len() / 4 {
+    if grown_past(blocks.len(), blocks.capacity()) {
         blocks.shrink_to_fit();
     }
     let index = index(blocks.as_bytes())?;

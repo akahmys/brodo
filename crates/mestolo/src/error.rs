@@ -192,7 +192,7 @@ fn axis_name(axis: Axis) -> &'static str {
     }
 }
 
-/// Each grid as `"name" (type)`, joined by commas.
+/// Each grid as `"name"`, joined by commas.
 fn names(grids: &[String]) -> String {
     grids.iter().map(|name| format!("{name:?}")).collect::<Vec<_>>().join(", ")
 }

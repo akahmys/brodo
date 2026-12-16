@@ -419,6 +419,18 @@ pub fn write(
     Ok(())
 }
 
+/// The hidden file's name for a file named `name`: `.`, the name and `suffix`, or `suffix`
+/// alone where that would be longer than a name may be.
+fn hidden_name(name: &std::ffi::OsStr, suffix: &str) -> std::ffi::OsString {
+    let mut hidden = std::ffi::OsString::new();
+    if 1 + name.len() + suffix.len() <= NAME_MAX {
+        hidden.push(".");
+        hidden.push(name);
+    }
+    hidden.push(suffix);
+    hidden
+}
+
 /// A hidden file beside a path, being written to replace it as `write` states: removed
 /// when dropped unless renamed over the path.
 #[derive(Debug)]
@@ -438,14 +450,7 @@ impl Hidden {
         })?;
         let n = WRITES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let suffix = format!(".{}.{n}.tmp", std::process::id());
-        let mut hidden = std::ffi::OsString::from(".");
-        if 1 + name.len() + suffix.len() <= NAME_MAX {
-            hidden.push(name);
-        } else {
-            hidden.clear();
-        }
-        hidden.push(suffix);
-        let temp = path.with_file_name(hidden);
+        let temp = path.with_file_name(hidden_name(name, &suffix));
         let made = std::fs::OpenOptions::new().write(true).create_new(true).open(&temp)?;
         let file = Self { temp, path: path.to_path_buf(), renamed: false };
         Ok((file, std::io::BufWriter::new(made)))

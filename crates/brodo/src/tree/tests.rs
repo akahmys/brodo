@@ -34,6 +34,22 @@ fn an_upper_nodes_places_run_x_fastest() {
     assert!(t.upper_places([4096, 0, 0]).is_empty());
 }
 
+/// A lower node's places, x fastest, read from its masks, as pentola's `label` walks them;
+/// none where no lower node holds the voxel.
+#[test]
+fn a_lower_nodes_places_run_x_fastest() {
+    let mut t = Tree::new();
+    assert_eq!(t.activate([8, 16, 24]), Ok(Activation::Created));
+    assert_eq!(t.add_tile(TileLevel::Lower, [40, 0, 0]), Ok(()));
+    let places = t.lower_places([0, 0, 0]);
+    assert_eq!(places.len(), 16 * 16 * 16);
+    assert_eq!(places[1 + 16 * (2 + 16 * 3)], Place::Child);
+    assert_eq!(places[5], Place::Tile);
+    assert_eq!(places.iter().filter(|p| **p != Place::Empty).count(), 2);
+    assert!(t.lower_places([128, 0, 0]).is_empty());
+    assert!(t.lower_places([4096, 0, 0]).is_empty());
+}
+
 #[test]
 fn leaves_either_side_of_a_root_boundary_differ() {
     let mut t = Tree::new();

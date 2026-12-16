@@ -1284,6 +1284,9 @@ fn convert_names_a_vdbs_grids_brodo_does_not_read() {
         matches!(&refused, Err(MestoloError::NotRead(names)) if *names == unread),
         "{refused:?}"
     );
+    let names: Vec<String> = unread.iter().map(|n| format!("{n:?}")).collect();
+    let message = refused.unwrap_err().to_string();
+    assert!(message.contains(&names.join(", ")), "{message}");
     assert!(!fresh("unread.vdb").exists());
     let out = fresh("read.vdb");
     let said = run(&["convert", p, "--skip-unsupported"], &out).unwrap();

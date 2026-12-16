@@ -181,3 +181,10 @@ which `mutants.py` refuses. The owner approved, on 2026-12-16, as put to them: t
 whose margin they are, for the same reason; the three of `>` in `Walk::kinds` and
 `Walk::inside` are taken away, the comparison gone from the code, a node's empty places
 now its runs and a held pair walked once by `is_forward`.
+
+The mutation run of the files the review's fixes touched (GitHub Actions run 49750943313,
+699a3d1, 2839 mutants) missed 44. All but four are killed by new tests or taken away with
+code that decided nothing. The owner approved, on 2026-12-16, excluding as `[same]` those
+four and the one the patient run found only slower: where `Walk::inside` looks at a pair of
+held children from one side by `is_forward`, units are joined alike from either side or
+both, and the component compared is never zero.

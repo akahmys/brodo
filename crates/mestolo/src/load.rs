@@ -173,7 +173,7 @@ pub fn open(input: &Input) -> Result<Opened, MestoloError> {
         Some(FileKind::Vdb) => {
             Ok(Opened::Vdb(brodo::vdb::from_bytes(&bytes, &Options::new(VDB_UNIT, limits))?))
         }
-        Some(FileKind::Grid) => Err(MestoloError::BareGrid(path.to_path_buf())),
+        // `within` refused a source of another kind.
         _ => Err(MestoloError::UnknownKind(path.to_path_buf())),
     }
 }

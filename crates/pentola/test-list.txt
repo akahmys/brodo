@@ -19,6 +19,7 @@ lib pentola mass::tests::a_cube_s_second_moment_is_its_own
 lib pentola morphology::tests::a_dilation_is_refused_just_beyond_a_u32s_count
 lib pentola morphology::tests::a_root_tile_grows_and_shrinks_by_its_shell
 lib pentola morphology::tests::the_box_holds_every_region
+lib pentola offset::tests::an_offsets_regions_reach_as_far_as_its_values_need
 lib pentola rebuild::tests::a_points_sign_is_its_eight_voxels_mean
 lib pentola rebuild::tests::an_inward_offsets_hermite_data_is_the_smaller_boxs
 lib pentola repair::tests::a_cell_is_the_floor_held_to_an_i32
@@ -84,6 +85,7 @@ test label_reference root_regions_split_as_a_search_over_them_does
 test mass_reference a_box_s_properties_are_its_formulas
 test mass_reference a_cavity_is_one_void
 test mass_reference a_cavity_of_the_background_alone_is_a_void
+test mass_reference a_cavity_of_the_roots_background_is_a_void
 test mass_reference a_sphere_s_properties_are_its_formulas
 test mass_reference a_tile_far_from_the_origin_keeps_its_inertia
 test mass_reference a_torus_holds_its_volume_and_no_void

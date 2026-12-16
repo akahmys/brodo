@@ -264,9 +264,6 @@ fn candidates(winding: &Winding, o: &Options) -> Result<Vec<Coord>, ConvertError
             Ok::<_, ConvertError>(cells)
         })
         .try_reduce(BTreeSet::new, |mut a, mut b| {
-            if a.len() < b.len() {
-                std::mem::swap(&mut a, &mut b);
-            }
             a.append(&mut b);
             Ok(a)
         })?;
