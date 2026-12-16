@@ -11,7 +11,12 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
 - **Done**: P16 released as 3.0.0 (2026-12-16, `6816626`): brodo, colino, pentola and
   mestolo published on crates.io by the owner, tag `v3.0.0` and its GitHub release made,
   and P16's issues (33, 34, 35 and 37) closed (2026-12-17).
-- **Next**: none set; issue 36 waits for a later MAJOR (§4).
+- **Opened**: P17 (§2), by the owner on 2026-12-17, from two of §4's items: the guard's
+  `#include` line and Hermite data through pentola's operations, the second's question
+  B-034 open (§3).
+- **Next**: the owner's decision on which `#include` lines the guard lets pass, and the
+  spike answering B-034, which runs only when the owner asks (PLANNING.md §3). Issue 36
+  still waits for a later MAJOR (§4).
 
 ## 2. Milestones
 
@@ -44,10 +49,37 @@ in this file as of `53f69d5` (P0 to P9), `711cf5b` (P10), `e27fd49` (P11), `6f11
 | A fix of 2.0.0, no milestone | 2.0.1 | 2026-12-12 |
 | P16, settings as structs, a smaller manifest, writers needing no count, and 3.0.0 | 3.0.0 | 2026-12-16 |
 
+### P17 — Hermite data through pentola's operations, and the guard's `#include` line
+
+Opened by the owner on 2026-12-17, for a MINOR adding to the promises without breaking a
+user (TESTING.md V2), from two of §4's items: the gap T14's survey found before 2.0.0,
+that pentola's offsets, Booleans and shells give an SDF alone, so that their result cannot
+be meshed by Dual Contouring with its sharp edges; and `scripts/hooks/provenance_guard.py`
+blocking a spike's C++ `#include` of OpenVDB's main header, though building against the
+installed library reads none of its source.
+
+- [ ] The guard: the owner deciding which `#include` lines of OpenVDB's headers pass, in
+      which files; ADR-0044 amended, the guard, its case in `scripts/audit/selftest.py`
+      and AUDITING.md in one commit (AGENTS.md, "Changing the rules"), the check shown to
+      fire by breaking it once (TESTING.md T3); `spikes/vdbclass/REPORT.md`'s note of the
+      line added by hand left as the record of its run
+- [ ] B-034 answered by a spike, run when the owner asks, and an ADR (PLANNING.md §2, §3)
+- [ ] Hermite data through pentola's offsets, Booleans and shells as that ADR decides, a
+      reference test of each operation's result against Dual Contouring of the same shape
+      made directly, and pentola's rows of PROVENANCE.md naming what each draws on (S3)
+- [ ] The retrospective and refactoring (PLANNING.md §7)
+- [ ] Closing checks chosen by the owner (TESTING.md §2, ADR-0033)
+- [ ] Version 3.1.0 of every crate, CHANGELOG.md telling a user what is added
+      (TESTING.md V2–V4)
+
 ## 3. Open questions and spikes
 
 Each question is answered by a spike's measurement and an ADR, never in passing by an
-implementation (PLANNING.md §2). None is open.
+implementation (PLANNING.md §2).
+
+| # | Question | Opened |
+| :--- | :--- | :--- |
+| B-034 | How do Hermite data, each crossing's point and normal, follow a shape through pentola's offsets, Booleans and shells, so that Dual Contouring of the result keeps its sharp edges: which crossings an operation keeps, moves or makes, how near Dual Contouring of the same shape made directly the result comes, and at what cost beside the SDF alone? | P17 (§2), by the owner, 2026-12-17 |
 
 Questions decided "not now", each revisited only when what it names happens:
 
@@ -116,15 +148,6 @@ No spike is running.
   licences were judged by the owner on a preliminary search (ADR-0007), and again for
   crates.io, unchanged (2026-11-04); they are asked again when the form of distribution
   changes.
-- `scripts/hooks/provenance_guard.py` blocks a spike's C++ `#include` of OpenVDB's main
-  header, a path naming OpenVDB at no tag, though building against the installed library
-  reads none of its source; `spikes/vdbclass/`'s line was added by the owner by hand
-  (2026-11-06). Letting such a line pass is a change to a rule, the owner's to decide
-  (AGENTS.md, "Changing the rules"), with ADR-0044 amended and the check shown to fire.
-- A gap T14's survey found before 2.0.0 (2026-12-10) that a later MINOR adds without
-  breaking a user, the owner deciding to record it (2026-12-10): Hermite data carried
-  through pentola's offsets, Booleans and shells, so that the result of an operation can
-  be meshed by Dual Contouring with its sharp edges; the operations give an SDF alone.
 - A consideration for the future, recorded by the owner (2026-12-10), outside
   ARCHITECTURE.md §1's scope (AGENTS.md S4): transferring a grid to GPU buffers, its tree
   and its values, with the leaves an edit changes sent again rather than the whole grid.
