@@ -33,7 +33,7 @@ const EDGES: [(usize, usize); 3] = [(0, 1), (1, 2), (2, 0)];
 
 /// The mesh of the cells' `vertices` and `quads`, each quad split on its better diagonal and
 /// each vertex of a triangle with no area or of two that cross moved towards its cell's
-/// `mass` point.
+/// `mass` point; each quad's two triangles together, in the quads' order.
 pub(crate) fn repaired(mut vertices: Vec<[f64; 3]>, mass: &[[f64; 3]], quads: &[[u32; 4]]) -> Mesh {
     let mut bad = vec![false; vertices.len()];
     for pass in 0..MAX_PASSES {

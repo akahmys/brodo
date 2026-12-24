@@ -738,8 +738,10 @@ Dual Contouring, offsets and shells, and mass properties (§8.3 to §8.7).
   its cell's mass point, a bounded number of times. Where a vertex lies, how far it is
   moved and that none are left crossing are not promised; a cell the surface passes
   through twice has one vertex, so the mesh need not be a manifold there.
-- The groups are not carried. Refused: metadata brodo refuses, and a transform not one
-  voxel size along each axis and a translation; the metadata's `extra` is not read.
+- Both triangles of a crossed edge are in its crossing's group, repaired or not, and the
+  mesh has the set's group names; when every crossing is in group 0, it has neither.
+- Refused: metadata brodo refuses, and a transform not one voxel size along each axis and a
+  translation; the metadata's `extra` is not read.
 
 ### 8.6 Offsets, openings, closings and shells (ADR-0064)
 

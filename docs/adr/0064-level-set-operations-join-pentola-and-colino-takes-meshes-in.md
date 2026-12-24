@@ -242,3 +242,15 @@ no subnormal, which a reader may flush to zero. Only a value whose distance roun
 changes, and only where the offset's own distance does not absorb it. A shell takes the
 same distance, so that a voxel inside by more than the layer whose values it keeps, with
 the mesh through its centre, is below zero too.
+
+## Amendment: Dual Contouring carries groups (2026-12-24)
+
+Issue 41, approved by the owner, reported that `dual_contour` dropped the group Hermite
+data hold for each crossing, so that a user who names faces could not tell which triangles
+are whose, though colino's `Mesh` holds a group for each triangle. The owner chose that
+both triangles of a crossed edge take its crossing's group, and the mesh the set's names,
+in place of §8.5's groups not carried. The repair moves vertices and may split a quad on
+its other diagonal, but keeps each quad's two triangles together and in order, so it
+changes no group. A set whose crossings are all in group 0 gives neither groups nor names,
+even where its table names some, as colino's readers give a mesh with no named triangle.
+The signature is the same and no vertex or triangle changes, so it is a MINOR's.

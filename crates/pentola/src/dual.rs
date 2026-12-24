@@ -11,7 +11,8 @@
 //! singular value below 0.1 of the largest, as Ju et al. truncate). A vertex whose planes
 //! it meets within `RELAXED_RMS`, root mean square, stays up to `RELAXED_LIMIT` outside its
 //! cell, so that a sharp corner the lattice does not hold is kept; any other is clamped to
-//! its cell. Each crossed edge's four cells make a quad, split and repaired in `repair`.
+//! its cell. Each crossed edge's four cells make a quad, split and repaired in `repair`, its
+//! crossing's group given to both its triangles.
 
 use std::collections::BTreeMap;
 
@@ -56,8 +57,10 @@ type Samples = BTreeMap<Coord, Vec<Sample>>;
 /// cell's mass point, the mean of its crossings, a bounded number of times. Where a vertex
 /// lies in or near its cell, how far the repair moves it, and that no two triangles are
 /// left crossing are not promised. A cell the surface passes through twice has one vertex,
-/// so the mesh, closed, need not be a manifold there. The crossings' groups are not
-/// carried.
+/// so the mesh, closed, need not be a manifold there.
+///
+/// Both triangles of a crossed edge are in its crossing's group, and the mesh has the set's
+/// group names; when every crossing is in group 0, it has neither groups nor names.
 ///
 /// Refused as `Meta` when [`GridMeta::check`] refuses the metadata, as `Transform` when
 /// the transform is not one positive, finite voxel size along each axis and a finite
@@ -66,23 +69,31 @@ type Samples = BTreeMap<Coord, Vec<Sample>>;
 pub fn dual_contour(set: &Hermite, meta: &GridMeta) -> Result<Mesh, SdfError> {
     meta.check()?;
     voxel_size(meta)?;
-    let Cells { vertices, mass, quads } = cells(set)?;
+    let Cells { vertices, mass, quads, groups } = cells(set)?;
     let mesh = repaired(vertices, &mass, &quads);
     let vertices = mesh.vertices.into_iter().map(|p| world(&meta.transform, p)).collect();
-    Ok(Mesh::new(vertices, mesh.triangles).with_unit(Some(meta.unit.clone())))
+    let mesh = Mesh::new(vertices, mesh.triangles).with_unit(Some(meta.unit.clone()));
+    if groups.iter().all(|&g| g == 0) {
+        return Ok(mesh);
+    }
+    // `repaired` gives each quad's two triangles together, in the quads' order.
+    let groups = groups.into_iter().flat_map(|g| [g, g]).collect();
+    Ok(mesh.with_groups(groups, set.group_names().to_vec()))
 }
 
 /// The dual cells of Hermite data in lattice indices: each cell's vertex and its
-/// crossings' mass point, in the cells' order, and each crossed edge's quad of them.
+/// crossings' mass point, in the cells' order, and each crossed edge's quad of them and its
+/// crossing's group.
 struct Cells {
     vertices: Vec<[f64; 3]>,
     mass: Vec<[f64; 3]>,
     quads: Vec<[u32; 4]>,
+    groups: Vec<u32>,
 }
 
 /// The dual cells of `set`.
 fn cells(set: &Hermite) -> Result<Cells, SdfError> {
-    let (samples, raw) = crossings(set)?;
+    let (samples, raw, groups) = crossings(set)?;
     let mut indices: BTreeMap<Coord, u32> = BTreeMap::new();
     let mut vertices = Vec::with_capacity(samples.len());
     let mut mass = Vec::with_capacity(samples.len());
@@ -99,15 +110,16 @@ fn cells(set: &Hermite) -> Result<Cells, SdfError> {
         // Every cell of a quad was given the quad's crossing, so has a vertex.
         quads.push(quad.map(|cell| indices.get(&cell).copied().unwrap_or(0)));
     }
-    Ok(Cells { vertices, mass, quads })
+    Ok(Cells { vertices, mass, quads, groups })
 }
 
 /// Each crossing given to its four cells, relative to each cell's lowest corner, and each
-/// crossed edge's quad.
-fn crossings(set: &Hermite) -> Result<(Samples, Vec<Quad>), SdfError> {
+/// crossed edge's quad and its crossing's group.
+fn crossings(set: &Hermite) -> Result<(Samples, Vec<Quad>, Vec<u32>), SdfError> {
     let t = set.topology();
     let mut samples = Samples::new();
     let mut quads = Vec::new();
+    let mut groups = Vec::new();
     for n in t.leaf_numbers() {
         let signs = set.signs().leaf(t, n)?;
         for (axis, a) in Axis::ALL.into_iter().enumerate() {
@@ -122,10 +134,11 @@ fn crossings(set: &Hermite) -> Result<(Samples, Vec<Quad>), SdfError> {
                     samples.entry(cell).or_default().push((place, c.normal.map(f64::from)));
                 }
                 quads.push(quad);
+                groups.push(c.group);
             }
         }
     }
-    Ok((samples, quads))
+    Ok((samples, quads, groups))
 }
 
 /// The four cells around the edge from point `v` along `axis`, by their lowest corners,

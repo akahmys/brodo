@@ -188,3 +188,12 @@ code that decided nothing. The owner approved, on 2026-12-16, excluding as `[sam
 four and the one the patient run found only slower: where `Walk::inside` looks at a pair of
 held children from one side by `is_forward`, units are joined alike from either side or
 both, and the component compared is never zero.
+
+## Amendment: an exclusion's line follows its mutant
+
+2026-12-24. The exclusion of `+` in the angle `rotate` (`dual.rs`) finds names its line,
+since a `+` at the same column of a later line, in the eigenvectors' turn, is no equivalent
+and must stay in the run; no pattern without the line tells the two apart. The changes of
+issues 41 and 40 put lines above it, so that it matched no mutant, which `mutants.py`
+refuses. The owner approved, on 2026-12-24, that its line follow the same mutant with each
+of the two; `rotate` and the reason are unchanged.

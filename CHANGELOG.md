@@ -6,6 +6,13 @@ are recorded here when they change (V6).
 
 ## Unreleased
 
+### Added
+
+- pentola's `dual_contour` gives both triangles of each crossed edge its crossing's group,
+  and the mesh the set's group names, so that a mesh's named faces are found again on its
+  Dual Contouring mesh (issue 41; ADR-0064's second amendment of 2026-12-24). A set whose
+  crossings are all in group 0 gives the mesh it gave.
+
 ### Fixed
 
 - pentola's `offset` keeps a voxel inside whose centre the surface's mesh passes through:

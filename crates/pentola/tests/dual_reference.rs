@@ -1,11 +1,15 @@
 //! Reference tests for Dual Contouring (ARCHITECTURE.md §8.5): its mesh against the shapes
 //! colino's Hermite data was made from, the repair against a test of every pair of
-//! triangles, and each refusal.
+//! triangles, each triangle's group against its crossing's, and each refusal.
 
 #[path = "../../colino/tests/common/mod.rs"]
 mod common;
 mod meshes;
 
+use std::collections::{BTreeMap, BTreeSet};
+
+use brodo::hermite::Hermite;
+use brodo::tree::{Axis, Coord};
 use colino::convert::{Options, convert};
 use colino::hermite::hermite;
 use colino::mesh::Mesh;
@@ -215,6 +219,104 @@ fn the_repair_leaves_sharp_tetrahedra_no_crossing_triangles() -> Result {
         assert_eq!(crossing_pairs(&m), 0, "{p:?}");
         assert!(closed(&m), "{p:?}");
     }
+    Ok(())
+}
+
+/// The groups of `m`'s triangles by the crossed edge each goes round, found from its
+/// corners' cells alone: a vertex for each cell around a crossed edge, in the cells' order,
+/// and three of an edge's four cells telling which edge. None when a triangle goes round no
+/// crossed edge.
+fn groups_by_edge(set: &Hermite, m: &Mesh) -> Result<Option<Vec<u32>>> {
+    let t = set.topology();
+    let mut edges = BTreeMap::new();
+    let mut cells = BTreeSet::new();
+    for n in t.leaf_numbers() {
+        for (axis, a) in Axis::ALL.into_iter().enumerate() {
+            for (i, v) in t.leaf_voxels(n)?.enumerate() {
+                let Some(c) = set.crossings().get(n, a, i) else { continue };
+                edges.insert((axis, v), c.group);
+                let (j, k) = ((axis + 1) % 3, (axis + 2) % 3);
+                for (dj, dk) in [(0, 0), (0, 1), (1, 0), (1, 1)] {
+                    let mut cell = v;
+                    cell[j] -= dj;
+                    cell[k] -= dk;
+                    cells.insert(cell);
+                }
+            }
+        }
+    }
+    let cells: Vec<Coord> = cells.into_iter().collect();
+    assert_eq!(cells.len(), m.vertices.len());
+    let group = |t: &[u32; 3]| {
+        let c = t.map(|i| cells[i as usize]);
+        let top = [0, 1, 2].map(|k| c[0][k].max(c[1][k]).max(c[2][k]));
+        let axis = (0..3).find(|&k| c.iter().all(|c| c[k] == top[k]))?;
+        edges.get(&(axis, top)).copied()
+    };
+    Ok(m.triangles.iter().map(group).collect())
+}
+
+/// `m` with its triangles in the groups `groups`, named `""`, `face 1`, `face 2` and on.
+fn grouped(m: Mesh, groups: Vec<u32>) -> Mesh {
+    let most = groups.iter().copied().max().unwrap_or(0);
+    let names = (0..=most).map(|g| if g == 0 { String::new() } else { format!("face {g}") });
+    m.with_groups(groups, names.collect())
+}
+
+/// Each triangle of a box whose faces are named is in the group of the face it lies on, by
+/// its normal, and the mesh has the set's names; one face left unnamed stays in group 0.
+#[test]
+fn a_boxs_triangles_are_in_their_faces_groups() -> Result {
+    let groups: Vec<u32> = (0..12).map(|t| t / 2).collect();
+    for turned in [IDENTITY, turn(0.5, 0.3)] {
+        let b = grouped(cuboid([-4.3, -2.7, -3.2], [5.6, 3.1, 2.45], turned), groups.clone());
+        let normal = |m: &Mesh, t: usize| {
+            let [a, b, c] = m.triangles[t].map(|i| m.vertices[i as usize]);
+            let (u, v) = ([0, 1, 2].map(|k| b[k] - a[k]), [0, 1, 2].map(|k| c[k] - a[k]));
+            let n =
+                [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+            let l = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt();
+            n.map(|x| x / l)
+        };
+        let m = contoured(&b, 1.0)?;
+        assert_eq!(m.check_groups(), Ok(()));
+        assert_eq!(m.group_names, b.group_names);
+        assert_eq!(m.groups.len(), m.triangles.len());
+        for t in 0..m.triangles.len() {
+            let n = normal(&m, t);
+            let face = (0..12).step_by(2).find(|&f| {
+                let of = normal(&b, f);
+                n[0] * of[0] + n[1] * of[1] + n[2] * of[2] > 0.999
+            });
+            assert_eq!(face.map(|f| b.group(f)), Some(m.group(t)), "triangle {t}, normal {n:?}");
+        }
+    }
+    Ok(())
+}
+
+/// The repair moves vertices and may split a quad the other way, but leaves each triangle
+/// with its crossing's group: the wedge the repair moves, each of its faces a group.
+#[test]
+fn a_repaired_meshs_triangles_keep_their_crossings_groups() -> Result {
+    let p = [[-4.0, -4.0, -4.0], [4.0, -3.0, -4.0], [0.0, 4.0, -4.0], [0.3, 0.2, 4.0]];
+    let wedge = grouped(tetrahedron(p), vec![1, 2, 3, 4]);
+    let converted = convert(&wedge, &Options::new(1.0).with_unit(Some("mm".to_owned())))?;
+    let produced = hermite(&wedge, &converted)?;
+    let m = dual_contour(&produced.set, &produced.meta)?;
+    assert_eq!(Some(m.groups.clone()), groups_by_edge(&produced.set, &m)?);
+    assert_eq!(m.groups.iter().copied().collect::<BTreeSet<_>>(), BTreeSet::from([1, 2, 3, 4]));
+    Ok(())
+}
+
+/// A set whose crossings are all in group 0 gives a mesh with no groups and no names,
+/// whether or not the set names others.
+#[test]
+fn a_set_in_group_0_gives_no_groups() -> Result {
+    let b = cuboid([-2.3, -2.2, -2.1], [2.4, 2.6, 2.7], IDENTITY);
+    let named = b.clone().with_groups(vec![0; 12], vec![String::new(), "unused".to_owned()]);
+    let (plain, named) = (contoured(&b, 1.0)?, contoured(&named, 1.0)?);
+    assert!(plain.groups.is_empty() && plain.group_names.is_empty());
+    assert_eq!(plain, named);
     Ok(())
 }
 
