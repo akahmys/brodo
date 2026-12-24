@@ -22,6 +22,11 @@ Read: every string in the call's input, of each tool `.claude/settings.json` sen
 the reading tools, Bash, and every MCP tool, a terminal's command and a browser's URL among
 them. A name without a `/`, `:` or `=` before it passes; the rule binds regardless.
 
+A spike's C++ may include OpenVDB's main header, to call the installed library: a line that
+is that `#include` in angle brackets and nothing else passes in what Claude Code's Write or
+Edit puts in a C++ file under `spikes/`, and nowhere else (ADR-0044). What a compiler then
+prints of the header, no name shows: S1 binds, and nothing here checks it.
+
 With `--check`, the audit's: fails unless the local list exists and names a project.
 With `--scan`, the audit's too: fails where a name of the local list is in a text file git
 would commit, a text blob of the history or a commit message, matched without regard to
@@ -43,6 +48,12 @@ BUILT_IN = ("openvdb", "openfoam")
 # OpenVDB's first release under Apache-2.0 (ADR-0044).
 OPENVDB_FROM = 12
 TAG = re.compile(r"v(\d+)\.\d+\.\d+")
+# The one line a spike's C++ names OpenVDB by, and where it passes: the fields of the tools
+# that write a file, and the files' suffixes (ADR-0044).
+INCLUDE = re.compile(
+    r"^[ \t]*#[ \t]*include[ \t]*<{0}/{0}\.h>[ \t]*$".format(BUILT_IN[0]), re.MULTILINE)
+WRITTEN = {"Write": ("content",), "Edit": ("old_string", "new_string")}
+CPP = (".cpp", ".cc", ".h", ".hpp")
 # What ends a path: white space, a quote, or a shell's punctuation, so that a tagged
 # directory followed by `;` or `)` in a command is still that directory (ADR-0044).
 ENDS = " \t\n'\"();,&|<>`"
@@ -111,6 +122,19 @@ def strings(value: object) -> list[str]:
     return []
 
 
+def without_includes(payload: dict) -> object:
+    """A call's input, less the `INCLUDE` lines written to a spike's C++."""
+    args = payload.get("tool_input", {})
+    fields = WRITTEN.get(payload.get("tool_name", ""), ())
+    if not fields or not isinstance(args, dict):
+        return args
+    path = Path(str(args.get("file_path", ""))).resolve()
+    if not path.is_relative_to(ROOT / "spikes") or path.suffix not in CPP:
+        return args
+    return {k: INCLUDE.sub("", v) if k in fields and isinstance(v, str) else v
+            for k, v in args.items()}
+
+
 def check() -> int:
     names = local_names()
     if names:
@@ -166,7 +190,10 @@ def main() -> int:
         return scan()
     antigravity = sys.argv[1:] == ["--antigravity"]
     payload = json.load(sys.stdin)
-    tool_args = payload.get("toolCall", {}).get("args", {}) if antigravity else payload.get("tool_input", {})
+    if antigravity:
+        tool_args = payload.get("toolCall", {}).get("args", {})
+    else:
+        tool_args = without_includes(payload)
     pattern = forbidden()
     for text in strings(tool_args):
         match = next((m for m in pattern.finditer(text) if not relicensed(m, text, pattern)), None)

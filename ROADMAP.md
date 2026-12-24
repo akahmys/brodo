@@ -29,8 +29,10 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   `pentola::solid::Solid` made as the owner decided. With it `opening` and `closing`, given
   Hermite data, mended for a radius below about a third of a voxel, where they were wrong by
   up to about a voxel, in 3.0.0 too.
-- **Next**: waiting for the owner, which `#include` lines the guard lets pass; then the
-  retrospective and the closing checks. Issue 36 still waits for a later MAJOR (§4).
+- **The guard's `#include` line** (2026-12-25): the one of OpenVDB's main header passes in a
+  spike's C++, as the owner decided (ADR-0044's amendment of that day).
+- **Next**: the retrospective and refactoring, then the closing checks the owner chooses.
+  Issue 36 still waits for a later MAJOR (§4).
 
 ## 2. Milestones
 
@@ -85,7 +87,7 @@ found against 3.0.0, each labelled `owner-approved` by the owner, checked that d
       nearest point bounded by a distance, public, and taken by offsets and shells, after
       issue 40, which settles the mesh searched; the owner decided its API on 2026-12-25. It
       bears on B-034
-- [ ] The guard: the owner deciding which `#include` lines of OpenVDB's headers pass, in
+- [x] The guard: the owner deciding which `#include` lines of OpenVDB's headers pass, in
       which files; ADR-0044 amended, the guard, its case in `scripts/audit/selftest.py`
       and AUDITING.md in one commit (AGENTS.md, "Changing the rules"), the check shown to
       fire by breaking it once (TESTING.md T3); `spikes/vdbclass/REPORT.md`'s note of the

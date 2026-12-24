@@ -91,6 +91,11 @@ def hook_call(command: str) -> str:
     return json.dumps({"tool_name": "Bash", "tool_input": {"command": command}})
 
 
+def written(path: str, content: str) -> str:
+    return json.dumps({"tool_name": "Write", "tool_input": {
+        "file_path": str(COPY / path), "content": content}})
+
+
 def clippy_finding(lint: str) -> str:
     return json.dumps({"reason": "compiler-message", "message": {
         "code": {"code": lint}, "level": "warning", "message": "selftest",
@@ -101,6 +106,10 @@ def clippy_finding(lint: str) -> str:
 
 # The scheme a forbidden source's path takes, built so that this file names none.
 FORBIDDEN_PATH = "/src/" + "open" + "foam/src/main.C"
+# The line a spike's C++ includes OpenVDB's main header by, built so too, and a file of it.
+VDB = "open" + "vdb"
+INCLUDE = f"#include <{VDB}/{VDB}.h>\n"
+SPIKE = "spikes/selftest/oracle.cpp"
 LIB = "crates/brodo/src/lib.rs"
 
 # (name, command, its standard input as it is, its standard input with the defect, the
@@ -146,6 +155,18 @@ CASES: list[Case] = [
     ("provenance_guard.py: a forbidden source's path",
      [PY, "scripts/hooks/provenance_guard.py"], hook_call("ls crates"),
      hook_call("cat " + FORBIDDEN_PATH), lambda: None, 2),
+    ("provenance_guard.py: the main header's include outside a spike",
+     [PY, "scripts/hooks/provenance_guard.py"], written(SPIKE, INCLUDE),
+     written("spikes/../crates/brodo/oracle.cpp", INCLUDE), lambda: None, 2),
+    ("provenance_guard.py: the main header's include in no C++",
+     [PY, "scripts/hooks/provenance_guard.py"], written(SPIKE, INCLUDE),
+     written("spikes/selftest/REPORT.md", INCLUDE), lambda: None, 2),
+    ("provenance_guard.py: text after the main header's include",
+     [PY, "scripts/hooks/provenance_guard.py"], written(SPIKE, INCLUDE + "int x;\n"),
+     written(SPIKE, INCLUDE.strip() + f" // /src/{VDB}/a.cc\n"), lambda: None, 2),
+    ("provenance_guard.py: the main header's include in a shell's command",
+     [PY, "scripts/hooks/provenance_guard.py"], written(SPIKE, INCLUDE),
+     hook_call(f"cat > {SPIKE} <<X\n{INCLUDE}X"), lambda: None, 2),
     ("pre-push: a push with a change not committed",
      ["sh", "scripts/hooks/pre-push", "origin"], "@PUSH@", None,
      append("selftest-untracked.txt", "selftest\n"), 1),

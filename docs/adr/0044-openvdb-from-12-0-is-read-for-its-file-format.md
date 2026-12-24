@@ -119,3 +119,33 @@ The review of the whole repository found `spikes/vdb/REPORT.md` counting 27 file
 `v14.0.0` where PROVENANCE.md, which the report names for the list, records 26, as it did
 when the row was written (5baff74); no other record lists them. The owner decided, on
 2026-11-02, that the report's count was wrong, and it was set to 26.
+
+## Amendment: a spike's C++ includes the main header
+
+- **Date**: 2026-12-25
+
+Spikes that called the installed library, as `spikes/vdbvec/` and `spikes/vdbclass/` did,
+had the line including OpenVDB's main header added by the owner by hand: the header's name
+is its directory's, so that the line holds a path naming OpenVDB, though writing it reads
+nothing. The owner decided, on 2026-12-25:
+
+- `scripts/hooks/provenance_guard.py` lets that one line through, in angle brackets and
+  alone on its line, in what Claude Code's Write or Edit puts in a C++ file (`.cpp`, `.cc`,
+  `.h`, `.hpp`) under `spikes/`, a path that climbs resolved first. The rest of the text is
+  read as before. Any other file, tool or form of the line stays blocked, Antigravity's
+  tools and a shell's command among them.
+- Including a header is not reading it, and S1 is unchanged: what a compiler prints of a
+  header, preprocessed or in an error, is OpenVDB's source, read only at a tag from
+  `v12.0.0` on, for the format, and recorded. Nothing checks that.
+- The guard and its self-test build the name from parts, so that the guard does not block
+  their own writing; that is for them alone, not a way past it.
+
+The other headers' lines, `io/File.h`'s among them, name no path by the guard's reading and
+passed before this change too, tried on 2026-12-25, though `spikes/vdbvec/REPORT.md` says
+that one was blocked; the report is left as the record of its run.
+
+Shown to fire on sixteen sample calls: before, the line was blocked wherever it stood;
+after, writing, adding and removing it in a spike's C++ pass, and the twelve that should be
+blocked are. With each condition loosened in a copy, the directory, the suffix, the line's
+end and the path's resolving, the calls it holds back passed. Four cases of
+`scripts/audit/selftest.py` hold it.

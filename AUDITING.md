@@ -109,8 +109,11 @@ name after a `/`, or after a `:` or `=` joining a path (`<tag>:<name>/…`, `--d
 OpenVDB passes where a path or URL names a tag from `v12.0.0` on, a segment `vX.Y.Z` among
 the two after its name or a directory `openvdb-vX.Y.Z`, the repository's own directories
 under it included; a path that climbs with `..` is judged segment by segment, and a path
-ends at white space, a quote or a shell's punctuation (ADR-0044). Nothing backs it up:
-what was read leaves no trace in the tree.
+ends at white space, a quote or a shell's punctuation (ADR-0044). The line that includes
+OpenVDB's main header passes in what Claude Code's Write or Edit puts in a C++ file under
+`spikes/`, alone on its line and in angle brackets, and nowhere else. Nothing backs it up:
+what was read leaves no trace in the tree, and what a compiler prints of a header is seen
+by no check.
 
 Install the hooks once per clone:
 
