@@ -13,10 +13,11 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   and P16's issues (33, 34, 35 and 37) closed (2026-12-17).
 - **Opened**: P17 (§2), by the owner on 2026-12-17, from two of §4's items: the guard's
   `#include` line and Hermite data through pentola's operations, the second's question
-  B-034 open (§3).
-- **Next**: the owner's decision on which `#include` lines the guard lets pass, and the
-  spike answering B-034, which runs only when the owner asks (PLANNING.md §3). Issue 36
-  still waits for a later MAJOR (§4).
+  B-034 open (§3); issues 38 to 41 joined it on 2026-12-24, by the owner.
+- **Next**: issue 38, a fix; then issues 41, 40 and 39, in that order, the last two
+  needing the owner's decision first (§2). Also waiting for the owner: which `#include`
+  lines the guard lets pass, and the spike answering B-034, which runs only when the
+  owner asks (PLANNING.md §3). Issue 36 still waits for a later MAJOR (§4).
 
 ## 2. Milestones
 
@@ -56,8 +57,21 @@ user (TESTING.md V2), from two of §4's items: the gap T14's survey found before
 that pentola's offsets, Booleans and shells give an SDF alone, so that their result cannot
 be meshed by Dual Contouring with its sharp edges; and `scripts/hooks/provenance_guard.py`
 blocking a spike's C++ `#include` of OpenVDB's main header, though building against the
-installed library reads none of its source.
+installed library reads none of its source. On 2026-12-24 the owner added four issues
+found against 3.0.0, each labelled `owner-approved` by the owner, checked that day
+(AGENTS.md S5); their figures are the reporter's, measured by nothing here.
 
+- [ ] [Issue 38](https://github.com/akahmys/brodo/issues/38), a fix: a voxel inside by the
+      SDF whose centre lies on the surface's mesh stays inside when offset by 0
+- [ ] [Issue 41](https://github.com/akahmys/brodo/issues/41): Dual Contouring carries each
+      crossing's group, and the groups' names, to its triangles
+- [ ] [Issue 40](https://github.com/akahmys/brodo/issues/40): Dual Contouring without its
+      repair, and offsets, shells and the area measured from that mesh; the owner deciding
+      first whether a MINOR may change the bits offsets and shells give
+- [ ] [Issue 39](https://github.com/akahmys/brodo/issues/39): the search for a surface's
+      nearest point bounded by a distance, public, and taken by offsets and shells, after
+      issue 40, which settles the mesh searched; the owner deciding its API first. It
+      bears on B-034
 - [ ] The guard: the owner deciding which `#include` lines of OpenVDB's headers pass, in
       which files; ADR-0044 amended, the guard, its case in `scripts/audit/selftest.py`
       and AUDITING.md in one commit (AGENTS.md, "Changing the rules"), the check shown to
