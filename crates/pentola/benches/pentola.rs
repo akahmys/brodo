@@ -26,6 +26,7 @@ use pentola::mass::mass_properties;
 use pentola::morphology::{Morphology, dilate, erode};
 use pentola::offset::{Options as Offset, offset, opening, shell};
 use pentola::sdf::Sdf;
+use pentola::solid::Solid;
 use pentola::voids::voids;
 
 #[path = "../../brodo/benches/harness/mod.rs"]
@@ -153,6 +154,8 @@ struct Data {
     converted: Converted,
     sdf: Sdf,
     moved: Sdf,
+    ball: Solid,
+    beside: Solid,
     hermite: Produced,
     hollow: Sdf,
 }
@@ -164,15 +167,19 @@ impl Data {
         let f = sphere_field(&t)?;
         let ball = sphere(5, 50.0);
         let converted = convert(&ball, &Options::new(1.0))?;
-        let hermite = hermite(&ball, &converted)?;
+        let data = hermite(&ball, &converted)?;
         let sdf = Sdf::from_converted(converted.clone())?;
         let mut shifted = sphere(5, 50.0);
         for v in &mut shifted.vertices {
             v[0] += 50.0;
         }
-        let moved = Sdf::from_converted(convert(&shifted, &Options::new(1.0))?)?;
-        let hollow = shell(sdf.clone(), Some(&hermite.set), 4.0, &Offset::new())?;
-        Ok(Self { t, f, converted, sdf, moved, hermite, hollow })
+        let moved = convert(&shifted, &Options::new(1.0))?;
+        let set = hermite(&shifted, &moved)?.set;
+        let moved = Sdf::from_converted(moved)?;
+        let beside = Solid::from_parts(moved.clone(), set);
+        let ball = Solid::from_parts(sdf.clone(), data.set.clone());
+        let hollow = shell(sdf.clone(), Some(&data.set), 4.0, &Offset::new())?;
+        Ok(Self { t, f, converted, sdf, moved, ball, beside, hermite: data, hollow })
     }
 
     /// The moved analysis and morphology items (ADR-0063).
@@ -310,6 +317,34 @@ impl Data {
                 Box::new(|| Ok(mass_properties(&self.sdf, Some(&self.hermite.set))?.volume)),
             ),
             repeated("voids_shell_r50", 1, Box::new(|| Ok(voids(&self.hollow)?.len() as f64))),
+        ]
+        .into_iter()
+        .chain(self.solid_items())
+        .collect()
+    }
+
+    /// The items giving a result's Hermite data too, each timing the clone of its first
+    /// operand.
+    fn solid_items(&self) -> Vec<Item<'_>> {
+        let crossings = |s: Solid| s.hermite().crossings().len() as f64;
+        vec![
+            repeated(
+                "solid_union_spheres_r50",
+                1,
+                Box::new(move || {
+                    Ok(crossings(self.ball.clone().union(&self.beside, &Join::new())?))
+                }),
+            ),
+            repeated(
+                "solid_offset_sphere_r50",
+                1,
+                Box::new(move || Ok(crossings(self.ball.clone().offset(4.0, &Offset::new())?))),
+            ),
+            repeated(
+                "solid_shell_sphere_r50",
+                1,
+                Box::new(move || Ok(crossings(self.ball.clone().shell(4.0, &Offset::new())?))),
+            ),
         ]
     }
 }

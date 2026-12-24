@@ -16,8 +16,10 @@ says what each gives.
   (`csg`); Hermite data's surface by Dual Contouring, its sharp edges kept
   (`dual_contour`), repaired or, by `dual_contour_with`, not; and offsets, openings, closings and shells, by the distance to that surface
   when Hermite data is given and to the surface nets otherwise, or to a mesh of your own (`offset`), and the search for a
-  mesh's nearest point they use (`nearest`); its volume,
-  centroid, inertia and area (`mass`), and its closed voids (`voids`).
+  mesh's nearest point they use (`nearest`); an SDF and its Hermite data taken through
+  Booleans, offsets, openings, closings and shells together, sharp edges and named faces
+  kept (`solid`); its volume, centroid, inertia and area (`mass`), and its closed voids
+  (`voids`).
 - **The topology report** (`report`): of a mesh and its conversion, the components,
   tunnels and cavities of the solid and of the space around it; the Euler characteristic
   compared with the input's when the input is closed and manifold; which component each

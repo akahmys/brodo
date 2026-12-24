@@ -16,17 +16,15 @@
 
 use std::cmp::Ordering;
 use std::collections::BTreeSet;
-use std::sync::Arc;
 
 use brodo::accessor::ValueAccessor;
-use brodo::field::{Field, uniform};
 use brodo::grid::Grid;
 use brodo::hermite::Hermite;
 use brodo::topology::{Location, Topology};
 use brodo::tree::Coord;
-use colino::mesh::Mesh;
 
-use crate::contour::{self, dual_contour_with, surface_nets};
+use crate::contour::surface_nets;
+use crate::crossings::Surface;
 use crate::edit::{Edit, apply};
 use crate::error::SdfError;
 use crate::nearest::Nearest;
@@ -59,6 +57,11 @@ impl Options {
         Options::default()
     }
 
+    /// The most regions made leaves.
+    pub(crate) fn max_regions(&self) -> u64 {
+        self.max_regions
+    }
+
     /// At most `regions` leaf-sized regions made leaves by each offset.
     #[must_use]
     pub fn with_max_regions(self, regions: u64) -> Options {
@@ -78,8 +81,8 @@ impl Options {
 /// that it changes no voxel's side.
 ///
 /// Refused as `BadOption` when `distance` is not finite, as `OverBudget` when more regions
-/// would be made leaves than `options` allows, and as [`dual_contour_with`] and
-/// [`surface_nets`] refuse.
+/// would be made leaves than `options` allows, and as
+/// [`dual_contour_with`](crate::contour::dual_contour_with) and [`surface_nets`] refuse.
 pub fn offset(
     sdf: Sdf,
     hermite: Option<&Hermite>,
@@ -108,7 +111,7 @@ pub fn offset_from(
 }
 
 /// `distance`, refused unless finite.
-fn finite(distance: f64) -> Result<f64, SdfError> {
+pub(crate) fn finite(distance: f64) -> Result<f64, SdfError> {
     if distance.is_finite() {
         Ok(distance)
     } else {
@@ -120,10 +123,9 @@ fn finite(distance: f64) -> Result<f64, SdfError> {
 /// the radius cannot reach from inside is taken away and a convex edge is rounded. Refused
 /// as `BadOption` when `radius` is not finite and positive, and as [`offset`] refuses.
 ///
-/// With `hermite`, the first offset's surface is meshed again from crossings found by
-/// halving each edge 24 times (ARCHITECTURE.md §8.6); where a crossing falls within its
-/// last halving, and so where the mesh between the offsets lies within that, is not
-/// promised. So for [`closing`].
+/// With `hermite`, the first offset's surface is meshed again from crossings found on it
+/// within an `f32`'s rounding (ARCHITECTURE.md §8.6, §8.8); where within it, and so where
+/// the mesh between the offsets lies within that, is not promised. So for [`closing`].
 pub fn opening(
     sdf: Sdf,
     hermite: Option<&Hermite>,
@@ -146,7 +148,7 @@ pub fn closing(
 }
 
 /// `radius`, refused unless finite and positive.
-fn checked(radius: f64) -> Result<f64, SdfError> {
+pub(crate) fn checked(radius: f64) -> Result<f64, SdfError> {
     if radius.is_finite() && radius > 0.0 {
         Ok(radius)
     } else {
@@ -161,17 +163,18 @@ fn twice(
     first: f64,
     options: &Options,
 ) -> Result<Sdf, SdfError> {
-    let near = surface(&sdf, hermite)?;
-    let operand = hermite.map(|_| sdf.grid().clone());
-    let once = shifted(sdf, &near, first, options.max_regions)?;
-    let again = match operand {
-        Some(operand) => {
-            let set = rebuilt(&once, &operand, &near, first)?;
-            contoured(&set, &once)?
-        }
-        None => surface(&once, None)?,
+    let Some(own) = hermite else {
+        let near = surface(&sdf, None)?;
+        let once = shifted(sdf, &near, first, options.max_regions)?;
+        let again = surface(&once, None)?;
+        return shifted(once, &again, -first, options.max_regions);
     };
-    shifted(once, &again, -first, options.max_regions)
+    let near = Surface::new(own, sdf.meta())?;
+    let once = shifted(sdf, near.near(), first, options.max_regions)?;
+    let set = rebuilt(&once, own, &near, first)
+        .map_err(|e| if e == SdfError::Hermite { SdfError::Rebuilt } else { e })?;
+    let again = Surface::new(&set, once.meta())?;
+    shifted(once, again.near(), -first, options.max_regions)
 }
 
 /// How far inside its surface, as a part of the thickness, a shell keeps the operand's value
@@ -214,7 +217,7 @@ pub fn shell_from(
 }
 
 /// `thickness`, refused unless finite and positive.
-fn thick(thickness: f64) -> Result<f64, SdfError> {
+pub(crate) fn thick(thickness: f64) -> Result<f64, SdfError> {
     if thickness.is_finite() && thickness > 0.0 {
         Ok(thickness)
     } else {
@@ -223,7 +226,12 @@ fn thick(thickness: f64) -> Result<f64, SdfError> {
 }
 
 /// `sdf` hollowed to a wall `thickness` thick from the surface `near` searches.
-fn hollowed(sdf: Sdf, near: &Nearest, thickness: f64, max_regions: u64) -> Result<Sdf, SdfError> {
+pub(crate) fn hollowed(
+    sdf: Sdf,
+    near: &Nearest,
+    thickness: f64,
+    max_regions: u64,
+) -> Result<Sdf, SdfError> {
     let (grid, meta) = sdf.into_parts();
     let h = voxel_size(&meta)?;
     let band = f64::from(grid.field().background());
@@ -270,22 +278,10 @@ const LEAST: f64 = f32::MIN_POSITIVE as f64;
 /// surface nets'.
 fn surface(sdf: &Sdf, hermite: Option<&Hermite>) -> Result<Nearest, SdfError> {
     match hermite {
-        Some(set) => contoured(set, sdf),
-        None => searched(&surface_nets(sdf)?),
+        Some(set) => Ok(Surface::new(set, sdf.meta())?.into_near()),
+        // Each index names a finite vertex, so that only the mesh's size is refused.
+        None => Nearest::new(&surface_nets(sdf)?).map_err(|_| SdfError::MeshTooLarge),
     }
-}
-
-/// The surface of `set`, on `sdf`'s lattice, by Dual Contouring without its repair, which
-/// moves vertices off the planes the distance is to.
-fn contoured(set: &Hermite, sdf: &Sdf) -> Result<Nearest, SdfError> {
-    let options = contour::Options::new().with_repair(false);
-    searched(&dual_contour_with(set, sdf.meta(), &options)?)
-}
-
-/// The search over `mesh`, which pentola made: each index names a finite vertex, so that
-/// only its size is refused.
-fn searched(mesh: &Mesh) -> Result<Nearest, SdfError> {
-    Nearest::new(mesh).map_err(|_| SdfError::MeshTooLarge)
 }
 
 /// The distance from `p` to the surface, signed as `phi`, the operand's value there:
@@ -307,7 +303,12 @@ fn banded(value: f64, band: f64) -> f32 {
 /// made leaves first and those the band leaves narrowed after. Farther than `distance` and
 /// the band from the surface, a value lies past the band whatever the distance, so that no
 /// farther point is searched for.
-fn shifted(sdf: Sdf, near: &Nearest, distance: f64, max_regions: u64) -> Result<Sdf, SdfError> {
+pub(crate) fn shifted(
+    sdf: Sdf,
+    near: &Nearest,
+    distance: f64,
+    max_regions: u64,
+) -> Result<Sdf, SdfError> {
     let (grid, meta) = sdf.into_parts();
     let h = voxel_size(&meta)?;
     let band = f64::from(grid.field().background());
@@ -470,26 +471,6 @@ fn extent(t: &Topology) -> Result<i64, SdfError> {
         grow(o, i64::from(level.edge()));
     }
     Ok((0..3).map(|a| (hi[a] - lo[a]).max(0) / LEAF_EDGE).max().unwrap_or(0))
-}
-
-/// A sign field on `t`, each leaf point's value from `inside`, tiles inside and the
-/// background outside.
-pub(crate) fn signs(
-    t: &Topology,
-    inside: impl Fn(Coord) -> Result<bool, SdfError> + Sync,
-) -> Result<Field<u8>, SdfError> {
-    let mut grid = Grid::from_parts(t.clone(), Field::new(t, 0_u8), Arc::new(uniform))?;
-    grid.par_update_leaves(|t, n, values| -> Result<(), SdfError> {
-        for (v, x) in t.leaf_voxels(n)?.zip(values.iter_mut()) {
-            *x = u8::from(inside(v)?);
-        }
-        Ok(())
-    })?;
-    let tiles: Vec<_> = grid.topology().tile_numbers().collect();
-    for n in tiles {
-        grid.set_tile(n, 1)?;
-    }
-    Ok(grid.into_parts().1)
 }
 
 #[cfg(test)]

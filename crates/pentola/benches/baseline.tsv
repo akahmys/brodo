@@ -12,6 +12,9 @@ offset_sphere_r50	889452917	2026-12-09	Apple M5
 opening_sphere_r50	2061850833	2026-12-09	Apple M5
 round_union_spheres_r50_x4	5752000	2026-12-09	Apple M5
 shell_sphere_r50	785293208	2026-12-09	Apple M5
+solid_offset_sphere_r50	369546458	2026-12-24	Apple M5
+solid_shell_sphere_r50	361531958	2026-12-24	Apple M5
+solid_union_spheres_r50	28858583	2026-12-24	Apple M5
 surface_nets_sphere_r50	22104958	2026-12-08	Apple M5
 union_spheres_r50_x4	5661958	2026-12-09	Apple M5
 voids_shell_r50	13703583	2026-12-09	Apple M5

@@ -21,6 +21,10 @@ are recorded here when they change (V6).
   given one, its distance and its triangle, bounded by a distance or not; and
   `offset::offset_from` and `shell_from`, which take one in place of Hermite data (issue 39;
   ADR-0064's amendment of 2026-12-25). `SdfError` gains `Mesh`.
+- pentola's `solid::Solid`, an SDF and its Hermite data together: its Booleans, hard,
+  rounded and bevelled, offset, opening, closing and shell give both, so that
+  `dual_contour` of a result keeps its sharp edges and the names of its faces (ADR-0064's
+  second amendment of 2026-12-25). `SdfError` gains `Hermite`.
 
 ### Changed
 
@@ -40,6 +44,11 @@ are recorded here when they change (V6).
   its distance is at least `f32::MIN_POSITIVE`, as colino's conversion gives it, where it
   was −0.0, which reads as outside (issue 38; ADR-0064's amendment of 2026-12-24). A
   `shell`'s wall takes the same distance. No other value changes.
+- pentola's `opening` and `closing`, given Hermite data, were wrong by up to about a voxel
+  for a radius below about a third of one: between their two offsets the surface was looked
+  for on the operand's other side (ADR-0064's second amendment of 2026-12-25). **Their
+  values change** there, and by a rounding, at most 2.4e-7 of the values compared, at a
+  radius of half a voxel or more. Without Hermite data nothing changes.
 
 ## 3.0.0 (2026-12-16)
 

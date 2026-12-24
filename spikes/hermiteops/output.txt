@@ -844,3 +844,13 @@ box-2 lattice	direct	1702	0	0.0000	0.00000	0.000000	0	0.00	0	0	0.0000	0.00000	0.
 box-2 lattice	newton	1702	0	0.0000	0.00000	0.000000	0	90.00	196	0	0.0000	0.00000	0.0000	0.00000	672	0
 box-2 lattice	values	1318	1506	0.0000	0.00000	0.000000	0	0.00	0	0	0.0000	0.00000	0.0000	0.00000	672	0
 box-2 lattice	nets	-	-	-	-	-	-	-	-	-	0.3333	0.03138	0.5774	0.40104	672	0
+
+# after the run, 2026-12-25: openings (-) and closings (+) by the public functions at 89382f9
+# against those put in their place, the largest difference of a value, 16 cases a radius
+radius	most	in	above 1e-6
+0.1	1.24	ell 0 +0.1	16
+0.2	1.06	ell 20 +0.2	12
+0.3	0.432	rod 20 +0.3	2
+0.5	2.38e-07	rod 20 -0.5	0
+1	2.38e-07	rod 20 -1	0
+2	2.38e-07	rod 20 -2	0

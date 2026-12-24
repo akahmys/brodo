@@ -301,3 +301,40 @@ nearest point too built a second search over the same mesh. The owner chose, on 
 No value changed: 396 offsets, openings, closings and shells, of boxes turned and not, with
 Hermite data and without, gave the same leaves, tiles and bits before and after. The issue's
 finding that the tree keeps a copy of each triangle's corners is left as it was, unmeasured.
+
+## Amendment: Hermite data follow the operations (2026-12-25)
+
+B-034 asked how Hermite data follow a shape through pentola's operations, and
+`spikes/hermiteops/` measured it on 2026-12-25: over 114 cases Dual Contouring of a result's
+data comes as near the closed form as of data made from the closed form itself, where the
+result's SDF alone, by surface nets or interpolated, loses the edges. The owner chose, on
+2026-12-25:
+
+- **The methods**: a hard Boolean keeps its operands' crossings; a blend's are found on its
+  value where its term gives the surface, by the distance to each operand's Dual Contouring
+  mesh; an offset's all from the distance its values are measured by; a shell keeps its
+  outer wall's and finds its inner's. Set aside: crossings interpolated from the result's
+  values, which hold no edge better than surface nets; a blend's join left sharp; and a
+  shell's outer wall found again by distance, which is slower and farther off.
+- **`pentola::solid::Solid`**, holding an `Sdf` and its Hermite data, with every operation as
+  a method giving both. The functions on an `Sdf` keep their form, and the values are
+  theirs. That the two are of one surface is the caller's word, as in every function that
+  takes both; what cannot be a set because they are not is refused, as the new
+  `SdfError::Hermite`.
+- **Blends are in it** from the start, a user of a rounded union needing its edges elsewhere
+  as much as one of a hard union.
+- **Groups** are joined by name, since a set names none twice (docs/formats.md §4.2), and a
+  blend's face, of neither operand, is the nearer's.
+- **Openings and closings take the offsets' method** between their two offsets, in place of
+  the amendment of 2026-12-09's: it took the operand's side all along an edge to be the
+  offset's, and so, for a radius below about a third of a voxel, found crossings on the
+  operand's far side, the values off by up to about a voxel. A lattice point's side is now
+  the operand's data's, no longer the mean of its eight voxels' values, so the unit test
+  `a_points_sign_is_its_eight_voxels_mean`, which held that, is removed; what the sides come
+  to is held by `tests/solid_reference.rs` against closed forms.
+- **Four mutants are excluded no longer** in `.cargo/mutants.toml`, two of the mean's
+  function and two of the halving's crossing: the code they were of is gone, and a pattern
+  matching nothing fails the audit. None is put in their place.
+
+brodo checks a whole set when one is made, 94 % of a hard Boolean's data's cost in the
+spike; it was left as it is.

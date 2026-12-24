@@ -1,5 +1,8 @@
 # Spike: Hermite data through pentola's operations (B-034)
 
+Run at `89382f9`, against `11151d2`: `git worktree add <dir> 89382f9` gives back its code
+as it ran (PLANNING.md §3).
+
 Measured on 2026-12-25 with rustc 1.98.1 on an Apple M5 of 32 GB, against the crates at
 `11151d2`. Reproduce from the repository's root, in about a minute, at rest:
 
@@ -124,6 +127,19 @@ itself, given Hermite data, of a box on the axes:
 0.4907 at 0.2 against newton's 0.3659, and equal to it from 0.25. The code is the same in
 3.0.0, read, not run.
 
+Measured after the run, when the operations were written (2026-12-25): a box, an L-shaped
+prism, a rod and a ball, on the axes and turned, each opened and closed by the public
+functions at `89382f9` and by those put in their place, value by value, 16 cases a radius:
+
+| Radius | Values' difference, most | in | Cases above 1e-6 |
+| ---: | ---: | :--- | ---: |
+| 0.1 | 1.24 | the L, closed | 16 |
+| 0.2 | 1.06 | the L turned, closed | 12 |
+| 0.3 | 0.432 | the rod turned, closed | 2 |
+| 0.5, 1 and 2 | 2.38e-07 | the rod turned, opened | 0 |
+
+So closings are wrong as openings are, and the range goes on to about 0.3, not a quarter.
+
 ## Results: cost
 
 A sphere of radius 50, 131 072 triangles, and a rod of radius 10 of 32 768 slivers and
@@ -163,5 +179,4 @@ keeps the outer wall's and makes the inner's. The methods to weigh are combined,
 newton and kept. What the API is, whether blends are in it, and what is done about small
 openings are the owner's, in the ADR on B-034.
 
-Not measured: operands whose SDF and set disagree, voxel sizes other than 1, and closings
-through the public function, whose first offset is the rows of offsets by 0.1 outwards.
+Not measured: operands whose SDF and set disagree, and voxel sizes other than 1.

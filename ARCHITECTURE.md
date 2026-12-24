@@ -624,7 +624,8 @@ Rust. It uses no GPU and no window.
 
 Topology analysis and morphology on `brodo`'s sparse tree, the topology report of a
 `colino` conversion, and operations on signed distance fields: their surfaces, Booleans,
-Dual Contouring, offsets and shells, and mass properties (§8.3 to §8.7).
+Dual Contouring, offsets and shells, mass properties, and solids holding their Hermite data
+through them (§8.3 to §8.8).
 
 ### 8.1 Analysis and morphology
 
@@ -764,8 +765,8 @@ Dual Contouring, offsets and shells, and mass properties (§8.3 to §8.7).
   leaf holding no voxel within the band is made a tile inside or left to the background.
 - An opening by r is the offsets by −r and by r, a closing the two the other way round.
   Between them the first's surface is meshed again: by Dual Contouring, without its repair,
-  of Hermite data made from its distance when the operand's was given, its crossings found
-  by halving each edge and its normals the direction from the mesh's nearest point; by surface nets otherwise.
+  of its Hermite data, found from the operand's as §8.8 has an offset's, when they were
+  given; by surface nets otherwise.
 - A shell of thickness t: at every voxel max(d, −d − t), d the signed distance as an
   offset finds it, the operand's value kept within a thousandth of t inside its surface;
   the regions an inward offset by t makes leaves are made so, and every tile left farther
@@ -798,3 +799,29 @@ Dual Contouring, offsets and shells, and mass properties (§8.3 to §8.7).
   background alike, their volume, the box they fill and a voxel's centre in it, in the
   components' order; a void of the background alone, walled by leaves of inside voxels, is
   one.
+
+### 8.8 Solids: Hermite data through the operations (ADR-0064)
+
+- A `Solid` is an `Sdf` and its surface's Hermite data, taken on the caller's word to be of
+  one surface on one lattice. Its Booleans, offset, opening, closing and shell give the
+  values §8.4's and §8.6's functions give of the SDF, those of §8.6 given the data, and the
+  result's Hermite data on its topology, so that Dual Contouring of a result keeps its
+  sharp edges, and a further operation takes it.
+- A hard Boolean's points are inside as its operands' are, joined by the operation, and its
+  crossings are its operands': of two on an edge, the farther from the inside end for a
+  union and the nearer otherwise, a normal of a solid taken away turned round. Where a
+  blend's term gives the surface, a round's or a bevel's, the point's side and the crossing
+  are those of §8.4's value of the distances to the operands' surfaces (§8.5's mesh,
+  unrepaired), and the normal is that value's gradient.
+- An offset's points and crossings are those of s·d = r, d the distance to the operand's
+  surface and s the side its Hermite data give, changing along an edge at the operand's own
+  crossing; its normals are along the line to the nearest point. An offset by zero keeps the
+  operand's data. A shell's outer wall keeps the operand's crossings, and its inner one's
+  are the inward offset's.
+- Each crossing is in the group of the operand's face it is, or is measured from, a blend's
+  in the nearer operand's. The result has the first operand's group names and then the
+  second's others, a name both hold being one group.
+- A surface that crosses an edge more than once has one crossing there, or none where the
+  edge's ends are on one side; which is not promised.
+- Refused, besides what §8.4 and §8.6 refuse: a result whose Hermite data would break their
+  format (docs/formats.md §4), as an SDF and data of two surfaces may give.

@@ -1,5 +1,6 @@
 doc pentola crates/pentola/src/lib.rs - #1
 doc pentola crates/pentola/src/lib.rs - #2
+doc pentola crates/pentola/src/solid.rs - solid::Solid #1
 example torus tests::the_torus_keeps_its_tunnel_and_its_distances
 example vent tests::the_vent_closes_when_narrower_than_a_voxel
 lib pentola analysis::tests::a_bare_leaf_in_each_of_16_root_regions_is_labelled_in_time
@@ -14,13 +15,13 @@ lib pentola analysis::tests::root_regions_touching_at_an_edge_or_a_corner_join_u
 lib pentola analysis::tests::root_tiles_can_enclose_a_root_region
 lib pentola analysis::tests::six_and_twenty_six_neighbours_are_one_step_away
 lib pentola analysis::tests::tiles_join_what_touches_them
+lib pentola combine::tests::a_name_both_hold_is_one_group
 lib pentola csg::tests::a_bevels_reach_holds_where_one_side_is_far_below_the_other
 lib pentola mass::tests::a_cube_s_second_moment_is_its_own
 lib pentola morphology::tests::a_dilation_is_refused_just_beyond_a_u32s_count
 lib pentola morphology::tests::a_root_tile_grows_and_shrinks_by_its_shell
 lib pentola morphology::tests::the_box_holds_every_region
 lib pentola offset::tests::an_offsets_regions_reach_as_far_as_its_values_need
-lib pentola rebuild::tests::a_points_sign_is_its_eight_voxels_mean
 lib pentola rebuild::tests::an_inward_offsets_hermite_data_is_the_smaller_boxs
 lib pentola repair::tests::a_cell_is_the_floor_held_to_an_i32
 lib pentola repair::tests::a_defects_corners_move_to_their_mass_points
@@ -146,6 +147,18 @@ test sdf_reference an_sdf_is_written_to_a_cache_file_and_read_back
 test sdf_reference each_way_of_not_being_an_sdf_is_refused
 test sdf_reference one_voxel_inside_is_a_cube_worked_out_by_hand
 test sdf_reference only_leaves_are_meshed_within_brodos_coordinates
+test solid_reference a_blends_crossings_lie_on_the_blend
+test solid_reference a_chain_of_operations_holds_its_closed_form
+test solid_reference a_hard_booleans_crossings_are_its_operands
+test solid_reference a_result_is_meshed_as_the_same_shape_made_directly
+test solid_reference a_shell_keeps_its_outer_wall
+test solid_reference a_solid_at_the_coordinates_end_is_joined
+test solid_reference a_solid_is_the_same_on_any_thread_count
+test solid_reference a_solid_taken_out_has_its_normals_turned
+test solid_reference an_offsets_crossings_lie_at_its_distance
+test solid_reference an_opening_and_a_closing_hold_at_small_radii
+test solid_reference data_of_another_surface_is_refused
+test solid_reference each_length_is_refused_as_its_functions
 test stale_field every_pentola_function_taking_a_field_refuses_one_of_another_topology
 test surface_reference an_unwelded_soup_is_a_closed_surface_once_welded
 test surface_reference broken_spheres_count_as_a_search_does

@@ -21,7 +21,7 @@ use crate::sdf::Sdf;
 
 /// How a Boolean joins its operands near where they meet.
 #[derive(Debug, Clone, Copy, PartialEq)]
-enum Join {
+pub(crate) enum Join {
     /// The smaller or the larger value alone.
     Hard,
     /// The rolling ball of the radius.
@@ -36,7 +36,7 @@ impl Join {
     /// operands are past it, its own term is neither's value. Nothing for a hard join; the
     /// round's radius; the bevel's c1·c2 / (c1 + c2 − √(c1² + c2²)), (1 + 1/√2)·c when
     /// symmetric, where the bevel's term meets the smaller operand's along the diagonal.
-    fn reach(self) -> f64 {
+    pub(crate) fn reach(self) -> f64 {
         match self {
             Join::Hard => 0.0,
             Join::Round(r) => r,
@@ -68,6 +68,11 @@ impl Options {
         Options::default()
     }
 
+    /// How the operands are joined.
+    pub(crate) fn join(&self) -> Join {
+        self.join
+    }
+
     /// Blended by a rolling ball of `radius`, finite and positive: where both operands lie
     /// within the radius of the union's surface, r − |(r, r) − (a, b)| clamped below, so
     /// that between two planes the surface is the circle of the radius tangent to both.
@@ -87,7 +92,7 @@ impl Options {
 
 /// A hard Boolean, and the operation a blend joins.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Hard {
+pub(crate) enum Hard {
     /// The smaller value.
     Union,
     /// The larger of `a`'s and the negation of `b`'s.
@@ -118,7 +123,7 @@ pub fn intersection(a: Sdf, b: &Sdf, options: &Options) -> Result<Sdf, SdfError>
 }
 
 /// `a` joined with `b` by `operation` and `join`, after the checks [`union`] names.
-fn boolean(operation: Hard, a: Sdf, b: &Sdf, join: Join) -> Result<Sdf, SdfError> {
+pub(crate) fn boolean(operation: Hard, a: Sdf, b: &Sdf, join: Join) -> Result<Sdf, SdfError> {
     let lengths = match join {
         Join::Hard => vec![],
         Join::Round(r) => vec![r],
@@ -201,7 +206,7 @@ fn blended(operation: Hard, a: f64, b: f64, join: Join) -> f64 {
 /// The bevel's term of the union of distances `a` and `b`, (c1·a + c2·b − c1·c2) /
 /// √(c1² + c2²): zero at (a, b) = (0, c1) and (c2, 0), the distance to the bevel's plane
 /// where the faces meet at right angles.
-fn bevel(a: f64, b: f64, c1: f64, c2: f64) -> f64 {
+pub(crate) fn bevel(a: f64, b: f64, c1: f64, c2: f64) -> f64 {
     let scale = 1.0 / c1.hypot(c2);
     c1 * scale * a + c2 * scale * b - c1 * c2 * scale
 }
@@ -209,7 +214,7 @@ fn bevel(a: f64, b: f64, c1: f64, c2: f64) -> f64 {
 /// The round union of distances `a` and `b` by radius `r`: the smaller where either is at
 /// least `r`, else `r` less the distance from (a, b) to (r, r), whose zero set between two
 /// planes is the circle of radius `r` tangent to both.
-fn round(a: f64, b: f64, r: f64) -> f64 {
+pub(crate) fn round(a: f64, b: f64, r: f64) -> f64 {
     r.max(a.min(b)) - (r - a).max(0.0).hypot((r - b).max(0.0))
 }
 

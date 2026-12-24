@@ -410,18 +410,6 @@ exclude_re = [
     # extent a tile.
     # [same]
     'offset\.rs:.*: replace / with \* in extent$',
-    # The same eight values, summed in order of value.
-    # [same]
-    'rebuild\.rs:.*: replace == with != in around$',
-    # Only the mean's sign is read, the same for eight times the sum.
-    # [same]
-    'rebuild\.rs:.*: replace / with \* in around$',
-    # A normal across its edge is kept either way, and Dual Contouring reads a normal only
-    # through n nᵀ and n (n·x), the same for -n.
-    # [same]
-    'rebuild\.rs:\d+:29: replace < with <= in Edge<.+>::crossing$',
-    # As above.
-    'rebuild\.rs:\d+:57: replace > with >= in Edge<.+>::crossing$',
     # A file of version 3 written to standard output whole, by `to_bytes`, rather than one
     # entry at a time by the stream writer, is the same bytes (ADR-0067).
     # [same]

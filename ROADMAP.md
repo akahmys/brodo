@@ -24,15 +24,13 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   mesh, the owner deciding that a MINOR may change their values (ADR-0064's third
   amendment of 2026-12-24). Issue 39, the search for a surface's nearest point public,
   bounded, and taken by offsets and shells (ADR-0064's amendment of 2026-12-25).
-- **Measured in P17**: B-034's spike, `spikes/hermiteops/`, run on 2026-12-25 as the owner
-  asked: Hermite data follow every operation as near as Dual Contouring of the shape made
-  directly comes. Its ADR waits for the owner's decisions.
-- **Unresolved**: `pentola::offset::opening` and `closing`, given Hermite data, are wrong by
-  up to about a voxel for a radius below about a quarter of one, found by that spike and
-  in 3.0.0's code too; not fixed, waiting for the owner.
-- **Next**: waiting for the owner: B-034's decisions (the methods, the public API, whether
-  blended Booleans are in 3.1.0) and that defect, and which `#include` lines the guard
-  lets pass. Issue 36 still waits for a later MAJOR (§4).
+- **Hermite data through pentola's operations** (2026-12-25): B-034 answered by
+  `spikes/hermiteops/` and ADR-0064's second amendment of that day, and
+  `pentola::solid::Solid` made as the owner decided. With it `opening` and `closing`, given
+  Hermite data, mended for a radius below about a third of a voxel, where they were wrong by
+  up to about a voxel, in 3.0.0 too.
+- **Next**: waiting for the owner, which `#include` lines the guard lets pass; then the
+  retrospective and the closing checks. Issue 36 still waits for a later MAJOR (§4).
 
 ## 2. Milestones
 
@@ -92,8 +90,8 @@ found against 3.0.0, each labelled `owner-approved` by the owner, checked that d
       and AUDITING.md in one commit (AGENTS.md, "Changing the rules"), the check shown to
       fire by breaking it once (TESTING.md T3); `spikes/vdbclass/REPORT.md`'s note of the
       line added by hand left as the record of its run
-- [ ] B-034 answered by a spike, run when the owner asks, and an ADR (PLANNING.md §2, §3)
-- [ ] Hermite data through pentola's offsets, Booleans and shells as that ADR decides, a
+- [x] B-034 answered by a spike, run when the owner asks, and an ADR (PLANNING.md §2, §3)
+- [x] Hermite data through pentola's offsets, Booleans and shells as that ADR decides, a
       reference test of each operation's result against Dual Contouring of the same shape
       made directly, and pentola's rows of PROVENANCE.md naming what each draws on (S3)
 - [ ] The retrospective and refactoring (PLANNING.md §7)
@@ -106,9 +104,7 @@ found against 3.0.0, each labelled `owner-approved` by the owner, checked that d
 Each question is answered by a spike's measurement and an ADR, never in passing by an
 implementation (PLANNING.md §2).
 
-| # | Question | Opened |
-| :--- | :--- | :--- |
-| B-034 | How do Hermite data, each crossing's point and normal, follow a shape through pentola's offsets, Booleans and shells, so that Dual Contouring of the result keeps its sharp edges: which crossings an operation keeps, moves or makes, how near Dual Contouring of the same shape made directly the result comes, and at what cost beside the SDF alone? | P17 (§2), by the owner, 2026-12-17 |
+None is open.
 
 Questions decided "not now", each revisited only when what it names happens:
 
@@ -155,6 +151,8 @@ Questions answered, each by its spike and ADR:
 - `spikes/thawmemory/`: the memory mestolo's thawing makes (ADR-0050)
 - `spikes/hermitesparse/`: B-023, Hermite data held sparsely (ADR-0051)
 - No spike: B-006, by measurement of `vdb-rs`'s dependencies (ADR-0045)
+- `spikes/hermiteops/`: B-034, Hermite data through pentola's operations (ADR-0064's second
+  amendment of 2026-12-25)
 - `spikes/vdb/`: the writing step (ADR-0046)
 - `spikes/vdbvec/`: vector, `u8` and `u32` grids in `.vdb` files (ADR-0046's amendment on
   vector grids, ADR-0047)

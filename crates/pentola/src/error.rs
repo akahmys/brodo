@@ -98,6 +98,11 @@ pub enum SdfError {
     /// its format: a band too narrow to hold the offset's sign beside a tile.
     #[error("the surface between two offsets broke the Hermite format")]
     Rebuilt,
+    /// An operation's Hermite data broke their format: its operands' SDFs and Hermite data
+    /// are not of one surface, or the surface lies nearer a tile or the background than an
+    /// edge of the lattice.
+    #[error("an operation's Hermite data broke their format: an SDF and its data disagree")]
+    Hermite,
     /// The SDF holds nothing inside, so has no centroid.
     #[error("the SDF holds nothing inside")]
     Empty,

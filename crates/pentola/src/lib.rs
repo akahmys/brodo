@@ -3,7 +3,9 @@
 //! The design is in the repository's `ARCHITECTURE.md` §8.
 
 pub mod analysis;
+mod combine;
 pub mod contour;
+mod crossings;
 pub mod csg;
 mod dual;
 mod edit;
@@ -16,6 +18,7 @@ mod rebuild;
 mod repair;
 pub mod report;
 pub mod sdf;
+pub mod solid;
 pub mod surface;
 mod thin;
 pub mod voids;
