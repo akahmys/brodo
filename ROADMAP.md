@@ -24,9 +24,15 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   mesh, the owner deciding that a MINOR may change their values (ADR-0064's third
   amendment of 2026-12-24). Issue 39, the search for a surface's nearest point public,
   bounded, and taken by offsets and shells (ADR-0064's amendment of 2026-12-25).
-- **Next**: waiting for the owner: which `#include` lines the guard lets pass, and the
-  spike answering B-034, which runs only when the owner asks (PLANNING.md §3). Issue 36
-  still waits for a later MAJOR (§4).
+- **Measured in P17**: B-034's spike, `spikes/hermiteops/`, run on 2026-12-25 as the owner
+  asked: Hermite data follow every operation as near as Dual Contouring of the shape made
+  directly comes. Its ADR waits for the owner's decisions.
+- **Unresolved**: `pentola::offset::opening` and `closing`, given Hermite data, are wrong by
+  up to about a voxel for a radius below about a quarter of one, found by that spike and
+  in 3.0.0's code too; not fixed, waiting for the owner.
+- **Next**: waiting for the owner: B-034's decisions (the methods, the public API, whether
+  blended Booleans are in 3.1.0) and that defect, and which `#include` lines the guard
+  lets pass. Issue 36 still waits for a later MAJOR (§4).
 
 ## 2. Milestones
 
