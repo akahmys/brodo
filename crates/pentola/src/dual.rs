@@ -12,7 +12,8 @@
 //! it meets within `RELAXED_RMS`, root mean square, stays up to `RELAXED_LIMIT` outside its
 //! cell, so that a sharp corner the lattice does not hold is kept; any other is clamped to
 //! its cell. Each crossed edge's four cells make a quad, split and repaired in `repair`, its
-//! crossing's group given to both its triangles.
+//! crossing's group given to both its triangles; without the repair the vertices stay where
+//! they were solved, each quad split on the diagonal from its first cell (`unrepaired`).
 
 use std::collections::BTreeMap;
 
@@ -23,7 +24,7 @@ use colino::distance::dot;
 use colino::mesh::Mesh;
 
 use crate::error::SdfError;
-use crate::repair::repaired;
+use crate::repair::{repaired, unrepaired};
 use crate::sdf::{voxel_size, world};
 
 /// The eigenvalue threshold relative to the largest eigenvalue, 0.1², a singular value of
@@ -46,6 +47,33 @@ type Quad = [Coord; 4];
 /// Each cell's crossings, by its lowest corner.
 type Samples = BTreeMap<Coord, Vec<Sample>>;
 
+/// Dual Contouring's settings: whether its mesh is repaired.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct Options {
+    repair: bool,
+}
+
+impl Default for Options {
+    fn default() -> Self {
+        Options { repair: true }
+    }
+}
+
+impl Options {
+    /// The default settings: the mesh repaired.
+    pub fn new() -> Options {
+        Options::default()
+    }
+
+    /// The mesh repaired, for one with few triangles that cross, or not, for one whose
+    /// vertices lie where the crossings' planes put them, to measure distances from.
+    #[must_use]
+    pub fn with_repair(self, repair: bool) -> Options {
+        Options { repair }
+    }
+}
+
 /// The surface of the Hermite data `set`, on the lattice `meta`'s transform gives, as a
 /// closed triangle mesh by Dual Contouring with its repair, in world coordinates and the
 /// metadata's unit, its triangles counter-clockwise seen from outside.
@@ -67,16 +95,35 @@ type Samples = BTreeMap<Coord, Vec<Sample>>;
 /// translation, and as `MeshTooLarge` when the vertices outgrow `u32` indices. The
 /// metadata's `extra` is not read.
 pub fn dual_contour(set: &Hermite, meta: &GridMeta) -> Result<Mesh, SdfError> {
+    dual_contour_with(set, meta, &Options::new())
+}
+
+/// The surface of the Hermite data `set` as [`dual_contour`] gives it, by `options`.
+///
+/// Without the repair, no vertex is moved from where the planes of its cell's crossings
+/// meet best, and each crossed edge's two triangles are split without regard to their
+/// normals, on which diagonal not promised. Triangles that cross, or have no area, are left
+/// as they are: a mesh to measure distances from, where the repair would move the surface
+/// off the planes, rather than one to make a part from. Refused as [`dual_contour`] is.
+pub fn dual_contour_with(
+    set: &Hermite,
+    meta: &GridMeta,
+    options: &Options,
+) -> Result<Mesh, SdfError> {
     meta.check()?;
     voxel_size(meta)?;
     let Cells { vertices, mass, quads, groups } = cells(set)?;
-    let mesh = repaired(vertices, &mass, &quads);
+    let mesh = if options.repair {
+        repaired(vertices, &mass, &quads)
+    } else {
+        unrepaired(vertices, &quads)
+    };
     let vertices = mesh.vertices.into_iter().map(|p| world(&meta.transform, p)).collect();
     let mesh = Mesh::new(vertices, mesh.triangles).with_unit(Some(meta.unit.clone()));
     if groups.iter().all(|&g| g == 0) {
         return Ok(mesh);
     }
-    // `repaired` gives each quad's two triangles together, in the quads' order.
+    // `repaired` and `unrepaired` give each quad's two triangles together, in the quads' order.
     let groups = groups.into_iter().flat_map(|g| [g, g]).collect();
     Ok(mesh.with_groups(groups, set.group_names().to_vec()))
 }

@@ -12,6 +12,20 @@ are recorded here when they change (V6).
   and the mesh the set's group names, so that a mesh's named faces are found again on its
   Dual Contouring mesh (issue 41; ADR-0064's second amendment of 2026-12-24). A set whose
   crossings are all in group 0 gives the mesh it gave.
+- pentola's `contour::Options` and `dual_contour_with`: Dual Contouring without its repair,
+  its vertices left where the crossings' planes meet, for a mesh to measure distances from;
+  and `mass::surface_area_with`, the area of the mesh those settings give (issue 40;
+  ADR-0064's third amendment of 2026-12-24). `dual_contour` and `surface_area` are
+  unchanged.
+
+### Changed
+
+- pentola's `offset`, `opening`, `closing` and `shell`, given Hermite data, measure from its
+  Dual Contouring mesh without the repair, which moved the surface off the planes the data
+  gives: **their values change** where the repair moved a vertex or split a quad the other
+  way (issue 40). Of 108 cases on turned boxes, the largest error against the closed form
+  falls in 19, in 14 of them from 0.16 to 0.29 voxels to 10⁻⁷, and rises in 5, from 0.294
+  to 0.324 at most. Without Hermite data nothing changes.
 
 ### Fixed
 

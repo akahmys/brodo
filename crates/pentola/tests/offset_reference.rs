@@ -199,6 +199,58 @@ fn a_shell_encloses_the_volume_between_its_walls() -> Result {
     Ok(())
 }
 
+/// A closed form of a signed distance, by the point.
+type Form<'a> = &'a dyn Fn([f64; 3]) -> f64;
+
+/// An offset, an opening and a shell given Hermite data measure from its surface unrepaired
+/// (ARCHITECTURE.md §8.6): a turned box, on which the repair moves the surface by a tenth of
+/// a voxel and more, holds each at every leaf voxel within 1e-5 voxels of its closed form.
+#[test]
+fn a_turned_boxs_offsets_hold_their_closed_forms() -> Result {
+    let (half, at, h) = ([6.3, 2.2, 4.1], [0.13, -0.21, 0.34], 0.5);
+    let ((s, c), (s2, c2)) = (0.5_f64.sin_cos(), 0.3_f64.sin_cos());
+    let turn = [[c, -s, 0.0], [s * c2, c * c2, -s2], [s * s2, c * s2, c2]];
+    let mut b = cuboid(half.map(|x: f64| -x), half);
+    for v in &mut b.vertices {
+        let p = *v;
+        *v = [0, 1, 2].map(|r| at[r] + (0..3).map(|c| turn[r][c] * p[c]).sum::<f64>());
+    }
+    // The signed distance to the turned box of half sides `half`.
+    let boxed = |p: [f64; 3], half: [f64; 3]| {
+        let q = [0, 1, 2]
+            .map(|c| (0..3).map(|r| turn[r][c] * (p[r] - at[r])).sum::<f64>().abs() - half[c]);
+        let out = q.iter().map(|x| x.max(0.0).powi(2)).sum::<f64>().sqrt();
+        out + q[0].max(q[1]).max(q[2]).min(0.0)
+    };
+    let (sdf, set) = converted(&b, h)?;
+    let (set, o) = (Some(&set), Options::new());
+    let farthest = |sdf: Sdf, want: Form| -> Result<f64> {
+        let (g, t) = (sdf.grid(), sdf.grid().topology());
+        let band = f64::from(g.field().background());
+        let mut most = 0.0_f64;
+        for n in t.leaf_numbers() {
+            for (v, x) in t.leaf_voxels(n)?.zip(g.field().leaf(t, n)?) {
+                let m = sdf.meta().transform;
+                let p = [0, 1, 2].map(|k| m[k][k] * (f64::from(v[k]) + 0.5) + m[k][3]);
+                most = most.max((f64::from(*x) - want(p).clamp(-band, band)).abs() / h);
+            }
+        }
+        Ok(most)
+    };
+    let cases: [(&str, Sdf, Form); 3] = [
+        ("offset", offset(sdf.clone(), set, -0.4, &o)?, &|p| boxed(p, half) + 0.4),
+        ("opened", opening(sdf.clone(), set, 0.75, &o)?, &|p| {
+            boxed(p, half.map(|x| x - 0.75)) - 0.75
+        }),
+        ("shell", shell(sdf, set, 1.2, &o)?, &|p| boxed(p, half).max(-boxed(p, half) - 1.2)),
+    ];
+    for (name, got, want) in cases {
+        let off = farthest(got, want)?;
+        assert!(off < 1e-5, "{name}: {off}");
+    }
+    Ok(())
+}
+
 /// A torus of radii 4 and 1.5, its hole 2.5 across, keeps its tunnel offset by 0.5 and
 /// opened and closed by 0.5, with Hermite data and without: a closed surface of one piece
 /// with χ = 0.

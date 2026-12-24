@@ -2,7 +2,7 @@
 //!
 //! An offset by r gives each voxel s·d − r, d the Euclidean distance from its centre to a
 //! mesh of the operand's surface and s the operand's sign there: Dual Contouring's mesh of
-//! Hermite data when it is given (`dual_contour`), the SDF's surface nets mesh otherwise
+//! Hermite data, unrepaired, when it is given (`dual_contour_with`), the SDF's surface nets mesh otherwise
 //! (`surface_nets`). The regions within |r| and the band of the operand's leaves are made
 //! leaves, background regions outwards and tiles inwards, and a leaf holding no voxel within
 //! the band is made a tile inside or left to the background.
@@ -28,7 +28,7 @@ use colino::bvh::Bvh;
 use colino::distance::on_triangle;
 use colino::mesh::Mesh;
 
-use crate::contour::{dual_contour, surface_nets};
+use crate::contour::{self, dual_contour_with, surface_nets};
 use crate::edit::{Edit, apply};
 use crate::error::SdfError;
 use crate::rebuild::rebuilt;
@@ -71,15 +71,16 @@ impl Options {
 /// `distance`, d the distance from the voxel's centre to the surface and s the sign of
 /// `sdf`'s value there, clamped to the band, on `sdf`'s metadata.
 ///
-/// The surface is `hermite`'s Dual Contouring mesh when it is given, so that a sharp edge
-/// or corner it describes is kept, and `sdf`'s surface nets mesh otherwise. That `hermite`
+/// The surface is `hermite`'s Dual Contouring mesh without its repair, which would move it
+/// off the planes `hermite` gives, when it is given, so that a sharp edge or corner it
+/// describes is kept, and `sdf`'s surface nets mesh otherwise. That `hermite`
 /// is `sdf`'s surface on its lattice is taken on the caller's word. An offset by zero gives
 /// each voxel its distance to that mesh, an inside voxel's at least `f32::MIN_POSITIVE`, so
 /// that it changes no voxel's side.
 ///
 /// Refused as `BadOption` when `distance` is not finite, as `OverBudget` when more regions
-/// would be made leaves than `options` allows, and as [`dual_contour`] and [`surface_nets`]
-/// refuse.
+/// would be made leaves than `options` allows, and as [`dual_contour_with`] and
+/// [`surface_nets`] refuse.
 pub fn offset(
     sdf: Sdf,
     hermite: Option<&Hermite>,
@@ -144,7 +145,7 @@ fn twice(
     let again = match operand {
         Some(operand) => {
             let set = rebuilt(&once, &operand, &near, first)?;
-            Near::new(&dual_contour(&set, once.meta())?)?
+            Near::contoured(&set, &once)?
         }
         None => Near::of(&once, None)?,
     };
@@ -222,13 +223,20 @@ pub(crate) struct Near {
 }
 
 impl Near {
-    /// The surface of `sdf`: `hermite`'s Dual Contouring mesh if given, else surface nets'.
+    /// The surface of `sdf`: `hermite`'s Dual Contouring mesh, unrepaired, if given, else
+    /// surface nets'.
     pub(crate) fn of(sdf: &Sdf, hermite: Option<&Hermite>) -> Result<Near, SdfError> {
-        let mesh = match hermite {
-            Some(set) => dual_contour(set, sdf.meta())?,
-            None => surface_nets(sdf)?,
-        };
-        Near::new(&mesh)
+        match hermite {
+            Some(set) => Near::contoured(set, sdf),
+            None => Near::new(&surface_nets(sdf)?),
+        }
+    }
+
+    /// The surface of `set`, on `sdf`'s lattice, by Dual Contouring without its repair, which
+    /// moves vertices off the planes the distance is to.
+    fn contoured(set: &Hermite, sdf: &Sdf) -> Result<Near, SdfError> {
+        let options = contour::Options::new().with_repair(false);
+        Near::new(&dual_contour_with(set, sdf.meta(), &options)?)
     }
 
     /// The search over `mesh`, which pentola made: each index names a vertex.

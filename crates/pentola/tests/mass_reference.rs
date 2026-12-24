@@ -11,9 +11,10 @@ use colino::convert::{Options as Convert, convert};
 use colino::hermite::hermite;
 use colino::mesh::Mesh;
 use common::{sphere, torus};
+use pentola::contour::{Options as Contour, dual_contour_with, surface_nets};
 use pentola::csg::{Options as Join, difference};
 use pentola::error::SdfError;
-use pentola::mass::{mass_properties, surface_area};
+use pentola::mass::{mass_properties, surface_area, surface_area_with};
 use pentola::offset::{Options, shell};
 use pentola::sdf::Sdf;
 use pentola::voids::voids;
@@ -115,6 +116,45 @@ fn a_box_s_properties_are_its_formulas() -> Result {
         }
         let got = surface_area(&sdf, given)?;
         assert!(near(got, area, surface), "{got}");
+    }
+    Ok(())
+}
+
+/// The area by Dual Contouring's settings is that of the mesh they give, on a turned box
+/// whose repair changes it: repaired by default, as `surface_area`'s, and unrepaired when
+/// asked; with no Hermite data, it is the surface nets mesh's whatever the settings.
+#[test]
+fn an_area_is_measured_on_the_mesh_asked_for() -> Result {
+    let ((s, c), (s2, c2)) = (0.5_f64.sin_cos(), 0.3_f64.sin_cos());
+    let turn = [[c, -s, 0.0], [s * c2, c * c2, -s2], [s * s2, c * s2, c2]];
+    let half = [6.3, 2.2, 4.1];
+    let mut b = cuboid(half.map(|x: f64| -x), half);
+    for v in &mut b.vertices {
+        let p = *v;
+        *v = [0, 1, 2]
+            .map(|r| [0.13, -0.21, 0.34][r] + (0..3).map(|c| turn[r][c] * p[c]).sum::<f64>());
+    }
+    let (sdf, set) = converted(&b, 0.5)?;
+    let area = |m: &Mesh| {
+        let of = |t: &[u32; 3]| {
+            let [p, q, r] = t.map(|i| m.vertices[i as usize]);
+            let (u, v) = ([0, 1, 2].map(|k| q[k] - p[k]), [0, 1, 2].map(|k| r[k] - p[k]));
+            let n =
+                [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+            0.5 * n.iter().map(|x| x * x).sum::<f64>().sqrt()
+        };
+        m.triangles.iter().map(of).sum::<f64>()
+    };
+    let (whole, bare) = (Contour::new(), Contour::new().with_repair(false));
+    let of = |o: &Contour| -> Result<f64> { Ok(area(&dual_contour_with(&set, sdf.meta(), o)?)) };
+    let (repaired, unrepaired) = (of(&whole)?, of(&bare)?);
+    assert!((repaired - unrepaired).abs() > 1e-6 * repaired, "{repaired} {unrepaired}");
+    assert!(near(surface_area(&sdf, Some(&set))?, repaired, 1e-12));
+    assert!(near(surface_area_with(&sdf, Some(&set), &whole)?, repaired, 1e-12));
+    assert!(near(surface_area_with(&sdf, Some(&set), &bare)?, unrepaired, 1e-12));
+    let nets = area(&surface_nets(&sdf)?);
+    for o in [&whole, &bare] {
+        assert!(near(surface_area_with(&sdf, None, o)?, nets, 1e-12));
     }
     Ok(())
 }

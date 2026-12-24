@@ -18,12 +18,15 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   offset (ADR-0064's amendment of 2026-12-24). With it, pentola's benchmark `erode`
   recorded again by the owner's decision, 10.26 to 12.26 ms, its code unchanged; what
   puts it in one of two states about 15 % apart is not found (ADR-0019's amendment of
-  2026-12-24). Issue 41, each crossing's group carried to its triangles by Dual Contouring
-  (ADR-0064's second amendment of 2026-12-24).
-- **Next**: issues 40 and 39, in that order, each needing the owner's decision first
-  (§2). Also waiting for the owner: which `#include` lines the guard lets pass, and the
-  spike answering B-034, which runs only when the owner asks (PLANNING.md §3). Issue 36
-  still waits for a later MAJOR (§4).
+  2026-12-24). Issue 41, each crossing's group carried to its triangles by Dual
+  Contouring (ADR-0064's second amendment of 2026-12-24). Issue 40, Dual Contouring
+  without its repair, and offsets, openings, closings and shells measured from that
+  mesh, the owner deciding that a MINOR may change their values (ADR-0064's third
+  amendment of 2026-12-24).
+- **Next**: issue 39, needing the owner's decision on its API first (§2). Also waiting
+  for the owner: which `#include` lines the guard lets pass, and the spike answering
+  B-034, which runs only when the owner asks (PLANNING.md §3). Issue 36 still waits for
+  a later MAJOR (§4).
 
 ## 2. Milestones
 
@@ -71,9 +74,9 @@ found against 3.0.0, each labelled `owner-approved` by the owner, checked that d
       SDF whose centre lies on the surface's mesh stays inside when offset by 0
 - [x] [Issue 41](https://github.com/akahmys/brodo/issues/41): Dual Contouring carries each
       crossing's group, and the groups' names, to its triangles
-- [ ] [Issue 40](https://github.com/akahmys/brodo/issues/40): Dual Contouring without its
-      repair, and offsets, shells and the area measured from that mesh; the owner deciding
-      first whether a MINOR may change the bits offsets and shells give
+- [x] [Issue 40](https://github.com/akahmys/brodo/issues/40): Dual Contouring without its
+      repair, and offsets, shells and the area measured from that mesh; the owner decided
+      on 2026-12-24 that a MINOR may change the values offsets and shells give
 - [ ] [Issue 39](https://github.com/akahmys/brodo/issues/39): the search for a surface's
       nearest point bounded by a distance, public, and taken by offsets and shells, after
       issue 40, which settles the mesh searched; the owner deciding its API first. It

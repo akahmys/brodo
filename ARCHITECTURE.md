@@ -738,6 +738,10 @@ Dual Contouring, offsets and shells, and mass properties (§8.3 to §8.7).
   its cell's mass point, a bounded number of times. Where a vertex lies, how far it is
   moved and that none are left crossing are not promised; a cell the surface passes
   through twice has one vertex, so the mesh need not be a manifold there.
+- Without the repair, when its settings ask so, every vertex stays where its planes meet
+  best and a crossed edge's quad is split on either diagonal, triangles that cross or have
+  no area left: a mesh to measure distances from, the repair moving the surface off the
+  planes the data gives.
 - Both triangles of a crossed edge are in its crossing's group, repaired or not, and the
   mesh has the set's group names; when every crossing is in group 0, it has neither.
 - Refused: metadata brodo refuses, and a transform not one voxel size along each axis and a
@@ -748,9 +752,9 @@ Dual Contouring, offsets and shells, and mass properties (§8.3 to §8.7).
 - An offset of an `Sdf` by r, outwards when positive: at every voxel s·d − r clamped to
   the band, d the distance from the voxel's centre to a mesh of the operand's surface and
   s the operand's sign there, on its metadata. The mesh is Dual Contouring's of Hermite
-  data when it is given (§8.5), taken on the caller's word to be the SDF's surface on its
-  lattice, so that a sharp edge or corner is kept; surface nets' otherwise (§8.3), its
-  sharp edges cut. An offset by zero gives each voxel its distance to that mesh, and
+  data, without its repair, when it is given (§8.5), taken on the caller's word to be the
+  SDF's surface on its lattice, so that a sharp edge or corner is kept; surface nets'
+  otherwise (§8.3), its sharp edges cut. An offset by zero gives each voxel its distance to that mesh, and
   changes no voxel's side: d of an inside voxel is at least `f32::MIN_POSITIVE`, since
   a zero is outside (§8.3).
 - The leaf-sized regions within |r|, the band and a voxel's diagonal of the operand's
@@ -759,9 +763,9 @@ Dual Contouring, offsets and shells, and mass properties (§8.3 to §8.7).
   that the work follows the regions made; then each
   leaf holding no voxel within the band is made a tile inside or left to the background.
 - An opening by r is the offsets by −r and by r, a closing the two the other way round.
-  Between them the first's surface is meshed again: by Dual Contouring of Hermite data made
-  from its distance when the operand's was given, its crossings found by halving each edge
-  and its normals the direction from the mesh's nearest point; by surface nets otherwise.
+  Between them the first's surface is meshed again: by Dual Contouring, without its repair,
+  of Hermite data made from its distance when the operand's was given, its crossings found
+  by halving each edge and its normals the direction from the mesh's nearest point; by surface nets otherwise.
 - A shell of thickness t: at every voxel max(d, −d − t), d the signed distance as an
   offset finds it, the operand's value kept within a thousandth of t inside its surface;
   the regions an inward offset by t makes leaves are made so, and every tile left farther
@@ -780,8 +784,9 @@ Dual Contouring, offsets and shells, and mass properties (§8.3 to §8.7).
   its own second moment; a voxel on a convex edge counts more than lies inside it, so a
   sharp part's inertia comes out a few per cent over. One holding nothing inside is
   refused.
-- Its surface's area: of Dual Contouring's mesh of Hermite data when given, taken on the
-  caller's word to be its surface on its lattice, and of its surface nets mesh otherwise.
+- Its surface's area: of Dual Contouring's mesh of Hermite data when given, repaired unless
+  its settings ask otherwise (§8.5), taken on the caller's word to be its surface on its
+  lattice, and of its surface nets mesh otherwise.
 - Its closed voids: the components of the voxels with φ ≥ 0 under 6-connectivity (§8.1)
   that do not reach the unbounded background, each with its voxels, of leaves and the
   background alike, their volume, the box they fill and a voxel's centre in it, in the

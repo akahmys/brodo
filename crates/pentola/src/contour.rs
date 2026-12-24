@@ -17,7 +17,7 @@ use brodo::accessor::ValueAccessor;
 use brodo::tree::Coord;
 use colino::mesh::Mesh;
 
-pub use crate::dual::dual_contour;
+pub use crate::dual::{Options, dual_contour, dual_contour_with};
 use crate::error::SdfError;
 use crate::sdf::{Sdf, world};
 

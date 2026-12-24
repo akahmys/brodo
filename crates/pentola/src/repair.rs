@@ -50,6 +50,13 @@ pub(crate) fn repaired(mut vertices: Vec<[f64; 3]>, mass: &[[f64; 3]], quads: &[
     Mesh::new(vertices, triangles)
 }
 
+/// The mesh of the cells' `vertices`, none moved, and `quads`, each split on the diagonal
+/// from its first corner; each quad's two triangles together, in the quads' order.
+pub(crate) fn unrepaired(vertices: Vec<[f64; 3]>, quads: &[[u32; 4]]) -> Mesh {
+    let split = |&[a, b, c, d]: &[u32; 4]| [[a, b, c], [a, c, d]];
+    Mesh::new(vertices, quads.iter().flat_map(split).collect())
+}
+
 /// Moves every vertex marked in `bad` halfway toward `mass`, or straight to `mass` if `snap`.
 fn relax_marked(vertices: &mut [[f64; 3]], mass: &[[f64; 3]], bad: &[bool], snap: bool) {
     for ((v, &m), &is_bad) in vertices.iter_mut().zip(mass).zip(bad) {

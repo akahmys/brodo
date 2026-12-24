@@ -14,7 +14,7 @@ use colino::convert::{Options, convert};
 use colino::hermite::hermite;
 use colino::mesh::Mesh;
 use meshes::volume;
-use pentola::contour::dual_contour;
+use pentola::contour::{Options as Contour, dual_contour, dual_contour_with};
 use pentola::error::SdfError;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
@@ -295,7 +295,8 @@ fn a_boxs_triangles_are_in_their_faces_groups() -> Result {
 }
 
 /// The repair moves vertices and may split a quad the other way, but leaves each triangle
-/// with its crossing's group: the wedge the repair moves, each of its faces a group.
+/// with its crossing's group: the wedge the repair moves, each of its faces a group; so too
+/// without the repair.
 #[test]
 fn a_repaired_meshs_triangles_keep_their_crossings_groups() -> Result {
     let p = [[-4.0, -4.0, -4.0], [4.0, -3.0, -4.0], [0.0, 4.0, -4.0], [0.3, 0.2, 4.0]];
@@ -305,6 +306,10 @@ fn a_repaired_meshs_triangles_keep_their_crossings_groups() -> Result {
     let m = dual_contour(&produced.set, &produced.meta)?;
     assert_eq!(Some(m.groups.clone()), groups_by_edge(&produced.set, &m)?);
     assert_eq!(m.groups.iter().copied().collect::<BTreeSet<_>>(), BTreeSet::from([1, 2, 3, 4]));
+    let bare =
+        dual_contour_with(&produced.set, &produced.meta, &Contour::new().with_repair(false))?;
+    assert_eq!(Some(bare.groups.clone()), groups_by_edge(&produced.set, &bare)?);
+    assert_eq!(bare.group_names, m.group_names);
     Ok(())
 }
 
@@ -317,6 +322,39 @@ fn a_set_in_group_0_gives_no_groups() -> Result {
     let (plain, named) = (contoured(&b, 1.0)?, contoured(&named, 1.0)?);
     assert!(plain.groups.is_empty() && plain.group_names.is_empty());
     assert_eq!(plain, named);
+    Ok(())
+}
+
+/// Without its repair, Dual Contouring leaves each vertex where its cell's planes meet: on a
+/// turned box, one whose repair moves vertices by a tenth of a voxel and more, each within
+/// 1e-6 voxels of the box's surface, and closed; by the default settings the mesh is
+/// `dual_contour`'s.
+#[test]
+fn without_its_repair_a_boxs_mesh_lies_on_its_faces() -> Result {
+    let (half, at, turned, h) = ([6.3, 2.2, 4.1], [0.13, -0.21, 0.34], turn(0.5, 0.3), 0.5);
+    let mut b = cuboid(half.map(|x| -x), half, turned);
+    for v in &mut b.vertices {
+        *v = [0, 1, 2].map(|k| v[k] + at[k]);
+    }
+    let converted = convert(&b, &Options::new(h).with_unit(Some("mm".to_owned())))?;
+    let produced = hermite(&b, &converted)?;
+    let (set, meta) = (&produced.set, &produced.meta);
+    let farthest = |m: &Mesh| {
+        let off = |v: &[f64; 3]| {
+            let d = [0, 1, 2].map(|k| v[k] - at[k]);
+            let q = [0, 1, 2].map(|c| (0..3).map(|r| turned[r][c] * d[r]).sum::<f64>().abs());
+            let q = [0, 1, 2].map(|c| q[c] - half[c]);
+            let out = q.iter().map(|x| x.max(0.0).powi(2)).sum::<f64>().sqrt();
+            (out + q[0].max(q[1]).max(q[2]).min(0.0)).abs() / h
+        };
+        m.vertices.iter().map(off).fold(0.0, f64::max)
+    };
+    let bare = dual_contour_with(set, meta, &Contour::new().with_repair(false))?;
+    assert!(farthest(&bare) < 1e-6, "{}", farthest(&bare));
+    assert!(closed(&bare));
+    let m = dual_contour(set, meta)?;
+    assert!(farthest(&m) > 0.1, "{}: the repair moved no vertex", farthest(&m));
+    assert_eq!(dual_contour_with(set, meta, &Contour::new())?, m);
     Ok(())
 }
 

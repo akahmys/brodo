@@ -254,3 +254,26 @@ its other diagonal, but keeps each quad's two triangles together and in order, s
 changes no group. A set whose crossings are all in group 0 gives neither groups nor names,
 even where its table names some, as colino's readers give a mesh with no named triangle.
 The signature is the same and no vertex or triangle changes, so it is a MINOR's.
+
+## Amendment: distances are measured from Dual Contouring's mesh unrepaired (2026-12-24)
+
+Issue 40, approved by the owner, reported that the repair, made for a mesh few of whose
+triangles cross, moved the surface off the planes the Hermite data gave, and so the values
+of offsets, openings, closings and shells. Measured here on 2026-12-24, over three boxes in
+four placements, three of them turned, at two voxel sizes and six operations, 144 cases, as
+the largest error against the closed form: the 36 axis-aligned ones agreed; of the 108
+turned, the repaired mesh was worse in 19, in 14 of them 0.16 to 0.29 voxels against 10⁻⁷, and the
+unrepaired in 5, 0.294 against 0.324 at most, as the issue found. Splitting every quad on
+its other diagonal, or on the lattice's own whichever way the quad turns, left the
+unrepaired mesh worse by more, 0.342 against 0.385.
+
+The owner chose, on 2026-12-24:
+
+- **The operations given Hermite data measure from the unrepaired mesh**, in a MINOR: their
+  values change, but no promise does, since where a Dual Contouring vertex lies was never
+  one (ARCHITECTURE.md §8.5), and no signature. Set aside: a setting of `offset::Options`
+  asking for it, which would leave the error to every user who did not know of it.
+- **`contour::Options`**, made by `new` and changed by `with_repair` (CODING.md Rule 22),
+  taken by the new `dual_contour_with` and `surface_area_with`; `dual_contour` and
+  `surface_area` keep their signatures and the repair. `mass_properties` integrates the
+  repaired mesh as before, the issue not asking otherwise.

@@ -16,7 +16,7 @@ use brodo::hermite::Hermite;
 use colino::distance::{cross, dot, length, sub};
 use colino::mesh::Mesh;
 
-use crate::contour::{dual_contour, surface_nets};
+use crate::contour::{Options, dual_contour, dual_contour_with, surface_nets};
 use crate::error::SdfError;
 use crate::sdf::Sdf;
 
@@ -164,8 +164,19 @@ fn in_world(sums: &Sums, t: [f64; 3], h: f64) -> MassProperties {
 /// when it is given, taken on the caller's word to be `sdf`'s surface on its lattice, of
 /// `sdf`'s surface nets mesh otherwise; refused as meshing refuses.
 pub fn surface_area(sdf: &Sdf, hermite: Option<&Hermite>) -> Result<f64, SdfError> {
+    surface_area_with(sdf, hermite, &Options::new())
+}
+
+/// The area of `sdf`'s surface as [`surface_area`] gives it, `hermite`'s Dual Contouring
+/// mesh made by `options`: without its repair, the mesh [`dual_contour_with`] then gives.
+/// With no `hermite`, `options` is not read.
+pub fn surface_area_with(
+    sdf: &Sdf,
+    hermite: Option<&Hermite>,
+    options: &Options,
+) -> Result<f64, SdfError> {
     let mesh = match hermite {
-        Some(set) => dual_contour(set, sdf.meta())?,
+        Some(set) => dual_contour_with(set, sdf.meta(), options)?,
         None => surface_nets(sdf)?,
     };
     let corner = |i: u32| {
