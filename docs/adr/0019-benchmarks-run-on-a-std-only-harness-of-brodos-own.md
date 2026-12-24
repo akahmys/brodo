@@ -148,3 +148,20 @@ recorded again so (2026-12-05 UTC, Apple M5). One item is little evidence, and
 `leaf_parallel_update_x32` moved with a streamed `.vdb` write under one unit too (issue
 26); a move on an untouched path is still measured against the commit before, A, B, B, A
 (the amendment of 2026-11-17).
+
+## Amendment: `erode` recorded again, its time in two states
+
+- **Date**: 2026-12-24
+
+pentola's `erode` was judged 20 to 23 % slower than its baseline of 2026-12-05, 10.26 ms,
+in a change to `offset.rs` that is not on its path (issue 38). Against the commit before,
+in the order A, B, B, A, it took 10.80 and 10.85 ms before the change, in a worktree, and
+12.29 and 12.27 ms after it, in the repository; but the repository without the change took
+12.40 ms, and the two versions built at one path and run alternately, four times each, took
+10.75 to 10.85 and 10.75 to 10.98 ms. The change is not the cause. Of one binary, the two
+runs of a pair then took 10.77 and 12.47 ms, and 12.49 and 10.88 ms: the item is in one of
+two states a run, about 15 % apart. What chooses the state was not found.
+
+The owner decided, on 2026-12-24, that `erode` alone is recorded again, at 12.26 ms. A
+slowdown from the faster state is so unseen below about 25 %, and a pair in both states is
+refused, and run again.

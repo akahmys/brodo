@@ -4,6 +4,15 @@ Each version, newest first, with the milestones it closed and every change that 
 user (TESTING.md V2, V3). Format versions of the `GridView` layout and the file profiles
 are recorded here when they change (V6).
 
+## Unreleased
+
+### Fixed
+
+- pentola's `offset` keeps a voxel inside whose centre the surface's mesh passes through:
+  its distance is at least `f32::MIN_POSITIVE`, as colino's conversion gives it, where it
+  was −0.0, which reads as outside (issue 38; ADR-0064's amendment of 2026-12-24). A
+  `shell`'s wall takes the same distance. No other value changes.
+
 ## 3.0.0 (2026-12-16)
 
 Closes P16: settings are taken as structs, by reference; a leaf's table of neighbours is

@@ -74,7 +74,8 @@ impl Options {
 /// The surface is `hermite`'s Dual Contouring mesh when it is given, so that a sharp edge
 /// or corner it describes is kept, and `sdf`'s surface nets mesh otherwise. That `hermite`
 /// is `sdf`'s surface on its lattice is taken on the caller's word. An offset by zero gives
-/// each voxel its distance to that mesh.
+/// each voxel its distance to that mesh, an inside voxel's at least `f32::MIN_POSITIVE`, so
+/// that it changes no voxel's side.
 ///
 /// Refused as `BadOption` when `distance` is not finite, as `OverBudget` when more regions
 /// would be made leaves than `options` allows, and as [`dual_contour`] and [`surface_nets`]
@@ -211,6 +212,10 @@ fn wall(near: &Near, phi: f32, p: [f64; 3], thickness: f64) -> f64 {
     d.max(-d - thickness)
 }
 
+/// The least distance an inside voxel is given: the least normal `f32`, as colino's
+/// conversion gives one.
+const LEAST: f64 = f32::MIN_POSITIVE as f64;
+
 /// A mesh of an operand's surface, searched for the point nearest a voxel.
 pub(crate) struct Near {
     bvh: Bvh,
@@ -239,10 +244,11 @@ impl Near {
     }
 
     /// The distance from `p` to the mesh, signed as `phi`, the operand's value there:
-    /// negative inside. With no mesh, as far as can be.
+    /// negative inside, by at least `LEAST` where the mesh passes through `p`, since a zero
+    /// is outside. With no mesh, as far as can be.
     fn signed(&self, phi: f32, p: [f64; 3]) -> f64 {
         let d = self.nearest(p).map_or(f64::INFINITY, |(d, _)| d);
-        if phi < 0.0 { -d } else { d }
+        if phi < 0.0 { -d.max(LEAST) } else { d }
     }
 }
 

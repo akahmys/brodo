@@ -229,3 +229,16 @@ missed. The owner chose, in the session, as proposed:
 A bevel's reach, c1·c2 / (c1 + c2 − √(c1² + c2²)), is worked as the same
 (c1 + c2 + √(c1² + c2²)) / 2, which loses no digit where one length is far below the
 other.
+
+## Amendment: an offset keeps an inside voxel inside (2026-12-24)
+
+Issue 38, approved by the owner, reported that `offset` lost a voxel's side where the
+surface's mesh passed through its centre: the distance was 0 and an inside voxel's value
+−0.0, which every reader of an SDF takes as outside. A box whose face lay 1e-9 past a row
+of voxel centres, its SDF −1.0000001e-9 there, offset by 0 gave −0.0. An inside voxel's
+distance is taken as at least `f32::MIN_POSITIVE`, as colino's conversion takes it, where
+the issue proposed the least value an `f32` holds: one convention serves both, and it is
+no subnormal, which a reader may flush to zero. Only a value whose distance rounds to zero
+changes, and only where the offset's own distance does not absorb it. A shell takes the
+same distance, so that a voxel inside by more than the layer whose values it keeps, with
+the mesh through its centre, is below zero too.

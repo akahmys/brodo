@@ -337,6 +337,31 @@ fn a_zero_is_offset_as_outside() -> Result {
     Ok(())
 }
 
+/// An offset by zero changes no voxel's side (ARCHITECTURE.md §8.6): a box whose face lies
+/// 1e-9 or 1e-8 past a row of voxel centres, inside by the SDF though the mesh passes
+/// through them, keeps every voxel inside that was, at −`f32::MIN_POSITIVE` or below, and
+/// outside that was, with Hermite data and without.
+#[test]
+fn an_offset_by_zero_keeps_each_voxels_side() -> Result {
+    for past in [1e-9, 1e-8] {
+        let (sdf, set) = converted(&cuboid([2.2; 3], [9.5 + past, 9.3, 9.3]), 1.0)?;
+        let g = sdf.grid();
+        let near = g.value_at([9, 5, 5])?;
+        assert!(near < 0.0 && near > -1e-6, "{near} at a centre {past} inside");
+        for given in [Some(&set), None] {
+            let moved = offset(sdf.clone(), given, 0.0, &Options::new())?;
+            for n in g.topology().leaf_numbers() {
+                for v in g.topology().leaf_voxels(n)? {
+                    let (was, is) = (g.value_at(v)?, moved.grid().value_at(v)?);
+                    let kept = if was < 0.0 { is <= -f32::MIN_POSITIVE } else { is >= 0.0 };
+                    assert!(kept, "{was} became {is} at {v:?}, {past} past");
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
 /// A shell keeps the operand's value within a thousandth of its thickness inside the
 /// surface, and the wall's elsewhere (ARCHITECTURE.md §8.6): of thickness 2, a voxel at
 /// −0.001 keeps it, and one at −1 takes max(d, −d − 2), d its signed distance near −1, not
