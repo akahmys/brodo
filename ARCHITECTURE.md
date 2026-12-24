@@ -770,6 +770,12 @@ Dual Contouring, offsets and shells, and mass properties (§8.3 to §8.7).
   offset finds it, the operand's value kept within a thousandth of t inside its surface;
   the regions an inward offset by t makes leaves are made so, and every tile left farther
   in, the cavity, is removed.
+- The search for a surface's nearest point is the user's too: made over any mesh, it gives
+  the point nearest a given one, its distance and its triangle, of triangles at one
+  distance the lowest-numbered, or, bounded by a distance, nothing where the surface lies
+  farther. An offset and a shell may take one in place of Hermite data, taken on the
+  caller's word to be over the operand's surface. They look no farther than |r|, or t, and
+  the band, past which a value is clamped whatever its distance.
 - Refused: a distance not finite, a radius or a thickness not finite and positive, more
   regions made leaves than the options allow, and what meshing refuses.
 

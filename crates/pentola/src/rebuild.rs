@@ -17,7 +17,8 @@ use brodo::tree::Coord;
 use rayon::prelude::*;
 
 use crate::error::SdfError;
-use crate::offset::{Near, signs};
+use crate::nearest::Nearest;
+use crate::offset::signs;
 use crate::sdf::{Sdf, world};
 
 /// How many times an edge is halved to find its crossing: a fraction's `f32` holds 24 bits.
@@ -31,7 +32,7 @@ type Leaf = [Vec<(usize, Crossing)>; 3];
 pub(crate) fn rebuilt(
     once: &Sdf,
     operand: &Grid<f32>,
-    near: &Near,
+    near: &Nearest,
     distance: f64,
 ) -> Result<Hermite, SdfError> {
     let t = once.grid().topology();
@@ -39,7 +40,8 @@ pub(crate) fn rebuilt(
     let edge = Edge { near, transform, distance };
     let signs = signs(t, |v| {
         let s = around(operand, v)?;
-        let d = near.nearest(edge.corner(v)).map_or(f64::INFINITY, |(d, _)| d);
+        // Farther than the offset, a point is on its side whatever its distance.
+        let d = near.distance(edge.corner(v), distance.abs());
         Ok((if s < 0.0 { -d } else { d }) - distance < 0.0)
     })?;
     let numbers: Vec<LeafNumber> = t.leaf_numbers().collect();
@@ -71,7 +73,7 @@ fn around(grid: &Grid<f32>, v: Coord) -> Result<f64, SdfError> {
 
 /// What finds a crossing on an edge: the mesh, the lattice and the offset.
 struct Edge<'a> {
-    near: &'a Near,
+    near: &'a Nearest,
     transform: &'a [[f64; 4]; 3],
     distance: f64,
 }
@@ -83,9 +85,9 @@ impl Edge<'_> {
     }
 
     /// The offset's value at `p` where s is the offset's sign, as near its surface:
-    /// negative inside.
+    /// negative inside; as far as can be past the surface.
     fn value(&self, p: [f64; 3]) -> f64 {
-        let d = self.near.nearest(p).map_or(f64::INFINITY, |(d, _)| d);
+        let d = self.near.distance(p, self.distance.abs());
         self.distance.signum() * (d - self.distance.abs())
     }
 
@@ -125,8 +127,8 @@ impl Edge<'_> {
         if let Some(x) = normal.get_mut(axis) {
             *x = 1.0;
         }
-        if let Some((_, q)) = self.near.nearest(p) {
-            let away = [0, 1, 2].map(|k| p[k] - q[k]);
+        if let Some(f) = self.near.nearest(p) {
+            let away = [0, 1, 2].map(|k| p[k] - f.point[k]);
             let length = away.iter().map(|x| x * x).sum::<f64>().sqrt();
             if length.is_normal() {
                 normal = away.map(|x| x / length);

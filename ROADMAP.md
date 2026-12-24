@@ -22,11 +22,11 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   Contouring (ADR-0064's second amendment of 2026-12-24). Issue 40, Dual Contouring
   without its repair, and offsets, openings, closings and shells measured from that
   mesh, the owner deciding that a MINOR may change their values (ADR-0064's third
-  amendment of 2026-12-24).
-- **Next**: issue 39, needing the owner's decision on its API first (§2). Also waiting
-  for the owner: which `#include` lines the guard lets pass, and the spike answering
-  B-034, which runs only when the owner asks (PLANNING.md §3). Issue 36 still waits for
-  a later MAJOR (§4).
+  amendment of 2026-12-24). Issue 39, the search for a surface's nearest point public,
+  bounded, and taken by offsets and shells (ADR-0064's amendment of 2026-12-25).
+- **Next**: waiting for the owner: which `#include` lines the guard lets pass, and the
+  spike answering B-034, which runs only when the owner asks (PLANNING.md §3). Issue 36
+  still waits for a later MAJOR (§4).
 
 ## 2. Milestones
 
@@ -77,9 +77,9 @@ found against 3.0.0, each labelled `owner-approved` by the owner, checked that d
 - [x] [Issue 40](https://github.com/akahmys/brodo/issues/40): Dual Contouring without its
       repair, and offsets, shells and the area measured from that mesh; the owner decided
       on 2026-12-24 that a MINOR may change the values offsets and shells give
-- [ ] [Issue 39](https://github.com/akahmys/brodo/issues/39): the search for a surface's
+- [x] [Issue 39](https://github.com/akahmys/brodo/issues/39): the search for a surface's
       nearest point bounded by a distance, public, and taken by offsets and shells, after
-      issue 40, which settles the mesh searched; the owner deciding its API first. It
+      issue 40, which settles the mesh searched; the owner decided its API on 2026-12-25. It
       bears on B-034
 - [ ] The guard: the owner deciding which `#include` lines of OpenVDB's headers pass, in
       which files; ADR-0044 amended, the guard, its case in `scripts/audit/selftest.py`

@@ -17,6 +17,10 @@ are recorded here when they change (V6).
   and `mass::surface_area_with`, the area of the mesh those settings give (issue 40;
   ADR-0064's third amendment of 2026-12-24). `dual_contour` and `surface_area` are
   unchanged.
+- pentola's `nearest::Nearest`, a search made once over a mesh for the point of it nearest a
+  given one, its distance and its triangle, bounded by a distance or not; and
+  `offset::offset_from` and `shell_from`, which take one in place of Hermite data (issue 39;
+  ADR-0064's amendment of 2026-12-25). `SdfError` gains `Mesh`.
 
 ### Changed
 
@@ -26,6 +30,9 @@ are recorded here when they change (V6).
   way (issue 40). Of 108 cases on turned boxes, the largest error against the closed form
   falls in 19, in 14 of them from 0.16 to 0.29 voxels to 10⁻⁷, and rises in 5, from 0.294
   to 0.324 at most. Without Hermite data nothing changes.
+- pentola's `offset`, `opening`, `closing` and `shell` look for the surface no farther than
+  their values need (issue 39): on a sphere of radius 50 voxels, 2.2 to 2.7 times faster
+  (`cargo bench -p pentola`, 2026-12-25). No value changes by it.
 
 ### Fixed
 

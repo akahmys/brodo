@@ -106,6 +106,36 @@ fn the_nearest_to_a_point_is_the_scans() {
     }
 }
 
+/// Bounded, the search gives the unbounded one's triangle, and that triangle's point
+/// nearest, where it lies no farther than the bound, the bound itself taken; and nothing
+/// where it lies farther, or the bound is below zero or NaN, a bound of a tenth of the
+/// distance testing under a quarter of the triangles none does.
+#[test]
+fn a_bounded_search_finds_what_lies_within_its_bound() {
+    let mut next = sequence();
+    let bvh = Bvh::new(&scattered(&mut next)).unwrap();
+    let count = |most: f64, p: Point| {
+        let before = TESTED.with(std::cell::Cell::get);
+        let found = bvh.nearest_within(p, most);
+        (found, TESTED.with(std::cell::Cell::get) - before)
+    };
+    let (mut bounded, mut whole) = (0, 0);
+    for _ in 0..400 {
+        let p = [next(), next(), next()].map(|x| x * 1.5);
+        let (d, i) = bvh.nearest(p).unwrap();
+        let want = Some((d, on_triangle(p, bvh.corners(i).unwrap()), i));
+        for most in [f64::INFINITY, 2.0 * d, d] {
+            assert_eq!(bvh.nearest_within(p, most), want, "{p:?} within {most}");
+        }
+        for most in [d.next_down(), 0.1 * d, -1.0, f64::NAN] {
+            assert_eq!(bvh.nearest_within(p, most), None, "{p:?} within {most}");
+        }
+        whole += count(f64::INFINITY, p).1;
+        bounded += count(0.1 * d, p).1;
+    }
+    assert!(4 * bounded < whole, "{bounded} triangles tested, of {whole}");
+}
+
 /// The tree's first crossing of a segment is the least a scan of every triangle finds:
 /// for segments at random, most crossing nothing, and for segments through a
 /// triangle's centroid and on beyond it.

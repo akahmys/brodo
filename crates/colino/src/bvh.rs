@@ -170,25 +170,32 @@ impl Bvh {
     /// The distance from `p` to the nearest triangle, and that triangle's number: of
     /// triangles at one distance, the lowest-numbered. Nothing for a mesh with no triangle.
     pub fn nearest(&self, p: Point) -> Option<(f64, u32)> {
-        self.nearest_where(p, |_| true)
+        self.nearest_within(p, f64::INFINITY).map(|(d, _, i)| (d, i))
     }
 
-    /// As `nearest`, of the triangles `keep` accepts.
+    /// As `nearest`, with that triangle's point nearest `p`, if it lies no farther than
+    /// `most`: boxes farther are passed over. Nothing when `most` is below zero or NaN.
+    pub fn nearest_within(&self, p: Point, most: f64) -> Option<(f64, Point, u32)> {
+        self.nearest_where(p, most, |_| true)
+    }
+
+    /// As `nearest_within`, of the triangles `keep` accepts.
     pub(crate) fn nearest_where(
         &self,
         p: Point,
+        most: f64,
         keep: impl Fn([Point; 3]) -> bool,
-    ) -> Option<(f64, u32)> {
-        // A node is passed only when its box lies farther than the best distance so far by
-        // more than a distance found may lie below the true one, so that no triangle a scan
-        // of every triangle would choose is left out.
+    ) -> Option<(f64, Point, u32)> {
+        // A node is passed only when its box lies farther than `most`, or the best distance
+        // so far, by more than a distance found may lie below the true one, so that no
+        // triangle a scan of every triangle would choose is left out.
         let margin = DISTANCE_ROUNDING * self.reach(&[p]);
-        let mut best: Option<(f64, u32)> = None;
+        let mut best: Option<(f64, Point, u32)> = None;
         let mut stack = Stack::root();
         while let Some(id) = stack.pop() {
             let Some(node) = self.nodes.get(id) else { continue };
             let gap = node.bounds.squared_to(p).sqrt();
-            if best.is_some_and(|(d, _)| gap > d.sqrt() + margin) {
+            if gap > best.map_or(most, |(d, ..)| d.sqrt().min(most)) + margin {
                 continue;
             }
             if node.children == 0 {
@@ -200,9 +207,11 @@ impl Bvh {
                     else {
                         continue;
                     };
-                    let d = squared(p, on_triangle(p, *t));
-                    if best.is_none_or(|(b, j)| d.total_cmp(&b).then(i.cmp(&j)).is_lt()) {
-                        best = Some((d, *i));
+                    tested();
+                    let q = on_triangle(p, *t);
+                    let d = squared(p, q);
+                    if best.is_none_or(|(b, _, j)| d.total_cmp(&b).then(i.cmp(&j)).is_lt()) {
+                        best = Some((d, q, *i));
                     }
                 }
                 continue;
@@ -217,7 +226,7 @@ impl Bvh {
                 stack.extend([a, b]);
             }
         }
-        best.map(|(d, i)| (d.sqrt(), i))
+        best.map(|(d, q, i)| (d.sqrt(), q, i)).filter(|(d, ..)| *d <= most)
     }
 
     /// Whether a triangle `keep` accepts lies at distance 0 from `p`, as `nearest_where`

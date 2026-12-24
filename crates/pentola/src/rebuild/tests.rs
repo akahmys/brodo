@@ -55,7 +55,7 @@ fn an_inward_offsets_hermite_data_is_the_smaller_boxs() {
     for (lo, hi, r, rows) in cases {
         let mesh = cuboid(lo, hi, rows);
         let sdf = Sdf::from_converted(convert(&mesh, &Options::new(0.5)).unwrap()).unwrap();
-        let near = Near::new(&mesh).unwrap();
+        let near = Nearest::new(&mesh).unwrap();
         let set = rebuilt(&sdf, sdf.grid(), &near, r).unwrap();
         let t = set.topology();
         let transform = sdf.meta().transform;
@@ -110,7 +110,7 @@ fn a_points_sign_is_its_eight_voxels_mean() {
     let identity = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
     let mesh = cuboid(lo, hi, identity);
     let sdf = Sdf::from_converted(convert(&mesh, &Options::new(0.5)).unwrap()).unwrap();
-    let near = Near::new(&mesh).unwrap();
+    let near = Nearest::new(&mesh).unwrap();
     let point = [4, 4, 4];
     let negative = [[1, 1, 1], [0, 0, 0], [1, 1, 0]];
     let skewed: Vec<(Coord, f32)> = (0..8)

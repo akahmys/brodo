@@ -277,3 +277,27 @@ The owner chose, on 2026-12-24:
   taken by the new `dual_contour_with` and `surface_area_with`; `dual_contour` and
   `surface_area` keep their signatures and the repair. `mass_properties` integrates the
   repaired mesh as before, the issue not asking otherwise.
+
+## Amendment: the nearest-point search is public in pentola, and bounded (2026-12-25)
+
+Issue 39, approved by the owner, reported that an offset and a shell searched the whole mesh
+for every voxel, though a value past the band is clamped, and that a user who needs the
+nearest point too built a second search over the same mesh. The owner chose, on 2026-12-25:
+
+- **`pentola::nearest::Nearest`** wraps colino's `Bvh`, in place of the private type that
+  did, and gives a point's distance, place and triangle, bounded or not. The search itself
+  stays colino's alone, its bound added there and the point it had found given back, where
+  pentola worked it out again. Set aside: colino's `Bvh` made public, which would promise its
+  API to every user of a mesh, against this record's "meshes are given no more public API
+  than the conversion's".
+- **`offset_from` and `shell_from`** take one in place of Hermite data, that it is over the
+  operand's surface on the caller's word. Openings and closings do not: the issue did not
+  ask, and between their offsets the surface is another.
+- **colino's `Bvh::nearest` keeps its form**, the bounded search a new method: pentola
+  3.0.0, published, asks for colino `^3.0.0`, and so is built with 3.1.0 too, whose items
+  under `#[doc(hidden)]` it uses and no check of the API sees. pentola's sources at `v3.0.0`
+  were compiled against this colino and brodo on 2026-12-25.
+
+No value changed: 396 offsets, openings, closings and shells, of boxes turned and not, with
+Hermite data and without, gave the same leaves, tiles and bits before and after. The issue's
+finding that the tree keeps a copy of each triangle's corners is left as it was, unmeasured.

@@ -54,6 +54,7 @@ fn sdf_error(e: &SdfError) -> &'static str {
         SdfError::Empty => "Empty",
         SdfError::Analysis(..) => "Analysis",
         SdfError::Grid(..) => "Grid",
+        SdfError::Mesh(..) => "Mesh",
         SdfError::Meta(..) => "Meta",
         SdfError::Field(..) => "Field",
         SdfError::Tree(..) => "Tree",

@@ -10,6 +10,7 @@ mod edit;
 pub mod error;
 pub mod mass;
 pub mod morphology;
+pub mod nearest;
 pub mod offset;
 mod rebuild;
 mod repair;

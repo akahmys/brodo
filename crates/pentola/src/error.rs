@@ -104,6 +104,9 @@ pub enum SdfError {
     /// Labelling the voxels outside the solid was refused.
     #[error(transparent)]
     Analysis(#[from] AnalysisError),
+    /// The mesh to search names a vertex it lacks, or one that is not finite.
+    #[error(transparent)]
+    Mesh(#[from] colino::error::MeshError),
     /// brodo refused the metadata.
     #[error(transparent)]
     Meta(#[from] brodo::error::MetaError),
