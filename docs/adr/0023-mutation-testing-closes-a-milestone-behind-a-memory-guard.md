@@ -197,3 +197,11 @@ and must stay in the run; no pattern without the line tells the two apart. The c
 issues 41 and 40 put lines above it, so that it matched no mutant, which `mutants.py`
 refuses. The owner approved, on 2026-12-24, that its line follow the same mutant with each
 of the two; `rotate` and the reason are unchanged.
+
+## Amendment: four exclusions gone with their code
+
+2026-12-25. An opening's points between its offsets are found by their distance rather
+than by the mean of the eight voxels around them (ADR-0064's second amendment of that day),
+and four exclusions, of `around` and of `Edge::crossing` in `rebuild.rs`, matched no mutant,
+which `mutants.py` refuses. The owner approved, on 2026-12-25, taking them away; nothing
+replaces them. They went with the code, in `0110855`, recorded until now in ADR-0064 alone.

@@ -31,7 +31,13 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   up to about a voxel, in 3.0.0 too.
 - **The guard's `#include` line** (2026-12-25): the one of OpenVDB's main header passes in a
   spike's C++, as the owner decided (ADR-0044's amendment of that day).
-- **Next**: the retrospective and refactoring, then the closing checks the owner chooses.
+- **P17's retrospective** (2026-12-25): three rules the owner decided, the released `pentola`
+  compiled against the current crates (ADR-0011's amendment of that day), a check of a
+  difference shown to fail on what is the same (ADR-0020's) and a defect's range measured
+  on both sides (ADR-0001's).
+- **Unresolved**: GitHub gave no macOS runner to three of P17's pushes, `4f4cace`, `ae9af2d`
+  and `54e411d`, whose tests so never ran there; their other jobs passed.
+- **Next**: the refactoring, then the closing checks the owner chooses.
   Issue 36 still waits for a later MAJOR (§4).
 
 ## 2. Milestones
@@ -98,6 +104,9 @@ found against 3.0.0, each labelled `owner-approved` by the owner, checked that d
       made directly, and pentola's rows of PROVENANCE.md naming what each draws on (S3)
 - [ ] The retrospective and refactoring (PLANNING.md §7)
 - [ ] Closing checks chosen by the owner (TESTING.md §2, ADR-0033)
+- [ ] The run on GitHub Actions of the commit that sets the version seen to have passed on
+      macOS, not only on Linux and Windows, before its tag (TESTING.md V4), run again
+      where GitHub gave no runner
 - [ ] Version 3.1.0 of every crate, CHANGELOG.md telling a user what is added
       (TESTING.md V2–V4)
 
