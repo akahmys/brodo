@@ -41,15 +41,22 @@ impl Nearest {
         Nearest::new(mesh).map_err(|_| SdfError::MeshTooLarge)
     }
 
-    /// The surface's point nearest `p`; nothing for a mesh with no triangle.
+    /// The surface's point nearest `p`; nothing for a mesh with no triangle, or when a
+    /// coordinate of `p` is not finite.
     pub fn nearest(&self, p: [f64; 3]) -> Option<Found> {
         self.within(p, f64::INFINITY)
     }
 
     /// The surface's point nearest `p`, as [`Nearest::nearest`] gives it, if it lies no
-    /// farther than `most`, and nothing otherwise, or when `most` is below zero or NaN. What
-    /// lies farther is passed over, so that a search costs less the less `most` is.
+    /// farther than `most`, and nothing otherwise, or when `most` is below zero or NaN or a
+    /// coordinate of `p` is not finite. What lies farther is passed over, so that a search
+    /// costs less the less `most` is.
     pub fn within(&self, p: [f64; 3], most: f64) -> Option<Found> {
+        // No box can be told farther than another from such a point, so that the walk would
+        // test every triangle.
+        if !p.iter().all(|x| x.is_finite()) {
+            return None;
+        }
         let (distance, point, triangle) = self.bvh.nearest_within(p, most)?;
         Some(Found { distance, point, triangle })
     }

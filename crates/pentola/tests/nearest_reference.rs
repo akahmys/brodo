@@ -60,6 +60,23 @@ fn a_boxs_nearest_points_are_its_formulas() -> Result {
     Ok(())
 }
 
+/// A point with a coordinate not finite, on any axis, has no nearest point, bounded or not.
+#[test]
+fn a_point_not_finite_has_no_nearest() -> Result {
+    let near = Nearest::new(&named([-2.0, -1.0, -3.0], [2.0, 1.0, 3.0]))?;
+    for axis in 0..3 {
+        for x in [f64::INFINITY, f64::NEG_INFINITY, f64::NAN] {
+            let mut p = [0.5, 0.25, 0.75];
+            p[axis] = x;
+            assert_eq!(near.nearest(p), None, "{p:?}");
+            for most in [5.0, f64::INFINITY] {
+                assert_eq!(near.within(p, most), None, "{p:?} within {most}");
+            }
+        }
+    }
+    Ok(())
+}
+
 /// A mesh with no triangle has no nearest point; one naming a vertex it lacks, or one not
 /// finite, is refused as `Mesh`.
 #[test]
