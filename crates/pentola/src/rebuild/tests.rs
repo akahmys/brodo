@@ -51,13 +51,11 @@ fn moved(mesh: &Mesh, r: f64) -> (Sdf, Hermite) {
 
 /// The Hermite data an opening rebuilds between its offsets, held to what the opening
 /// promises of it (ARCHITECTURE.md §8.6, §8.8): a box from 0.13 to 4.07 along its axes, as
-/// the lattice's and turned, offset by −0.6 is the box from 0.73 to 3.47, so each
-/// lattice point is inside where it lies within that box, and a box from 0 to 4 offset
-/// by −0.5 has lattice points on its faces, outside where s·d − r is 0, each crossing
-/// lies on it
-/// within an `f32`'s rounding, and its normal is the line from the
-/// mesh's nearest point, on the nearest face, turned along its edge out of the inside
-/// end.
+/// the lattice's and turned, offset by −0.6 is the box from 0.73 to 3.47, so each lattice
+/// point is inside where it lies within that box, and a box from 0 to 4 offset by −0.5 has
+/// lattice points on its faces, outside where s·d − r is 0, each crossing lies on it
+/// within an `f32`'s rounding, and its normal is the line from the mesh's nearest point,
+/// on the nearest face, turned along its edge out of the inside end.
 #[test]
 fn an_inward_offsets_hermite_data_is_the_smaller_boxs() {
     let identity = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];

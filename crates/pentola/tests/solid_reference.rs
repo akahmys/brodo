@@ -3,6 +3,7 @@
 //! form of the solid each gives, crossing by crossing, and the SDFs against the functions
 //! of the operations' names.
 
+mod alike;
 mod sdfs;
 
 use brodo::field::Field;
@@ -19,6 +20,7 @@ use pentola::offset::{self, Options};
 use pentola::sdf::Sdf;
 use pentola::solid::Solid;
 
+use alike::same;
 use sdfs::{Result, grid, meta};
 
 type V = [f64; 3];
@@ -229,24 +231,6 @@ fn held(s: &Solid, form: impl Fn(V) -> Hit, what: &str) -> Result<usize> {
     Ok(crossings)
 }
 
-/// Two SDFs of one topology, leaf by leaf and tile by tile, and of the same bits.
-fn same(a: &Sdf, b: &Sdf) -> Result {
-    let (t, u) = (a.grid().topology(), b.grid().topology());
-    assert_eq!((t.leaf_count(), t.tile_count()), (u.leaf_count(), u.tile_count()));
-    for n in t.leaf_numbers() {
-        assert_eq!(t.leaf_origin(n)?, u.leaf_origin(n)?);
-        let bits = |s: &Sdf| -> Result<Vec<u32>> {
-            let g = s.grid();
-            Ok(g.field().leaf(g.topology(), n)?.iter().map(|x| x.to_bits()).collect())
-        };
-        assert_eq!(bits(a)?, bits(b)?);
-    }
-    for n in t.tile_numbers() {
-        assert_eq!(t.tile(n)?, u.tile(n)?);
-    }
-    Ok(())
-}
-
 /// A set's crossings by place, for sets on topologies of their own.
 fn placed(set: &Hermite) -> Result<Vec<(Coord, Axis, usize, Crossing)>> {
     let mut out = Vec::new();
@@ -307,8 +291,8 @@ fn a_blends_crossings_lie_on_the_blend() -> Result {
 }
 
 /// A box offset either way, by more than a voxel, by less, by so little that the operand
-/// crosses the same edges, or touches it, and by nothing, holds its crossings on the box grown so, in the
-/// groups of the faces they are measured from.
+/// crosses the same edges, or touches it, and by nothing, holds its crossings on the box
+/// grown so, in the groups of the faces they are measured from.
 #[test]
 fn an_offsets_crossings_lie_at_its_distance() -> Result {
     let o = Options::new();

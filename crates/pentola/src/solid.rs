@@ -8,8 +8,8 @@ use crate::combine::{Blended, combined};
 use crate::crossings::Surface;
 use crate::csg::{self, Hard, Join, boolean};
 use crate::error::SdfError;
-use crate::offset::{self, checked, finite, hollowed, shifted, thick};
-use crate::rebuild::{rebuilt, walls};
+use crate::offset::{self, checked, finite, hollowed, thick, with_data};
+use crate::rebuild::walls;
 use crate::sdf::Sdf;
 
 /// A solid's SDF and the Hermite data of its surface, on one lattice.
@@ -127,9 +127,7 @@ impl Solid {
     /// [`offset::offset`] does and refuses given its Hermite data.
     pub fn offset(self, distance: f64, options: &offset::Options) -> Result<Solid, SdfError> {
         let distance = finite(distance)?;
-        let near = Surface::new(&self.hermite, self.sdf.meta())?;
-        let sdf = shifted(self.sdf, near.near(), distance, options.max_regions())?;
-        let hermite = rebuilt(&sdf, &self.hermite, &near, distance)?;
+        let (sdf, hermite) = with_data(self.sdf, &self.hermite, distance, options.max_regions())?;
         Ok(Solid { sdf, hermite })
     }
 

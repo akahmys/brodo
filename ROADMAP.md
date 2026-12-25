@@ -37,7 +37,9 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   on both sides (ADR-0001's).
 - **Unresolved**: GitHub gave no macOS runner to three of P17's pushes, `4f4cace`, `ae9af2d`
   and `54e411d`, whose tests so never ran there; their other jobs passed.
-- **Next**: the refactoring, then the closing checks the owner chooses.
+- **P17's refactoring** (2026-12-25): no output changed, 1208 results the same bit for bit
+  before and after; its commit says what was found.
+- **Next**: the closing checks the owner chooses.
   Issue 36 still waits for a later MAJOR (§4).
 
 ## 2. Milestones
@@ -102,7 +104,7 @@ found against 3.0.0, each labelled `owner-approved` by the owner, checked that d
 - [x] Hermite data through pentola's offsets, Booleans and shells as that ADR decides, a
       reference test of each operation's result against Dual Contouring of the same shape
       made directly, and pentola's rows of PROVENANCE.md naming what each draws on (S3)
-- [ ] The retrospective and refactoring (PLANNING.md §7)
+- [x] The retrospective and refactoring (PLANNING.md §7)
 - [ ] Closing checks chosen by the owner (TESTING.md §2, ADR-0033)
 - [ ] The run on GitHub Actions of the commit that sets the version seen to have passed on
       macOS, not only on Linux and Windows, before its tag (TESTING.md V4), run again

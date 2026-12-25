@@ -35,6 +35,12 @@ impl Nearest {
         Ok(Nearest { bvh: Bvh::new(mesh)? })
     }
 
+    /// The search over a mesh this crate made, each index of which names a finite vertex, so
+    /// that only its size is refused, as `MeshTooLarge`.
+    pub(crate) fn over(mesh: &Mesh) -> Result<Nearest, SdfError> {
+        Nearest::new(mesh).map_err(|_| SdfError::MeshTooLarge)
+    }
+
     /// The surface's point nearest `p`; nothing for a mesh with no triangle.
     pub fn nearest(&self, p: [f64; 3]) -> Option<Found> {
         self.within(p, f64::INFINITY)

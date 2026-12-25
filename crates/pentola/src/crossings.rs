@@ -179,8 +179,8 @@ pub(crate) trait Rule: Sync {
 }
 
 /// The Hermite data `rule` gives on `t`, tiles inside and the background outside, with the
-/// group table `names`; refused as `Hermite` where they break brodo's format, as the signs of a leaf's
-/// edge do that differ beside a tile or the background.
+/// group table `names`; refused as `Hermite` where they break brodo's format, as the signs
+/// of a leaf's edge do that differ beside a tile or the background.
 pub(crate) fn made<R: Rule>(
     t: &Topology,
     names: Vec<String>,
@@ -257,9 +257,9 @@ fn crossed<R: Rule>(
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Hit {
     /// The value.
-    pub(crate) d: f64,
-    /// Its gradient, zero where it is not known.
-    pub(crate) n: [f64; 3],
+    pub(crate) value: f64,
+    /// Its gradient, or at the surface its triangle's normal; zero where it is not known.
+    pub(crate) normal: [f64; 3],
     /// The face's group.
     pub(crate) group: u32,
 }
@@ -276,8 +276,7 @@ impl Surface {
     /// The surface of `set` on `meta`'s lattice.
     pub(crate) fn new(set: &Hermite, meta: &GridMeta) -> Result<Surface, SdfError> {
         let mesh = dual_contour_with(set, meta, &Options::new().with_repair(false))?;
-        // Each index names a finite vertex, so that only the mesh's size is refused.
-        let near = Nearest::new(&mesh).map_err(|_| SdfError::MeshTooLarge)?;
+        let near = Nearest::over(&mesh)?;
         Ok(Surface { mesh, near, h: voxel_size(meta)? })
     }
 
@@ -296,15 +295,15 @@ impl Surface {
     pub(crate) fn hit(&self, p: [f64; 3], inside: bool, most: f64) -> Hit {
         let s = if inside { -1.0 } else { 1.0 };
         let Some(f) = self.near.within(p, most) else {
-            return Hit { d: s * f64::INFINITY, n: [0.0; 3], group: 0 };
+            return Hit { value: s * f64::INFINITY, normal: [0.0; 3], group: 0 };
         };
         let face = usize::try_from(f.triangle).unwrap_or(usize::MAX);
-        let n = if f.distance > TOUCHING * self.h {
+        let normal = if f.distance > TOUCHING * self.h {
             sub(p, f.point).map(|x| s * x / f.distance)
         } else {
             self.normal(face)
         };
-        Hit { d: s * f.distance, n, group: self.mesh.group(face) }
+        Hit { value: s * f.distance, normal, group: self.mesh.group(face) }
     }
 
     /// The unit normal of triangle `face`, out of the solid; zero for one with no area.
@@ -331,16 +330,16 @@ pub(crate) fn root<T>(
     let mut found = at(fraction);
     for step in 0..STEPS {
         let here = hit(&found);
-        if here.d < 0.0 {
+        if here.value < 0.0 {
             inside = fraction
         } else {
             outside = fraction
         }
-        if here.d.abs() <= FOUND * h || f64::abs(outside - inside) <= FOUND {
+        if here.value.abs() <= FOUND * h || f64::abs(outside - inside) <= FOUND {
             break;
         }
-        let slope = here.n.get(edge.axis.index()).copied().unwrap_or(0.0) * h;
-        let next = fraction - here.d / slope;
+        let slope = here.normal.get(edge.axis.index()).copied().unwrap_or(0.0) * h;
+        let next = fraction - here.value / slope;
         let within = next > f64::min(inside, outside) && next < f64::max(inside, outside);
         fraction = if within && step % 3 != 2 { next } else { f64::midpoint(inside, outside) };
         found = at(fraction);

@@ -3,10 +3,15 @@
 //! bounded and not, offsets and shells against each voxel's value worked from the unbounded
 //! search, and each refusal.
 
+mod alike;
+mod cuboid;
+
+use alike::same;
 use colino::convert::{Options as Convert, convert};
 use colino::error::MeshError;
 use colino::hermite::hermite;
 use colino::mesh::Mesh;
+use cuboid::cuboid;
 use pentola::contour::{Options as Contour, dual_contour_with, surface_nets};
 use pentola::error::SdfError;
 use pentola::nearest::Nearest;
@@ -15,28 +20,11 @@ use pentola::sdf::Sdf;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
-/// The box from `lo` to `hi`, its triangles counter-clockwise seen from outside, each face
-/// a group: 1 and 2 the least and greatest z, 3 and 4 y, 5 and 6 x.
-fn cuboid(lo: [f64; 3], hi: [f64; 3]) -> Mesh {
-    let corner = |k: usize| [0, 1, 2].map(|a| if k >> a & 1 == 0 { lo[a] } else { hi[a] });
-    let triangles = vec![
-        [0, 2, 1],
-        [1, 2, 3],
-        [4, 5, 6],
-        [5, 7, 6],
-        [0, 1, 4],
-        [1, 5, 4],
-        [2, 6, 3],
-        [3, 6, 7],
-        [0, 4, 2],
-        [2, 4, 6],
-        [1, 3, 5],
-        [3, 7, 5],
-    ];
+/// The box from `lo` to `hi`, each face a group: 1 and 2 the least and greatest z, 3 and 4
+/// y, 5 and 6 x.
+fn named(lo: [f64; 3], hi: [f64; 3]) -> Mesh {
     let names = ["", "z-", "z+", "y-", "y+", "x-", "x+"].map(str::to_owned).to_vec();
-    Mesh::new((0..8).map(corner).collect(), triangles)
-        .with_unit(Some("mm".to_owned()))
-        .with_groups((0..12).map(|t| t / 2 + 1).collect(), names)
+    cuboid(lo, hi).with_groups((0..12).map(|t| t / 2 + 1).collect(), names)
 }
 
 /// The nearest point of a box's surface, its distance and its face's group are the closed
@@ -45,7 +33,7 @@ fn cuboid(lo: [f64; 3], hi: [f64; 3]) -> Mesh {
 /// or NaN there is nothing.
 #[test]
 fn a_boxs_nearest_points_are_its_formulas() -> Result {
-    let m = cuboid([-2.0, -1.0, -3.0], [2.0, 1.0, 3.0]);
+    let m = named([-2.0, -1.0, -3.0], [2.0, 1.0, 3.0]);
     let near = Nearest::new(&m)?;
     let cases: [([f64; 3], [f64; 3], Option<&str>); 6] = [
         ([5.0, 0.25, 0.5], [2.0, 0.25, 0.5], Some("x+")),
@@ -114,7 +102,7 @@ fn assert_values(got: &Sdf, operand: &Sdf, want: impl Fn(f32, [f64; 3]) -> f64) 
 /// are the same, voxel for voxel and leaf for leaf.
 #[test]
 fn a_bounded_search_changes_no_value() -> Result {
-    let b = cuboid([-6.3, -4.2, -5.1], [6.1, 4.4, 5.3]);
+    let b = named([-6.3, -4.2, -5.1], [6.1, 4.4, 5.3]);
     let c = convert(&b, &Convert::new(0.5))?;
     let set = hermite(&b, &c)?.set;
     let (sdf, o) = (Sdf::from_converted(c)?, Options::new());
@@ -148,27 +136,11 @@ fn a_bounded_search_changes_no_value() -> Result {
     Ok(())
 }
 
-/// Asserts two SDFs hold the same leaves and tiles, and the same bits in them.
-fn same(a: &Sdf, b: &Sdf) -> Result {
-    let (s, t) = (a.grid().topology(), b.grid().topology());
-    assert_eq!((s.leaf_count(), s.tile_count()), (t.leaf_count(), t.tile_count()));
-    for (m, n) in s.leaf_numbers().zip(t.leaf_numbers()) {
-        assert_eq!(s.leaf_origin(m)?, t.leaf_origin(n)?);
-        let bits = |v: &[f32]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
-        assert_eq!(bits(a.grid().field().leaf(s, m)?), bits(b.grid().field().leaf(t, n)?));
-    }
-    for (m, n) in s.tile_numbers().zip(t.tile_numbers()) {
-        assert_eq!(s.tile(m)?, t.tile(n)?);
-    }
-    assert_eq!(a.meta(), b.meta());
-    Ok(())
-}
-
 /// The forms taking a search refuse what the others do: a distance not finite, a thickness
 /// not finite and positive, and more regions than allowed.
 #[test]
 fn the_forms_taking_a_search_refuse_as_the_others() -> Result {
-    let b = cuboid([-2.3, -2.2, -2.1], [2.4, 2.6, 2.7]);
+    let b = named([-2.3, -2.2, -2.1], [2.4, 2.6, 2.7]);
     let sdf = Sdf::from_converted(convert(&b, &Convert::new(0.5))?)?;
     let near = Nearest::new(&b)?;
     let o = Options::new();

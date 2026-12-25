@@ -2,8 +2,8 @@
 //!
 //! An offset by r gives each voxel s·d − r, d the Euclidean distance from its centre to a
 //! mesh of the operand's surface and s the operand's sign there: Dual Contouring's mesh of
-//! Hermite data, unrepaired, when it is given (`dual_contour_with`), the SDF's surface nets mesh otherwise
-//! (`surface_nets`). The regions within |r| and the band of the operand's leaves are made
+//! Hermite data, unrepaired, when it is given (`dual_contour_with`), the SDF's surface nets
+//! mesh otherwise (`surface_nets`). The regions within |r| and the band of the operand's leaves are made
 //! leaves, background regions outwards and tiles inwards, and a leaf holding no voxel within
 //! the band is made a tile inside or left to the background.
 //!
@@ -163,18 +163,33 @@ fn twice(
     first: f64,
     options: &Options,
 ) -> Result<Sdf, SdfError> {
-    let Some(own) = hermite else {
-        let near = surface(&sdf, None)?;
-        let once = shifted(sdf, &near, first, options.max_regions)?;
-        let again = surface(&once, None)?;
-        return shifted(once, &again, -first, options.max_regions);
+    let (once, set) = match hermite {
+        Some(own) => {
+            let (once, set) = with_data(sdf, own, first, options.max_regions)
+                .map_err(|e| if e == SdfError::Hermite { SdfError::Rebuilt } else { e })?;
+            (once, Some(set))
+        }
+        None => {
+            let near = surface(&sdf, None)?;
+            (shifted(sdf, &near, first, options.max_regions)?, None)
+        }
     };
+    let again = surface(&once, set.as_ref())?;
+    shifted(once, &again, -first, options.max_regions)
+}
+
+/// `sdf`, of the surface `own` gives, offset by `distance`, and the result's Hermite data;
+/// refused as `Hermite` where those break their format.
+pub(crate) fn with_data(
+    sdf: Sdf,
+    own: &Hermite,
+    distance: f64,
+    max_regions: u64,
+) -> Result<(Sdf, Hermite), SdfError> {
     let near = Surface::new(own, sdf.meta())?;
-    let once = shifted(sdf, near.near(), first, options.max_regions)?;
-    let set = rebuilt(&once, own, &near, first)
-        .map_err(|e| if e == SdfError::Hermite { SdfError::Rebuilt } else { e })?;
-    let again = Surface::new(&set, once.meta())?;
-    shifted(once, again.near(), -first, options.max_regions)
+    let out = shifted(sdf, near.near(), distance, max_regions)?;
+    let set = rebuilt(&out, own, &near, distance)?;
+    Ok((out, set))
 }
 
 /// How far inside its surface, as a part of the thickness, a shell keeps the operand's value
@@ -279,8 +294,7 @@ const LEAST: f64 = f32::MIN_POSITIVE as f64;
 fn surface(sdf: &Sdf, hermite: Option<&Hermite>) -> Result<Nearest, SdfError> {
     match hermite {
         Some(set) => Ok(Surface::new(set, sdf.meta())?.into_near()),
-        // Each index names a finite vertex, so that only the mesh's size is refused.
-        None => Nearest::new(&surface_nets(sdf)?).map_err(|_| SdfError::MeshTooLarge),
+        None => Nearest::over(&surface_nets(sdf)?),
     }
 }
 
@@ -303,12 +317,7 @@ fn banded(value: f64, band: f64) -> f32 {
 /// made leaves first and those the band leaves narrowed after. Farther than `distance` and
 /// the band from the surface, a value lies past the band whatever the distance, so that no
 /// farther point is searched for.
-pub(crate) fn shifted(
-    sdf: Sdf,
-    near: &Nearest,
-    distance: f64,
-    max_regions: u64,
-) -> Result<Sdf, SdfError> {
+fn shifted(sdf: Sdf, near: &Nearest, distance: f64, max_regions: u64) -> Result<Sdf, SdfError> {
     let (grid, meta) = sdf.into_parts();
     let h = voxel_size(&meta)?;
     let band = f64::from(grid.field().background());

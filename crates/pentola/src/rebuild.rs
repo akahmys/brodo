@@ -3,9 +3,10 @@
 //! edges the distance holds.
 //!
 //! An offset by r is the level set s·d = r, d the distance to the operand's surface and s
-//! the side its Hermite data give, along an edge as at its ends: beside a small offset the
-//! operand crosses the edge too. A lattice point is searched for only where the result's
-//! value at its voxel's centre, √3/2 of a voxel away, leaves its side in doubt.
+//! the side its Hermite data give, which changes along an edge at the operand's own
+//! crossing, since beside a small offset the operand crosses the edge too. A lattice point
+//! is searched for only where the result's value at its voxel's centre, √3/2 of a voxel
+//! away, leaves its side in doubt.
 //!
 //! A shell's outer wall is the operand's surface, its crossings kept, and its inner wall
 //! the operand's inward offset by the thickness.
@@ -38,9 +39,9 @@ impl Moved<'_> {
     fn value(&self, p: [f64; 3], inside: bool, most: f64) -> Hit {
         let hit = self.near.hit(p, inside, most);
         if self.wall {
-            Hit { d: self.distance - hit.d, n: hit.n.map(|x| -x), ..hit }
+            Hit { value: self.distance - hit.value, normal: hit.normal.map(|x| -x), ..hit }
         } else {
-            Hit { d: hit.d - self.distance, ..hit }
+            Hit { value: hit.value - self.distance, ..hit }
         }
     }
 }
@@ -65,7 +66,7 @@ impl Rule for Moved<'_> {
             return Ok(value < 0.0);
         }
         // Farther than the distance, a point is on its side whatever its own.
-        Ok(self.value(self.lattice.corner(v), own, self.distance.abs()).d < 0.0)
+        Ok(self.value(self.lattice.corner(v), own, self.distance.abs()).value < 0.0)
     }
 
     fn crossing(&self, r: &Region<'_>, edge: &Edge) -> Result<Raw, FieldError> {
@@ -77,7 +78,7 @@ impl Rule for Moved<'_> {
         let most = self.distance.abs() + 2.0 * self.lattice.h;
         let at = |f: f64| self.value(edge.at(&self.lattice, f), r.side(edge, f), most);
         let (fraction, hit) = root(edge, self.lattice.h, at, |hit| *hit);
-        Ok(Raw { fraction, normal: hit.n, group: hit.group })
+        Ok(Raw { fraction, normal: hit.normal, group: hit.group })
     }
 }
 
@@ -90,9 +91,7 @@ pub(crate) fn rebuilt(
     near: &Surface,
     distance: f64,
 ) -> Result<Hermite, SdfError> {
-    let lattice = Lattice::new(result.meta())?;
-    let rule = Moved { result, lattice, own, near, distance, wall: false };
-    made(result.grid().topology(), own.group_names().to_vec(), &rule)
+    moved(Moved { result, lattice: Lattice::new(result.meta())?, own, near, distance, wall: false })
 }
 
 /// Hermite data of the wall `result` holds, the operand of data `own` and surface `near`
@@ -104,8 +103,12 @@ pub(crate) fn walls(
     thickness: f64,
 ) -> Result<Hermite, SdfError> {
     let lattice = Lattice::new(result.meta())?;
-    let rule = Moved { result, lattice, own, near, distance: -thickness, wall: true };
-    made(result.grid().topology(), own.group_names().to_vec(), &rule)
+    moved(Moved { result, lattice, own, near, distance: -thickness, wall: true })
+}
+
+/// The Hermite data `rule` gives, on its result's topology and with its operand's groups.
+fn moved(rule: Moved<'_>) -> Result<Hermite, SdfError> {
+    made(rule.result.grid().topology(), rule.own.group_names().to_vec(), &rule)
 }
 
 #[cfg(test)]

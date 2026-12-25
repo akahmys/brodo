@@ -7,6 +7,7 @@
 //! result is checked against what the input gives, so a path that computes the wrong thing
 //! fails here as well as under Miri.
 
+mod cuboid;
 mod meshes;
 
 use brodo::grid::Grid;
@@ -14,7 +15,7 @@ use brodo::topology::Location;
 use brodo::tree::Coord;
 use colino::convert::{Options as Convert, convert};
 use colino::hermite::hermite;
-use colino::mesh::Mesh;
+use cuboid::cuboid;
 use meshes::volume;
 use pentola::analysis::{Connectivity, Label, label};
 use pentola::contour::surface_nets;
@@ -35,26 +36,6 @@ fn grid(background: f32, leaves: &[Coord], set: &[(Coord, f32)]) -> Result<Grid<
         g.leaf_mut(n)?[at] = *value;
     }
     Ok(g)
-}
-
-/// The box from `lo` to `hi`, its triangles counter-clockwise seen from outside.
-fn cuboid(lo: [f64; 3], hi: [f64; 3]) -> Mesh {
-    let corner = |k: usize| [0, 1, 2].map(|a| if k >> a & 1 == 0 { lo[a] } else { hi[a] });
-    let triangles = vec![
-        [0, 2, 1],
-        [1, 2, 3],
-        [4, 5, 6],
-        [5, 7, 6],
-        [0, 1, 4],
-        [1, 5, 4],
-        [2, 6, 3],
-        [3, 6, 7],
-        [0, 4, 2],
-        [2, 4, 6],
-        [1, 3, 5],
-        [3, 7, 5],
-    ];
-    Mesh::new((0..8).map(corner).collect(), triangles).with_unit(Some("mm".to_owned()))
 }
 
 fn four_threads<R: Send>(f: impl FnOnce() -> R + Send) -> R {

@@ -14,7 +14,7 @@ use brodo::hermite::{Crossing, Hermite};
 use brodo::tree::Coord;
 
 use crate::crossings::{CORNER, Edge, Hit, Lattice, Raw, Region, Rule, Surface, made, root};
-use crate::csg::{Hard, Join, bevel, round};
+use crate::csg::{Hard, Join};
 use crate::error::SdfError;
 use crate::sdf::Sdf;
 
@@ -66,23 +66,13 @@ fn joined(first: &[String], second: &[String]) -> Result<(Vec<String>, Vec<u32>)
 }
 
 impl Combined<'_> {
-    /// The operands' values as the union of the operation's: a difference and an
-    /// intersection are the union of negated values, negated.
-    fn turned(&self, a: f64, b: f64) -> (f64, f64) {
-        match self.operation {
-            Hard::Union => (a, b),
-            Hard::Difference => (-a, b),
-            Hard::Intersection => (-a, -b),
-        }
-    }
-
     /// The blend's operands where the join may reach the edges voxel `v`'s lowest corner
     /// owns.
     fn near(&self, v: Coord) -> Result<Option<&[Blended<'_>; 2]>, FieldError> {
         let Some(operands) = &self.blended else { return Ok(None) };
         let [a, b] = operands;
         let (a, b) = (a.sdf.grid().value_at(v)?, b.sdf.grid().value_at(v)?);
-        let (a, b) = self.turned(f64::from(a), f64::from(b));
+        let (a, b) = self.operation.turned(f64::from(a), f64::from(b));
         let reach = self.join.reach() + CORNER * self.lattice.h;
         Ok((a.max(b) < reach).then_some(operands))
     }
@@ -94,34 +84,18 @@ impl Combined<'_> {
         let a = a.surface.hit(p, inside.0, most);
         let b = b.surface.hit(p, inside.1, most);
         let b = Hit { group: self.group(b.group), ..b };
-        let (x, y) = self.turned(a.d, b.d);
-        // Each operand's part of the gradient.
-        let ((mut d, mut parts), group) =
-            if y < x { ((y, (0.0, 1.0)), b.group) } else { ((x, (1.0, 0.0)), a.group) };
-        let mut own = false;
-        match self.join {
-            Join::Hard => {}
-            Join::Round(r) => {
-                if x < r && y < r {
-                    let length = (r - x).hypot(r - y);
-                    (d, parts) = (round(x, y, r), ((r - x) / length, (r - y) / length));
-                    own = true;
-                }
-            }
-            Join::Bevel(c1, c2) => {
-                let term = bevel(x, y, c1, c2);
-                if term < d {
-                    let length = c1.hypot(c2);
-                    (d, parts) = (term, (c1 / length, c2 / length));
-                    own = true;
-                }
-            }
-        }
+        let (x, y) = self.operation.turned(a.value, b.value);
+        // The nearer operand's value, and each operand's part of the gradient.
+        let (nearer, whole, group) =
+            if y < x { (y, (0.0, 1.0), b.group) } else { (x, (1.0, 0.0), a.group) };
+        let own = self.join.parts(x, y);
+        let value = if own.is_some() { self.join.merged(x, y) } else { nearer };
         // The operands' gradients turned as their values were, and the whole turned back.
-        let (u, v) = self.turned(parts.0, parts.1);
-        let s = if self.operation == Hard::Union { 1.0 } else { -1.0 };
-        let n = [0, 1, 2].map(|k| s * (u * a.n[k] + v * b.n[k]));
-        (Hit { d: s * d, n, group }, own)
+        let (u, v) = own.unwrap_or(whole);
+        let (u, v) = self.operation.turned(u, v);
+        let s = self.operation.sign();
+        let normal = [0, 1, 2].map(|k| s * (u * a.normal[k] + v * b.normal[k]));
+        (Hit { value: s * value, normal, group }, own.is_some())
     }
 
     /// The group in the result of the second operand's `group`.
@@ -169,7 +143,7 @@ impl Rule for Combined<'_> {
             if value.abs() > std::f64::consts::SQRT_2 * CORNER * self.lattice.h {
                 return Ok(value < 0.0);
             }
-            return Ok(self.blend(operands, self.lattice.corner(v), (a, b)).0.d < 0.0);
+            return Ok(self.blend(operands, self.lattice.corner(v), (a, b)).0.value < 0.0);
         }
         Ok(match self.operation {
             Hard::Union => a || b,
@@ -198,7 +172,7 @@ impl Rule for Combined<'_> {
         // Where the blend's own term does not give the surface, it is an operand's.
         Ok(match kept {
             Some(kept) if !own => kept,
-            _ => Raw { fraction, normal: hit.n, group: hit.group },
+            _ => Raw { fraction, normal: hit.normal, group: hit.group },
         })
     }
 }

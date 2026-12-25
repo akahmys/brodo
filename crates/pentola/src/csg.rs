@@ -46,6 +46,31 @@ impl Join {
             Join::Bevel(c1, c2) => (c1 + c2 + c1.hypot(c2)) / 2.0,
         }
     }
+
+    /// The union of distances `a` and `b`.
+    pub(crate) fn merged(self, a: f64, b: f64) -> f64 {
+        match self {
+            Join::Hard => a.min(b),
+            Join::Round(r) => round(a, b, r),
+            Join::Bevel(c1, c2) => a.min(b).min(bevel(a, b, c1, c2)),
+        }
+    }
+
+    /// Each distance's part of the gradient of their union where the join's own term gives
+    /// [`Join::merged`]; none where the smaller distance does.
+    pub(crate) fn parts(self, a: f64, b: f64) -> Option<(f64, f64)> {
+        match self {
+            Join::Hard => None,
+            Join::Round(r) => (a < r && b < r).then(|| {
+                let length = (r - a).hypot(r - b);
+                ((r - a) / length, (r - b) / length)
+            }),
+            Join::Bevel(c1, c2) => (bevel(a, b, c1, c2) < a.min(b)).then(|| {
+                let length = c1.hypot(c2);
+                (c1 / length, c2 / length)
+            }),
+        }
+    }
 }
 
 /// How a Boolean joins its operands: hard by default, or blended by a rolling ball
@@ -99,6 +124,26 @@ pub(crate) enum Hard {
     Difference,
     /// The larger value.
     Intersection,
+}
+
+impl Hard {
+    /// `a` and `b` as the values whose union, times [`Hard::sign`], is the operation's: a
+    /// difference and an intersection are the union of negated values, negated.
+    pub(crate) fn turned(self, a: f64, b: f64) -> (f64, f64) {
+        match self {
+            Hard::Union => (a, b),
+            Hard::Difference => (-a, b),
+            Hard::Intersection => (-a, -b),
+        }
+    }
+
+    /// −1 where the union of the values turned is negated, 1 where not.
+    pub(crate) fn sign(self) -> f64 {
+        match self {
+            Hard::Union => 1.0,
+            Hard::Difference | Hard::Intersection => -1.0,
+        }
+    }
 }
 
 /// The union of `a` and `b`: at every voxel the smaller value, joined as `options` asks,
@@ -191,22 +236,14 @@ fn voxel_value(operation: Hard, join: Join, v: f32, w: f32, band: f32) -> f32 {
 /// `a` and `b` joined by `operation` and `join`: the union's join, the difference's and the
 /// intersection's of negated values.
 fn blended(operation: Hard, a: f64, b: f64, join: Join) -> f64 {
-    let merged = |a: f64, b: f64| match join {
-        Join::Hard => a.min(b),
-        Join::Round(r) => round(a, b, r),
-        Join::Bevel(c1, c2) => a.min(b).min(bevel(a, b, c1, c2)),
-    };
-    match operation {
-        Hard::Union => merged(a, b),
-        Hard::Difference => -merged(-a, b),
-        Hard::Intersection => -merged(-a, -b),
-    }
+    let (a, b) = operation.turned(a, b);
+    operation.sign() * join.merged(a, b)
 }
 
 /// The bevel's term of the union of distances `a` and `b`, (c1·a + c2·b − c1·c2) /
 /// √(c1² + c2²): zero at (a, b) = (0, c1) and (c2, 0), the distance to the bevel's plane
 /// where the faces meet at right angles.
-pub(crate) fn bevel(a: f64, b: f64, c1: f64, c2: f64) -> f64 {
+fn bevel(a: f64, b: f64, c1: f64, c2: f64) -> f64 {
     let scale = 1.0 / c1.hypot(c2);
     c1 * scale * a + c2 * scale * b - c1 * c2 * scale
 }
@@ -214,7 +251,7 @@ pub(crate) fn bevel(a: f64, b: f64, c1: f64, c2: f64) -> f64 {
 /// The round union of distances `a` and `b` by radius `r`: the smaller where either is at
 /// least `r`, else `r` less the distance from (a, b) to (r, r), whose zero set between two
 /// planes is the circle of radius `r` tangent to both.
-pub(crate) fn round(a: f64, b: f64, r: f64) -> f64 {
+fn round(a: f64, b: f64, r: f64) -> f64 {
     r.max(a.min(b)) - (r - a).max(0.0).hypot((r - b).max(0.0))
 }
 

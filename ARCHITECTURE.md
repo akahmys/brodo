@@ -751,13 +751,13 @@ through them (§8.3 to §8.8).
 ### 8.6 Offsets, openings, closings and shells (ADR-0064)
 
 - An offset of an `Sdf` by r, outwards when positive: at every voxel s·d − r clamped to
-  the band, d the distance from the voxel's centre to a mesh of the operand's surface and
-  s the operand's sign there, on its metadata. The mesh is Dual Contouring's of Hermite
-  data, without its repair, when it is given (§8.5), taken on the caller's word to be the
-  SDF's surface on its lattice, so that a sharp edge or corner is kept; surface nets'
-  otherwise (§8.3), its sharp edges cut. An offset by zero gives each voxel its distance to that mesh, and
-  changes no voxel's side: d of an inside voxel is at least `f32::MIN_POSITIVE`, since
-  a zero is outside (§8.3).
+  the band, d the distance from the voxel's centre to a mesh of the operand's surface
+  and s the operand's sign there, on its metadata. The mesh is Dual Contouring's of
+  Hermite data, without its repair, when it is given (§8.5), taken on the caller's word
+  to be the SDF's surface on its lattice, so that a sharp edge or corner is kept;
+  surface nets' otherwise (§8.3), its sharp edges cut. An offset by zero gives each
+  voxel its distance to that mesh, and changes no voxel's side: d of an inside voxel is
+  at least `f32::MIN_POSITIVE`, since a zero is outside (§8.3).
 - The leaf-sized regions within |r|, the band and a voxel's diagonal of the operand's
   leaves are made leaves, the background's outwards and the tiles' inwards, up to the
   options' most, found by stepping from the leaves through regions of that kind alone, so

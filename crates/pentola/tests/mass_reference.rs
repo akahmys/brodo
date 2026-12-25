@@ -4,6 +4,7 @@
 
 #[path = "../../colino/tests/common/mod.rs"]
 mod common;
+mod cuboid;
 mod sdfs;
 
 use brodo::tree::TileLevel;
@@ -11,6 +12,7 @@ use colino::convert::{Options as Convert, convert};
 use colino::hermite::hermite;
 use colino::mesh::Mesh;
 use common::{sphere, torus};
+use cuboid::cuboid;
 use pentola::contour::{Options as Contour, dual_contour_with, surface_nets};
 use pentola::csg::{Options as Join, difference};
 use pentola::error::SdfError;
@@ -21,26 +23,6 @@ use pentola::voids::voids;
 use sdfs::{Result, grid, meta};
 
 const PI: f64 = std::f64::consts::PI;
-
-/// The box from `lo` to `hi`, its triangles counter-clockwise seen from outside.
-fn cuboid(lo: [f64; 3], hi: [f64; 3]) -> Mesh {
-    let corner = |k: usize| [0, 1, 2].map(|a| if k >> a & 1 == 0 { lo[a] } else { hi[a] });
-    let triangles = vec![
-        [0, 2, 1],
-        [1, 2, 3],
-        [4, 5, 6],
-        [5, 7, 6],
-        [0, 1, 4],
-        [1, 5, 4],
-        [2, 6, 3],
-        [3, 6, 7],
-        [0, 4, 2],
-        [2, 4, 6],
-        [1, 3, 5],
-        [3, 7, 5],
-    ];
-    Mesh::new((0..8).map(corner).collect(), triangles).with_unit(Some("mm".to_owned()))
-}
 
 /// `mesh` converted at voxel size `h`, and its Hermite data.
 fn converted(mesh: &Mesh, h: f64) -> Result<(Sdf, brodo::hermite::Hermite)> {
