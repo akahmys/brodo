@@ -194,4 +194,11 @@ checked by hand (ADR-0064).
 The owner decided, on 2026-12-25, as proposed: `scripts/audit/semver.py` compiles the
 baseline's `crates/pentola` against the current brodo and colino, with no feature and with
 every one (TESTING.md V9). It shows that the items keep their form, not that they do the
-same. colino and mestolo, which use such items of brodo's, are not compiled so.
+same.
+
+Extended the same day by the owner: the baseline's `colino` and `mestolo` are compiled so
+too, colino using such items of brodo's; mestolo uses none now and is held from the day it
+does. Those of 3.0.0 compiled against 3.1.0's crates. Shown to fire (TESTING.md T3,
+2026-12-25): brodo's hidden `replace_file` renamed throughout the tree passed every other
+part of the check and failed it for v3.1.0's colino; `Topology::leaf_count` renamed so
+failed it for v3.1.0's mestolo.

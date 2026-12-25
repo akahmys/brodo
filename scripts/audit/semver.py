@@ -17,10 +17,11 @@ The tool's version is the one `.github/workflows/audit.yml` installs, which the 
    `target/semver/`, but for those `SET_ASIDE` names for the baseline's tag: tests that
    held as refused or left out what a MINOR now does. An entry of another tag, or naming
    no test of its tag, fails the check, so none outlives its baseline.
-4. The baseline's `crates/pentola`, in a copy of the tree under `target/semver/`, compiles
-   against the current `brodo` and `colino`, with no feature and with every one: published,
-   it asks for them by `^`, and so is built with a later MINOR of each, whose items under
-   `#[doc(hidden)]` it uses and `cargo semver-checks` does not compare.
+4. The baseline's `crates/colino`, `crates/pentola` and `crates/mestolo`, each alone in a
+   copy of the tree under `target/semver/`, compile against the current crates they depend
+   on, with no feature and with every one where they have any: published, each asks for them
+   by `^`, and so is built with a later MINOR of them, whose items under `#[doc(hidden)]`
+   it may use and `cargo semver-checks` does not compare.
 5. A version whose CHANGELOG.md section has `### Breaking` raises MAJOR over the baseline,
    from a baseline of 1.0 on.
 
@@ -45,8 +46,10 @@ FEATURE = re.compile(r"^([\w-]+)\s*=", re.MULTILINE)
 SECTION = re.compile(r"^## (.+?)$(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
 BREAKING = re.compile(r"^### Breaking\s*$", re.MULTILINE)
 COPY = ROOT / "target" / "semver" / "release-tests"
-PENTOLA = ROOT / "target" / "semver" / "release-pentola"
 BUILT = ROOT / "target" / "semver" / "target"
+
+# The crates that depend on another of the workspace's.
+DEPENDENTS = ["colino", "pentola", "mestolo"]
 
 # The baseline's mestolo tests not run, by tag and test name, each with why (ADR-0011).
 SET_ASIDE: dict[tuple[str, str], str] = {}
@@ -139,19 +142,21 @@ def with_released(dest: Path, tag: str, part: str) -> bool:
     return archive.returncode == 0 and unpacked.returncode == 0
 
 
-def released_pentola(tag: str) -> list[str]:
-    """The baseline's pentola compiled against the current brodo and colino."""
-    if run(["git", "cat-file", "-e", f"refs/tags/{tag}:crates/pentola"]).returncode != 0:
-        return []  # a baseline from before pentola
-    if not with_released(PENTOLA, tag, "crates/pentola"):
-        return [f"  {tag}'s crates/pentola could not be read"]
+def released(crate: str, tag: str) -> list[str]:
+    """The baseline's `crate` compiled against the current crates it depends on."""
+    shown = run(["git", "show", f"refs/tags/{tag}:crates/{crate}/Cargo.toml"])
+    if shown.returncode != 0:
+        return []  # a baseline from before the crate
+    copy = ROOT / "target" / "semver" / f"release-{crate}"
+    if not with_released(copy, tag, f"crates/{crate}"):
+        return [f"  {tag}'s crates/{crate} could not be read"]
     out = []
-    for flags in (["--no-default-features"], ["--all-features"]):
-        checked = run(["cargo", "check", "--quiet", "-p", "pentola", "--lib", *flags,
-                       "--target-dir", str(BUILT)], cwd=PENTOLA)
+    for flags in (["--no-default-features"], ["--all-features"]) if features(shown.stdout) else ([],):
+        checked = run(["cargo", "check", "--quiet", "-p", crate, *flags,
+                       "--target-dir", str(BUILT)], cwd=copy)
         if checked.returncode != 0:
             said = [line for line in checked.stderr.splitlines() if re.match(r"^(error|\s*--> )", line)]
-            out.append(f"  {tag}'s pentola {' '.join(flags)} does not compile against the current brodo and colino:")
+            out.append(f"  {tag}'s {' '.join([crate, *flags])} does not compile against the current crates it depends on:")
             out += [f"    {line.strip()}" for line in said[:20]]
     return out
 
@@ -201,7 +206,8 @@ def main() -> int:
         return 1 if failures else 0
     for pkg in members():
         failures += library(pkg, tag)
-    failures += released_pentola(tag)
+    for crate in DEPENDENTS:
+        failures += released(crate, tag)
     failures += commands(tag)
     if failures:
         print("\n".join(failures))
