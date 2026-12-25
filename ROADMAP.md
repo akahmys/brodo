@@ -11,8 +11,12 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
 - **Done**: P17 released as 3.1.0 (2026-12-25, `9dddf36`): its run on GitHub Actions seen
   to pass on Linux, macOS and Windows before the tag, brodo, colino, pentola and mestolo
   published on crates.io by the owner, tag `v3.1.0` and its GitHub release made, and P17's
-  issues (38 to 41) closed. Then the gate on the owner's machine leaving its tests out where
-  nothing they read changed, as the owner decided (ADR-0003's amendment of that day).
+  issues (38 to 41) closed. Since then, not yet released: the gate on the owner's machine
+  leaves its tests out where nothing they read changed and deletes build output no longer
+  used (ADR-0003), and holds a released colino and mestolo to later crates, as pentola is
+  (ADR-0011); a Boolean of pentola copies its second operand only where it holds a tile to
+  split (`f8bdbf1`); and its nearest-point search gives nothing at once for a point not
+  finite (`2e6bd10`).
 - **Unresolved**: GitHub gave no macOS runner to four of P17's pushes, `4f4cace`, `ae9af2d`,
   `54e411d` and `91da865`; the tests passed there on later commits holding their changes.
   And pentola's benchmark `erode` lies in one of two states about 15 % apart, what puts it
