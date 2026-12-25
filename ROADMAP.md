@@ -8,45 +8,16 @@ the design is in [ARCHITECTURE.md](ARCHITECTURE.md); versions are in
 
 Overwritten at the end of every unit of work (PLANNING.md §1). History is in git.
 
-- **Done**: P16 released as 3.0.0 (2026-12-16, `6816626`): brodo, colino, pentola and
-  mestolo published on crates.io by the owner, tag `v3.0.0` and its GitHub release made,
-  and P16's issues (33, 34, 35 and 37) closed (2026-12-17).
-- **Opened**: P17 (§2), by the owner on 2026-12-17, from two of §4's items: the guard's
-  `#include` line and Hermite data through pentola's operations, the second's question
-  B-034 open (§3); issues 38 to 41 joined it on 2026-12-24, by the owner.
-- **Done in P17**: issue 38, an inside voxel on the surface's mesh kept inside by an
-  offset (ADR-0064's amendment of 2026-12-24). With it, pentola's benchmark `erode`
-  recorded again by the owner's decision, 10.26 to 12.26 ms, its code unchanged; what
-  puts it in one of two states about 15 % apart is not found (ADR-0019's amendment of
-  2026-12-24). Issue 41, each crossing's group carried to its triangles by Dual
-  Contouring (ADR-0064's second amendment of 2026-12-24). Issue 40, Dual Contouring
-  without its repair, and offsets, openings, closings and shells measured from that
-  mesh, the owner deciding that a MINOR may change their values (ADR-0064's third
-  amendment of 2026-12-24). Issue 39, the search for a surface's nearest point public,
-  bounded, and taken by offsets and shells (ADR-0064's amendment of 2026-12-25).
-- **Hermite data through pentola's operations** (2026-12-25): B-034 answered by
-  `spikes/hermiteops/` and ADR-0064's second amendment of that day, and
-  `pentola::solid::Solid` made as the owner decided. With it `opening` and `closing`, given
-  Hermite data, mended for a radius below about a third of a voxel, where they were wrong by
-  up to about a voxel, in 3.0.0 too.
-- **The guard's `#include` line** (2026-12-25): the one of OpenVDB's main header passes in a
-  spike's C++, as the owner decided (ADR-0044's amendment of that day).
-- **P17's retrospective** (2026-12-25): three rules the owner decided, the released `pentola`
-  compiled against the current crates (ADR-0011's amendment of that day), a check of a
-  difference shown to fail on what is the same (ADR-0020's) and a defect's range measured
-  on both sides (ADR-0001's).
-- **Unresolved**: GitHub gave no macOS runner to three of P17's pushes, `4f4cace`, `ae9af2d`
-  and `54e411d`, whose tests so never ran there; their other jobs passed.
-- **P17's refactoring** (2026-12-25): no output changed, 1208 results the same bit for bit
-  before and after; its commit says what was found.
-- **P17's closing checks** (2026-12-25), the owner choosing two: Miri over pentola's three
-  tests (T7), passed; and the mutants of the twelve files P17 changed (T11), 1381, of which
-  57 were missed, 24 now caught by tests and 33 excluded, a side beside a blend mended on the
-  way (ADR-0064's last amendment of that day). Not run: T6, no reader of untrusted input
-  changed, and T14, 3.1.0 being a MINOR.
-- **Version 3.1.0** (2026-12-25) is set. **Next**: its run on GitHub Actions seen to pass on
-  macOS, then its tag, GitHub release and publication on crates.io (TESTING.md V4).
-  Issue 36 still waits for a later MAJOR (§4).
+- **Done**: P17 released as 3.1.0 (2026-12-25, `9dddf36`): its run on GitHub Actions seen
+  to pass on Linux, macOS and Windows before the tag, brodo, colino, pentola and mestolo
+  published on crates.io by the owner, tag `v3.1.0` and its GitHub release made, and P17's
+  issues (38 to 41) closed. Then the gate on the owner's machine leaving its tests out where
+  nothing they read changed, as the owner decided (ADR-0003's amendment of that day).
+- **Unresolved**: GitHub gave no macOS runner to four of P17's pushes, `4f4cace`, `ae9af2d`,
+  `54e411d` and `91da865`; the tests passed there on later commits holding their changes.
+  And pentola's benchmark `erode` lies in one of two states about 15 % apart, what puts it
+  there not found (ADR-0019's amendment of 2026-12-24).
+- **Next**: none set; issue 36 waits for a later MAJOR (§4).
 
 ## 2. Milestones
 
@@ -54,7 +25,8 @@ Named after the project group's phases (ADR-0011); the checks a milestone closes
 TESTING.md §2's and its checklist lists them (ADR-0033). A closed milestone leaves this
 file: what it brought is in its version's CHANGELOG.md section, and its checklist in git,
 in this file as of `53f69d5` (P0 to P9), `711cf5b` (P10), `e27fd49` (P11), `6f1140a`
-(P12), `f0a9c44` (P13), `4d22b4a` (P14), `5e49eb5` (P15) and `6816626` (P16).
+(P12), `f0a9c44` (P13), `4d22b4a` (P14), `5e49eb5` (P15), `6816626` (P16) and
+`9dddf36` (P17).
 
 | Milestone | Version | Closed |
 | :--- | :--- | :--- |
@@ -79,46 +51,6 @@ in this file as of `53f69d5` (P0 to P9), `711cf5b` (P10), `e27fd49` (P11), `6f11
 | A fix of 2.0.0, no milestone | 2.0.1 | 2026-12-12 |
 | P16, settings as structs, a smaller manifest, writers needing no count, and 3.0.0 | 3.0.0 | 2026-12-16 |
 | P17, Hermite data through pentola's operations, the nearest-point search, and 3.1.0 | 3.1.0 | 2026-12-25 |
-
-### P17 — Hermite data through pentola's operations, and the guard's `#include` line
-
-Opened by the owner on 2026-12-17, for a MINOR adding to the promises without breaking a
-user (TESTING.md V2), from two of §4's items: the gap T14's survey found before 2.0.0,
-that pentola's offsets, Booleans and shells give an SDF alone, so that their result cannot
-be meshed by Dual Contouring with its sharp edges; and `scripts/hooks/provenance_guard.py`
-blocking a spike's C++ `#include` of OpenVDB's main header, though building against the
-installed library reads none of its source. On 2026-12-24 the owner added four issues
-found against 3.0.0, each labelled `owner-approved` by the owner, checked that day
-(AGENTS.md S5); their figures are the reporter's, measured by nothing here.
-
-- [x] [Issue 38](https://github.com/akahmys/brodo/issues/38), a fix: a voxel inside by the
-      SDF whose centre lies on the surface's mesh stays inside when offset by 0
-- [x] [Issue 41](https://github.com/akahmys/brodo/issues/41): Dual Contouring carries each
-      crossing's group, and the groups' names, to its triangles
-- [x] [Issue 40](https://github.com/akahmys/brodo/issues/40): Dual Contouring without its
-      repair, and offsets, shells and the area measured from that mesh; the owner decided
-      on 2026-12-24 that a MINOR may change the values offsets and shells give
-- [x] [Issue 39](https://github.com/akahmys/brodo/issues/39): the search for a surface's
-      nearest point bounded by a distance, public, and taken by offsets and shells, after
-      issue 40, which settles the mesh searched; the owner decided its API on 2026-12-25. It
-      bears on B-034
-- [x] The guard: the owner deciding which `#include` lines of OpenVDB's headers pass, in
-      which files; ADR-0044 amended, the guard, its case in `scripts/audit/selftest.py`
-      and AUDITING.md in one commit (AGENTS.md, "Changing the rules"), the check shown to
-      fire by breaking it once (TESTING.md T3); `spikes/vdbclass/REPORT.md`'s note of the
-      line added by hand left as the record of its run
-- [x] B-034 answered by a spike, run when the owner asks, and an ADR (PLANNING.md §2, §3)
-- [x] Hermite data through pentola's offsets, Booleans and shells as that ADR decides, a
-      reference test of each operation's result against Dual Contouring of the same shape
-      made directly, and pentola's rows of PROVENANCE.md naming what each draws on (S3)
-- [x] The retrospective and refactoring (PLANNING.md §7)
-- [x] Closing checks chosen by the owner (TESTING.md §2, ADR-0033): T7 for pentola and T11
-  for the files changed
-- [ ] The run on GitHub Actions of the commit that sets the version seen to have passed on
-      macOS, not only on Linux and Windows, before its tag (TESTING.md V4), run again
-      where GitHub gave no runner
-- [x] Version 3.1.0 of every crate, CHANGELOG.md telling a user what is added
-      (TESTING.md V2–V4)
 
 ## 3. Open questions and spikes
 
