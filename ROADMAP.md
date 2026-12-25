@@ -39,7 +39,12 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   and `54e411d`, whose tests so never ran there; their other jobs passed.
 - **P17's refactoring** (2026-12-25): no output changed, 1208 results the same bit for bit
   before and after; its commit says what was found.
-- **Next**: the closing checks the owner chooses.
+- **P17's closing checks** (2026-12-25), the owner choosing two: Miri over pentola's three
+  tests (T7), passed; and the mutants of the twelve files P17 changed (T11), 1381, of which
+  57 were missed, 24 now caught by tests and 33 excluded, a side beside a blend mended on the
+  way (ADR-0064's last amendment of that day). Not run: T6, no reader of untrusted input
+  changed, and T14, 3.1.0 being a MINOR.
+- **Next**: version 3.1.0.
   Issue 36 still waits for a later MAJOR (§4).
 
 ## 2. Milestones
@@ -105,7 +110,8 @@ found against 3.0.0, each labelled `owner-approved` by the owner, checked that d
       reference test of each operation's result against Dual Contouring of the same shape
       made directly, and pentola's rows of PROVENANCE.md naming what each draws on (S3)
 - [x] The retrospective and refactoring (PLANNING.md §7)
-- [ ] Closing checks chosen by the owner (TESTING.md §2, ADR-0033)
+- [x] Closing checks chosen by the owner (TESTING.md §2, ADR-0033): T7 for pentola and T11
+  for the files changed
 - [ ] The run on GitHub Actions of the commit that sets the version seen to have passed on
       macOS, not only on Linux and Windows, before its tag (TESTING.md V4), run again
       where GitHub gave no runner

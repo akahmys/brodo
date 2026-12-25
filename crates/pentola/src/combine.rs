@@ -143,7 +143,12 @@ impl Rule for Combined<'_> {
             if value.abs() > std::f64::consts::SQRT_2 * CORNER * self.lattice.h {
                 return Ok(value < 0.0);
             }
-            return Ok(self.blend(operands, self.lattice.corner(v), (a, b)).0.value < 0.0);
+            // Where the blend's own term does not give the value, the operands' sides do, so
+            // that a point on a face is on the side its operand has it.
+            let (hit, own) = self.blend(operands, self.lattice.corner(v), (a, b));
+            if own {
+                return Ok(hit.value < 0.0);
+            }
         }
         Ok(match self.operation {
             Hard::Union => a || b,

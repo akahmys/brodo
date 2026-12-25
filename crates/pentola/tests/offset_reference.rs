@@ -524,3 +524,15 @@ fn an_offset_at_the_least_corner_ends_at_its_budget() {
     let far = rx.recv_timeout(std::time::Duration::from_secs(60));
     assert!(matches!(far, Ok(Err(SdfError::OverBudget { regions: 1001, most: 1000 }))), "{far:?}");
 }
+
+/// An opening and a closing given Hermite data refuse as an offset does: one that makes more
+/// regions than allowed is refused as over the budget, not as a surface that broke its
+/// format.
+#[test]
+fn a_closing_with_data_is_refused_at_its_budget() -> Result {
+    let ball = sphere(3, 2.0, [0.1, 0.2, 0.3]).with_unit(Some("mm".to_owned()));
+    let (sdf, set) = converted(&ball, 0.25)?;
+    let far = closing(sdf, Some(&set), 1.0, &Options::new().with_max_regions(1)).err();
+    assert!(matches!(far, Some(SdfError::OverBudget { most: 1, .. })), "{far:?}");
+    Ok(())
+}

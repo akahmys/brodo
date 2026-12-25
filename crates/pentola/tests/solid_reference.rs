@@ -6,6 +6,8 @@
 mod alike;
 mod sdfs;
 
+use std::collections::BTreeMap;
+
 use brodo::field::Field;
 use brodo::hermite::{Crossing, Crossings, Hermite};
 use brodo::topology::Location;
@@ -614,6 +616,163 @@ fn a_solid_is_the_same_on_any_thread_count() -> Result {
     assert!(placed(p)? == placed(q)? && p.group_names() == q.group_names());
     for n in p.topology().leaf_numbers() {
         assert_eq!(p.signs().leaf(p.topology(), n)?, q.signs().leaf(q.topology(), n)?);
+    }
+    Ok(())
+}
+
+/// A solid's data do not depend on the unit it is measured in: the solids and lengths
+/// scaled together with the voxel size, to voxels of 2¹⁶ and of 2⁻¹², give each operation's
+/// signs and crossings again (ARCHITECTURE.md §8.8), a blend of two faces nearly one across
+/// the lattice's diagonal, where its value changes fastest, among them; scaled by a power of two so that the
+/// rounding is the same.
+fn the_same_scaled(scale: f64) -> Result {
+    let results = |scale: f64| -> Result<Vec<(String, Solid)>> {
+        let block = |b: &Block| {
+            Block::new(b.name, b.half.map(|x| x * scale), b.centre.map(|x| x * scale), b.axes)
+        };
+        let o = Options::new();
+        let mut out = Vec::new();
+        let (s, t) = (2.0_f64.sqrt().recip(), 6.0_f64.sqrt().recip());
+        let diagonal = [[s, -s, 0.0], [t, t, -2.0 * t], [3.0_f64.sqrt().recip(); 3]];
+        let d = Block::new("d", [2.5, 2.5, 1.5], [0.13, 0.07, 0.21], diagonal);
+        let e = Block::new("e", [2.5, 2.5, 1.5], [0.15, 0.09, 0.23], diagonal);
+        for (a, b) in pairs(STRAIGHT).into_iter().skip(1).chain([(d, e)]) {
+            let (x, y) = (block(&a).solid(0.25 * scale)?, block(&b).solid(0.25 * scale)?);
+            for op in Op::ALL {
+                for join in [Blend::Round(0.5 * scale), Blend::Bevel(0.5 * scale, 0.3 * scale)] {
+                    out.push((format!("{op:?} {join:?} {}", b.name), op.solid(&x, &y, join)?));
+                }
+            }
+            for r in [0.6, 0.1, -0.6] {
+                out.push((format!("offset {r}"), x.clone().offset(r * scale, &o)?));
+            }
+            out.push(("shell".to_owned(), x.shell(0.6 * scale, &o)?));
+        }
+        Ok(out)
+    };
+    let own = results(1.0)?;
+    for ((what, want), (_, got)) in own.iter().zip(results(scale)?) {
+        let (t, u) = (want.hermite().topology(), got.hermite().topology());
+        for (n, m) in t.leaf_numbers().zip(u.leaf_numbers()) {
+            assert_eq!(t.leaf_origin(n)?, u.leaf_origin(m)?, "{what} by {scale}");
+            let (x, y) = (want.hermite().signs().leaf(t, n)?, got.hermite().signs().leaf(u, m)?);
+            assert!(x == y, "{what} by {scale}: the signs of {n:?}");
+        }
+        let (x, y) = (placed(want.hermite())?, placed(got.hermite())?);
+        assert_eq!(x.len(), y.len(), "{what} by {scale}");
+        for (x, y) in x.iter().zip(&y) {
+            let near = |a: f32, b: f32| (a - b).abs() < 1e-5;
+            let normals = x.3.normal.iter().zip(y.3.normal).all(|(a, b)| near(*a, b));
+            let at = format!("{what} by {scale}: {x:?} {y:?}");
+            assert!(near(x.3.fraction, y.3.fraction) && normals, "{at}");
+        }
+    }
+    Ok(())
+}
+
+/// As [`the_same_scaled`] says, to voxels of 2¹⁶.
+#[test]
+fn a_solids_data_are_the_same_on_great_voxels() -> Result {
+    the_same_scaled(f64::from(1 << 18))
+}
+
+/// As [`the_same_scaled`] says, to voxels of 2⁻¹².
+#[test]
+fn a_solids_data_are_the_same_on_small_voxels() -> Result {
+    the_same_scaled(1.0 / 1024.0)
+}
+
+/// A blend keeps the operands' crossings where its own term does not give the surface
+/// (ARCHITECTURE.md §8.8): there a round union's are the hard union's to the bit, near the
+/// round and far from it.
+#[test]
+fn a_blend_keeps_the_crossings_past_it() -> Result {
+    let r = 0.5;
+    let (mut kept, mut own) = (0, 0);
+    for axes in [STRAIGHT, turned(0.5, 0.3)] {
+        // Faces on the lattice's points besides, each inside where its operand has it.
+        let on = [([2.0; 3], "a"), ([1.0, 1.0, 3.0], "b")];
+        let [a, b] = on.map(|(half, name)| Block::new(name, half, [0.0; 3], axes));
+        for (a, b) in pairs(axes).into_iter().chain([(a, b)]) {
+            let (x, y) = (a.solid(0.25)?, b.solid(0.25)?);
+            let hard = placed(Op::Union.solid(&x, &y, Blend::Hard)?.hermite())?;
+            let round = Op::Union.solid(&x, &y, Blend::Round(r))?;
+            let of = |c: &(Coord, Axis, usize, Crossing)| (c.0, c.1.index(), c.2);
+            let hard: BTreeMap<_, _> = hard.iter().map(|c| (of(c), c.3)).collect();
+            for c in placed(round.hermite())? {
+                let (o, axis, i, crossing) = c;
+                let mut p = [i & 7, i >> 3 & 7, i >> 6].map(|k| i32::try_from(k).unwrap());
+                p = [0, 1, 2].map(|k| p[k] + o[k]);
+                let mut p = p.map(|k| 0.25 * f64::from(k));
+                p[axis.index()] += 0.25 * f64::from(crossing.fraction);
+                if a.grown(p, 0.0).0.max(b.grown(p, 0.0).0) < r + 1e-3 {
+                    own += 1;
+                    continue;
+                }
+                kept += 1;
+                assert_eq!(hard.get(&of(&c)), Some(&crossing), "{}: {c:?}", b.name);
+            }
+        }
+    }
+    assert!(kept > 0 && own > 0, "{kept} {own}");
+    Ok(())
+}
+
+/// A lattice point exactly on a round is on the side of its value, zero, which is outside
+/// (ARCHITECTURE.md §8.8): points a voxel from one box and half of one from the other, by a
+/// round of 2.5 voxels, whose value is 2.5 − √(1.5² + 2²).
+#[test]
+fn a_point_on_a_round_is_outside() -> Result {
+    let r = 0.625;
+    let a = Block::new("a", [2.0; 3], [0.0; 3], STRAIGHT);
+    let b = Block::new("b", [1.125, 1.125, 3.0], [0.0; 3], STRAIGHT);
+    let s = Op::Union.solid(&a.solid(0.25)?, &b.solid(0.25)?, Blend::Round(r))?;
+    let (set, t) = (s.hermite(), s.hermite().topology());
+    let mut on = 0;
+    for n in t.leaf_numbers() {
+        for (v, sign) in t.leaf_voxels(n)?.zip(set.signs().leaf(t, n)?) {
+            let p = v.map(|x| 0.25 * f64::from(x));
+            let (x, y) = (a.grown(p, 0.0), b.grown(p, 0.0));
+            if x.0.max(y.0) < r && joined(x, y, Blend::Round(r)).0 == 0.0 {
+                on += 1;
+                assert_eq!(*sign, 0, "{v:?}");
+            }
+        }
+    }
+    assert!(on > 0, "no point on the round");
+    Ok(())
+}
+
+/// A shell's normals point out of its wall (ARCHITECTURE.md §8.8) where an edge of the
+/// lattice runs along one of the walls' faces and leaves it: the face's normal is square to
+/// the edge, whose inside end says nothing of the way it points. Each is that of the face
+/// its group names, of two as near either.
+#[test]
+fn a_shells_normals_leave_the_wall_along_the_lattice() -> Result {
+    // On the lattice both ways, no crossing need lie on a face its edge runs along.
+    for (x, along) in [(2.0, false), (2.1, true), (2.2, true)] {
+        let a = Block::new("a", [x, 2.0, 2.0], [0.0; 3], STRAIGHT);
+        let s = a.solid(0.25)?.shell(0.5, &Options::new())?;
+        let (mut inner, mut square) = (0, 0);
+        for (o, axis, i, c) in placed(s.hermite())? {
+            let i = [i & 7, i >> 3 & 7, i >> 6];
+            let mut p = [0.0; 3];
+            for k in 0..3 {
+                p[k] = 0.25 * (f64::from(o[k]) + f64::from(u32::try_from(i[k])?));
+            }
+            p[axis.index()] += 0.25 * f64::from(c.fraction);
+            let hollow = a.grown(p, 0.0).0 < -0.25;
+            let name = &s.hermite().group_names()[usize::try_from(c.group)?];
+            let faces = (0..3).flat_map(|k| [(k, false), (k, true)]);
+            let (face, high) = faces.into_iter().find(|(k, h)| a.face(*k, *h) == *name).unwrap();
+            let mut want = [0.0_f32; 3];
+            want[face] = if high == hollow { -1.0 } else { 1.0 };
+            let near = (0..3).all(|k| (c.normal[k] - want[k]).abs() < 1e-5);
+            assert!(near, "{x}: {p:?} along {axis:?}: {c:?} of {name}");
+            inner += usize::from(hollow);
+            square += usize::from(hollow && face != axis.index());
+        }
+        assert!(inner > 0 && (square > 0 || !along), "{x}: {inner} {square}");
     }
     Ok(())
 }

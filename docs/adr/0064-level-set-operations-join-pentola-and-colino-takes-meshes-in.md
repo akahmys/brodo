@@ -338,3 +338,20 @@ result's SDF alone, by surface nets or interpolated, loses the edges. The owner 
 
 brodo checks a whole set when one is made, 94 % of a hard Boolean's data's cost in the
 spike; it was left as it is.
+
+## Amendment: what P17's mutation run found (2026-12-25)
+
+The run over the twelve files P17 changed, 1381 mutants, missed 57, two of them slower only
+(TESTING.md T11). Tests added catch 24 of them: a solid scaled to voxels of 2¹⁶ and of 2⁻¹²
+gives the same data, a blend keeps its operands' crossings to the bit where its term does not
+give the surface, and a shell's normals leave its wall where a lattice edge runs along a face.
+
+One of them failed on the code as it was: near a blend but outside its term, a lattice point
+exactly on an operand's face took the side of the value zero, outside, where the operand's
+data may have it inside, so the crossing moved to the next edge. The place was the same but
+for rounding; §8.8 gives such a point its operands' side, and `combine.rs` now does. No
+version was released with it.
+
+The owner approved on 2026-12-25 that the other 33 be excluded in `.cargo/mutants.toml`, by
+22 patterns: 11 give the same result, and 22 differ only within a crossing's rounding or in
+which of two equals is taken, which §8.8 now says is not promised.

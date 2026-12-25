@@ -346,3 +346,6 @@ pub(crate) fn root<T>(
     }
     (fraction, found)
 }
+
+#[cfg(test)]
+mod tests;

@@ -420,4 +420,62 @@ exclude_re = [
     # it calls take what `Stream::directory` found.
     # [same]
     'archive/read\.rs:.*: replace <impl Source for Stream>::total -> usize with (0|1)$',
+    # A greater reach only finds the blend's value at more points; where its own term does
+    # not give it, the operands' sides and crossings stand as they do past the reach.
+    # [same]
+    'combine\.rs:.*: replace \* with \+ in Combined<._>::near$',
+    # As above.
+    'combine\.rs:.*: replace < with <= in Combined<._>::near$',
+    # A greater bound, or none, on the values trusted only finds more points' sides by the
+    # distances the values are of, which give the same side.
+    # [same]
+    'combine\.rs:.*:28: replace > with (==|>=) in <impl Rule for Combined<._>>::inside$',
+    # As above.
+    'combine\.rs:.*:55: replace \* with / in <impl Rule for Combined<._>>::inside$',
+    # As above.
+    'rebuild\.rs:.*: replace > with (==|>=) in <impl Rule for Moved<._>>::inside$',
+    # As above.
+    'rebuild\.rs:\d+:33: replace \* with \+ in <impl Rule for Moved<._>>::inside$',
+    # The value compared is past a bound above zero, so never zero.
+    # [same]
+    'combine\.rs:\d+:33: replace < with <= in <impl Rule for Combined<._>>::inside$',
+    # As above.
+    'rebuild\.rs:\d+:29: replace < with <= in <impl Rule for Moved<._>>::inside$',
+    # A value of zero ends the search at once, whichever end of the bracket it moved.
+    # [same]
+    'crossings\.rs:\d+:23: replace < with <= in root$',
+    # Which of two faces equally near, of two crossings at one place, or of a bevel and the
+    # face it meets, gives the normal and the group is not promised.
+    # [open: ARCHITECTURE.md §8.8]
+    'combine\.rs:.*: replace < with <= in Combined<._>::blend$',
+    # As above.
+    'combine\.rs:.*: replace (> with >=|< with <=) in Combined<._>::kept$',
+    # As above.
+    'csg\.rs:\d+:57: replace < with <= in Join::parts$',
+    # At a millionth of a voxel from the surface exactly, the nearest face's normal and the
+    # line to the nearest point are each the gradient within the rounding.
+    # [open: ARCHITECTURE.md §8.8]
+    'crossings\.rs:.*: replace > with >= in Surface::hit$',
+    # The search ends later, or steps elsewhere within its bracket, which every third step
+    # halves: the crossing is found within the same rounding, later.
+    # [open: ARCHITECTURE.md §8.8]
+    'crossings\.rs:.*: replace \|\| with && in root$',
+    # As above.
+    'crossings\.rs:\d+:62: replace - with \+ in root$',
+    # As above.
+    'crossings\.rs:\d+:80: replace \* with (\+|/) in root$',
+    # As above.
+    'crossings\.rs:\d+:29: replace - with (\+|/) in root$',
+    # As above.
+    'crossings\.rs:\d+:42: replace / with (%|\*) in root$',
+    # As above.
+    'crossings\.rs:\d+:27: replace > with (==|>=) in root$',
+    # As above.
+    'crossings\.rs:\d+:63: replace < with (==|<=) in root$',
+    # As above.
+    'crossings\.rs:.*: replace != with == in root$',
+    # A point past the distance searched is on its side, so the bracket still closes on the
+    # crossing, within the same rounding.
+    # [open: ARCHITECTURE.md §8.8]
+    'rebuild\.rs:.*: replace \* with (\+|/) in <impl Rule for Moved<._>>::crossing$',
 ]

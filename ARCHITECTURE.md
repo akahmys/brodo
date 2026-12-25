@@ -823,5 +823,9 @@ through them (§8.3 to §8.8).
   second's others, a name both hold being one group.
 - A surface that crosses an edge more than once has one crossing there, or none where the
   edge's ends are on one side; which is not promised.
+- A crossing is found within an `f32`'s rounding, and where two crossings of an edge lie at
+  one place, two faces are equally near, or a blend's term meets an operand's value, the
+  normal and group are either's; where within the rounding, and which of the two, is not
+  promised.
 - Refused, besides what §8.4 and §8.6 refuse: a result whose Hermite data would break their
   format (docs/formats.md §4), as an SDF and data of two surfaces may give.
