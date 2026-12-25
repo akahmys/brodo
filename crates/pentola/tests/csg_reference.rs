@@ -268,6 +268,17 @@ fn each_refusal_holds_at_its_ends() -> Result {
     Ok(())
 }
 
+/// The second operand's upper tile, 128 voxels on a side, is split and joined as the first's
+/// is (ARCHITECTURE.md §8.4): a union has its −1 to its far corner and no farther.
+#[test]
+fn an_upper_tile_of_the_second_is_joined_whole() -> Result {
+    let upper = sdf(grid(1.0, &[], &[(TileLevel::Upper, [0, 0, 0])], &[])?);
+    let u = union(sdf(grid(1.0, &[[-8, 0, 0]], &[], &[])?), &upper, &Options::new())?;
+    let values = [[0, 0, 0], [127, 127, 127], [128, 0, 0]].map(|v| at(&u, v));
+    assert_eq!(values, [-1.0, -1.0, 1.0_f32].map(f32::to_bits));
+    Ok(())
+}
+
 /// A tile both operands hold is joined as a voxel is (ARCHITECTURE.md §8.4): `a`'s tile
 /// of −0.5 and `b`'s of −1 give their union −1, the smaller.
 #[test]

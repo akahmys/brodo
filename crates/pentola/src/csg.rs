@@ -11,6 +11,8 @@
 //! operand: an upper node's tiles are first split into leaf-sized ones, and a root's are
 //! refused.
 
+use std::borrow::Cow;
+
 use brodo::grid::Grid;
 use brodo::topology::{Location, Topology};
 use brodo::tree::TileLevel;
@@ -188,8 +190,8 @@ pub(crate) fn boolean(operation: Hard, a: Sdf, b: &Sdf, join: Join) -> Result<Sd
         return Err(SdfError::NarrowBand);
     }
     let (a, meta) = a.into_parts();
-    let mut a = leaf_sized(a)?;
-    let b = leaf_sized(b.grid().clone())?;
+    let mut a = leaf_sized(Cow::Owned(a))?.into_owned();
+    let b = leaf_sized(Cow::Borrowed(b.grid()))?;
     let edits = match operation {
         Hard::Union => added(a.topology(), b.topology())?,
         Hard::Difference => taken_out(a.topology(), b.topology())?,
@@ -201,8 +203,9 @@ pub(crate) fn boolean(operation: Hard, a: Sdf, b: &Sdf, join: Join) -> Result<Sd
 }
 
 /// `grid` with each upper node's tile split into leaf-sized tiles, its value kept, and the
-/// leaf the split leaves at its origin; refused where a tile is the root's size.
-fn leaf_sized(mut grid: Grid<f32>) -> Result<Grid<f32>, SdfError> {
+/// leaf the split leaves at its origin; refused where a tile is the root's size. A borrowed
+/// grid is copied only where it holds a tile to split.
+fn leaf_sized(mut grid: Cow<'_, Grid<f32>>) -> Result<Cow<'_, Grid<f32>>, SdfError> {
     let t = grid.topology();
     let mut uppers = Vec::new();
     for n in t.tile_numbers() {
@@ -213,7 +216,7 @@ fn leaf_sized(mut grid: Grid<f32>) -> Result<Grid<f32>, SdfError> {
         }
     }
     if !uppers.is_empty() {
-        grid.edit(|e| uppers.iter().try_for_each(|o| e.split_tile(*o)))?;
+        grid.to_mut().edit(|e| uppers.iter().try_for_each(|o| e.split_tile(*o)))?;
     }
     Ok(grid)
 }
