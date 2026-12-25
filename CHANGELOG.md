@@ -4,7 +4,14 @@ Each version, newest first, with the milestones it closed and every change that 
 user (TESTING.md V2, V3). Format versions of the `GridView` layout and the file profiles
 are recorded here when they change (V6).
 
-## Unreleased
+## 3.1.0 (2026-12-25)
+
+Closes P17: a solid's Hermite data follow it through pentola's Booleans, offsets, openings,
+closings and shells, so that a result keeps its sharp edges and its faces' names; and Dual
+Contouring and the nearest-point search are opened further (issues 38 to 41; TESTING.md
+V2). It adds to the API and breaks none of it, and so raises MINOR. Some values of pentola's
+offsets, openings, closings and shells change, as below. The API of brodo and colino and the
+commands of mestolo are as in 3.0.0, and no format version changes.
 
 ### Added
 
