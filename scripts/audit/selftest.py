@@ -16,6 +16,7 @@ when written (ADR-0003's amendment of 2026-12-04).
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -32,9 +33,16 @@ def git(*args: str, cwd: Path = COPY) -> str:
                           check=True).stdout
 
 
+def commit(message: str) -> None:
+    git("add", "-A")
+    git("-c", "user.name=selftest", "-c", "user.email=selftest@invalid",
+        "commit", "-q", "--no-verify", "-m", message)
+
+
 def make_copy() -> None:
-    """The working tree, tracked and untracked files git would commit, as one commit of
-    a repository of its own, so that a case can be undone by a checkout."""
+    """The working tree, tracked and untracked files git would commit, as a commit of a
+    repository of its own, so that a case can be undone by a checkout; and before it one of
+    another version and another ROADMAP.md, for `unchanged.py`."""
     shutil.rmtree(COPY, ignore_errors=True)
     COPY.mkdir(parents=True)
     git("init", "-q")
@@ -48,18 +56,41 @@ def make_copy() -> None:
             target = COPY / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, target)
-    git("add", "-A")
-    git("-c", "user.name=selftest", "-c", "user.email=selftest@invalid",
-        "commit", "-q", "--no-verify", "-m", "selftest")
-    # The pass the gate records at a commit, for `pre-push`.
-    passed = COPY / "target" / "gate-passed" / git("rev-parse", "HEAD").strip()
-    passed.parent.mkdir(parents=True)
-    passed.touch()
+    version = re.search(r'(?m)^version = "([0-9.]+)"$', (COPY / "Cargo.toml").read_text()).group(1)
+    changed = ["Cargo.toml", "Cargo.lock", "fuzz/Cargo.lock", "ROADMAP.md"]
+    now = {name: (COPY / name).read_text() for name in changed}
+    for name, text in now.items():
+        own = re.sub(rf'(?m)^(name = "[a-z]+"\n|\[workspace\.package\]\n)version = "{version}"\n(?!source)',
+                     r'\1version = "0.0.1"\n', text)
+        own = re.sub(rf'(path = "crates/[a-z]+", version = )"{version}"', r'\1"0.0.1"', own)
+        (COPY / name).write_text(own + ("\n- selftest\n" if name == "ROADMAP.md" else ""))
+    commit("selftest, a version before")
+    for name, text in now.items():
+        (COPY / name).write_text(text)
+    commit("selftest")
+    git("tag", "selftest-start")
 
 
 def reset() -> None:
-    git("reset", "-q", "--hard")
+    git("reset", "-q", "--hard", "selftest-start")
     git("clean", "-fdq")
+    # The passes the gate records: with the tests at the first commit, without at the second.
+    passed = COPY / "target" / "gate-passed"
+    shutil.rmtree(passed, ignore_errors=True)
+    passed.mkdir(parents=True)
+    (passed / git("rev-parse", "HEAD~").strip()).touch()
+    (passed / git("rev-parse", "HEAD").strip()).write_text("without the tests\n")
+
+
+def committed(edit: Callable[[], None]) -> Callable[[], None]:
+    def both() -> None:
+        edit()
+        commit("selftest, a defect")
+    return both
+
+
+def only_without_tests() -> None:
+    (COPY / "target" / "gate-passed" / git("rev-parse", "HEAD~").strip()).write_text("without the tests\n")
 
 
 def append(path: str, text: str) -> Callable[[], None]:
@@ -172,6 +203,16 @@ CASES: list[Case] = [
      append("selftest-untracked.txt", "selftest\n"), 1),
     ("pre-push: a push of a commit the gate did not pass",
      ["sh", "scripts/hooks/pre-push", "origin"], "@PUSH@", "@PARENT@", lambda: None, 1),
+    *[(f"unchanged.py: {what}", [PY, "scripts/audit/unchanged.py"], None, None, defect, 1)
+      for what, defect in [
+          ("a source changed since the tests passed", committed(append(LIB, "// selftest\n"))),
+          ("a crate's README changed", committed(append("crates/brodo/README.md", "\nselftest\n"))),
+          ("the formats' document changed", committed(append("docs/formats.md", "\nselftest\n"))),
+          ("a dependency changed", committed(replace("Cargo.lock", 'checksum = "', 'checksum = "0'))),
+          ("a setting changed", committed(replace("Cargo.toml", 'edition = "2024"', 'edition = "2021"'))),
+          ("a change not committed", append("ROADMAP.md", "\nselftest\n")),
+          ("no pass with the tests", only_without_tests),
+      ]],
     ("rss_guard.py: a process past its memory",
      [PY, "scripts/audit/rss_guard.py", PY, "-c", "import sys; exec(sys.stdin.read())"],
      "import time; time.sleep(0.5)", "x = bytearray(256 << 20); import time; time.sleep(2)",
@@ -194,6 +235,8 @@ def run(command: list[str], stdin: Optional[str], env: dict[str, str]) -> int:
 def main() -> int:
     make_copy()
     env = dict(os.environ, RSS_GUARD_MIB="64")
+    # The case is the owner's machine's, where the tests may be left out.
+    env.pop("GITHUB_ACTIONS", None)
     failures = []
     for name, command, clean_input, broken_input, defect, code in CASES:
         reset()

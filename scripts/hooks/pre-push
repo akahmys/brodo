@@ -2,7 +2,9 @@
 # Refuses a push unless the gate passed on a clean tree at each commit pushed (TESTING.md
 # §4, ADR-0003): the working tree holds no change, tracked or not ignored, and the gate
 # recorded a pass at the commit, `target/gate-passed/<sha>`, which it writes only when the
-# tree was clean from its start to its end. It runs no gate itself, which takes minutes.
+# tree was clean from its start to its end; one whose tests were left out, nothing they
+# read having changed, says so in it, and is a pass here (`scripts/audit/unchanged.py`). It
+# runs no gate itself, which takes minutes.
 # Installed with `git config core.hooksPath scripts/hooks`.
 set -eu
 if [ -n "$(git status --porcelain)" ]; then

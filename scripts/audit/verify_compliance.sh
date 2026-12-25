@@ -285,10 +285,20 @@ fi
 # Each test binary behind `rss_guard.py`, as the mutation run's are, so that a test that
 # runs away is killed rather than taking the machine down; doctests run without it, rustdoc
 # taking no runner (ADR-0023).
+# They are left out, and GitHub Actions alone runs them, where nothing they read changed
+# since a commit they passed at; where the check cannot tell, they run (ADR-0003).
 echo "[Gate] cargo test --workspace --all-features, each binary under a memory and CPU limit..."
+without_tests=0
+if since=$(python3 scripts/audit/unchanged.py 2>&1); then
+    without_tests=1
+    echo "  LEFT OUT: only documents and the version changed since $since, where the tests passed"
+else
+    echo "  They run: $(tail -1 <<<"$since")"
+fi
 guard_log=target/rss_guard-gate.log; rm -f "$guard_log"
 host=$(rustc -vV | sed -nE 's/^host: //p' | tr 'a-z-' 'A-Z_')
-if out=$(env "CARGO_TARGET_${host}_RUNNER=$PWD/scripts/audit/rss_guard.py" \
+if [ $without_tests -eq 1 ]; then :
+elif out=$(env "CARGO_TARGET_${host}_RUNNER=$PWD/scripts/audit/rss_guard.py" \
         RSS_GUARD_MIB="$(setting TEST_GUARD_MIB)" \
         RSS_GUARD_CPU_SECONDS="$(setting TEST_GUARD_CPU_SECONDS)" \
         RSS_GUARD_LOG="$PWD/$guard_log" cargo test --workspace --all-features --quiet 2>&1); then
@@ -302,7 +312,11 @@ else echo "$out" | grep -E "^test .* FAILED|^error|panicked|^rss_guard" | head -
 if [ $ERROR -ne 0 ]; then echo "=== AUDIT FAILED ==="; exit 1; fi
 if [ -z "$clean_at_start" ] && [ -n "$head_at_start" ] && [ -z "$(git status --porcelain)" ] \
         && [ "$(git rev-parse HEAD)" = "$head_at_start" ]; then
-    mkdir -p target/gate-passed && : >"target/gate-passed/$head_at_start"
+    # An empty record is a pass with the tests, which one without them never replaces.
+    record="target/gate-passed/$head_at_start"
+    mkdir -p target/gate-passed
+    if [ $without_tests -eq 0 ]; then : >"$record"
+    elif [ ! -e "$record" ]; then echo "without the tests, since $since" >"$record"; fi
     echo "  Recorded a pass at $head_at_start for scripts/hooks/pre-push"
 else
     echo "  No pass recorded: the tree changed or held changes, so a push of HEAD is refused"

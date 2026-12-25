@@ -149,3 +149,27 @@ again before the push: what lands is what is pushed (TESTING.md §4), and `pre-p
 already refuses a commit with no pass. Before committing, the formatter, the linters and
 the tests of the crates changed are run, as the hooks do not run them. Nothing new
 enforces it; the hook's refusal is what holds it.
+
+## Amendment: the tests left out where nothing they read changed
+
+- **Date**: 2026-12-25
+
+At 3.1.0 the owner asked whether the version's commit needed the gate: of its 45 minutes
+the tests took about 29 (2026-12-25, Apple M5), on the source they had just passed on, and
+GitHub Actions ran them again after the push. Of the 106 commits from 2026-12-01 on, 27
+changed `.md` files alone. The owner decided, on 2026-12-25:
+
+- **The gate on the owner's machine leaves out `cargo test`**, and nothing else, where only
+  documents and the version of the workspace's own crates changed since a commit the tests
+  passed at. `scripts/audit/unchanged.py` decides from git, and the tests run wherever it
+  fails or cannot tell.
+- **What counts as read by a test**: a crate's README, whose code the doctests run;
+  docs/formats.md, to be safe, though no test opens it; a dependency's version, a setting,
+  a script, a test's data. Comparing with a pass that itself left them out is refused, so
+  that every comparison is with a commit they ran at.
+- **The tag waits for GitHub's run** on Linux, macOS and Windows, where the tests always
+  run (TESTING.md V4, whose order was not said before).
+
+What is given up: a failure of the owner's machine alone, not of the code, is not seen
+until the source next changes. Set aside: a gate left out whole, which would lose the scans
+only that machine can make (ADR-0034), and the checks a version's number decides.
