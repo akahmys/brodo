@@ -55,3 +55,6 @@ The human decided, on 2026-10-16 unless dated otherwise.
 A second unsafe site needs this record amended. Under Stacked Borrows, Miri reports
 undefined behaviour in `crossbeam-epoch`, reached through rayon's work stealing with no
 brodo code on the stack (ADR-0015); the rayon paths are run under Tree Borrows.
+There Miri warns of integers cast to pointers inside `crossbeam-epoch` (seen 2026-12-25),
+and with such a cast it may miss a misuse of a pointer: a pass of the tests on several
+threads promises less than one of those on a single thread.
