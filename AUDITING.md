@@ -32,6 +32,7 @@ grep -E '^echo "\[' scripts/audit/verify_compliance.sh
 
 | Step | Rules |
 | :--- | :--- |
+| Disk: `target/debug` past 20 GiB is deleted, and what `target/semver-checks` holds of a release other than the baseline and the workspace's version; a deletion, not a check | — |
 | Toolchain: `rust-version`, `rust-toolchain.toml` and the running `rustc` agree | — |
 | Tools: `cargo-deny`, `cargo-mutants`, `cargo-nextest` and `cargo-semver-checks` run the versions `audit.yml`'s `cargo install` line names, and no workflow installs another | TESTING.md §3 |
 | `scripts/audit/selftest.py`: on a copy of the working tree under `target/`, each check it names passes as the tree is and fails on a defect it exists to find, a guard letting one call through and blocking another; those it does not try, and what holds them, are in its documentation | T3 |

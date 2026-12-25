@@ -40,6 +40,24 @@ head_at_start=$(git rev-parse -q --verify HEAD 2>/dev/null)
 
 echo "=== audit ==="
 
+# Cargo removes no build output of its own that a later build has replaced (ADR-0003).
+echo "[Disk] target/debug past 20 GiB, and target/semver-checks's old releases, are deleted..."
+debug_kib=$(du -sk target/debug 2>/dev/null | cut -f1)
+if [ "${debug_kib:-0}" -gt $((20 * 1024 * 1024)) ]; then
+    echo "  Deleting target/debug, $((debug_kib / 1024 / 1024)) GiB"
+    cargo clean --quiet --profile dev || fail "cargo clean --profile dev"
+fi
+# Its directories end `-3_1_0` or hold `-3_1_0-`: the baseline's, and the workspace's own.
+kept=$(git tag --merged HEAD --list 'v[0-9]*' --sort=-v:refname | head -1 | tr . _)
+own=$(sed -nE 's/^version = "([0-9.]+)"/\1/p' Cargo.toml | head -1 | tr . _)
+for dir in target/semver-checks/git-v* target/semver-checks/local-*; do
+    case "$dir-" in
+        *-"${kept:-none}"-* | *-"${own:-none}"-*) ;;
+        *) [ ! -d "$dir" ] || rm -rf "$dir" ;;
+    esac
+done
+echo "  PASS"
+
 echo "[Toolchain] rust-version, the pin and the running compiler agree..."
 pin=$(sed -nE 's/^channel = "([0-9.]+)"/\1/p' rust-toolchain.toml)
 stated=$(sed -nE 's/^rust-version = "([0-9.]+)"/\1/p' Cargo.toml)

@@ -173,3 +173,21 @@ changed `.md` files alone. The owner decided, on 2026-12-25:
 What is given up: a failure of the owner's machine alone, not of the code, is not seen
 until the source next changes. Set aside: a gate left out whole, which would lose the scans
 only that machine can make (ADR-0034), and the checks a version's number decides.
+
+## Amendment: the gate deletes build output no longer used
+
+- **Date**: 2026-12-25
+
+`target/` had grown to 147 GB and filled the owner's disk: 114 GB in `target/debug`, of it
+65 in `incremental` and 47 in `deps`, and 27 in `target/semver-checks`, which held every
+release since 1.0.0 (2026-12-25). The owner decided, on 2026-12-25, that the gate begins by
+deleting `target/debug` once it is past 20 GiB, by `cargo clean --profile dev`, and from
+`target/semver-checks` what belongs to neither the baseline nor the workspace's version. The
+records of passes, the logs and the rest of `target/` are kept. The tests and clippy built
+again from nothing in 32 s (2026-12-25, Apple M5).
+
+Set aside: building without incremental compilation, which took 16 s in place of 7 after a
+line changed in brodo and would leave `deps` growing.
+
+Shown to act (2026-12-25), on a copy with made-up directories: with the limit lowered,
+`target/debug` alone was deleted, and of the releases' directories only those of others.
