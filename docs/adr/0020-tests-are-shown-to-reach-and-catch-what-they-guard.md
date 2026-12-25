@@ -114,3 +114,16 @@ figures aside, and where a limit counts what one way alone reads, that way may b
 by it where the other is not, but never the other alone. The survey's tests are
 `crates/brodo/tests/two_ways.rs` and `crates/colino/tests/two_ways.rs`; it found
 `colino::threemf::from_bytes` taking a package longer than its limit, fixed.
+
+## Amendment: a check of a difference shown to fail on what is the same
+
+- **Date**: 2026-12-25
+
+P17's retrospective found a test asserting that two sets of Hermite data differ by
+comparing their `Crossings`, whose equality takes in the stamp of the topology they were
+made on. Two sets on topologies of their own always differ so, and the assertion could not
+fail. Breaking the code did not show it; another failure did.
+
+The owner decided, on 2026-12-25, as proposed: a check that two things differ is also
+shown to fail on two that are the same, made as the test makes them (TESTING.md T3). Held
+by review alone.

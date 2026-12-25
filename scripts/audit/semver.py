@@ -17,7 +17,11 @@ The tool's version is the one `.github/workflows/audit.yml` installs, which the 
    `target/semver/`, but for those `SET_ASIDE` names for the baseline's tag: tests that
    held as refused or left out what a MINOR now does. An entry of another tag, or naming
    no test of its tag, fails the check, so none outlives its baseline.
-4. A version whose CHANGELOG.md section has `### Breaking` raises MAJOR over the baseline,
+4. The baseline's `crates/pentola`, in a copy of the tree under `target/semver/`, compiles
+   against the current `brodo` and `colino`, with no feature and with every one: published,
+   it asks for them by `^`, and so is built with a later MINOR of each, whose items under
+   `#[doc(hidden)]` it uses and `cargo semver-checks` does not compare.
+5. A version whose CHANGELOG.md section has `### Breaking` raises MAJOR over the baseline,
    from a baseline of 1.0 on.
 
 What the tool does not see, a type changed, a bound or a lifetime narrowed, a constant's
@@ -41,6 +45,8 @@ FEATURE = re.compile(r"^([\w-]+)\s*=", re.MULTILINE)
 SECTION = re.compile(r"^## (.+?)$(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
 BREAKING = re.compile(r"^### Breaking\s*$", re.MULTILINE)
 COPY = ROOT / "target" / "semver" / "release-tests"
+PENTOLA = ROOT / "target" / "semver" / "release-pentola"
+BUILT = ROOT / "target" / "semver" / "target"
 
 # The baseline's mestolo tests not run, by tag and test name, each with why (ADR-0011).
 SET_ASIDE: dict[tuple[str, str], str] = {}
@@ -118,26 +124,48 @@ def set_aside(tag: str) -> tuple:
     return names, stale
 
 
+def with_released(dest: Path, tag: str, part: str) -> bool:
+    """The tree copied to `dest` with `part`, a path under it, as `tag` has it; whether
+    the tag's could be read."""
+    shutil.rmtree(dest, ignore_errors=True)
+    for path in committable():
+        rel = path.relative_to(ROOT)
+        if rel.is_relative_to(part):
+            continue
+        (dest / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(path, dest / rel)
+    archive = subprocess.run(["git", "archive", f"refs/tags/{tag}", part], cwd=ROOT, capture_output=True)
+    unpacked = subprocess.run(["tar", "-x", "-C", str(dest)], input=archive.stdout, capture_output=True)
+    return archive.returncode == 0 and unpacked.returncode == 0
+
+
+def released_pentola(tag: str) -> list[str]:
+    """The baseline's pentola compiled against the current brodo and colino."""
+    if run(["git", "cat-file", "-e", f"refs/tags/{tag}:crates/pentola"]).returncode != 0:
+        return []  # a baseline from before pentola
+    if not with_released(PENTOLA, tag, "crates/pentola"):
+        return [f"  {tag}'s crates/pentola could not be read"]
+    out = []
+    for flags in (["--no-default-features"], ["--all-features"]):
+        checked = run(["cargo", "check", "--quiet", "-p", "pentola", "--lib", *flags,
+                       "--target-dir", str(BUILT)], cwd=PENTOLA)
+        if checked.returncode != 0:
+            said = [line for line in checked.stderr.splitlines() if re.match(r"^(error|\s*--> )", line)]
+            out.append(f"  {tag}'s pentola {' '.join(flags)} does not compile against the current brodo and colino:")
+            out += [f"    {line.strip()}" for line in said[:20]]
+    return out
+
+
 def commands(tag: str) -> list[str]:
     """The baseline's `crates/mestolo/tests/` against the current code, but those set aside."""
     skips, stale = set_aside(tag)
     if run(["git", "cat-file", "-e", f"refs/tags/{tag}:crates/mestolo/tests"]).returncode != 0:
         return stale
-    shutil.rmtree(COPY, ignore_errors=True)
-    for path in committable():
-        rel = path.relative_to(ROOT)
-        if rel.parts[:3] == ("crates", "mestolo", "tests"):
-            continue
-        (COPY / rel).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(path, COPY / rel)
-    archive = subprocess.run(["git", "archive", f"refs/tags/{tag}", "crates/mestolo/tests"],
-                             cwd=ROOT, capture_output=True)
-    unpacked = subprocess.run(["tar", "-x", "-C", str(COPY)], input=archive.stdout, capture_output=True)
-    if archive.returncode != 0 or unpacked.returncode != 0:
+    if not with_released(COPY, tag, "crates/mestolo/tests"):
         return stale + [f"  {tag}'s crates/mestolo/tests could not be read"]
     skip = [w for name in skips for w in ("--skip", name)]
     tested = run(["cargo", "test", "--quiet", "-p", "mestolo", "--all-features", "--test", "*",
-                  "--target-dir", str(ROOT / "target" / "semver" / "target"),
+                  "--target-dir", str(BUILT),
                   "--", "--exact", *skip], cwd=COPY)
     if tested.returncode != 0:
         said = [line for line in (tested.stdout + tested.stderr).splitlines()
@@ -173,6 +201,7 @@ def main() -> int:
         return 1 if failures else 0
     for pkg in members():
         failures += library(pkg, tag)
+    failures += released_pentola(tag)
     failures += commands(tag)
     if failures:
         print("\n".join(failures))

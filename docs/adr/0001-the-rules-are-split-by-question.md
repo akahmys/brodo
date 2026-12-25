@@ -154,3 +154,16 @@ the code at the commit it ran at. The owner decided, on 2026-12-14, as proposed:
   without the line is in progress, and keeps its code.
 - The 33 spikes in the tree get the line, and their code is removed, in the commit of
   this amendment.
+
+## Amendment: a defect's range measured on both sides
+
+- **Date**: 2026-12-25
+
+`spikes/hermiteops/` found openings and closings wrong for a small radius and gave the
+range as below about a quarter of a voxel; measured again for the fix, over more shapes,
+it reached about 0.3. The radii just past the stated end had not been measured on every
+shape.
+
+The owner decided, on 2026-12-25, as proposed: a defect's range is stated only once
+measured on both sides of where the defect ends, on every shape tried (PLANNING.md §3).
+Held by review alone.

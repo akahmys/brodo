@@ -58,7 +58,9 @@ one of about 10⁵ triangles and one of slivers (ADR-0001). Before it times a ca
 asserts that the case holds what its report says is measured, such as the chunks a region
 reads, so that a timing of nothing stops the run. A spike that decides how a format is
 read measures, from what the producers to be read write, the inputs the reader will refuse
-or skip as well as those it reads. Its run's output is committed as `output.txt` beside
+or skip as well as those it reads. A defect's range, in a spike's report or any other, is
+stated only once measured on both sides of where the defect ends, on every shape tried.
+Its run's output is committed as `output.txt` beside
 its report, and every figure the report quotes is found in it, so that a figure copied
 wrong, or kept from a run before the last, is caught; a figure derived from others, a
 ratio or a difference, is printed by the run too. An ADR or a commit quoting a spike

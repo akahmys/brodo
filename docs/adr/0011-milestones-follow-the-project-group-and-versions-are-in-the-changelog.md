@@ -180,3 +180,18 @@ entry under `### Breaking` is read against the code and against the output of `c
 semver-checks --workspace --baseline-rev v<previous> --all-features`, and one either does
 not bear out is corrected (TESTING.md V3). Held by review alone: whether an entry says what
 the code does is not read by a script.
+
+## Amendment: a published pentola built with later crates
+
+- **Date**: 2026-12-25
+
+pentola 3.0.0, published, asks for brodo and colino by `^3.0.0`, so a user's build may pair
+it with a later MINOR of either. It uses items of theirs under `#[doc(hidden)]`, which
+cargo-semver-checks does not compare: one changed would break that user's build with every
+check passing. While `colino::bvh::Bvh` was changed for issue 39 this was seen, and
+checked by hand (ADR-0064).
+
+The owner decided, on 2026-12-25, as proposed: `scripts/audit/semver.py` compiles the
+baseline's `crates/pentola` against the current brodo and colino, with no feature and with
+every one (TESTING.md V9). It shows that the items keep their form, not that they do the
+same. colino and mestolo, which use such items of brodo's, are not compiled so.
