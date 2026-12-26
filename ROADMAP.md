@@ -11,27 +11,22 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
 - **Done**: P17 released as 3.1.0 (2026-12-25, `9dddf36`): its run on GitHub Actions seen
   to pass on Linux, macOS and Windows before the tag, brodo, colino, pentola and mestolo
   published on crates.io by the owner, tag `v3.1.0` and its GitHub release made, and P17's
-  issues (38 to 41) closed. Since then, not yet released: the gate on the owner's machine
+  issues (38 to 41) closed.
+- **Version 3.1.1** (2026-12-26) is set, a fix of 3.1.0 closing no milestone (TESTING.md
+  V2), what it changes in CHANGELOG.md. It takes issues 42 and 43, each labelled
+  `owner-approved` by the owner, checked 2026-12-26 (AGENTS.md S5), and each seen on 3.1.0
+  as reported: [Issue 43](https://github.com/akahmys/brodo/issues/43), a solid's normals
+  turned into it by rounding, and [Issue 42](https://github.com/akahmys/brodo/issues/42),
+  the memory and time of offsets and shells given Hermite data. Since 3.1.0 the gate, too,
   leaves its tests out where nothing they read changed and deletes build output no longer
-  used (ADR-0003), and holds a released colino and mestolo to later crates, as pentola is
-  (ADR-0011); a Boolean of pentola copies its second operand only where it holds a tile to
-  split (`f8bdbf1`); and its nearest-point search gives nothing at once for a point not
-  finite (`2e6bd10`).
+  used (ADR-0003), and holds a released colino and mestolo to later crates (ADR-0011).
 - **Unresolved**: GitHub gave no macOS runner to four of P17's pushes, `4f4cace`, `ae9af2d`,
   `54e411d` and `91da865`; the tests passed there on later commits holding their changes.
   And pentola's benchmark `erode` lies in one of two states about 15 % apart, what puts it
   there not found (ADR-0019's amendment of 2026-12-24).
-- **Issues 42 and 43**, each labelled `owner-approved` by the owner, checked 2026-12-26
-  (AGENTS.md S5), and each seen on 3.1.0 as reported:
-  - [Issue 43](https://github.com/akahmys/brodo/issues/43), a fix, done, not yet released:
-    a solid's normal is no longer turned into it by the rounding of its part along an edge
-    that runs along the surface.
-  - [Issue 42](https://github.com/akahmys/brodo/issues/42), done, not yet released: less
-    memory and time for offsets and shells given Hermite data, no result's bits changed. The
-    triangles' tree holds each vertex once and its numbers as `u32`, Dual Contouring holds
-    less while it makes its mesh, and the tree is built in parallel, the same for any number
-    of threads.
-- **Next**: none set; issue 36 waits for a later MAJOR (§4).
+- **Next**: 3.1.1's run on GitHub Actions seen to pass on Linux, macOS and Windows, then its
+  tag, GitHub release and publication on crates.io (TESTING.md V4), then issues 42 and 43
+  closed. Issue 36 waits for a later MAJOR (§4).
 
 ## 2. Milestones
 
@@ -65,6 +60,7 @@ in this file as of `53f69d5` (P0 to P9), `711cf5b` (P10), `e27fd49` (P11), `6f11
 | A fix of 2.0.0, no milestone | 2.0.1 | 2026-12-12 |
 | P16, settings as structs, a smaller manifest, writers needing no count, and 3.0.0 | 3.0.0 | 2026-12-16 |
 | P17, Hermite data through pentola's operations, the nearest-point search, and 3.1.0 | 3.1.0 | 2026-12-25 |
+| A fix of 3.1.0, no milestone | 3.1.1 | 2026-12-26 |
 
 ## 3. Open questions and spikes
 

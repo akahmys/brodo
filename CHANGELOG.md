@@ -4,6 +4,37 @@ Each version, newest first, with the milestones it closed and every change that 
 user (TESTING.md V2, V3). Format versions of the `GridView` layout and the file profiles
 are recorded here when they change (V6).
 
+## 3.1.1 (2026-12-26)
+
+Closes no milestone: fixes of 3.1.0, and less time and memory for pentola's offsets and
+shells (issues 42 and 43; TESTING.md V2). Nothing breaks a user, and no format version
+changes. The API of the four crates and the commands of mestolo are as in 3.1.0.
+
+### Changed
+
+- pentola's offsets, openings, closings and shells given Hermite data take less time and
+  memory (issue 42): colino's tree of a mesh's triangles holds each vertex once and is
+  built in parallel, the same for any number of threads, and Dual Contouring holds less
+  while it makes its mesh. On 3000 cubes, a mesh of 2 916 000 triangles, a shell takes
+  1.4 s for 3.7 and 712 MB at its peak for 1022 (2026-12-26, Apple M5). No value changes
+  by it.
+- A mesh of over some 2³¹ triangles may be refused by colino's conversion and pentola's
+  `Nearest::new` as having too many vertices, and Hermite data of more than 2³² − 1
+  crossings by Dual Contouring as `MeshTooLarge`.
+- pentola's Booleans copy their second operand only where it holds a tile to split: 40 %
+  less time for a ball of radius 20 voxels less one of 200, up to 4 % for others measured
+  (2026-12-26). No value changes by it.
+
+### Fixed
+
+- A crossing of a `Solid`'s Hermite data on an edge running along the surface could have
+  its normal turned into the solid by rounding: 4 of 20302 on a cylinder of 200 sides
+  offset by five voxels (issue 43). **Those normals change**; the crossings' places and
+  groups, the SDF and the other normals do not. Affects 3.1.0.
+- pentola's `Nearest::nearest`, and `within` unbounded, gave a point with an infinite
+  coordinate the mesh's first triangle, at an infinite distance, and tested every triangle
+  for a point not finite. Both now give nothing at once for one. Affects 3.1.0.
+
 ## 3.1.0 (2026-12-25)
 
 Closes P17: a solid's Hermite data follow it through pentola's Booleans, offsets, openings,
