@@ -54,7 +54,7 @@ struct Crossed {
 
 impl Crossed {
     /// The four cells around it.
-    fn quad(&self) -> Result<Quad, SdfError> {
+    fn around(&self) -> Result<Quad, SdfError> {
         quad(self.v, usize::from(self.axis), self.inside)
     }
 
@@ -169,7 +169,7 @@ fn cells(set: &Hermite) -> Result<Cells, SdfError> {
     let edges = crossed(set)?;
     let mut around: Vec<(Coord, u32)> = Vec::with_capacity(edges.len().saturating_mul(4));
     for (edge, n) in edges.iter().zip(0..) {
-        around.extend(edge.quad()?.map(|cell| (cell, n)));
+        around.extend(edge.around()?.map(|cell| (cell, n)));
     }
     around.sort_unstable();
     let count = around.chunk_by(|a, b| a.0 == b.0).count();
@@ -184,7 +184,7 @@ fn cells(set: &Hermite) -> Result<Cells, SdfError> {
             let n = usize::try_from(n).unwrap_or(usize::MAX);
             let (Some(edge), Some(quad)) = (edges.get(n), quads.get_mut(n)) else { continue };
             samples.push(edge.sample(cell));
-            for (corner, at) in quad.iter_mut().zip(edge.quad()?) {
+            for (corner, at) in quad.iter_mut().zip(edge.around()?) {
                 if at == cell {
                     *corner = index;
                 }
