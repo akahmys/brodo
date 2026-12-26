@@ -8,25 +8,16 @@ the design is in [ARCHITECTURE.md](ARCHITECTURE.md); versions are in
 
 Overwritten at the end of every unit of work (PLANNING.md §1). History is in git.
 
-- **Done**: P17 released as 3.1.0 (2026-12-25, `9dddf36`): its run on GitHub Actions seen
-  to pass on Linux, macOS and Windows before the tag, brodo, colino, pentola and mestolo
-  published on crates.io by the owner, tag `v3.1.0` and its GitHub release made, and P17's
-  issues (38 to 41) closed.
-- **Version 3.1.1** (2026-12-26) is set, a fix of 3.1.0 closing no milestone (TESTING.md
-  V2), what it changes in CHANGELOG.md. It takes issues 42 and 43, each labelled
-  `owner-approved` by the owner, checked 2026-12-26 (AGENTS.md S5), and each seen on 3.1.0
-  as reported: [Issue 43](https://github.com/akahmys/brodo/issues/43), a solid's normals
-  turned into it by rounding, and [Issue 42](https://github.com/akahmys/brodo/issues/42),
-  the memory and time of offsets and shells given Hermite data. Since 3.1.0 the gate, too,
-  leaves its tests out where nothing they read changed and deletes build output no longer
-  used (ADR-0003), and holds a released colino and mestolo to later crates (ADR-0011).
+- **Done**: 3.1.1 released (2026-12-26, `f13df88`), a fix of 3.1.0 closing no milestone
+  (TESTING.md V2): its run on GitHub Actions seen to pass on Linux, macOS and Windows before
+  the tag, brodo, colino, pentola and mestolo published on crates.io by the owner, tag
+  `v3.1.1` and its GitHub release made, and issues 42 and 43 closed, each labelled
+  `owner-approved` by the owner, checked 2026-12-26 (AGENTS.md S5).
 - **Unresolved**: GitHub gave no macOS runner to four of P17's pushes, `4f4cace`, `ae9af2d`,
   `54e411d` and `91da865`; the tests passed there on later commits holding their changes.
   And pentola's benchmark `erode` lies in one of two states about 15 % apart, what puts it
   there not found (ADR-0019's amendment of 2026-12-24).
-- **Next**: 3.1.1's run on GitHub Actions seen to pass on Linux, macOS and Windows, then its
-  tag, GitHub release and publication on crates.io (TESTING.md V4), then issues 42 and 43
-  closed. Issue 36 waits for a later MAJOR (§4).
+- **Next**: none set; issue 36 waits for a later MAJOR (§4).
 
 ## 2. Milestones
 
