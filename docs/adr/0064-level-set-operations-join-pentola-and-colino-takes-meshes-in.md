@@ -355,3 +355,16 @@ version was released with it.
 The owner approved on 2026-12-25 that the other 33 be excluded in `.cargo/mutants.toml`, by
 22 patterns: 11 give the same result, and 22 differ only within a crossing's rounding or in
 which of two equals is taken, which §8.8 now says is not promised.
+
+## Amendment: the cells of Dual Contouring are gathered by sorting (2026-12-26)
+
+Each cell's crossings were kept in a list of its own, in a map by cell, so that making the
+mesh held several times what the mesh does (issue 42). The crossed edges are now listed
+once, and each of their cells with the edge's number in one list, sorted: a cell's crossings
+come in the order they did, so that its sums, and the mesh, are the same bit for bit. Data
+with more crossings than a `u32` numbers are refused as `MeshTooLarge`, as those with more
+cells were.
+
+The exclusion of a mutant of `rotate` in `.cargo/mutants.toml` names its line, since the
+same mutant elsewhere in it is not excluded, and follows it from 307 to 336, as the owner approved
+in the session: the calculation it excludes is the same.

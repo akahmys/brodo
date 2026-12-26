@@ -15,9 +15,7 @@
 //! crossing's group given to both its triangles; without the repair the vertices stay where
 //! they were solved, each quad split on the diagonal from its first cell (`unrepaired`).
 
-use std::collections::BTreeMap;
-
-use brodo::hermite::Hermite;
+use brodo::hermite::{Crossing, Hermite};
 use brodo::meta::GridMeta;
 use brodo::tree::{Axis, Coord};
 use colino::distance::dot;
@@ -44,8 +42,31 @@ const JACOBI_TOL: f64 = 1e-15;
 type Sample = ([f64; 3], [f64; 3]);
 /// The four cells around a crossed edge, counter-clockwise seen from outside.
 type Quad = [Coord; 4];
-/// Each cell's crossings, by its lowest corner.
-type Samples = BTreeMap<Coord, Vec<Sample>>;
+
+/// A crossed edge: its lower end, its axis, whether that end is inside, and its crossing.
+#[derive(Debug, Clone, Copy)]
+struct Crossed {
+    v: Coord,
+    axis: u8,
+    inside: bool,
+    crossing: Crossing,
+}
+
+impl Crossed {
+    /// The four cells around it.
+    fn quad(&self) -> Result<Quad, SdfError> {
+        quad(self.v, usize::from(self.axis), self.inside)
+    }
+
+    /// Its crossing's place, relative to `cell`'s lowest corner, and normal.
+    fn sample(&self, cell: Coord) -> Sample {
+        let mut place = [0, 1, 2].map(|k| f64::from(self.v[k]) - f64::from(cell[k]));
+        if let Some(p) = place.get_mut(usize::from(self.axis)) {
+            *p += f64::from(self.crossing.fraction);
+        }
+        (place, self.crossing.normal.map(f64::from))
+    }
+}
 
 /// Dual Contouring's settings: whether its mesh is repaired.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -116,8 +137,10 @@ pub fn dual_contour_with(
     let mesh = if options.repair {
         repaired(vertices, &mass, &quads)
     } else {
+        drop(mass);
         unrepaired(vertices, &quads)
     };
+    drop(quads);
     let vertices = mesh.vertices.into_iter().map(|p| world(&meta.transform, p)).collect();
     let mesh = Mesh::new(vertices, mesh.triangles).with_unit(Some(meta.unit.clone()));
     if groups.iter().all(|&g| g == 0) {
@@ -139,53 +162,59 @@ struct Cells {
 }
 
 /// The dual cells of `set`.
+///
+/// Each crossed edge is listed once, and each of its cells with the edge's number, sorted, so
+/// that a cell's edges come together, in the edges' order.
 fn cells(set: &Hermite) -> Result<Cells, SdfError> {
-    let (samples, raw, groups) = crossings(set)?;
-    let mut indices: BTreeMap<Coord, u32> = BTreeMap::new();
-    let mut vertices = Vec::with_capacity(samples.len());
-    let mut mass = Vec::with_capacity(samples.len());
-    for (cell, samples) in &samples {
+    let edges = crossed(set)?;
+    let mut around: Vec<(Coord, u32)> = Vec::with_capacity(edges.len().saturating_mul(4));
+    for (edge, n) in edges.iter().zip(0..) {
+        around.extend(edge.quad()?.map(|cell| (cell, n)));
+    }
+    around.sort_unstable();
+    let count = around.chunk_by(|a, b| a.0 == b.0).count();
+    let mut vertices = Vec::with_capacity(count);
+    let mut mass = Vec::with_capacity(count);
+    let mut quads = vec![[0; 4]; edges.len()];
+    let mut samples = Vec::new();
+    for mine in around.chunk_by(|a, b| a.0 == b.0) {
         let index = u32::try_from(vertices.len()).map_err(|_| SdfError::MeshTooLarge)?;
-        indices.insert(*cell, index);
-        let (m, u) = solve(samples);
+        samples.clear();
+        for &(cell, n) in mine {
+            let n = usize::try_from(n).unwrap_or(usize::MAX);
+            let (Some(edge), Some(quad)) = (edges.get(n), quads.get_mut(n)) else { continue };
+            samples.push(edge.sample(cell));
+            for (corner, at) in quad.iter_mut().zip(edge.quad()?) {
+                if at == cell {
+                    *corner = index;
+                }
+            }
+        }
+        let Some(&(cell, _)) = mine.first() else { continue };
+        let (m, u) = solve(&samples);
         let at = |p: [f64; 3]| [0, 1, 2].map(|k| f64::from(cell[k]) + p[k]);
         mass.push(at(m));
         vertices.push(at(u));
     }
-    let mut quads = Vec::with_capacity(raw.len());
-    for quad in raw {
-        // Every cell of a quad was given the quad's crossing, so has a vertex.
-        quads.push(quad.map(|cell| indices.get(&cell).copied().unwrap_or(0)));
-    }
+    let groups = edges.iter().map(|e| e.crossing.group).collect();
     Ok(Cells { vertices, mass, quads, groups })
 }
 
-/// Each crossing given to its four cells, relative to each cell's lowest corner, and each
-/// crossed edge's quad and its crossing's group.
-fn crossings(set: &Hermite) -> Result<(Samples, Vec<Quad>, Vec<u32>), SdfError> {
+/// The crossed edges of `set`, by leaf, axis and place; more than a `u32` numbers refused.
+fn crossed(set: &Hermite) -> Result<Vec<Crossed>, SdfError> {
     let t = set.topology();
-    let mut samples = Samples::new();
-    let mut quads = Vec::new();
-    let mut groups = Vec::new();
+    u32::try_from(set.crossings().len()).map_err(|_| SdfError::MeshTooLarge)?;
+    let mut out = Vec::with_capacity(set.crossings().len());
     for n in t.leaf_numbers() {
         let signs = set.signs().leaf(t, n)?;
-        for (axis, a) in Axis::ALL.into_iter().enumerate() {
+        for (a, axis) in Axis::ALL.into_iter().zip(0..) {
             for (i, v) in t.leaf_voxels(n)?.enumerate() {
-                let Some(c) = set.crossings().get(n, a, i) else { continue };
-                let quad = quad(v, axis, signs.get(i) == Some(&1))?;
-                for cell in quad {
-                    let mut place = [0, 1, 2].map(|k| f64::from(v[k]) - f64::from(cell[k]));
-                    if let Some(p) = place.get_mut(axis) {
-                        *p += f64::from(c.fraction);
-                    }
-                    samples.entry(cell).or_default().push((place, c.normal.map(f64::from)));
-                }
-                quads.push(quad);
-                groups.push(c.group);
+                let Some(crossing) = set.crossings().get(n, a, i) else { continue };
+                out.push(Crossed { v, axis, inside: signs.get(i) == Some(&1), crossing });
             }
         }
     }
-    Ok((samples, quads, groups))
+    Ok(out)
 }
 
 /// The four cells around the edge from point `v` along `axis`, by their lowest corners,
