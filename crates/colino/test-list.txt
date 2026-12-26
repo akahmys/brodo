@@ -1,5 +1,6 @@
 doc colino crates/colino/src/lib.rs - #1
 lib colino bvh::build::tests::a_cuts_pieces_hold_their_hand_worked_values
+lib colino bvh::build::tests::a_tree_made_in_parts_is_the_one_made_whole
 lib colino bvh::build::tests::shared_centres_split_at_the_median
 lib colino bvh::build::tests::surface_split_parts_two_rows
 lib colino bvh::build::tests::surface_split_takes_the_first_of_equal_costs

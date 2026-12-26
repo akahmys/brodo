@@ -129,3 +129,35 @@ fn shared_centres_split_at_the_median() {
     assert_eq!(bvh.nodes[root.children().unwrap()[0]].count, 5);
     assert_eq!(bvh.nearest([0.0, 0.0, 3.0]).unwrap().1, 0);
 }
+
+/// The tree of a mesh of many parts is the one a single thread makes in one go, node by node
+/// and triangle by triangle, on any number of threads (AGENTS.md, principle 2): on triangles
+/// scattered, and on ones sharing a centre, which are split at the median.
+#[test]
+fn a_tree_made_in_parts_is_the_one_made_whole() {
+    let mut next = sequence();
+    let n = 5 * u32::try_from(PART).unwrap();
+    for shared in [false, true] {
+        let (mut vertices, mut triangles) = (Vec::new(), Vec::new());
+        for i in 0..n {
+            let [x, y, z] = if shared { [0.0; 3] } else { [next(), next(), next()] };
+            let s = if shared { f64::from(i + 1) } else { 0.1 };
+            vertices.extend([[x - s, y - s, z], [x + 2.0 * s, y - s, z], [x - s, y + 2.0 * s, z]]);
+            triangles.push([3 * i, 3 * i + 1, 3 * i + 2]);
+        }
+        let mesh = Mesh { vertices, triangles, ..Mesh::default() };
+        let mut order: Vec<u32> = (0..n).collect();
+        let whole = part(&Faces::of(&mesh).unwrap(), &mut order, 0).unwrap();
+        let bits = |b: Aabb| [b.lo, b.hi].map(|p| p.map(f64::to_bits));
+        for threads in [1, 2, 7] {
+            let pool = rayon::ThreadPoolBuilder::new().num_threads(threads).build().unwrap();
+            let bvh = pool.install(|| Bvh::new(&mesh)).unwrap();
+            assert!(bvh.held.iter().map(|h| h.triangle).eq(order.iter().copied()));
+            assert_eq!(bvh.nodes.len(), whole.len());
+            for (a, b) in bvh.nodes.iter().zip(&whole) {
+                assert_eq!((a.first, a.count, a.children), (b.first, b.count, b.children));
+                assert_eq!(bits(a.bounds), bits(b.bounds));
+            }
+        }
+    }
+}

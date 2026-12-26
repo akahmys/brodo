@@ -26,13 +26,12 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   - [Issue 43](https://github.com/akahmys/brodo/issues/43), a fix, done, not yet released:
     a solid's normal is no longer turned into it by the rounding of its part along an edge
     that runs along the surface.
-  - [Issue 42](https://github.com/akahmys/brodo/issues/42), open: less memory and time for
-    offsets and shells given Hermite data, no result's bits changed, in three steps, each a
-    commit with its benchmarks: the triangles' tree holding each vertex once and its
-    numbers as `u32`, done, not yet released; Dual Contouring holding less while it makes
-    its mesh, done, not yet released; and the tree built in parallel, the same for any
-    number of threads.
-- **Next**: issue 42. Issue 36 waits for a later MAJOR (§4).
+  - [Issue 42](https://github.com/akahmys/brodo/issues/42), done, not yet released: less
+    memory and time for offsets and shells given Hermite data, no result's bits changed. The
+    triangles' tree holds each vertex once and its numbers as `u32`, Dual Contouring holds
+    less while it makes its mesh, and the tree is built in parallel, the same for any number
+    of threads.
+- **Next**: none set; issue 36 waits for a later MAJOR (§4).
 
 ## 2. Milestones
 
