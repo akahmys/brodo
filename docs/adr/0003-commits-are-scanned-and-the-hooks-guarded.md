@@ -220,3 +220,11 @@ the owner's machine only at the next change of another file.
 Shown to fire (2026-12-26): `selftest.py` holds `unchanged.py` to eleven cases more, each a
 change after which a check must run; with the documents of T11 and V9, the version and the
 baseline each no longer looked at, the four cases on them failed.
+
+The commit that brought this, `3a6a758`, passed on the owner's machine and failed on GitHub
+Actions (2026-12-26): `unchanged.py`, now run before `selftest.py`, imports `semver.py`, and
+Python left a `__pycache__` in the tree, which went into the copy `selftest.py` tries its
+cases on. The owner's Python writes its caches outside the tree, and so showed nothing. The
+gate now runs Python with `PYTHONDONTWRITEBYTECODE` set. With the caches written beside the
+scripts, as on Linux, the same 13 cases failed on the owner's machine without it, and all 37
+passed with it.

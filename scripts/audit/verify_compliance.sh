@@ -12,6 +12,9 @@ cd "$(dirname "$0")/../.." || exit 1
 # configuration, the user's included, which could otherwise switch a lint off (Rule 19).
 export RUSTFLAGS=""
 unset CARGO_ENCODED_RUSTFLAGS CLIPPY_CONF_DIR RUSTDOCFLAGS
+# No check leaves a `__pycache__`, which would be a change in the tree the gate judges and in
+# the copy `selftest.py` makes of it (ADR-0003).
+export PYTHONDONTWRITEBYTECODE=1
 
 ERROR=0
 fail() { echo "  FAIL: $*"; ERROR=1; }
