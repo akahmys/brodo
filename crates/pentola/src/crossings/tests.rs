@@ -20,6 +20,27 @@ fn a_stored_normal_points_out_of_the_inside_end() {
     }
 }
 
+/// Where an edge runs along the surface, the normal's part along it is rounding: whatever
+/// its sign, the normal stays the surface's, and only that part may go (issue 43). One past
+/// an `f32`'s rounding still turns the whole.
+#[test]
+fn a_normal_across_its_edge_is_not_turned_by_rounding() {
+    let bits = |n: [f32; 3]| n.map(f32::to_bits);
+    for inside in [true, false] {
+        let out = if inside { 1.0 } else { -1.0 };
+        let stored = |along: f64| {
+            Raw { fraction: 0.25, normal: [along, 0.0, 1.0], group: 3 }.stored(&edge(inside)).normal
+        };
+        for along in [1e-14, 5.9e-8] {
+            assert_eq!(bits(stored(-out * along)), bits([0.0, 0.0, 1.0]), "{along}");
+            let kept = stored(out * along);
+            assert!(f64::from(kept[0]) * out > 0.0 && kept[2] > 0.0, "{kept:?}");
+        }
+        let turned = stored(-out * 6.1e-8);
+        assert!(f64::from(turned[0]) * out > 0.0 && turned[2] < 0.0, "{turned:?}");
+    }
+}
+
 /// At the surface itself a value's gradient is its face's normal, which a crossing there
 /// has (ARCHITECTURE.md §8.8), not none.
 #[test]

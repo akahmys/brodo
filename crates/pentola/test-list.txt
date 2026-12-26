@@ -16,6 +16,7 @@ lib pentola analysis::tests::root_tiles_can_enclose_a_root_region
 lib pentola analysis::tests::six_and_twenty_six_neighbours_are_one_step_away
 lib pentola analysis::tests::tiles_join_what_touches_them
 lib pentola combine::tests::a_name_both_hold_is_one_group
+lib pentola crossings::tests::a_normal_across_its_edge_is_not_turned_by_rounding
 lib pentola crossings::tests::a_point_on_the_surface_has_its_faces_normal
 lib pentola crossings::tests::a_rippled_values_crossing_is_found
 lib pentola crossings::tests::a_stored_normal_points_out_of_the_inside_end
@@ -167,6 +168,7 @@ test solid_reference a_solid_is_the_same_on_any_thread_count
 test solid_reference a_solid_taken_out_has_its_normals_turned
 test solid_reference a_solids_data_are_the_same_on_great_voxels
 test solid_reference a_solids_data_are_the_same_on_small_voxels
+test solid_reference an_offset_cylinders_normals_point_outwards
 test solid_reference an_offsets_crossings_lie_at_its_distance
 test solid_reference an_opening_and_a_closing_hold_at_small_radii
 test solid_reference data_of_another_surface_is_refused

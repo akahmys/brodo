@@ -30,6 +30,9 @@ const STEPS: usize = 81;
 /// How near the surface, in voxels, a point's direction from it is the triangle's normal
 /// rather than the difference of two points nearly one.
 const TOUCHING: f64 = 1e-6;
+/// The part of a unit normal along its edge that is rounding, an `f32`'s at 1: where the
+/// edge runs along the surface, its sign says nothing.
+const ALONG: f64 = f32::EPSILON as f64 / 2.0;
 
 /// The lattice Hermite data lie on: its transform and voxel size.
 #[derive(Debug, Clone, Copy)]
@@ -95,7 +98,9 @@ impl Raw {
     }
 
     /// The crossing of `edge` in brodo's format: its normal of unit length, turned out of
-    /// the inside end, the edge's own direction where it has none.
+    /// the inside end, the edge's own direction where it has none. A part along the edge
+    /// that points into that end by no more than rounding is dropped, the rest kept as it
+    /// is, since turning it would point the whole normal into the solid.
     fn stored(self, edge: &Edge) -> Crossing {
         let axis = edge.axis.index();
         let mut n = unit(self.normal).unwrap_or_else(|| {
@@ -107,7 +112,11 @@ impl Raw {
         });
         let along = n.get(axis).copied().unwrap_or(0.0);
         if (edge.inside && along < 0.0) || (!edge.inside && along > 0.0) {
-            n = n.map(|x| -x);
+            if along.abs() > ALONG {
+                n = n.map(|x| -x);
+            } else if let Some(x) = n.get_mut(axis) {
+                *x = 0.0;
+            }
         }
         #[expect(clippy::cast_possible_truncation, reason = "stored as f32 (ADR-0032)")]
         let (fraction, normal) = (self.fraction as f32, n.map(|x| x as f32));

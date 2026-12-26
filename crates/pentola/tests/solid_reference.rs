@@ -314,6 +314,43 @@ fn an_offsets_crossings_lie_at_its_distance() -> Result {
     Ok(())
 }
 
+/// A cylinder's offset has each normal out of the solid, on the flat ends too, along which
+/// edges of the lattice run (issue 43): with 200 sides on this lattice, rounding puts four
+/// of the lower end's normals into the solid along their edges.
+#[test]
+fn an_offset_cylinders_normals_point_outwards() -> Result {
+    let (r, h, n) = (5.0, 10.0, 200_u32);
+    let mut vertices = vec![[0.0; 3], [0.0, 0.0, h]];
+    let mut triangles = Vec::new();
+    for i in 0..n {
+        let (y, x) = (std::f64::consts::TAU * f64::from(i) / f64::from(n)).sin_cos();
+        vertices.extend([[r * x, r * y, 0.0], [r * x, r * y, h]]);
+        let (a, b) = (2 + 2 * i, 2 + 2 * ((i + 1) % n));
+        triangles.extend([[a, b, b + 1], [a, b + 1, a + 1], [0, b, a], [1, a + 1, b + 1]]);
+    }
+    let mesh = Mesh::new(vertices, triangles);
+    let c = convert(&mesh, &Convert::new(0.2).with_unit(Some("mm".to_owned())))?;
+    let set = hermite(&mesh, &c)?.set;
+    let grown = Solid::from_parts(Sdf::from_converted(c)?, set).offset(1.0, &Options::new())?;
+    let transform = grown.sdf().meta().transform;
+    let mut ends = 0;
+    for (o, axis, place, c) in placed(grown.hermite())? {
+        let place = i32::try_from(place)?;
+        let v = [o[0] + (place & 7), o[1] + (place >> 3 & 7), o[2] + (place >> 6)];
+        let mut p = v.map(f64::from);
+        p[axis.index()] += f64::from(c.fraction);
+        let p = transform.map(|row| dot([row[0], row[1], row[2]], p) + row[3]);
+        // From the cylinder's nearest point to p, all of whose offset lies outside it.
+        let short = (r / p[0].hypot(p[1])).min(1.0);
+        let out = [p[0] * (1.0 - short), p[1] * (1.0 - short), p[2] - p[2].clamp(0.0, h)];
+        let along = dot(out, c.normal.map(f64::from)) / dot(out, out).sqrt();
+        assert!(along > 0.9, "{p:?}: {c:?}");
+        ends += usize::from(short >= 1.0);
+    }
+    assert!(ends > 1000, "{ends} crossings on the ends");
+    Ok(())
+}
+
 /// An opening and a closing of a box, by radii from a fiftieth of a voxel to two, give its
 /// closed form, values and crossings: convex edges rounded, and a box, convex, closed onto
 /// itself. The functions of `offset` given Hermite data give the same values, which below a

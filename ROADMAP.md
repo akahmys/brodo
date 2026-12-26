@@ -21,7 +21,17 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   `54e411d` and `91da865`; the tests passed there on later commits holding their changes.
   And pentola's benchmark `erode` lies in one of two states about 15 % apart, what puts it
   there not found (ADR-0019's amendment of 2026-12-24).
-- **Next**: none set; issue 36 waits for a later MAJOR (§4).
+- **Issues 42 and 43**, each labelled `owner-approved` by the owner, checked 2026-12-26
+  (AGENTS.md S5), and each seen on 3.1.0 as reported:
+  - [Issue 43](https://github.com/akahmys/brodo/issues/43), a fix, done, not yet released:
+    a solid's normal is no longer turned into it by the rounding of its part along an edge
+    that runs along the surface.
+  - [Issue 42](https://github.com/akahmys/brodo/issues/42), open: less memory and time for
+    offsets and shells given Hermite data, no result's bits changed, in three steps, each a
+    commit with its benchmarks: the triangles' tree holding each vertex once and its
+    numbers as `u32`; Dual Contouring holding less while it makes its mesh; and the tree
+    built in parallel, the same for any number of threads.
+- **Next**: issue 42. Issue 36 waits for a later MAJOR (§4).
 
 ## 2. Milestones
 
