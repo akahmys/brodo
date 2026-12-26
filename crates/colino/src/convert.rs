@@ -254,11 +254,12 @@ fn origin_of(cell: [i64; 3]) -> Result<Coord, ConvertError> {
 /// may be in the band. The triangles are taken in parallel, each thread keeping each cell
 /// once, so that what is held follows the cells, not the triangles near each.
 fn candidates(winding: &Winding, o: &Options) -> Result<Vec<Coord>, ConvertError> {
-    let cells = winding
-        .triangles()
-        .par_iter()
+    let bvh = winding.bvh();
+    let cells = (0..bvh.len())
+        .into_par_iter()
+        .filter_map(|i| bvh.corners(i))
         .try_fold(BTreeSet::new, |mut cells, t| {
-            near(t, o, |c| {
+            near(&t, o, |c| {
                 cells.insert(c);
             })?;
             Ok::<_, ConvertError>(cells)

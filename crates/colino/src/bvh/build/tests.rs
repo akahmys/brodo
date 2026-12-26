@@ -2,10 +2,10 @@ use super::*;
 use crate::bvh::tests::{scattered, sequence};
 
 /// The cost of every cut of `ids` between bins, by axis, from each side's triangles.
-fn every_cut(ids: &[u32], corners: &[[Point; 3]]) -> Vec<(usize, usize, f64)> {
+fn every_cut(ids: &[u32], faces: &Faces<'_>) -> Vec<(usize, usize, f64)> {
     let mut out = Vec::new();
     for axis in 0..3 {
-        let at = |i: &u32| corners[usize::try_from(*i).unwrap()];
+        let at = |i: &u32| faces.corners(*i).unwrap();
         let c = |i: &u32| centre(&at(i))[axis];
         let lo = ids.iter().map(c).fold(f64::INFINITY, f64::min);
         let hi = ids.iter().map(c).fold(f64::NEG_INFINITY, f64::max);
@@ -36,11 +36,11 @@ fn every_cut(ids: &[u32], corners: &[[Point; 3]]) -> Vec<(usize, usize, f64)> {
 fn surface_split_takes_the_least_cost() {
     let mut next = sequence();
     let mesh = scattered(&mut next);
-    let corners = corners(&mesh).unwrap();
-    let all: Vec<u32> = (0..u32::try_from(corners.len()).unwrap()).collect();
+    let faces = Faces::of(&mesh).unwrap();
+    let all: Vec<u32> = (0..u32::try_from(mesh.triangles.len()).unwrap()).collect();
     for ids in [&all[..], &all[..150], &all[150..], &all[..9]] {
-        let (axis, n, cost) = surface_split(ids, &corners).unwrap();
-        let cuts = every_cut(ids, &corners);
+        let (axis, n, cost) = surface_split(ids, &faces).unwrap();
+        let cuts = every_cut(ids, &faces);
         let least = cuts.iter().map(|c| c.2).fold(f64::INFINITY, f64::min);
         assert!((cost - least).abs() <= 1e-9 * least, "{cost} {least}");
         let first = cuts.iter().find(|c| (c.2 - least).abs() <= 1e-9 * least).unwrap();
@@ -75,13 +75,16 @@ fn a_cuts_pieces_hold_their_hand_worked_values() {
 /// along x, before the second bin.
 #[test]
 fn surface_split_takes_the_first_of_equal_costs() {
-    let mut corners = Vec::new();
+    let mut vertices = Vec::new();
     for [x, y] in [[0.0, 0.0], [10.0, 0.0], [0.0, 10.0], [10.0, 10.0]] {
-        corners.push([[x, y, 0.0], [x + 1.0, y, 0.0], [x, y + 1.0, 0.0]]);
+        vertices.extend([[x, y, 0.0], [x + 1.0, y, 0.0], [x, y + 1.0, 0.0]]);
     }
-    let (axis, n, _) = surface_split(&[0, 1, 2, 3], &corners).unwrap();
+    let triangles = vec![[0, 1, 2], [3, 4, 5], [6, 7, 8], [9, 10, 11]];
+    let mesh = Mesh { vertices, triangles, ..Mesh::default() };
+    let faces = Faces::of(&mesh).unwrap();
+    let (axis, n, _) = surface_split(&[0, 1, 2, 3], &faces).unwrap();
     assert_eq!((axis, n), (0, 2));
-    let cuts = every_cut(&[0, 1, 2, 3], &corners);
+    let cuts = every_cut(&[0, 1, 2, 3], &faces);
     assert!(cuts.iter().all(|c| c.2.to_bits() == cuts[0].2.to_bits()) && cuts.len() == 30);
 }
 
@@ -100,9 +103,9 @@ fn surface_split_parts_two_rows() {
     let bvh = Bvh::new(&mesh).unwrap();
     let root = &bvh.nodes[0];
     assert_eq!(longest(&root.bounds), 1);
-    for child in [root.children, root.children + 1] {
+    for child in root.children().unwrap() {
         let node = &bvh.nodes[child];
-        let held = &bvh.order[node.first..node.first + node.count];
+        let held: Vec<u32> = bvh.held(node).iter().map(|h| h.triangle).collect();
         assert_eq!(held.len(), 20);
         assert!(held.windows(2).all(|w| w[0] % 2 == w[1] % 2));
     }
@@ -118,11 +121,11 @@ fn shared_centres_split_at_the_median() {
         triangles.push([3 * i, 3 * i + 1, 3 * i + 2]);
     }
     let mesh = Mesh { vertices, triangles, ..Mesh::default() };
-    let corners = corners(&mesh).unwrap();
+    let faces = Faces::of(&mesh).unwrap();
     let ids: Vec<u32> = (0..10).collect();
-    assert!(surface_split(&ids, &corners).is_none());
+    assert!(surface_split(&ids, &faces).is_none());
     let bvh = Bvh::new(&mesh).unwrap();
     let root = &bvh.nodes[0];
-    assert_eq!(bvh.nodes[root.children].count, 5);
+    assert_eq!(bvh.nodes[root.children().unwrap()[0]].count, 5);
     assert_eq!(bvh.nearest([0.0, 0.0, 3.0]).unwrap().1, 0);
 }

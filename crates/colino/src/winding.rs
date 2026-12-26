@@ -201,15 +201,8 @@ impl Winding {
             .nodes
             .iter()
             .map(|n| {
-                let mine: Vec<[Point; 3]> = bvh
-                    .order
-                    .get(n.first..n.first + n.count)
-                    .unwrap_or(&[])
-                    .iter()
-                    .filter_map(|i| {
-                        bvh.corners.get(usize::try_from(*i).unwrap_or(usize::MAX)).copied()
-                    })
-                    .collect();
+                let mine: Vec<[Point; 3]> =
+                    bvh.held(n).iter().filter_map(|h| Some(bvh.whole(h)?.map(|p| *p))).collect();
                 Expansion::of(&mine)
             })
             .collect();
@@ -219,11 +212,6 @@ impl Winding {
     /// The tree of boxes the winding number walks.
     pub fn bvh(&self) -> &Bvh {
         &self.bvh
-    }
-
-    /// The mesh's triangles, by their corners.
-    pub(crate) fn triangles(&self) -> &[[Point; 3]] {
-        &self.bvh.corners
     }
 
     /// The distance from `q` to the nearest triangle; nothing for a mesh with none.
@@ -241,7 +229,7 @@ impl Winding {
     pub fn number(&self, q: Point, accuracy: Accuracy) -> f64 {
         match accuracy {
             Accuracy::Exact => {
-                self.bvh.corners.iter().map(|t| solid_angle(q, *t)).sum::<f64>() / (4.0 * PI)
+                self.bvh.triangles().map(|t| solid_angle(q, t)).sum::<f64>() / (4.0 * PI)
             }
             Accuracy::Approximate { beta } => self.approximate(q, beta),
         }
@@ -259,18 +247,15 @@ impl Winding {
             }
             if norm(sub(q, e.centre)) > beta * e.radius {
                 w += e.at(q);
-            } else if node.children == 0 {
-                let ids = self.bvh.order.get(node.first..node.first + node.count).unwrap_or(&[]);
-                for i in ids {
-                    if let Some(t) = self.bvh.corners.get(usize::try_from(*i).unwrap_or(usize::MAX))
-                    {
-                        w += solid_angle(q, *t) / (4.0 * PI);
-                    }
-                }
-            } else {
-                let (a, b) = (node.children, node.children + 1);
+            } else if let Some([a, b]) = node.children() {
                 debug_assert!(a > id && b > id, "a child lies after its parent");
                 stack.extend([b, a]);
+            } else {
+                for h in self.bvh.held(node) {
+                    let Some([t0, t1, t2]) = self.bvh.whole(h) else { continue };
+                    let t = [*t0, *t1, *t2];
+                    w += solid_angle(q, t) / (4.0 * PI);
+                }
             }
         }
         w

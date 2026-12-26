@@ -29,8 +29,8 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   - [Issue 42](https://github.com/akahmys/brodo/issues/42), open: less memory and time for
     offsets and shells given Hermite data, no result's bits changed, in three steps, each a
     commit with its benchmarks: the triangles' tree holding each vertex once and its
-    numbers as `u32`; Dual Contouring holding less while it makes its mesh; and the tree
-    built in parallel, the same for any number of threads.
+    numbers as `u32`, done, not yet released; Dual Contouring holding less while it makes
+    its mesh; and the tree built in parallel, the same for any number of threads.
 - **Next**: issue 42. Issue 36 waits for a later MAJOR (§4).
 
 ## 2. Milestones

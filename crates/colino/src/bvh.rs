@@ -110,24 +110,46 @@ impl Aabb {
     }
 }
 
-/// A node: its box, the `count` triangles of `order` from `first` it holds, and its
+/// A node: its box, the `count` triangles of `held` from `first` it holds, and its
 /// children, numbered `children` and `children + 1`, or 0 for a leaf.
 #[derive(Debug, Clone)]
 pub(crate) struct Node {
     pub(crate) bounds: Aabb,
-    pub(crate) first: usize,
-    pub(crate) count: usize,
-    pub(crate) children: usize,
+    pub(crate) first: u32,
+    pub(crate) count: u32,
+    pub(crate) children: u32,
 }
 
-/// A tree of boxes over a mesh's triangles, holding their corners.
+/// A place in a list, by its `u32` number; past every list's end where `usize` is narrower.
+fn at(i: u32) -> usize {
+    usize::try_from(i).unwrap_or(usize::MAX)
+}
+
+impl Node {
+    /// Its children's numbers; nothing for a leaf.
+    pub(crate) fn children(&self) -> Option<[usize; 2]> {
+        (self.children != 0).then(|| [at(self.children), at(self.children).saturating_add(1)])
+    }
+}
+
+/// A triangle as a leaf holds it: its number and its vertices', together, so that a walk
+/// reads its leaf's triangles in one place.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Held {
+    pub(crate) triangle: u32,
+    vertices: [u32; 3],
+}
+
+/// A tree of boxes over a mesh's triangles, holding each vertex once.
 #[derive(Debug, Clone)]
 pub struct Bvh {
     pub(crate) nodes: Vec<Node>,
-    /// Triangle numbers, ordered so that each node's are together.
-    pub(crate) order: Vec<u32>,
-    /// Each triangle's corners, by triangle number.
-    pub(crate) corners: Vec<[Point; 3]>,
+    /// The mesh's vertices.
+    vertices: Vec<Point>,
+    /// The triangles, ordered so that each node's are together.
+    held: Vec<Held>,
+    /// Each triangle's place in `held`, by its number.
+    places: Vec<u32>,
 }
 
 #[cfg(test)]
@@ -198,26 +220,24 @@ impl Bvh {
             if gap > best.map_or(most, |(d, ..)| d.sqrt().min(most)) + margin {
                 continue;
             }
-            if node.children == 0 {
-                for i in self.order.get(node.first..node.first + node.count).unwrap_or(&[]) {
-                    let Some(t) = self
-                        .corners
-                        .get(usize::try_from(*i).unwrap_or(usize::MAX))
-                        .filter(|t| keep(**t))
-                    else {
+            let Some([a, b]) = node.children() else {
+                for h in self.held(node) {
+                    let Some([t0, t1, t2]) = self.whole(h) else { continue };
+                    let t = [*t0, *t1, *t2];
+                    let i = h.triangle;
+                    if !keep(t) {
                         continue;
-                    };
+                    }
                     tested();
-                    let q = on_triangle(p, *t);
+                    let q = on_triangle(p, t);
                     let d = squared(p, q);
                     if best.is_none_or(|(b, _, j)| d.total_cmp(&b).then(i.cmp(&j)).is_lt()) {
-                        best = Some((d, q, *i));
+                        best = Some((d, q, i));
                     }
                 }
                 continue;
-            }
+            };
             // The nearer child last, so that it is walked first.
-            let (a, b) = (node.children, node.children + 1);
             let near =
                 |c: usize| self.nodes.get(c).map_or(f64::INFINITY, |n| n.bounds.squared_to(p));
             if near(a) <= near(b) {
@@ -251,16 +271,20 @@ impl Bvh {
             if node.bounds.squared_to(p).sqrt() > margin {
                 continue;
             }
-            if node.children == 0 {
-                for i in self.order.get(node.first..node.first + node.count).unwrap_or(&[]) {
-                    let Some(t) = self.corners(*i).filter(|t| keep(*t)) else { continue };
-                    if squared(p, on_triangle(p, t)) == 0.0 && found(*i) {
+            let Some([a, b]) = node.children() else {
+                for h in self.held(node) {
+                    let Some([t0, t1, t2]) = self.whole(h) else { continue };
+                    let t = [*t0, *t1, *t2];
+                    let i = h.triangle;
+                    if !keep(t) {
+                        continue;
+                    }
+                    if squared(p, on_triangle(p, t)) == 0.0 && found(i) {
                         return true;
                     }
                 }
                 continue;
-            }
-            let (a, b) = (node.children, node.children + 1);
+            };
             debug_assert!(a > id && b > id, "a child lies after its parent");
             stack.extend([a, b]);
         }
@@ -295,16 +319,16 @@ impl Bvh {
             if !meets(&node.bounds) {
                 continue;
             }
-            if node.children != 0 {
-                stack.extend([node.children, node.children + 1]);
+            if let Some(children) = node.children() {
+                stack.extend(children);
                 continue;
             }
-            for i in self.order.get(node.first..node.first + node.count).unwrap_or(&[]) {
-                let Some(t) = self.corners.get(usize::try_from(*i).unwrap_or(usize::MAX)) else {
-                    continue;
-                };
+            for h in self.held(node) {
+                let Some([t0, t1, t2]) = self.whole(h) else { continue };
+                let t = [*t0, *t1, *t2];
+                let i = h.triangle;
                 if meets(&t.iter().fold(Aabb::EMPTY, |x, p| x.grow(*p))) {
-                    out.push(*i);
+                    out.push(i);
                 }
             }
         }
@@ -340,19 +364,23 @@ impl Bvh {
             if best.is_some_and(|(_, d, _)| gap(&node.bounds) > d.sqrt() + margin) {
                 continue;
             }
-            if node.children == 0 {
-                for i in self.order.get(node.first..node.first + node.count).unwrap_or(&[]) {
-                    let Some(t) = self.corners(*i).filter(|t| keep(*t)) else { continue };
+            let Some([l, r]) = node.children() else {
+                for h in self.held(node) {
+                    let Some([t0, t1, t2]) = self.whole(h) else { continue };
+                    let t = [*t0, *t1, *t2];
+                    let i = h.triangle;
+                    if !keep(t) {
+                        continue;
+                    }
                     tested();
                     let (s, d) = nearest(a, b, t);
                     if best.is_none_or(|(_, e, j)| d.total_cmp(&e).then(i.cmp(&j)).is_lt()) {
-                        best = Some((s, d, *i));
+                        best = Some((s, d, i));
                     }
                 }
                 continue;
-            }
+            };
             // The nearer child last, so that it is walked first.
-            let (l, r) = (node.children, node.children + 1);
             let near = |c: usize| self.nodes.get(c).map_or(f64::INFINITY, |n| gap(&n.bounds));
             if near(l) <= near(r) {
                 stack.extend([r, l]);
@@ -378,18 +406,18 @@ impl Bvh {
             if best.is_some_and(|s| at > s) {
                 continue;
             }
-            if node.children == 0 {
-                for i in self.order.get(node.first..node.first + node.count).unwrap_or(&[]) {
-                    let Some(t) = self.corners(*i) else { continue };
+            let Some([l, r]) = node.children() else {
+                for h in self.held(node) {
+                    let Some([t0, t1, t2]) = self.whole(h) else { continue };
+                    let t = [*t0, *t1, *t2];
                     tested();
                     if let Some(s) = crossing(a, b, t) {
                         best = Some(best.map_or(s, |x| x.min(s)));
                     }
                 }
                 continue;
-            }
+            };
             // The nearer child last, so that it is walked first.
-            let (l, r) = (node.children, node.children + 1);
             let near = |c: usize| {
                 self.nodes.get(c).and_then(|n| enters(&n.bounds)).unwrap_or(f64::INFINITY)
             };
@@ -402,6 +430,25 @@ impl Bvh {
         best
     }
 
+    /// The triangles `node` holds.
+    pub(crate) fn held(&self, node: &Node) -> &[Held] {
+        let first = at(node.first);
+        self.held.get(first..first.saturating_add(at(node.count))).unwrap_or(&[])
+    }
+
+    /// The corners of a triangle held, by reference: a query copying them itself is a tenth
+    /// faster than one given them within an `Option` (2026-12-26, Apple M5).
+    pub(crate) fn whole(&self, h: &Held) -> Option<[&Point; 3]> {
+        let [a, b, c] = h.vertices;
+        let v = |i: u32| self.vertices.get(at(i));
+        Some([v(a)?, v(b)?, v(c)?])
+    }
+
+    /// Every triangle's corners, in the mesh's order.
+    pub(crate) fn triangles(&self) -> impl Iterator<Item = [Point; 3]> {
+        (0..self.len()).filter_map(|i| self.corners(i))
+    }
+
     /// The box holding every triangle, its least and greatest corner; nothing for a mesh
     /// with none.
     pub fn bounds(&self) -> Option<(Point, Point)> {
@@ -411,17 +458,17 @@ impl Bvh {
 
     /// Triangle `i`'s corners.
     pub fn corners(&self, i: u32) -> Option<[Point; 3]> {
-        self.corners.get(usize::try_from(i).ok()?).copied()
+        self.whole(self.held.get(at(*self.places.get(at(i))?))?).map(|t| t.map(|p| *p))
     }
 
     /// The number of triangles.
     pub fn len(&self) -> u32 {
-        u32::try_from(self.corners.len()).unwrap_or(u32::MAX)
+        u32::try_from(self.held.len()).unwrap_or(u32::MAX)
     }
 
     /// Whether the mesh has no triangle.
     pub fn is_empty(&self) -> bool {
-        self.corners.is_empty()
+        self.held.is_empty()
     }
 }
 

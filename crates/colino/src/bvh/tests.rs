@@ -247,10 +247,9 @@ fn a_box_entered_first_does_not_hide_a_nearer_crossing() {
     }
     let bvh = Bvh::new(&Mesh { vertices, triangles, ..Mesh::default() }).unwrap();
     let leaf_of = |t: u32| {
-        bvh.nodes.iter().position(|n| {
-            n.children == 0
-                && bvh.order.get(n.first..n.first + n.count).is_some_and(|o| o.contains(&t))
-        })
+        bvh.nodes
+            .iter()
+            .position(|n| n.children == 0 && bvh.held(n).iter().any(|h| h.triangle == t))
     };
     assert_ne!(leaf_of(0), leaf_of(1));
     let found = bvh.first_crossing([0.0; 3], [10.0, 0.0, 0.0]);
