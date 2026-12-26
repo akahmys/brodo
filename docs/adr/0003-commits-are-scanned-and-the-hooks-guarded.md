@@ -191,3 +191,32 @@ line changed in brodo and would leave `deps` growing.
 
 Shown to act (2026-12-25), on a copy with made-up directories: with the limit lowered,
 `target/debug` alone was deleted, and of the releases' directories only those of others.
+
+## Amendment: three slow checks left out where only documents they do not read changed
+
+- **Date**: 2026-12-26
+
+The owner asked whether a change to documents needed the whole gate. With the tests left out
+it took 333 s (2026-12-26, Apple M5), of them 121 in `semver.py` (V9), 88 in `selftest.py`
+(T3), 66 in the scans for secrets and personal data and 35 in `mutants.py` (T11). Of the 122
+commits from 2026-12-01 on, 28 changed only documents that none of the three reads, and 2
+more only documents that one or two of them do not. The owner decided, on 2026-12-26:
+
+- **The gate on the owner's machine leaves each of the three out** where only documents
+  changed since a commit it passed at with that check run: the documents the tests' rule
+  above names, less ARCHITECTURE.md for T11, which holds an exclusion to it, and
+  CHANGELOG.md for V9, which reads there the breaks declared. A change of the version runs
+  all three, though it leaves the tests out.
+- **Each check has a record of its own**, `target/gate-ran/<check>/<sha>`, holding the
+  release tag V9 compared with: once a release is tagged, the pass before it says nothing of
+  the new baseline (TESTING.md V4).
+- **The scans stay**, since a document may hold a secret or a forbidden name as well as a
+  source may, and so does every check of a few seconds.
+
+What is given up: `selftest.py` tries its cases on a copy of the tree, documents included, so
+a document that upsets a case is seen on GitHub Actions, where everything always runs, and on
+the owner's machine only at the next change of another file.
+
+Shown to fire (2026-12-26): `selftest.py` holds `unchanged.py` to eleven cases more, each a
+change after which a check must run; with the documents of T11 and V9, the version and the
+baseline each no longer looked at, the four cases on them failed.

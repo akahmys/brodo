@@ -25,6 +25,7 @@ from typing import Callable, Optional
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 COPY = ROOT / "target" / "selftest"
+RAN = COPY / "target" / "gate-ran"
 PY = sys.executable
 
 
@@ -42,7 +43,7 @@ def commit(message: str) -> None:
 def make_copy() -> None:
     """The working tree, tracked and untracked files git would commit, as a commit of a
     repository of its own, so that a case can be undone by a checkout; and before it one of
-    another version and another ROADMAP.md, for `unchanged.py`."""
+    another ROADMAP.md, and before that one of another version too, for `unchanged.py`."""
     shutil.rmtree(COPY, ignore_errors=True)
     COPY.mkdir(parents=True)
     git("init", "-q")
@@ -66,7 +67,9 @@ def make_copy() -> None:
         (COPY / name).write_text(own + ("\n- selftest\n" if name == "ROADMAP.md" else ""))
     commit("selftest, a version before")
     for name, text in now.items():
-        (COPY / name).write_text(text)
+        (COPY / name).write_text(text + ("\n- selftest, again\n" if name == "ROADMAP.md" else ""))
+    commit("selftest, a document before")
+    (COPY / "ROADMAP.md").write_text(now["ROADMAP.md"])
     commit("selftest")
     git("tag", "selftest-start")
 
@@ -74,12 +77,17 @@ def make_copy() -> None:
 def reset() -> None:
     git("reset", "-q", "--hard", "selftest-start")
     git("clean", "-fdq")
-    # The passes the gate records: with the tests at the first commit, without at the second.
+    # The passes the gate records: with the tests at the first commit, without at the others,
+    # and with each slow check at the second, no release being tagged in the copy.
     passed = COPY / "target" / "gate-passed"
     shutil.rmtree(passed, ignore_errors=True)
     passed.mkdir(parents=True)
-    (passed / git("rev-parse", "HEAD~").strip()).touch()
-    (passed / git("rev-parse", "HEAD").strip()).write_text("without the tests\n")
+    first, second, last = git("rev-parse", "HEAD~2", "HEAD~", "HEAD").split()
+    (passed / first).touch()
+    (passed / second).write_text("without the tests\n")
+    (passed / last).write_text("without the tests\n")
+    shutil.rmtree(RAN, ignore_errors=True)
+    ran_against("\n")()
 
 
 def committed(edit: Callable[[], None]) -> Callable[[], None]:
@@ -90,7 +98,15 @@ def committed(edit: Callable[[], None]) -> Callable[[], None]:
 
 
 def only_without_tests() -> None:
-    (COPY / "target" / "gate-passed" / git("rev-parse", "HEAD~").strip()).write_text("without the tests\n")
+    (COPY / "target" / "gate-passed" / git("rev-parse", "HEAD~2").strip()).write_text("without the tests\n")
+
+
+def ran_against(baseline: str) -> Callable[[], None]:
+    def edit() -> None:
+        for check in ("T3", "T11", "V9"):
+            (RAN / check).mkdir(parents=True, exist_ok=True)
+            (RAN / check / git("rev-parse", "HEAD~").strip()).write_text(baseline)
+    return edit
 
 
 def append(path: str, text: str) -> Callable[[], None]:
@@ -212,6 +228,20 @@ CASES: list[Case] = [
           ("a setting changed", committed(replace("Cargo.toml", 'edition = "2024"', 'edition = "2021"'))),
           ("a change not committed", append("ROADMAP.md", "\nselftest\n")),
           ("no pass with the tests", only_without_tests),
+      ]],
+    *[(f"unchanged.py {check}: {what}", [PY, "scripts/audit/unchanged.py", check], None, None, defect, 1)
+      for check, what, defect in [
+          ("T3", "a script changed", committed(append("scripts/audit/paths.py", "# selftest\n"))),
+          ("T3", "the version changed", committed(replace("Cargo.toml", '\nversion = "', '\nversion = "9'))),
+          ("T3", "a crate's README changed", committed(append("crates/brodo/README.md", "\nselftest\n"))),
+          ("T3", "the formats' document changed", committed(append("docs/formats.md", "\nselftest\n"))),
+          ("T3", "a change not committed", append("ROADMAP.md", "\nselftest\n")),
+          ("T3", "no pass with it", lambda: shutil.rmtree(RAN)),
+          ("T11", "a source changed", committed(append(LIB, "// selftest\n"))),
+          ("T11", "the design changed", committed(append("ARCHITECTURE.md", "\nselftest\n"))),
+          ("V9", "a source changed", committed(append(LIB, "// selftest\n"))),
+          ("V9", "the changelog changed", committed(append("CHANGELOG.md", "\nselftest\n"))),
+          ("V9", "a release tagged since", ran_against("v0.0.1\n")),
       ]],
     ("rss_guard.py: a process past its memory",
      [PY, "scripts/audit/rss_guard.py", PY, "-c", "import sys; exec(sys.stdin.read())"],

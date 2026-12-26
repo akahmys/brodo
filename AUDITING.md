@@ -52,7 +52,7 @@ grep -E '^echo "\[' scripts/audit/verify_compliance.sh
 | `cargo deny check` | 13 |
 | `scripts/hooks/provenance_guard.py --check`: the local list of forbidden sources exists and names a project; `--scan`: no name of it, matched without regard to case, in a text file git would commit, a text blob of the history or a commit message, reported by place and never by name | S1 |
 | hooks installed; betterleaks the version `audit.yml` installs, and over the tree and the history, each scan failing on a finding, an error, or no byte read, every pipeline failing when any command in it does, personal rules, `scripts/audit/paths.py` (also: each of `OUTPUT_DIRS` git-ignored and in betterleaks' allow-list) | 14, L2 |
-| `scripts/audit/unchanged.py`: whether a file a test may read has changed since the last commit the tests passed at; where none has, the next step is left out, never on GitHub Actions | TESTING.md §4 |
+| `scripts/audit/unchanged.py`: whether a file a test may read has changed since the last commit the tests passed at; where none has, the next step is left out, never on GitHub Actions; and, given T3, T11 or V9, the same of `selftest.py`, `mutants.py` or `semver.py`, asked before each | TESTING.md §4 |
 | `cargo test --workspace --all-features`, each test binary behind `scripts/audit/rss_guard.py` under `TEST_GUARD_MIB` and `TEST_GUARD_CPU_SECONDS`, failing if the guard logged no binary or no test passed, a crate README's code among the doctests, and `format_document.rs` and `vdb_format.rs` running `scripts/audit/formats.py` | TESTING.md §4; AGENTS.md, crate READMEs; `docs/formats.md` and TESTING.md T13 (ADR-0037) |
 | `scripts/audit/tests.py`: every test, with every feature, of each member's library, binaries, tests and examples, and every doctest by its item, is in its `test-list.txt`, and every listed test exists | T2 |
 
@@ -79,6 +79,7 @@ holds a change, tracked or not ignored, or while a commit pushed has no pass the
 recorded at it, `target/gate-passed/<sha>`, which the gate writes only when the tree held
 no change from its start to its end and HEAD did not move (TESTING.md §4). A pass whose
 tests were left out says so in that file and lets the push through; one with them is empty.
+The slow checks that ran with a pass are recorded beside it, `target/gate-ran/<check>/<sha>`.
 
 **On GitHub Actions** (`.github/workflows/audit.yml`, started by each push to `main` and
 by hand) the gate skips the local list of forbidden sources and the personal rules, which

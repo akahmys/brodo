@@ -13,6 +13,8 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   the tag, brodo, colino, pentola and mestolo published on crates.io by the owner, tag
   `v3.1.1` and its GitHub release made, and issues 42 and 43 closed, each labelled
   `owner-approved` by the owner, checked 2026-12-26 (AGENTS.md S5).
+  Since then the gate on the owner's machine leaves three slow checks out where only
+  documents they do not read changed (ADR-0003).
 - **Unresolved**: GitHub gave no macOS runner to four of P17's pushes, `4f4cace`, `ae9af2d`,
   `54e411d` and `91da865`; the tests passed there on later commits holding their changes.
   And pentola's benchmark `erode` lies in one of two states about 15 % apart, what puts it

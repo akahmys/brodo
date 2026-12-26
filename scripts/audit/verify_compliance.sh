@@ -38,6 +38,16 @@ MEMBERS=$(cargo metadata --no-deps --format-version 1 \
 clean_at_start=$(git status --porcelain 2>/dev/null)
 head_at_start=$(git rev-parse -q --verify HEAD 2>/dev/null)
 
+# A slow check is left out, and says so, where nothing it reads changed since a commit the
+# gate passed at with it run; `ran` holds those that ran, recorded with the pass (ADR-0003).
+ran=""
+left_out() {
+    local since
+    if since=$(python3 scripts/audit/unchanged.py "$1" 2>&1); then
+        echo "  LEFT OUT: only documents $1 does not read changed since $since, where it passed"
+    else ran+=" $1"; return 1; fi
+}
+
 echo "=== audit ==="
 
 # Cargo removes no build output of its own that a later build has replaced (ADR-0003).
@@ -85,7 +95,7 @@ done
 [ $ERROR_BEFORE -eq 0 ] || ERROR=1
 
 echo "[T3] The audit's own checks pass as the tree is and fail on a defect each exists to find..."
-python3 scripts/audit/selftest.py || ERROR=1
+left_out T3 || python3 scripts/audit/selftest.py || ERROR=1
 
 echo "[Rules 4, 11, 19, 20, L1, L3, L4, V1, V3, V7, V8, T6] Workspace members, lint inheritance, layer order, version, fuzzer, layout..."
 python3 scripts/audit/workspace.py || ERROR=1
@@ -197,10 +207,10 @@ if ! out=$(RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-feat
 fi
 
 echo "[T11] Every mutant excluded as equivalent says why, and still exists..."
-python3 scripts/audit/mutants.py || ERROR=1
+left_out T11 || python3 scripts/audit/mutants.py || ERROR=1
 
 echo "[V9] From 1.0, no break of the last release's API or of mestolo's command line beyond what the version allows..."
-python3 scripts/audit/semver.py || ERROR=1
+left_out V9 || python3 scripts/audit/semver.py || ERROR=1
 
 echo "[Rule 13] cargo deny check (licences, advisories, bans, sources)..."
 if out=$(cargo deny check 2>&1); then echo "  PASS"
@@ -335,6 +345,12 @@ if [ -z "$clean_at_start" ] && [ -n "$head_at_start" ] && [ -z "$(git status --p
     mkdir -p target/gate-passed
     if [ $without_tests -eq 0 ]; then : >"$record"
     elif [ ! -e "$record" ]; then echo "without the tests, since $since" >"$record"; fi
+    # Each check that ran, with the release `semver.py` compared with.
+    baseline=$(cd scripts/audit && python3 -c "import semver; print(semver.baseline()[0])")
+    for check in $ran; do
+        mkdir -p "target/gate-ran/$check"
+        echo "$baseline" >"target/gate-ran/$check/$head_at_start"
+    done
     echo "  Recorded a pass at $head_at_start for scripts/hooks/pre-push"
 else
     echo "  No pass recorded: the tree changed or held changes, so a push of HEAD is refused"
