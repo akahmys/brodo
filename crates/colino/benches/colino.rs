@@ -21,10 +21,14 @@
 //! near 1300 and its caps fans of slivers from the axis, is converted and its Hermite data
 //! made: thin triangles, as meshes of machined parts often have, which the tree's cut
 //! decides the speed of (B-030, `spikes/sah/`).
+//!
+//! The sphere's leaves with no coordinate below zero, about an eighth of them, are converted
+//! alone with their Hermite data, the mesh's tree built with them (ADR-0068).
 
 use colino::convert::{Converted, Options, Sign, convert};
 use colino::hermite::hermite;
 use colino::mesh::Mesh;
+use colino::region::Source;
 use colino::stl::to_bytes;
 
 #[path = "../../brodo/benches/harness/mod.rs"]
@@ -145,6 +149,8 @@ fn cylinder(r: f64, h: f64, n: u32) -> Mesh {
 struct Data {
     mesh: Mesh,
     converted: Converted,
+    /// The origins of the conversion's leaves with no coordinate below zero.
+    region: Vec<[i32; 3]>,
     holed: Mesh,
     holed_converted: Converted,
     holed_parity: Converted,
@@ -158,6 +164,9 @@ impl Data {
         let o = Options::new(1.0);
         let mesh = sphere(5, 50.0);
         let converted = convert(&mesh, &o)?;
+        let t = &converted.topology;
+        let origins = t.leaf_numbers().map(|n| t.leaf_origin(n)).collect::<Result<Vec<_>, _>>()?;
+        let region = origins.into_iter().filter(|o| o.iter().all(|c| *c >= 0)).collect();
         let holed = capless(&mesh, 49.0);
         let holed_converted = convert(&holed, &o)?;
         let holed_parity = convert(&holed, &o.with_sign(Sign::Parity))?;
@@ -166,6 +175,7 @@ impl Data {
         Ok(Data {
             mesh,
             converted,
+            region,
             holed,
             holed_converted,
             holed_parity,
@@ -222,8 +232,22 @@ impl Data {
             ),
         ]
         .into_iter()
+        .chain([self.region_item()])
         .chain(self.sliver_items())
         .collect()
+    }
+
+    /// The item on the sphere's region.
+    fn region_item(&self) -> Item<'_> {
+        repeated(
+            "region_sphere_r50",
+            1,
+            Box::new(|| {
+                let source = Source::new(&self.mesh)?;
+                let r = source.convert_region(&Options::new(1.0), &self.region)?;
+                Ok(source.hermite_region(&r)?.crossings.len() as f64)
+            }),
+        )
     }
 
     /// The items on the cylinder of slivers.

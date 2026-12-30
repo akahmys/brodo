@@ -2,6 +2,7 @@
 //! (ARCHITECTURE.md §5.1, ADR-0027): what conversion, Hermite data and `pentola`'s report
 //! share, given to `pentola` under `#[doc(hidden)]` (ADR-0064).
 
+use brodo::meta::GridMeta;
 use brodo::tree::Coord;
 
 use crate::convert::Sign;
@@ -79,6 +80,24 @@ pub struct Lattice {
 }
 
 impl Lattice {
+    /// The lattice of a grid's transform; none unless the transform is aligned with the
+    /// axes, an entry off the diagonal 0 and not NaN, each voxel size positive and finite,
+    /// and the origin finite.
+    pub(crate) fn of(meta: &GridMeta) -> Option<Lattice> {
+        let (mut origin, mut h) = ([0.0; 3], [0.0; 3]);
+        for (k, row) in meta.transform.iter().enumerate() {
+            let off_axis = row.iter().take(3).enumerate().any(|(j, x)| j != k && *x != 0.0);
+            let scale = row.get(k).copied().unwrap_or(0.0);
+            let at = row.get(3).copied().unwrap_or(0.0);
+            let positive = scale.partial_cmp(&0.0) == Some(std::cmp::Ordering::Greater);
+            if off_axis || !positive || !scale.is_finite() || !at.is_finite() {
+                return None;
+            }
+            (h[k], origin[k]) = (scale, at);
+        }
+        Some(Lattice { origin, h })
+    }
+
     /// Voxel `v`'s corner.
     pub(crate) fn world(&self, v: Coord) -> Point {
         self.at(v.map(f64::from))

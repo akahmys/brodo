@@ -28,13 +28,14 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   part is built: the relation, the faces between levels, a change of the refined region and
   the set's file format (ARCHITECTURE.md §4.10, docs/formats.md §11), with a fuzz target. So
   is Hermite data's rule for levels, with its format (§4.9; docs/formats.md §12) and a fuzz
-  target, and `pentola`'s contouring across levels (§8.5).
+  target, `pentola`'s contouring across levels (§8.5), and `colino`'s conversion of a region
+  alone (§5.1), the decision's last part.
 - **Unresolved**: GitHub gave no macOS runner to four of P17's pushes, `4f4cace`, `ae9af2d`,
   `54e411d` and `91da865`; the tests passed there on later commits holding their changes.
   And pentola's benchmark `erode` lies in one of two states about 15 % apart, what puts it
   there not found (ADR-0019's amendment of 2026-12-24).
-- **Next**: ADR-0068's last part, `colino`'s conversion of a region alone. B-035 (§3) is left for how a voxel is read across
-  levels. Issue 36 waits for a later MAJOR (§4).
+- **Next**: B-035 (§3), how a voxel is read across levels, once the owner asks for it. Issue 36
+  waits for a later MAJOR (§4).
 
 ## 2. Milestones
 

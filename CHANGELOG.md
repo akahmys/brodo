@@ -20,6 +20,10 @@ are recorded here when they change (V6).
   rules and its bytes.
 - pentola's `contour::dual_contour_levels`: the surface of Hermite data on levels as one
   closed mesh, joined across the levels without a gap (ADR-0068).
+- colino's `region`: a mesh's region converted alone, its distances and its Hermite data, for
+  a finer level of grids, with the bits of the whole converted and cut to it. A
+  `region::Source` builds the mesh's tree once for every level, and for the whole's
+  conversion and Hermite data (ADR-0068).
 
 ## 3.1.1 (2026-12-26)
 

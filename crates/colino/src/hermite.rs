@@ -25,16 +25,17 @@ use brodo::field::{Field, LEAF_VOXELS};
 use brodo::hermite::{Crossing, Crossings, Hermite};
 use brodo::meta::{GridMeta, SDF_KEY};
 use brodo::parallel::{par_reduce, par_update};
-use brodo::topology::{LeafNumber, Topology};
+use brodo::topology::{LeafNumber, Location, Topology};
 use brodo::tree::Coord;
 
 use crate::bvh::Bvh;
 use crate::convert::Converted;
 use crate::distance::{Point, cross, has_area, sub, unit};
 use crate::error::HermiteError;
-use crate::inside::{Inside, Lattice};
+use crate::inside::{Inside, Lattice, Voxels};
 use crate::intersect::crossing;
 use crate::mesh::Mesh;
+use crate::region::{Region, Source};
 use crate::winding::Winding;
 
 /// A mesh's Hermite data, with the count of crossed edges no triangle was hit on.
@@ -50,23 +51,57 @@ pub struct Produced {
     pub unhit: u64,
 }
 
-/// The sign and place of the point after `v` along `axis`. Beyond the `i32` range lies
-/// the background, sign 0, as brodo takes it.
-fn after(
-    t: &Topology,
-    signs: &Field<u8>,
-    lattice: &Lattice,
-    axis: usize,
-    v: Coord,
-) -> Result<(u8, Point), FieldError> {
-    let mut w = v;
-    if let Some(c) = v[axis].checked_add(1) {
-        w[axis] = c;
-        return Ok((signs.value_at(t, w)?, lattice.world(w)));
+/// How the sign of a point no leaf holds is known.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Beyond {
+    /// Its tile's or the background's, the topology being the whole conversion's.
+    Stored,
+    /// Found as a leaf's is: a region converted alone does not hold what lies past it.
+    Found,
+}
+
+/// What a set's signs and crossings are found from.
+struct Making<'a> {
+    mesh: &'a Mesh,
+    bvh: &'a Bvh,
+    inside: Inside<'a>,
+    t: &'a Topology,
+    lattice: Lattice,
+    beyond: Beyond,
+}
+
+impl Making<'_> {
+    /// The sign of point `v`, at `p`: 1 inside.
+    fn sign(&self, inside: &mut Voxels<'_>, v: Coord, p: Point) -> u8 {
+        // Only whether a triangle lies at distance 0 decides it, not the distance.
+        // A triangle with no area holds no surface: it neither signs a point on it nor
+        // gives a crossing a normal (ADR-0027's amendment of 2026-12-16).
+        let on = self.bvh.touches(p, has_area).then_some(0.0);
+        u8::from(inside.at_distance(v, p, on))
     }
-    let mut p = v.map(f64::from);
-    p[axis] += 1.0;
-    Ok((0, lattice.at(p)))
+
+    /// The sign and place of the point after `v` along `axis`. Beyond the `i32` range lies
+    /// the background, sign 0, as brodo takes it.
+    fn after(
+        &self,
+        signs: &Field<u8>,
+        inside: &mut Voxels<'_>,
+        axis: usize,
+        v: Coord,
+    ) -> Result<(u8, Point), FieldError> {
+        let mut w = v;
+        if let Some(c) = v[axis].checked_add(1) {
+            w[axis] = c;
+            let p = self.lattice.world(w);
+            let held =
+                self.beyond == Beyond::Stored || matches!(self.t.locate(w), Location::Leaf(_));
+            let sign = if held { signs.value_at(self.t, w)? } else { self.sign(inside, w, p) };
+            return Ok((sign, p));
+        }
+        let mut p = v.map(f64::from);
+        p[axis] += 1.0;
+        Ok((0, self.lattice.at(p)))
+    }
 }
 
 /// The triangle's unit normal, by its corners' order; zero for one with no area.
@@ -108,22 +143,30 @@ fn find(bvh: &Bvh, a: Point, b: Point, lower_inside: bool) -> Option<Found> {
 /// Hermite data for `mesh` on its conversion `c`, signs by `c`'s sign and winding numbers at
 /// its accuracy, as `c` was made.
 pub fn hermite(mesh: &Mesh, c: &Converted) -> Result<Produced, HermiteError> {
+    // Before the tree is built, which the mesh's size decides the time of.
     mesh.check_groups()?;
-    let lattice = c.lattice().ok_or(HermiteError::Transform)?;
-    // One tree of boxes serves the winding number, the crossings and the nearest triangles.
-    let winding = Winding::new(mesh)?;
-    let bvh = winding.bvh();
-    let t = &c.topology;
-    let signs = signs(t, &lattice, bvh, &Inside::new(&winding, c.sign, c.accuracy))?;
-    let mut unhit = 0_u64;
-    let mut axes = Vec::with_capacity(3);
-    for axis in 0..3 {
-        let (crossings, missed) = crossings(mesh, t, &lattice, bvh, &signs, axis)?;
-        unhit += missed;
-        axes.push(crossings);
-    }
-    let crossings = gathered(t, &axes)?;
-    let set = Hermite::new(t.clone(), signs, crossings, mesh.group_names.clone()).map_err(|e| {
+    c.lattice().ok_or(HermiteError::Transform)?;
+    Source::new(mesh)?.hermite(c)
+}
+
+/// `hermite`, the mesh's tree given: one serves the winding number, the crossings and the
+/// nearest triangles.
+pub(crate) fn whole(
+    mesh: &Mesh,
+    winding: &Winding,
+    c: &Converted,
+) -> Result<Produced, HermiteError> {
+    let making = Making {
+        mesh,
+        bvh: winding.bvh(),
+        inside: Inside::new(winding, c.sign, c.accuracy),
+        t: &c.topology,
+        lattice: c.lattice().ok_or(HermiteError::Transform)?,
+        beyond: Beyond::Stored,
+    };
+    let (signs, crossings, unhit) = made(&making)?;
+    let names = mesh.group_names.clone();
+    let set = Hermite::new(c.topology.clone(), signs, crossings, names).map_err(|e| {
         if let brodo::error::HermiteError::Violation { at: Some(at), rule: Rule::Owner, .. } = e {
             HermiteError::SignOutsideBand(at)
         } else {
@@ -134,6 +177,38 @@ pub fn hermite(mesh: &Mesh, c: &Converted) -> Result<Produced, HermiteError> {
     meta.name = "hermite".to_owned();
     meta.extra.remove(SDF_KEY);
     Ok(Produced { set, meta, unhit })
+}
+
+/// A region's signs and crossings and its count of edges no triangle was hit on, the mesh's
+/// tree given.
+pub(crate) fn part(
+    mesh: &Mesh,
+    winding: &Winding,
+    r: &Region,
+) -> Result<(Field<u8>, Crossings, u64), HermiteError> {
+    made(&Making {
+        mesh,
+        bvh: winding.bvh(),
+        inside: Inside::new(winding, r.sign, r.accuracy),
+        t: &r.topology,
+        lattice: Lattice::of(&r.meta).ok_or(HermiteError::Transform)?,
+        beyond: Beyond::Found,
+    })
+}
+
+/// The signs, the crossings, and how many of those came from no hit.
+fn made(m: &Making<'_>) -> Result<(Field<u8>, Crossings, u64), HermiteError> {
+    m.mesh.check_groups()?;
+    let signs = signs(m)?;
+    let mut unhit = 0_u64;
+    let mut axes = Vec::with_capacity(3);
+    for axis in 0..3 {
+        let (crossings, missed) = crossings(m, &signs, axis)?;
+        unhit += missed;
+        axes.push(crossings);
+    }
+    let crossings = gathered(m.t, &axes)?;
+    Ok((signs, crossings, unhit))
 }
 
 /// Each axis's crossings, in leaf and place order, built into a set's crossings leaf by leaf.
@@ -176,27 +251,17 @@ fn on_mesh(bvh: &Bvh, p: Point, axis: usize) -> Option<u32> {
 }
 
 /// Each leaf point's sign, tiles inside, the background outside.
-fn signs(
-    t: &Topology,
-    lattice: &Lattice,
-    bvh: &Bvh,
-    inside: &Inside<'_>,
-) -> Result<Field<u8>, HermiteError> {
-    let mut signs = Field::new(t, 0_u8);
-    par_update(t, &mut signs, |n, values| {
-        let mut inside = inside.voxels();
-        for (v, x) in voxels(t, n)?.zip(values) {
-            let p = lattice.world(v);
-            // Only whether a triangle lies at distance 0 decides it, not the distance.
-            // A triangle with no area holds no surface: it neither signs a point on it nor
-            // gives a crossing a normal (ADR-0027's amendment of 2026-12-16).
-            let on = bvh.touches(p, has_area).then_some(0.0);
-            *x = u8::from(inside.at_distance(v, p, on));
+fn signs(m: &Making<'_>) -> Result<Field<u8>, HermiteError> {
+    let mut signs = Field::new(m.t, 0_u8);
+    par_update(m.t, &mut signs, |n, values| {
+        let mut inside = m.inside.voxels();
+        for (v, x) in voxels(m.t, n)?.zip(values) {
+            *x = m.sign(&mut inside, v, m.lattice.world(v));
         }
         Ok::<(), FieldError>(())
     })?;
-    for n in t.tile_numbers() {
-        signs.set_tile(t, n, 1)?;
+    for n in m.t.tile_numbers() {
+        signs.set_tile(m.t, n, 1)?;
     }
     Ok(signs)
 }
@@ -204,23 +269,22 @@ fn signs(
 /// The crossings on one axis's edges, in leaf and place order, and how many came from no
 /// hit.
 fn crossings(
-    mesh: &Mesh,
-    t: &Topology,
-    lattice: &Lattice,
-    bvh: &Bvh,
+    m: &Making<'_>,
     signs: &Field<u8>,
     axis: usize,
 ) -> Result<(Vec<Placed>, u64), HermiteError> {
+    let (t, bvh) = (m.t, m.bvh);
     // Each leaf's crossed edges, by voxel index, in leaf order: crossings are few beside the
     // leaves' voxels, so none is kept for an edge with none.
     let leaf = |n: LeafNumber, lower: &[u8; LEAF_VOXELS]| -> Result<Vec<_>, FieldError> {
         let mut out = Vec::new();
+        let mut past = m.inside.voxels();
         for (i, (v, inside)) in voxels(t, n)?.zip(lower).enumerate() {
-            let (far, b) = after(t, signs, lattice, axis, v)?;
+            let (far, b) = m.after(signs, &mut past, axis, v)?;
             if far == *inside {
                 continue;
             }
-            let a = lattice.world(v);
+            let a = m.lattice.world(v);
             let lower_inside = *inside == 1;
             let Some(mut f) = find(bvh, a, b, lower_inside) else { continue };
             // An inside end on the mesh holds the crossing exactly, though the edge may only
@@ -244,16 +308,16 @@ fn crossings(
     let mut unhit = 0_u64;
     for (n, i, f) in found {
         let inside = signs.leaf(t, n)?.get(i).copied().unwrap_or(0);
-        let mut m = bvh.corners(f.triangle).map_or([0.0; 3], normal);
+        let mut out = bvh.corners(f.triangle).map_or([0.0; 3], normal);
         // Out of the inside end: along +axis when the lower end is inside.
-        let inward = if inside == 1 { m[axis] < 0.0 } else { m[axis] > 0.0 };
+        let inward = if inside == 1 { out[axis] < 0.0 } else { out[axis] > 0.0 };
         if inward {
-            m = m.map(|x| -x);
+            out = out.map(|x| -x);
         }
         unhit += u64::from(!f.hit);
         #[expect(clippy::cast_possible_truncation, reason = "stored as f32 (ADR-0030)")]
-        let (fraction, normal) = (f.fraction as f32, m.map(|x| x as f32));
-        let group = mesh.group(usize::try_from(f.triangle).unwrap_or(usize::MAX));
+        let (fraction, normal) = (f.fraction as f32, out.map(|x| x as f32));
+        let group = m.mesh.group(usize::try_from(f.triangle).unwrap_or(usize::MAX));
         c.push((n, i, Crossing::new(fraction, normal, group)));
     }
     Ok((c, unhit))

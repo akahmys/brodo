@@ -18,6 +18,7 @@ pub mod mesh;
 #[cfg(feature = "obj")]
 pub mod obj;
 mod parity;
+pub mod region;
 #[cfg(feature = "stl")]
 pub mod stl;
 #[cfg(feature = "threemf")]

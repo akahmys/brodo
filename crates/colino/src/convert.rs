@@ -21,21 +21,26 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use brodo::error::FieldError;
 use brodo::field::{Field, uniform};
 use brodo::grid::Grid;
 use brodo::meta::{GridMeta, SDF_KEY, SDF_VERSION};
-use brodo::parallel::par_update;
 use brodo::topology::Topology;
 use brodo::tree::{Coord, TileLevel};
 use rayon::prelude::*;
 
 use crate::distance::{Point, on_triangle, squared};
 use crate::error::ConvertError;
-use crate::inside::{Inside, Lattice, Voxels};
+use crate::inside::{Inside, Lattice};
 use crate::mesh::Mesh;
+use crate::region::Source;
 pub use crate::winding::Accuracy;
 use crate::winding::Winding;
+
+mod band;
+mod cells;
+
+use band::Band;
+pub(crate) use cells::Cells;
 
 /// Voxels along a leaf-sized cell's edge.
 const CELL: i64 = 8;
@@ -211,23 +216,10 @@ impl Converted {
         Ok(Converted { topology, field, meta, sign, accuracy })
     }
 
-    /// Its lattice, read from its transform; none unless the transform is aligned with the
-    /// axes, an entry off the diagonal 0 and not NaN, each voxel size positive and finite,
-    /// and the origin finite.
+    /// Its lattice, read from its transform ([`Lattice::of`]).
     #[doc(hidden)]
     pub fn lattice(&self) -> Option<Lattice> {
-        let (mut origin, mut h) = ([0.0; 3], [0.0; 3]);
-        for (k, row) in self.meta.transform.iter().enumerate() {
-            let off_axis = row.iter().take(3).enumerate().any(|(j, x)| j != k && *x != 0.0);
-            let scale = row.get(k).copied().unwrap_or(0.0);
-            let at = row.get(3).copied().unwrap_or(0.0);
-            let positive = scale.partial_cmp(&0.0) == Some(std::cmp::Ordering::Greater);
-            if off_axis || !positive || !scale.is_finite() || !at.is_finite() {
-                return None;
-            }
-            (h[k], origin[k]) = (scale, at);
-        }
-        Some(Lattice { origin, h })
+        Lattice::of(&self.meta)
     }
 }
 
@@ -252,14 +244,19 @@ fn origin_of(cell: [i64; 3]) -> Result<Coord, ConvertError> {
 
 /// The candidate cells, in ascending order: near enough a triangle that a voxel of theirs
 /// may be in the band. The triangles are taken in parallel, each thread keeping each cell
-/// once, so that what is held follows the cells, not the triangles near each.
-fn candidates(winding: &Winding, o: &Options) -> Result<Vec<Coord>, ConvertError> {
+/// once, so that what is held follows the cells, not the triangles near each. With `within`,
+/// only those of its cells.
+fn candidates(
+    winding: &Winding,
+    o: &Options,
+    within: Option<&Cells>,
+) -> Result<Vec<Coord>, ConvertError> {
     let bvh = winding.bvh();
     let cells = (0..bvh.len())
         .into_par_iter()
         .filter_map(|i| bvh.corners(i))
         .try_fold(BTreeSet::new, |mut cells, t| {
-            near(&t, o, |c| {
+            near(&t, o, within, |c| {
                 cells.insert(c);
             })?;
             Ok::<_, ConvertError>(cells)
@@ -272,17 +269,27 @@ fn candidates(winding: &Winding, o: &Options) -> Result<Vec<Coord>, ConvertError
 }
 
 /// The cells near triangle `t`, each given to `found`: among those its box grown by the
-/// band overlaps, those whose centre lies within the band and half a cell's diagonal of it.
-fn near(t: &[Point; 3], o: &Options, mut found: impl FnMut(Coord)) -> Result<(), ConvertError> {
+/// band overlaps, those whose centre lies within the band and half a cell's diagonal of it,
+/// and which `within`, if given, holds.
+fn near(
+    t: &[Point; 3],
+    o: &Options,
+    within: Option<&Cells>,
+    mut found: impl FnMut(Coord),
+) -> Result<(), ConvertError> {
     let band = f64::from(o.band);
     let reach = (band + 3.0_f64.sqrt() * 4.0) * o.voxel_size;
     let ix = t.map(|p| o.index(p));
     let lo = [0, 1, 2].map(|k| ix.iter().map(|p| p[k]).fold(f64::INFINITY, f64::min) - band);
     let hi = [0, 1, 2].map(|k| ix.iter().map(|p| p[k]).fold(f64::NEG_INFINITY, f64::max) + band);
     let (first, last) = cell_range(lo, hi)?;
+    let (first, last) = within.map_or((first, last), |c| c.clamped(first, last));
     for z in first[2]..=last[2] {
         for y in first[1]..=last[1] {
             for x in first[0]..=last[0] {
+                if within.is_some_and(|c| !c.holds([x, y, z])) {
+                    continue;
+                }
                 let mid = [x, y, z].map(|c| (c * CELL) as f64 + 4.0);
                 let p = o.world(mid);
                 if squared(p, on_triangle(p, *t)) <= reach * reach {
@@ -294,104 +301,59 @@ fn near(t: &[Point; 3], o: &Options, mut found: impl FnMut(Coord)) -> Result<(),
     Ok(())
 }
 
-/// A voxel's distance to the mesh, clamped to `width` and stored as `f32`: the magnitude
-/// of its value, which `f32`'s rounding to nearest gives alike for either sign.
-fn magnitude(winding: &Winding, o: &Options, v: Coord, width: f64) -> f32 {
-    let d = winding.nearest(centre(o, v)).unwrap_or(f64::INFINITY);
-    #[expect(clippy::cast_possible_truncation, reason = "values are stored as f32 (ADR-0027)")]
-    let stored = d.min(width) as f32;
-    stored
-}
-
-/// A voxel's signed distance from its `magnitude`. An inside voxel whose distance rounds
-/// to zero holds −`f32::MIN_POSITIVE`, so that `v < 0` finds it inside.
-fn signed(
-    winding: &Winding,
-    inside: &mut Voxels<'_>,
-    o: &Options,
-    v: Coord,
-    magnitude: f32,
-) -> f32 {
-    let p = centre(o, v);
-    // Only a distance stored as zero may be exactly zero, on the mesh and so inside.
-    // On a triangle with area: one with none holds no surface (ADR-0027's amendment of
-    // 2026-12-16), as in Hermite data.
-    let on_mesh = magnitude == 0.0 && winding.bvh().touches(p, crate::distance::has_area);
-    if !(on_mesh || inside.off_mesh(v, p)) {
-        magnitude
-    } else if magnitude == 0.0 {
-        -f32::MIN_POSITIVE
-    } else {
-        -magnitude
-    }
-}
-
-/// Voxel `v`'s centre, in the mesh's world coordinates.
-fn centre(o: &Options, v: Coord) -> Point {
-    o.world(v.map(|c| f64::from(c) + 0.5))
-}
-
 /// Converts `mesh` into a narrow-band signed distance field.
 pub fn convert(mesh: &Mesh, o: &Options) -> Result<Converted, ConvertError> {
+    // Before the tree is built, which the mesh's size decides the time of.
     o.check()?;
-    let unit = mesh.unit.clone().or_else(|| o.unit.clone()).ok_or(ConvertError::NoUnit)?;
-    let winding = Winding::new(mesh)?;
-    let signs = Inside::new(&winding, o.sign, o.accuracy);
-    let width = f64::from(o.band) * o.voxel_size;
-    #[expect(clippy::cast_possible_truncation, reason = "values are stored as f32 (ADR-0027)")]
-    let edge = width as f32;
+    unit(mesh, o)?;
+    Source::new(mesh)?.convert(o)
+}
 
-    let empty = Topology::new();
-    let mut e = empty.edit();
-    for c in candidates(&winding, o)? {
-        e.activate(c)?;
-    }
-    let (t, _) = e.commit()?;
-    let mut f = Field::new(&t, edge);
-    par_update(&t, &mut f, |n, values| {
-        for (v, x) in t.leaf_voxels(n).map_err(|_| FieldError::UnknownLeaf(n.get()))?.zip(values) {
-            *x = magnitude(&winding, o, v, width);
-        }
-        Ok::<(), FieldError>(())
-    })?;
+/// The grid's unit: the mesh's, or the options' when it states none.
+fn unit(mesh: &Mesh, o: &Options) -> Result<String, ConvertError> {
+    mesh.unit.clone().or_else(|| o.unit.clone()).ok_or(ConvertError::NoUnit)
+}
 
-    // Each step takes the last one's topology and field, so that they are freed as it ends.
-    // Distances first, trimmed on them: a value's magnitude is its distance's but for an
-    // inside zero, held as −f32::MIN_POSITIVE, so the leaves kept include every leaf the
-    // values keep. Signs are found for those alone, then trimmed again on the values, which
-    // drops a leaf only where the band's edge is f32::MIN_POSITIVE.
-    let (t, mut f) = trimmed(t, f, edge)?;
-    par_update(&t, &mut f, |n, values| {
-        let mut voxels = signs.voxels();
-        for (v, x) in t.leaf_voxels(n).map_err(|_| FieldError::UnknownLeaf(n.get()))?.zip(values) {
-            *x = signed(&winding, &mut voxels, o, v, *x);
-        }
-        Ok::<(), FieldError>(())
-    })?;
-    let (t, f) = trimmed(t, f, edge)?;
-    let (t, f) = with_inside(t, f, &winding, &signs, o, edge)?;
-
-    let h = o.voxel_size;
-    let mut meta = GridMeta::new("sdf", [h; 3], &unit)?;
-    for (row, origin) in meta.transform.iter_mut().zip(o.origin) {
-        row[3] = origin;
-    }
+/// `mesh`, whose tree `winding` holds, converted whole.
+pub(crate) fn whole(
+    mesh: &Mesh,
+    winding: &Winding,
+    o: &Options,
+) -> Result<Converted, ConvertError> {
+    o.check()?;
+    let mut meta = meta(o, &unit(mesh, o)?)?;
+    let signs = Inside::new(winding, o.sign, o.accuracy);
+    let band = Band::new(winding, &signs, o);
+    let (t, f) = band.leaves(candidates(winding, o, None)?)?;
+    let (t, f) = with_inside(t, f, winding, &signs, o, band.edge)?;
     meta.extra.insert(SDF_KEY.to_owned(), SDF_VERSION.to_owned());
     meta.check()?;
     Ok(Converted { topology: t, field: f, meta, sign: o.sign, accuracy: o.accuracy })
 }
 
-/// The topology and field without the candidates holding no value inside the band.
-fn trimmed(t: Topology, f: Field<f32>, edge: f32) -> Result<(Topology, Field<f32>), ConvertError> {
-    let mut e = t.edit();
-    for n in t.leaf_numbers() {
-        if f.leaf(&t, n)?.iter().all(|x| x.abs() >= edge) {
-            e.deactivate(t.leaf_origin(n)?)?;
-        }
+/// The leaves of `mesh`'s conversion among `cells`, with their values, and the lattice's
+/// metadata, which does not claim the SDF convention.
+pub(crate) fn part(
+    mesh: &Mesh,
+    winding: &Winding,
+    o: &Options,
+    cells: &Cells,
+) -> Result<(Topology, Field<f32>, GridMeta), ConvertError> {
+    o.check()?;
+    let meta = meta(o, &unit(mesh, o)?)?;
+    let signs = Inside::new(winding, o.sign, o.accuracy);
+    let (t, f) = Band::new(winding, &signs, o).leaves(candidates(winding, o, Some(cells))?)?;
+    Ok((t, f, meta))
+}
+
+/// The metadata of a grid named `sdf` on the options' lattice.
+fn meta(o: &Options, unit: &str) -> Result<GridMeta, ConvertError> {
+    let mut meta = GridMeta::new("sdf", [o.voxel_size; 3], unit)?;
+    for (row, origin) in meta.transform.iter_mut().zip(o.origin) {
+        row[3] = origin;
     }
-    let (t, remap) = e.commit()?;
-    let f = f.remap(&remap, &uniform::<f32>)?;
-    Ok((t, f))
+    meta.check()?;
+    Ok(meta)
 }
 
 /// The topology and field with the inside regions holding no leaf as tiles of −`edge`.

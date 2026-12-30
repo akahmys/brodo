@@ -104,3 +104,36 @@ surface followed from one level to the next, so the rule refuses both (docs/form
   reader of sets alone would find a finer level's part and refuse it, or, where its region
   happens to end in the open, take it for a whole. The set is a set of levels too, by its
   masks, so that other fields lie on the same levels.
+
+## Amendment: a region converted alone
+
+- **Date**: 2026-12-31
+
+The decision left open the form in which `colino` gives a region. It is `region::Source`, a
+mesh with its tree, from which the whole and any region are converted and their Hermite data
+made:
+
+- **A region is given by voxels, each naming its leaf**, and comes with the leaves past their
+  upper sides, as the masks of the level above and §12.2 of docs/formats.md need them.
+- **Its field does not claim the SDF convention**: it holds no tile, so its background says
+  nothing of inside or outside.
+- **The bits of the whole are promised for a closed mesh**, consistently oriented where the
+  sign is the winding number's. By parity the orientation changes no sign. What a mesh with
+  holes gives, or by the winding number one with faces turned over, stays open.
+- **The functions of a whole mesh keep their results and their refusals**, `convert` and
+  `hermite` each building a tree of its own; a user who wants one tree for both asks a
+  `Source`.
+
+Measured by a program not kept (2026-12-31, Apple M5, the slower of two processes), a region
+of at most 1/8 of the leaves, distances and Hermite data, over the whole by `convert` and
+`hermite`, with the tree's building and without it:
+
+| Mesh, triangles | Voxel | share of the leaves | with the tree | the tree given |
+| :--- | :--- | ---: | ---: | ---: |
+| torus, 131072 | h | 0.0850 | 0.346 | 0.038 |
+| | h/2 | 0.0909 | 0.226 | 0.060 |
+| | h/4 | 0.1250 | 0.165 | 0.102 |
+| torus, 1048352 | h/2 | 0.0909 | 0.391 | 0.024 |
+| sliver rod, 4096 | h/2 | 0.0420 | 0.053 | 0.052 |
+
+One tree for the whole's two calls took 0.637 to 1.006 of the time of two.

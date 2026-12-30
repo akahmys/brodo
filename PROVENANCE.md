@@ -159,7 +159,9 @@ copyright notice (`grep -rniE 'copyright|spdx|licen[cs]e' crates/*/src` finds no
 | `crates/colino/src/bvh/tests.rs` | what `bvh.rs` draws on | `bvh.rs`'s unit tests (TESTING.md T1) |
 | `crates/colino/src/bvh/build.rs` | ARCHITECTURE.md §5.1, ADR-0027; a bounding volume hierarchy split by the surface area heuristic, binned, or at the median, as textbook material | the tree built over a mesh's triangles, each node split by the surface area heuristic, binned, or at the median |
 | `crates/colino/src/bvh/build/tests.rs` | what `bvh/build.rs` draws on | `bvh/build.rs`'s unit tests (TESTING.md T1) |
-| `crates/colino/src/convert.rs` | ARCHITECTURE.md §5.1, ADR-0027 only | a mesh converted into a narrow-band signed distance field, with inside tiles, and a conversion rebuilt from a grid read back |
+| `crates/colino/src/convert.rs` | ARCHITECTURE.md §5.1, ADR-0027 only | a mesh converted into a narrow-band signed distance field, with inside tiles, and a conversion rebuilt from a grid read back; the cells near a triangle, a region's alone if one is given |
+| `crates/colino/src/convert/band.rs` | ARCHITECTURE.md §5.1, ADR-0027 only; moved out of `convert.rs` | the leaves of a conversion's band and their signed distances |
+| `crates/colino/src/convert/cells.rs` | ARCHITECTURE.md §5.1, ADR-0068, `spikes/refine/` only | the cells of a region converted alone, those past its upper sides among them |
 | `crates/colino/src/convert/tests.rs` | what `convert.rs` draws on | `convert.rs`'s unit tests (TESTING.md T1) |
 | `crates/colino/src/inside.rs` | ARCHITECTURE.md §5.1, ADR-0027 only; moved out of `convert.rs` (ADR-0064) | whether points and voxels are inside a mesh by a sign, and a conversion's lattice |
 | `crates/colino/src/distance.rs` | ARCHITECTURE.md §5.1, ADR-0027; the nearest point of a triangle by its Voronoi regions, as textbook material | the nearest point of a segment and of a triangle |
@@ -168,12 +170,13 @@ copyright notice (`grep -rniE 'copyright|spdx|licen[cs]e' crates/*/src` finds no
 | `crates/colino/src/intersect/tests.rs` | what `intersect.rs` draws on | `intersect.rs`'s unit tests (TESTING.md T1) |
 | `crates/colino/src/lib.rs` | none | crate root |
 | `crates/colino/src/error.rs` | none | the crate's error types |
-| `crates/colino/src/hermite.rs` | ARCHITECTURE.md §5.1, ADR-0027, ADR-0030, ADR-0032 only | Hermite data from a mesh: signs by the conversion's sign, the winding number or the parity count, crossings by the watertight test, in brodo's format |
+| `crates/colino/src/hermite.rs` | ARCHITECTURE.md §5.1, ADR-0027, ADR-0030, ADR-0032 only | Hermite data from a mesh: signs by the conversion's sign, the winding number or the parity count, crossings by the watertight test, in brodo's format, for the whole or for a region alone |
 | `crates/colino/src/mesh.rs` | ARCHITECTURE.md §5.1, ADR-0026 only | the mesh type, reading limits, and welding by exact position |
 | `crates/colino/src/mesh/tests.rs` | what `mesh.rs` draws on | `mesh.rs`'s unit tests (TESTING.md T1) |
 | `crates/colino/src/obj.rs` | ARCHITECTURE.md §5.1, ADR-0026; the Wavefront OBJ specification as published at paulbourke.net/dataformats/obj/ | reading Wavefront OBJ |
 | `crates/colino/src/parity.rs` | ARCHITECTURE.md §5.1, ADR-0027; Nooruddin and Turk (2003), *Simplification and Repair of Polygonal Models Using Volumetric Techniques*, IEEE TVCG 9(2), §3.1, for the parity count's vote along several directions, a line with an odd count not voting; Woop, Benthin and Wald (2013), JCGT 2(1), for the 2D edge functions after moving the triangle to the line; the sign of an edge function exactly 0 taken with the line moved by (ε, ε²), derived in `spikes/sign/` | the sign that does not depend on orientation: a parity count along the three axes |
 | `crates/colino/src/parity/tests.rs` | what `parity.rs` draws on | `parity.rs`'s unit tests (TESTING.md T1) |
+| `crates/colino/src/region.rs` | ARCHITECTURE.md §5.1, ADR-0068, `spikes/refine/` only | a mesh with its tree built once, converted whole or in a region alone, with its Hermite data |
 | `crates/colino/src/stl.rs` | ARCHITECTURE.md §5.1, docs/formats.md §10, ADR-0026, ADR-0064; the Library of Congress's format descriptions fdd000505 (STL binary) and fdd000506 (STL ASCII); its writer from the owner's own code, brought in on 2026-12-08, and the right-hand rule's normal, as textbook material | reading binary and ASCII STL, and writing binary STL |
 | `crates/colino/src/threemf.rs` | ARCHITECTURE.md §5.1, ADR-0026; the 3MF Core Specification 1.4.0 (3MF Consortium, 2025), its matrix figure included | reading 3MF packages: the ZIP package, its start part and the XML walk; the model read is the file of `threemf/` |
 | `crates/colino/src/threemf/model.rs` | ARCHITECTURE.md §5.1, ADR-0026, ADR-0030; the 3MF Core Specification 1.4.0 (3MF Consortium, 2025), its matrix figure included | the 3D model read from the core namespace: where each element stands, objects, meshes, components and the build's items placed into one mesh |

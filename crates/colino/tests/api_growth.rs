@@ -12,6 +12,7 @@ use colino::convert::{Options, Sign, convert};
 use colino::error::{ConvertError, HermiteError, MeshError, ReadError, WriteError};
 use colino::hermite::hermite;
 use colino::mesh::{Limits, Mesh};
+use colino::region::Source;
 
 fn read_error(e: &ReadError) -> &'static str {
     match e {
@@ -151,4 +152,12 @@ fn every_struct_is_built_by_its_constructor_set_by_assignment_and_read_by_its_fi
     assert_eq!(c.accuracy, options.accuracy);
     let produced = hermite(&mesh, &c).unwrap();
     assert_eq!((produced.unhit, produced.set.group_names().len()), (0, 0));
+    let source = Source::new(&mesh).unwrap();
+    let r = source.convert_region(&options, &[[0, 0, 0]]).unwrap();
+    assert_eq!((r.meta.unit.as_str(), r.topology.leaf_count() > 0), ("mm", true));
+    assert_eq!((r.sign, r.accuracy), (options.sign, options.accuracy));
+    assert!(r.field.value_at(&r.topology, [0, 0, 0]).unwrap() < 0.0);
+    let h = source.hermite_region(&r).unwrap();
+    assert_eq!((h.unhit, h.signs.value_at(&r.topology, [0, 0, 0]).unwrap()), (0, 1));
+    assert!(!h.crossings.is_empty());
 }

@@ -22,6 +22,10 @@ changed the shape. ARCHITECTURE.md §5 says what a conversion gives.
 - **Hermite data**: where the mesh crosses each voxel edge, with its normal and the
   triangle's group, beside the signs at the corners, in brodo's format
   (`colino::hermite`).
+- **A region alone**: the leaves you name converted, distances and Hermite data, at a finer
+  voxel size than the rest, for a level of brodo's levels of grids, with the same values as
+  the whole's. A `Source` holds the mesh's search tree, built once for every level
+  (`colino::region`).
 
 Features, each a part a user may leave out or opt into:
 

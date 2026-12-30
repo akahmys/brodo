@@ -537,7 +537,16 @@ for a grid alone.
   is not promised. An edge whose inside end lies on the mesh takes, of the triangles with
   area holding that end, the one whose normal lies most along the edge, so that at the
   mesh's edges and corners its normal is of the face the edge leaves through (ADR-0030).
-- It reports changes; it does not repair a shape or refine a grid.
+- A region alone, for a level of grids (§4.10, ADR-0068): `region::Source` builds a mesh's
+  tree once, for the whole's conversion and Hermite data and for any region's. A region is
+  given by its leaves and holds those of them the band has, and those past their upper sides,
+  where the points and edges of its upper faces belong (§4.9). Its distances, signs and
+  crossings are bit for bit those of the whole converted and cut to those leaves, for a closed
+  mesh, consistently oriented where the sign is the winding number's; the sign past the leaves
+  is found as theirs is. It holds no tile, and a place of the region in no leaf is inside or
+  outside as the level above says, so its field is not marked as an SDF of brodo's convention,
+  and its signs and crossings are a level's part of `HermiteLevels`, whose rule checks them.
+- It reports changes; it does not repair a shape or choose where a grid is refined.
 
 ## 6. Visualisation (ADR-0018)
 
