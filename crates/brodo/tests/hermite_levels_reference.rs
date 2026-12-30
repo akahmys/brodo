@@ -9,7 +9,7 @@ mod hermite_levels;
 use std::collections::BTreeMap;
 
 use brodo::error::{HermiteError, LevelsError, Rule};
-use brodo::hermite::{Hermite, HermiteLevels};
+use brodo::hermite::{Crossing, Hermite, HermiteLevels};
 use brodo::tree::{Axis, Coord};
 use hermite_levels::{Ball, Leaf, Stage, after, corner, crossing, point};
 use proptest::prelude::*;
@@ -17,7 +17,8 @@ use proptest::prelude::*;
 /// What docs/formats.md §12.2 says of a stage, found point by point from its tables alone.
 impl Stage {
     /// Whether each edge the set speaks of holds a crossing exactly where the rules say, a
-    /// finer level's signs read as §12.1 does: §12.2 rules 5 to 8, but a crossing's values.
+    /// finer level's signs read as §12.1 does: §12.2 rules 5 to 8, of a
+    /// crossing's values the side its normal points to, which a sign turned over makes wrong.
     pub fn finer_levels_hold(&self) -> bool {
         (1..self.levels.len()).all(|l| {
             let blocks = self.blocks(l);
@@ -51,9 +52,11 @@ impl Stage {
             let v = point(o, place);
             (0..3).all(|axis| {
                 let there = self.judged(l, blocks, v, axis);
-                there.is_none_or(|sign| {
-                    leaf.crossings.contains_key(&(axis, place)) == (sign != leaf.signs[place])
-                })
+                let held = leaf.crossings.get(&(axis, place));
+                // An edge not judged may hold a crossing or not; one held is right in itself.
+                let out = if leaf.signs[place] == 1 { 1.0 } else { -1.0 };
+                held.is_none_or(|c| c.normal[axis] * out >= 0.0)
+                    && there.is_none_or(|sign| held.is_some() == (sign != leaf.signs[place]))
             })
         })
     }
@@ -305,6 +308,26 @@ fn an_edge_along_a_blocks_brim_is_judged_by_the_level_above() {
     assert_eq!(violation(&make(&s).unwrap_err()), (1, Some(at), Some(Axis::X), Rule::Owner));
     let s = one_point(&[[0; 3], [8, 0, 0], [0, 8, 0], [8, 8, 0]], [8, 8, 1]);
     assert!(make(&s).is_ok(), "{:?}", make(&s).err());
+}
+
+/// An edge that leaves the region for a point in no leaf may hold a crossing or none, but one
+/// it holds is right in itself (docs/formats.md §12.2, rule 6).
+#[test]
+fn a_crossing_that_leaves_the_region_is_held_to_its_owners_sign() {
+    let (o, at, place) = ([8, 0, 0], [15, 1, 1], 7 + 8 + 64);
+    assert_eq!(point(o, place), at);
+    let with = |c: Option<Crossing>| {
+        let mut s = one_point(&[[0; 3], o], at);
+        let crossings = &mut s.levels[1].get_mut(&o).unwrap().crossings;
+        crossings.remove(&(0, place));
+        c.map(|c| crossings.insert((0, place), c));
+        make(&s)
+    };
+    assert!(with(None).is_ok(), "{:?}", with(None).err());
+    let outward = with(Some(crossing(0, 1)));
+    assert!(outward.is_ok(), "{:?}", outward.err());
+    let e = with(Some(crossing(0, 0))).unwrap_err();
+    assert_eq!(violation(&e), (1, Some(at), Some(Axis::X), Rule::NormalInward));
 }
 
 #[test]
