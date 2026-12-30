@@ -15,11 +15,16 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   `owner-approved` by the owner, checked 2026-12-26 (AGENTS.md S5).
   Since then the gate on the owner's machine leaves three slow checks out where only
   documents they do not read changed (ADR-0003).
+  The first part of B-035's spike, local refinement by levels of grids, was run on 2026-12-30
+  (`spikes/refine/REPORT.md`): reading across levels and changing the region met their
+  criteria, one tree of leaves of several sizes was set aside, and Hermite data cut to a region
+  was found to need a rule of its own.
 - **Unresolved**: GitHub gave no macOS runner to four of P17's pushes, `4f4cace`, `ae9af2d`,
   `54e411d` and `91da865`; the tests passed there on later commits holding their changes.
   And pentola's benchmark `erode` lies in one of two states about 15 % apart, what puts it
   there not found (ADR-0019's amendment of 2026-12-24).
-- **Next**: none set; issue 36 waits for a later MAJOR (§4).
+- **Next**: the rest of B-035's spike (§3), a surface across levels first, since the rule for
+  Hermite data depends on it. Issue 36 waits for a later MAJOR (§4).
 
 ## 2. Milestones
 
@@ -60,7 +65,9 @@ in this file as of `53f69d5` (P0 to P9), `711cf5b` (P10), `e27fd49` (P11), `6f11
 Each question is answered by a spike's measurement and an ADR, never in passing by an
 implementation (PLANNING.md §2).
 
-None is open.
+| # | Question |
+| :--- | :--- |
+| B-035 | How is a finer grid laid where a coarse one is not enough, flow fields the main use, SDFs and Hermite data the check that the way is general? `spikes/refine/` measured levels of grids: what lies across a level's edge, a change of region, and what a set of levels holds. Still to measure: a surface across levels, where signs stop holding, the gain for its cost, reads over three or more levels, and a region converted alone. Whether it is within ARCHITECTURE.md §1 is the owner's (§4) |
 
 Questions decided "not now", each revisited only when what it names happens:
 
@@ -119,7 +126,7 @@ Questions answered, each by its spike and ADR:
 - No spike: B-003 and B-004, both no, questions of scope (ADR-0012's amendment of
   2026-11-02)
 
-No spike is running.
+`spikes/refine/` is unfinished (B-035); no other spike is running.
 
 ## 4. Administrative items still open
 

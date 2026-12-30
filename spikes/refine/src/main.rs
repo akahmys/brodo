@@ -1,0 +1,38 @@
+//! The spike's modes: `faces`, `sums`, `errors`, `region` and `file` (what gates A and B
+//! and question 2 give), `shape` (question 2), `count` (way
+//! D's leaves and bytes) and `time` (their times), which
+//! `judge` compares over two processes. See REPORT.md.
+mod count;
+mod exact;
+mod flow;
+mod levels;
+mod meshes;
+mod shape;
+mod time;
+mod verify;
+
+use std::alloc::{GlobalAlloc, Layout, System};
+use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
+
+/// Counts the bytes held, when asked to by `count`.
+struct Counting;
+static LIVE: AtomicUsize = AtomicUsize::new(0);
+static ON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+unsafe impl GlobalAlloc for Counting {
+    unsafe fn alloc(&self, l: Layout) -> *mut u8 { if ON.load(Relaxed) { LIVE.fetch_add(l.size(), Relaxed); } unsafe { System.alloc(l) } }
+    unsafe fn dealloc(&self, p: *mut u8, l: Layout) { if ON.load(Relaxed) { LIVE.fetch_sub(l.size(), Relaxed); } unsafe { System.dealloc(p, l) } }
+}
+#[global_allocator]
+static A: Counting = Counting;
+pub fn live() -> usize { LIVE.load(Relaxed) }
+
+fn main() {
+    match std::env::args().nth(1).as_deref() {
+        Some(p @ ("faces" | "sums" | "errors" | "region" | "file")) => exact::run(p),
+        Some("shape") => shape::run(),
+        Some("count") => { ON.store(true, Relaxed); count::run() }
+        Some("time") => time::run(),
+        Some("judge") => time::judge(&std::env::args().nth(2).unwrap(), &std::env::args().nth(3).unwrap()),
+        _ => panic!("a mode"),
+    }
+}

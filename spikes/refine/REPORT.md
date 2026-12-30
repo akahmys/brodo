@@ -1,0 +1,168 @@
+# Spike: local refinement by levels of grids
+
+Measured on 2026-12-30 with rustc 1.98.1 on an Apple M5 of 32 GB, against the crates at
+`3b8c6ea`. Reproduce from the repository's root, at rest, in about five minutes:
+
+```bash
+spikes/refine/run.sh out/spike/refine > out/spike/refine.txt
+```
+
+What does not depend on load runs first, at the same time. The times follow alone, on four
+threads, one a performance core: each item once a round, in turn, from evicted caches, the
+fastest of 25 rounds, in two processes one after the other. The two agreed within 5.7 % on
+every item. This is the first part of the spike: gates A and B, question 2, and a count of
+way D. The other questions are listed at the end.
+
+## Question
+
+ROADMAP.md §4, "grids of several resolutions": can a finer grid be laid where a coarse one is
+not enough, with flow fields as the main use and SDFs and Hermite data as the check that the
+way is general? **Way A** is levels of ordinary grids, each half the voxel size of the one
+above, corners aligned, a fine leaf covering an octant (4³ voxels) of a coarse leaf that
+stays under it. **Way D** is one tree whose leaves hold 8³, 16³, 32³ or 64³ values.
+
+The owner approved these criteria on 2026-12-30, before the run:
+
+- **Gate A**, reading across levels: a leaf away from a level's edge updates at most 5 %
+  slower; each coarse face and the four fine faces on it are listed with none missing or
+  twice; a textbook diffusion keeps its sum to rounding.
+- **Gate B**, changing the region: leaves that stay keep their bits, whatever the thread
+  count, and a change costs at most ten updates.
+- **Question 2**, what a set of levels holds: every sign and crossing a surface across levels
+  needs is given; a grid alone keeps its format and bytes; a broken set is refused at a cost
+  that follows its leaves.
+- **Way D** is only counted, and set aside if a flow example takes over 1.5 times A's leaves.
+
+## Method
+
+`src/levels.rs` builds the levels with brodo's public API alone. Each leaf has a mask of its
+refined octants; from it and the topologies are derived each leaf's class (plain, interface,
+covered), its children and, for an interface leaf, what lies past its six faces. These links
+are either tabulated or searched for at each use.
+
+`src/flow.rs` diffuses a field by finite volumes, an explicit step of one length on every
+level. The flux between levels goes through the fine faces, taken alike from either side, and
+covered voxels hold the mean of the fine ones. **constant** takes a coarse voxel's own value;
+**sloped** moves it along the face by its slope there.
+
+Faces are compared with a list made voxel by voxel from the sets of leaves alone, over seven
+regions of up to four levels: boxes, an L, a sphere's shell, scattered leaves, some at the
+domain's wall. `src/shape.rs` cuts colino's Hermite data to a region, on a torus of 131072
+triangles, two boxes with a slit of 0.6h, 0.7h and 1.7h, a turned box and a rod of 32768
+slivers, over three regions each.
+
+## Results: gate A, met
+
+- **Faces**: all three lists agree in every region, 689792 fine faces in the largest, none
+  twice, by table and by search. Taking the wrong layer of fine voxels is caught wherever
+  there are levels.
+- **Sum**: over 100 steps it drifts by at most 4.9e-15 of itself in `f64`, and 1.4e-8 in
+  `f32`. Leaving out one fine face of four, or a wrong coefficient on one side, moves it by up
+  to 1.6e-2 and 2.5e-2; in a region the field hardly reaches, by 1.7e-10, still far above
+  rounding.
+- **Speed**: the plain leaves among levels, over the same leaves as grids of their own:
+
+| Leaves | plain | interface | first | second |
+| ---: | ---: | ---: | ---: | ---: |
+| 3000 | 1592 | 1280 | 1.033 | 1.027 |
+| 24000 | 16464 | 5536 | 0.981 | 0.999 |
+
+The first run divided each time by its own count of leaves instead, and at the small size was
+over the criterion. This run gives 1.168 and 1.120 by that measure, over it too. It sets 1592
+leaves against 3000, so that each pass's fixed cost weighs more on the fewer; the table's
+measure, added after that run, has the same leaves on both sides. The plain kernel timed twice
+agrees with itself (0.986 to 0.999 of itself), but the same work reached
+through the levels' code ran at 0.921 to 0.946 of its time, so differences of a few per cent
+between two pieces of code are not all the levels'.
+
+- **An interface leaf** costs 8.238 to 9.598 plain ones. The spike's kernel asks at every
+  voxel's every face what it meets, and was not tuned. A whole step takes 12.678 ms for 24000
+  leaves, 2.935 times the plain kernel over all of them, and 0.136 times what the finest grid
+  everywhere would, worked out from the plain kernel's time a leaf.
+- **Table or search**: searching makes an interface leaf 1.040 to 1.059 times as slow. The
+  table is built in 0.538 ms at the larger size. The kernel's slowness hides part of the
+  difference.
+
+**Accuracy**, the largest error against a Gaussian:
+
+| Grid | constant | sloped |
+| :--- | ---: | ---: |
+| all coarse | 4.15e-4 | |
+| all fine | 1.06e-4 | |
+| fine round the centre | 1.35e-4 | 1.53e-4 |
+| a level's edge through the centre | 3.57e-3 | 8.91e-4 |
+
+A level's edge where the field curves most is worse than no refinement, by either flux. The
+sloped one shows that what a better flux needs, the coarse voxel's neighbours, is within reach;
+which flux to use is the solver's (AGENTS.md S4).
+
+## Results: gate B, met
+
+A region moved by one finest leaf after every 5 steps, 12 times:
+
+- 23520 leaves stayed, each with its bits, 1152 were made and 1152 removed. The result is the
+  same bits on 1, 2, 3, 7 and 10 threads. The sum drifts by 1.7e-15, and by nearly all of itself
+  (`-9.7e-1`) when covered voxels are zeroed before a change, so that the averaging is needed.
+- A field left on the levels before a change is refused by brodo as it is (`StaleField`).
+
+| Leaves | changed | leaves chosen | change made | in steps | in plain kernel passes |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 3000 | 300 | 0.697 ms | 0.829 ms | 0.646 | 2.666 |
+| 24000 | 1200 | 7.437 ms | 5.370 ms | 1.010 | 2.965 |
+
+The spike's step is slow, which flatters the ratio in steps; against passes of the plain
+kernel the change is still under a third of the criterion. **A change of nothing takes 4.979
+ms of the 5.370 ms**: the cost follows the whole grid, not what changed, since each level's
+topology is copied, committed and remapped whole. Several fields were not timed.
+
+## Results: question 2, met in part
+
+- **Marks alone are not enough for Hermite data.** Points and edges in a region's upper faces
+  belong to the leaves past them. Cutting to the marked octants loses crossings in all 18
+  cases, 1755 of 15817 in the worst, and gives up to 753 signs wrong.
+- **Marks and the leaves past the upper sides give everything**: no sign wrong and none lost
+  in all 18. It takes 118 leaves for the torus's slab in place of 88, and 627 in place of 286
+  for scattered octants, of 704 in all.
+- **Today's Hermite set refuses every such cut**, with those leaves or without, since outside
+  the region its background says "outside". So refined Hermite data needs a rule of its own.
+- **Files**: grids and an entry of bytes for each level's marks are written, read and thawed by
+  brodo as it is, each grid's part the bytes it has alone. The marks are 5816 bytes of
+  11953760 bytes.
+- **The check** refuses all twelve ways a set was broken, and Hermite cuts with their marks
+  cleared. It takes 0.139 ms for 24000 leaves, 0.087 of the file's reading, and grows more
+  slowly than the leaves. Whether levels jump by more than one is told apart from it, for a
+  user to ask.
+
+Not covered by the check: that a leaf missing from a marked octant holds no surface, and that
+both levels' signs agree at the points they share. It was not fuzzed.
+
+## Results: way D, set aside
+
+Leaves in 8³ values, neighbours held to steps of one level in both ways:
+
+| Flow example | D/A, h/2 | h/4 | h/8 | D/A bytes, h/8 |
+| :--- | ---: | ---: | ---: | ---: |
+| a box on the leaves | 0.96 | 0.96 | 1.01 | 0.92 |
+| the same box off them by 4 | 1.12 | 1.37 | 1.54 | 1.40 |
+| boxes in boxes | 0.94 | 0.92 | 0.91 | 0.83 |
+| a ball | 1.06 | 1.48 | 1.89 | 1.72 |
+| 8 voxels of each level round a sphere | 1.06 | 1.87 | 3.51 | 3.14 |
+| that and a wake | 1.03 | 1.70 | 3.12 | 2.78 |
+
+On the whole surface of a shape at h/8 it is 3.31 for the torus and 4.39 for the sliver rod.
+D takes less only where a region's faces lie on coarse leaves. By the criterion it is out,
+though at h/2 alone it is within 1.12 of A in every flow example. D's values are counted,
+512 of `f32` a leaf, not built; A's bytes are the allocator's.
+
+## Conclusion
+
+Way A meets gates A and B through today's public API, and nothing measured asks for a change
+to the tree, the topology or the cache profile. What it lacks is the relation between levels:
+the marks, their check, the faces between levels, and a change of every level at once. For
+Hermite data a rule is also needed for a set cut to a region, with the leaves past its upper
+sides. What the API is, and whether it is within ARCHITECTURE.md §1, are the owner's.
+
+Not measured: a surface across levels (question 1), where signs stop holding (question 3), the
+gain in accuracy for its cost (question 4), reading by voxel over three or more levels
+(question 5), converting a region alone (question 6), several fields, time steps differing by
+level, and an interface kernel written for speed.
