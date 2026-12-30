@@ -255,7 +255,7 @@ fn a_cell_is_the_floor_held_to_an_i32() {
 #[test]
 fn a_triangles_box_is_padded_and_binned() {
     let v = [[0.5, -1.0, 3.0], [2.0, 0.25, -4.0], [1.0, 7.0, 0.0]];
-    let (b, c_hi) = tri_box(&v, [0, 1, 2]);
+    let (b, c_hi) = tri_box(&v, [0, 1, 2], CUBES_PER_VOXEL);
     assert_eq!(b.lo, [0.5 - E, -1.0 - E, -4.0 - E]);
     assert_eq!(b.hi, [2.0 + E, 7.0 + E, 3.0 + E]);
     assert_eq!(b.c_lo, [0, -1, -3]);
@@ -294,25 +294,25 @@ fn a_pair_is_tested_once_where_its_boxes_overlap() {
 fn defects_mark_their_corners() {
     let flat = mesh_of(&[[[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [2.0, 0.0, 0.0]]]);
     let mut bad = vec![false; 3];
-    assert!(mark_defects(&flat, &mut bad));
+    assert!(mark_defects(&flat, &[], &mut bad));
     assert_eq!(bad, [true; 3]);
     let least = mesh_of(&[[[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 2.0 * DEGEN_AREA, 0.0]]]);
     let mut bad = vec![false; 3];
-    assert!(!mark_defects(&least, &mut bad));
+    assert!(!mark_defects(&least, &[], &mut bad));
     assert_eq!(bad, [false; 3]);
     let (a, b) = pierced();
     let mut bad = vec![false; 6];
-    assert!(mark_defects(&mesh_of(&[a, b]), &mut bad));
+    assert!(mark_defects(&mesh_of(&[a, b]), &[], &mut bad));
     assert_eq!(bad, [true; 6]);
     // Within one cube, tested there.
     let small = |t: [[f64; 3]; 3]| t.map(|p| p.map(|x| 0.1 * x + 0.5));
     let mut bad = vec![false; 6];
-    assert!(mark_defects(&mesh_of(&[small(a), small(b)]), &mut bad));
+    assert!(mark_defects(&mesh_of(&[small(a), small(b)]), &[], &mut bad));
     assert_eq!(bad, [true; 6]);
     // Boxes overlapping, triangles apart.
     let beside = [[2.5, 2.0, -1.0], [2.5, 3.0, -1.0], [2.5, 2.5, 1.0]];
     let mut bad = vec![false; 6];
-    assert!(!mark_defects(&mesh_of(&[a, beside]), &mut bad));
+    assert!(!mark_defects(&mesh_of(&[a, beside]), &[], &mut bad));
     assert_eq!(bad, [false; 6]);
 }
 
@@ -347,10 +347,52 @@ fn a_quad_is_split_on_its_better_diagonal() {
 fn a_defects_corners_move_to_their_mass_points() {
     let flat = vec![[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [2.0, 0.0, 0.0], [-1.0, 0.0, 0.0]];
     let square = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 1.0, 0.0], [0.0, 1.0, 0.0]];
-    let mended = repaired(flat, &square, &[[0, 1, 2, 3]]);
+    let mended = repaired(flat, &square, &[[0, 1, 2, 3]], &[]);
     let halfway = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.5, 0.5, 0.0], [-0.5, 0.5, 0.0]];
     assert_eq!(mended.vertices, halfway);
     let line = [[0.0, 0.0, 0.0], [0.5, 0.0, 0.0], [1.0, 0.0, 0.0], [1.5, 0.0, 0.0]];
     let flat = vec![[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.5, 0.0, 0.0], [2.0, 0.0, 0.0]];
-    assert_eq!(repaired(flat, &line, &[[0, 1, 2, 3]]).vertices, line);
+    assert_eq!(repaired(flat, &line, &[[0, 1, 2, 3]], &[]).vertices, line);
+}
+
+/// On levels, the cubes a pair is looked for in change with its triangles' sizes, but not
+/// which pairs are found: the vertices marked are those of testing every pair, of triangles
+/// up to two voxels of their own level across.
+#[test]
+fn triangles_of_several_levels_are_marked_as_by_testing_every_pair() {
+    let mut x = 1_u64;
+    let mut next = || {
+        x = x.wrapping_mul(0x5851_f42d_4c95_7f2d).wrapping_add(0x1405_7b7e_f767_814f);
+        f64::from(u32::try_from(x >> 32).unwrap()) / 4_294_967_296.0
+    };
+    let (mut across, mut clean) = ([[0; 4]; 4], 0);
+    for _ in 0..200 {
+        let (mut triangles, mut sizes) = (vec![], vec![]);
+        for size in [0, 1, 1, 3, 3, 3, 3, 4] {
+            let h = 0.5_f64.powi(size);
+            let at = [0; 3].map(|_| 2.0 * next() - 1.0);
+            triangles.push([0; 3].map(|_| at.map(|c| c + 1.9 * h * next())));
+            sizes.push(u32::try_from(size).unwrap());
+        }
+        let mesh = mesh_of(&triangles);
+        let mut expected = vec![false; mesh.vertices.len()];
+        for (i, &a) in mesh.triangles.iter().enumerate() {
+            for (j, &b) in mesh.triangles.iter().enumerate().skip(i + 1) {
+                if pair_intersects(&mesh, a, b) {
+                    mark_tri(&mut expected, a);
+                    mark_tri(&mut expected, b);
+                    let of = |k: usize| usize::try_from(sizes[k].min(3)).unwrap();
+                    across[of(i)][of(j)] += 1;
+                }
+            }
+        }
+        let mut bad = vec![false; mesh.vertices.len()];
+        let found = mark_defects(&mesh, &sizes, &mut bad);
+        assert_eq!(bad, expected);
+        assert_eq!(found, expected.contains(&true));
+        clean += usize::from(!found);
+    }
+    // Pairs of one level, of two side by side and of two apart, and none.
+    assert!(across[1][1] + across[3][3] > 0 && across[0][1] > 0 && across[0][3] > 0, "{across:?}");
+    assert!(clean > 0);
 }

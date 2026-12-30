@@ -198,6 +198,10 @@ issues 41 and 40 put lines above it, so that it matched no mutant, which `mutant
 refuses. The owner approved, on 2026-12-24, that its line follow the same mutant with each
 of the two; `rotate` and the reason are unchanged.
 
+2026-12-30. Contouring across levels (ADR-0068) put lines above it again, and the owner
+approved, that day, that its line follow the same mutant, from 336 to 354; `rotate` and the
+reason are unchanged.
+
 ## Amendment: four exclusions gone with their code
 
 2026-12-25. An opening's points between its offsets are found by their distance rather

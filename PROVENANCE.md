@@ -128,6 +128,7 @@ copyright notice (`grep -rniE 'copyright|spdx|licen[cs]e' crates/*/src` finds no
 | `crates/pentola/src/csg.rs` | ARCHITECTURE.md §8.4, ADR-0064 and its amendments of 2026-12-09; the owner's own code, brought in on 2026-12-08; the rolling-ball blend as the circle tangent to two planes and the bevel as the plane at given distances along each face, as textbook material | Booleans of SDFs, hard, blended and chamfered |
 | `crates/pentola/src/csg/tests.rs` | what `csg.rs` draws on | `csg.rs`'s unit tests (TESTING.md T1) |
 | `crates/pentola/src/dual.rs` | ARCHITECTURE.md §8.5, §4.9, ADR-0064 and its amendment of 2026-12-09; the owner's own code, brought in on 2026-12-08; Ju, Losasso, Schaefer and Warren, "Dual Contouring of Hermite Data", SIGGRAPH 2002, for the quadratic error function solved about the mass point with small singular values dropped; the Jacobi eigenvalue method, as textbook material | Hermite data's surface as a mesh by Dual Contouring |
+| `crates/pentola/src/dual/levels.rs` | ARCHITECTURE.md §8.5, §4.9, §4.10, ADR-0068, `spikes/refine/`; Ju, Losasso, Schaefer and Warren, "Dual Contouring of Hermite Data", SIGGRAPH 2002, §3.2, for the polygons of an octree's minimal edges | the surface of Hermite data on levels as one mesh |
 | `crates/pentola/src/edit.rs` | ADR-0064; the owner's own code, brought in on 2026-12-08 | a topology's edits decided before they are made, and its tiles' values set |
 | `crates/pentola/src/error.rs` | ADR-0058, ADR-0063, ADR-0064 only | the crate's error types |
 | `crates/pentola/src/lib.rs` | none | crate root |

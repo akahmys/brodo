@@ -18,6 +18,8 @@ are recorded here when they change (V6).
   where the one above is refined and checked by a rule of its own, and its format, version 1
   (docs/formats.md §12), under keys beginning `brodo.hermite_levels.`. A set alone keeps its
   rules and its bytes.
+- pentola's `contour::dual_contour_levels`: the surface of Hermite data on levels as one
+  closed mesh, joined across the levels without a gap (ADR-0068).
 
 ## 3.1.1 (2026-12-26)
 

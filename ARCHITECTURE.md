@@ -774,7 +774,7 @@ through them (§8.3 to §8.8).
   c1·c2 / (c1 + c2 − √(c1² + c2²)) for a bevel; a tile of the root's size. An upper node's
   tile is split into leaf-sized tiles first.
 
-### 8.5 Dual Contouring (ADR-0064)
+### 8.5 Dual Contouring (ADR-0064, ADR-0068)
 
 - Hermite data's surface (§4.9) as a closed colino `Mesh` by Dual Contouring (Ju et al.
   2002), in world coordinates by the metadata's transform, one voxel size along each axis
@@ -794,6 +794,18 @@ through them (§8.3 to §8.8).
   mesh has the set's group names; when every crossing is in group 0, it has neither.
 - Refused: metadata brodo refuses, and a transform not one voxel size along each axis and a
   translation; the metadata's `extra` is not read.
+- Of Hermite data on levels (§4.9), `dual_contour_levels` gives one closed mesh, each place
+  at the finest level that covers it, however many levels lie between two places side by
+  side. Its cells are each level's that are covered and not refined. An edge makes a polygon
+  of the cells round it where one is of its own level and none finer: two triangles, or one
+  where a coarse cell has the edge in its face. A set of one level gives the mesh of the set
+  alone, bit by bit.
+- A cell beside finer ones has its vertex by the crossings of its own twelve edges, which its
+  level keeps, and by the finer ones on its faces only where it has none. Where a region
+  ends, a manifold, a mesh free of folds, and a vertex near both walls of a gap narrower than
+  a voxel are not promised.
+- The metadata given are level 0's. Refused besides: a surface leaving a refined region
+  through the plane where the finer level's coordinates end, which would be left open.
 
 ### 8.6 Offsets, openings, closings and shells (ADR-0064)
 

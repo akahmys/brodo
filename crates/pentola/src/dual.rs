@@ -15,15 +15,21 @@
 //! crossing's group given to both its triangles; without the repair the vertices stay where
 //! they were solved, each quad split on the diagonal from its first cell (`unrepaired`).
 
-use brodo::hermite::{Crossing, Hermite};
+use brodo::field::Field;
+use brodo::hermite::{Crossing, Crossings, Hermite};
 use brodo::meta::GridMeta;
+use brodo::topology::Topology;
 use brodo::tree::{Axis, Coord};
 use colino::distance::dot;
 use colino::mesh::Mesh;
 
 use crate::error::SdfError;
-use crate::repair::{repaired, unrepaired};
+use crate::repair::{repaired, triangles_of, unrepaired};
 use crate::sdf::{voxel_size, world};
+
+mod levels;
+
+pub use levels::dual_contour_levels;
 
 /// The eigenvalue threshold relative to the largest eigenvalue, 0.1², a singular value of
 /// 0.1.
@@ -58,11 +64,12 @@ impl Crossed {
         quad(self.v, usize::from(self.axis), self.inside)
     }
 
-    /// Its crossing's place, relative to `cell`'s lowest corner, and normal.
-    fn sample(&self, cell: Coord) -> Sample {
-        let mut place = [0, 1, 2].map(|k| f64::from(self.v[k]) - f64::from(cell[k]));
+    /// Its crossing's place, relative to `cell`'s lowest corner, and normal, in voxels of the
+    /// cell's level, `scale` of which are one of the edge's.
+    fn sample(&self, cell: Coord, scale: f64) -> Sample {
+        let mut place = [0, 1, 2].map(|k| f64::from(self.v[k]) * scale - f64::from(cell[k]));
         if let Some(p) = place.get_mut(usize::from(self.axis)) {
-            *p += f64::from(self.crossing.fraction);
+            *p += f64::from(self.crossing.fraction) * scale;
         }
         (place, self.crossing.normal.map(f64::from))
     }
@@ -133,32 +140,39 @@ pub fn dual_contour_with(
 ) -> Result<Mesh, SdfError> {
     meta.check()?;
     voxel_size(meta)?;
-    let Cells { vertices, mass, quads, groups } = cells(set)?;
+    Ok(finish(cells(set)?, meta, options, set.group_names()))
+}
+
+/// The mesh of `cells`, repaired or not, in world coordinates, with its groups.
+fn finish(cells: Cells, meta: &GridMeta, options: &Options, names: &[String]) -> Mesh {
+    let Cells { vertices, mass, quads, groups, sizes } = cells;
     let mesh = if options.repair {
-        repaired(vertices, &mass, &quads)
+        repaired(vertices, &mass, &quads, &sizes)
     } else {
         drop(mass);
         unrepaired(vertices, &quads)
     };
-    drop(quads);
     let vertices = mesh.vertices.into_iter().map(|p| world(&meta.transform, p)).collect();
     let mesh = Mesh::new(vertices, mesh.triangles).with_unit(Some(meta.unit.clone()));
     if groups.iter().all(|&g| g == 0) {
-        return Ok(mesh);
+        return mesh;
     }
-    // `repaired` and `unrepaired` give each quad's two triangles together, in the quads' order.
-    let groups = groups.into_iter().flat_map(|g| [g, g]).collect();
-    Ok(mesh.with_groups(groups, set.group_names().to_vec()))
+    // `repaired` and `unrepaired` give each quad's triangles together, in the quads' order.
+    let sides = quads.iter().map(triangles_of);
+    let groups = groups.into_iter().zip(sides).flat_map(|(g, n)| std::iter::repeat_n(g, n));
+    mesh.with_groups(groups.collect(), names.to_vec())
 }
 
 /// The dual cells of Hermite data in lattice indices: each cell's vertex and its
-/// crossings' mass point, in the cells' order, and each crossed edge's quad of them and its
-/// crossing's group.
+/// crossings' mass point, in the cells' order, and each crossed edge's quad of them, a
+/// triangle's last corner given twice, and its crossing's group.
 struct Cells {
     vertices: Vec<[f64; 3]>,
     mass: Vec<[f64; 3]>,
     quads: Vec<[u32; 4]>,
     groups: Vec<u32>,
+    /// Each quad's coarsest cell's level; empty, all on level 0.
+    sizes: Vec<u32>,
 }
 
 /// The dual cells of `set`.
@@ -166,7 +180,7 @@ struct Cells {
 /// Each crossed edge is listed once, and each of its cells with the edge's number, sorted, so
 /// that a cell's edges come together, in the edges' order.
 fn cells(set: &Hermite) -> Result<Cells, SdfError> {
-    let edges = crossed(set)?;
+    let edges = crossed(set.topology(), set.signs(), set.crossings())?;
     let mut around: Vec<(Coord, u32)> = Vec::with_capacity(edges.len().saturating_mul(4));
     for (edge, n) in edges.iter().zip(0..) {
         around.extend(edge.around()?.map(|cell| (cell, n)));
@@ -183,7 +197,7 @@ fn cells(set: &Hermite) -> Result<Cells, SdfError> {
         for &(cell, n) in mine {
             let n = usize::try_from(n).unwrap_or(usize::MAX);
             let (Some(edge), Some(quad)) = (edges.get(n), quads.get_mut(n)) else { continue };
-            samples.push(edge.sample(cell));
+            samples.push(edge.sample(cell, 1.0));
             for (corner, at) in quad.iter_mut().zip(edge.around()?) {
                 if at == cell {
                     *corner = index;
@@ -197,19 +211,23 @@ fn cells(set: &Hermite) -> Result<Cells, SdfError> {
         vertices.push(at(u));
     }
     let groups = edges.iter().map(|e| e.crossing.group).collect();
-    Ok(Cells { vertices, mass, quads, groups })
+    Ok(Cells { vertices, mass, quads, groups, sizes: Vec::new() })
 }
 
-/// The crossed edges of `set`, by leaf, axis and place; more than a `u32` numbers refused.
-fn crossed(set: &Hermite) -> Result<Vec<Crossed>, SdfError> {
-    let t = set.topology();
-    u32::try_from(set.crossings().len()).map_err(|_| SdfError::MeshTooLarge)?;
-    let mut out = Vec::with_capacity(set.crossings().len());
+/// The crossed edges of a set's topology, signs and crossings, by leaf, axis and place; more
+/// than a `u32` numbers refused.
+fn crossed(
+    t: &Topology,
+    signs: &Field<u8>,
+    crossings: &Crossings,
+) -> Result<Vec<Crossed>, SdfError> {
+    u32::try_from(crossings.len()).map_err(|_| SdfError::MeshTooLarge)?;
+    let mut out = Vec::with_capacity(crossings.len());
     for n in t.leaf_numbers() {
-        let signs = set.signs().leaf(t, n)?;
+        let signs = signs.leaf(t, n)?;
         for (a, axis) in Axis::ALL.into_iter().zip(0..) {
             for (i, v) in t.leaf_voxels(n)?.enumerate() {
-                let Some(crossing) = set.crossings().get(n, a, i) else { continue };
+                let Some(crossing) = crossings.get(n, a, i) else { continue };
                 out.push(Crossed { v, axis, inside: signs.get(i) == Some(&1), crossing });
             }
         }

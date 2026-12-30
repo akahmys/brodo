@@ -4,8 +4,11 @@
 //! Each quad is split on the diagonal whose two triangles' unit normals agree better, a
 //! split with a triangle of no area scoring least. Up to `MAX_PASSES` passes then find the
 //! triangles with no area and the pairs that cross, by binning the triangles' boxes in cubes
-//! of two voxels and testing each pair once, in the lowest cube both boxes share; each
-//! vertex of one is moved halfway to its cell's mass point, and onto it in the last pass.
+//! of two voxels and testing each pair once, in the lowest cube both boxes share. On levels
+//! the cubes are two voxels of a triangle's own level wide, a pair of two levels tested in
+//! the coarser's, so that a fine region does not crowd a coarse cube; which pairs are found
+//! does not depend on the cubes. Each vertex of one is moved halfway to its cell's mass
+//! point, and onto it in the last pass.
 //! The passes are bounded and leave the mesh as it stands, crossings left or not, as §8.5
 //! promises (CODING.md Rule 16's exception).
 
@@ -27,20 +30,35 @@ const DET_EPS: f64 = 1e-15;
 
 /// The cubes the triangles' boxes are binned in, per voxel: cubes of two voxels.
 const CUBES_PER_VOXEL: f64 = 0.5;
+/// The most levels down the cubes are halved with the voxels: beyond them `INTERSECT_EPS`,
+/// not the triangles, would come to fill the cubes.
+const MAX_HALVINGS: u32 = 20;
 
 /// A triangle's edges, as its corners' indices.
 const EDGES: [(usize, usize); 3] = [(0, 1), (1, 2), (2, 0)];
 
 /// The mesh of the cells' `vertices` and `quads`, each quad split on its better diagonal and
 /// each vertex of a triangle with no area or of two that cross moved towards its cell's
-/// `mass` point; each quad's two triangles together, in the quads' order.
-pub(crate) fn repaired(mut vertices: Vec<[f64; 3]>, mass: &[[f64; 3]], quads: &[[u32; 4]]) -> Mesh {
+/// `mass` point; each quad's two triangles together, in the quads' order. A quad whose last
+/// two corners are one is a triangle, and gives one. `sizes` are the quads' cells' levels, the
+/// coarsest of each, its voxels halved so many times; empty, all are on level 0.
+pub(crate) fn repaired(
+    mut vertices: Vec<[f64; 3]>,
+    mass: &[[f64; 3]],
+    quads: &[[u32; 4]],
+    sizes: &[u32],
+) -> Mesh {
+    let sizes: Vec<u32> = quads
+        .iter()
+        .zip(sizes)
+        .flat_map(|(q, &s)| std::iter::repeat_n(s.min(MAX_HALVINGS), triangles_of(q)))
+        .collect();
     let mut bad = vec![false; vertices.len()];
     for pass in 0..MAX_PASSES {
         let triangles = quads_to_tris(&vertices, quads);
         let mesh = Mesh::new(vertices, triangles);
         bad.fill(false);
-        if !mark_defects(&mesh, &mut bad) {
+        if !mark_defects(&mesh, &sizes, &mut bad) {
             return mesh;
         }
         vertices = mesh.vertices;
@@ -51,10 +69,18 @@ pub(crate) fn repaired(mut vertices: Vec<[f64; 3]>, mass: &[[f64; 3]], quads: &[
 }
 
 /// The mesh of the cells' `vertices`, none moved, and `quads`, each split on the diagonal
-/// from its first corner; each quad's two triangles together, in the quads' order.
+/// from its first corner; each quad's two triangles together, in the quads' order, or its one
+/// where its last two corners are one.
 pub(crate) fn unrepaired(vertices: Vec<[f64; 3]>, quads: &[[u32; 4]]) -> Mesh {
-    let split = |&[a, b, c, d]: &[u32; 4]| [[a, b, c], [a, c, d]];
+    let split =
+        |&[a, b, c, d]: &[u32; 4]| std::iter::once([a, b, c]).chain((c != d).then_some([a, c, d]));
     Mesh::new(vertices, quads.iter().flat_map(split).collect())
+}
+
+/// How many triangles a quad gives: one where its last two corners are one.
+pub(crate) fn triangles_of(quad: &[u32; 4]) -> usize {
+    let [_, _, c, d] = quad;
+    if c == d { 1 } else { 2 }
 }
 
 /// Moves every vertex marked in `bad` halfway toward `mass`, or straight to `mass` if `snap`.
@@ -70,6 +96,10 @@ fn relax_marked(vertices: &mut [[f64; 3]], mass: &[[f64; 3]], bad: &[bool], snap
 fn quads_to_tris(verts: &[[f64; 3]], quads: &[[u32; 4]]) -> Vec<[u32; 3]> {
     let mut tris = Vec::with_capacity(quads.len().saturating_mul(2));
     for &[q0, q1, q2, q3] in quads {
+        if q2 == q3 {
+            tris.push([q0, q1, q2]);
+            continue;
+        }
         let sa = split_score(verts, [q0, q1, q2], [q0, q2, q3]);
         let sb = split_score(verts, [q0, q1, q3], [q1, q2, q3]);
         if sb > sa {
@@ -108,26 +138,63 @@ struct BoxEntry {
 }
 
 /// Marks every vertex belonging to a degenerate or self-intersecting triangle in `bad`.
-/// Returns `true` if at least one defect was found.
-fn mark_defects(mesh: &Mesh, bad: &mut [bool]) -> bool {
-    let mut boxes = Vec::with_capacity(mesh.triangles.len());
-    let mut entries: Vec<([i32; 3], usize)> = Vec::with_capacity(mesh.triangles.len() * 2);
+/// Returns `true` if at least one defect was found. `sizes` are the triangles' levels, all 0
+/// when empty.
+fn mark_defects(mesh: &Mesh, sizes: &[u32], bad: &mut [bool]) -> bool {
     let mut found = false;
-    for (ti, &tri) in mesh.triangles.iter().enumerate() {
+    for &tri in &mesh.triangles {
         if 0.5 * length(tri_normal(&mesh.vertices, tri)) < DEGEN_AREA {
             mark_tri(bad, tri);
             found = true;
         }
-        let (b, c_hi) = tri_box(&mesh.vertices, tri);
-        push_cells(&mut entries, b.c_lo, c_hi, ti);
+    }
+    let mut levels = sizes.to_vec();
+    levels.sort_unstable();
+    levels.dedup();
+    if levels.is_empty() {
+        levels.push(0);
+    }
+    for size in levels {
+        found |= mark_crossing(mesh, sizes, size, bad);
+    }
+    found
+}
+
+/// Marks the vertices of each two triangles that cross, one of level `size` and the other of
+/// it or finer, by cubes of two of that level's voxels.
+fn mark_crossing(mesh: &Mesh, sizes: &[u32], size: u32, bad: &mut [bool]) -> bool {
+    let cubes = (0..size).fold(CUBES_PER_VOXEL, |c, _| 2.0 * c);
+    let of = |ti: usize| sizes.get(ti).copied().unwrap_or(0);
+    let mut boxes = Vec::with_capacity(mesh.triangles.len());
+    let mut entries: Vec<([i32; 3], usize)> = Vec::with_capacity(mesh.triangles.len() * 2);
+    let mut finer = Vec::new();
+    for (ti, &tri) in mesh.triangles.iter().enumerate() {
+        let (b, c_hi) = tri_box(&mesh.vertices, tri, cubes);
+        if of(ti) == size {
+            push_cells(&mut entries, b.c_lo, c_hi, ti);
+        } else if of(ti) > size {
+            push_cells(&mut finer, b.c_lo, c_hi, ti);
+        }
         boxes.push(b);
     }
     entries.sort_unstable();
-    scan_sorted_cells(mesh, &boxes, &entries, bad) || found
+    if !finer.is_empty() {
+        // Only where a triangle of this level lies too.
+        let held = |cell: [i32; 3]| entries.binary_search_by(|e| e.0.cmp(&cell)).is_ok();
+        finer.retain(|&(cell, _)| held(cell));
+        entries.append(&mut finer);
+        entries.sort_unstable();
+    }
+    let mut found = false;
+    for bucket in entries.chunk_by(|a, b| a.0 == b.0) {
+        let mine = |ti| of(ti) == size;
+        found |= scan_bucket(mesh, &boxes, bucket, &mine, bad);
+    }
+    found
 }
 
-/// Computes `tri`'s padded AABB and spatial-grid min/max cells.
-fn tri_box(verts: &[[f64; 3]], tri: [u32; 3]) -> (BoxEntry, [i32; 3]) {
+/// Computes `tri`'s padded AABB and spatial-grid min/max cells, `cubes` of them a voxel.
+fn tri_box(verts: &[[f64; 3]], tri: [u32; 3], cubes: f64) -> (BoxEntry, [i32; 3]) {
     let (a, b, c) = (verts[tri[0] as usize], verts[tri[1] as usize], verts[tri[2] as usize]);
     let lo = [
         a[0].min(b[0]).min(c[0]) - INTERSECT_EPS,
@@ -139,8 +206,8 @@ fn tri_box(verts: &[[f64; 3]], tri: [u32; 3]) -> (BoxEntry, [i32; 3]) {
         a[1].max(b[1]).max(c[1]) + INTERSECT_EPS,
         a[2].max(b[2]).max(c[2]) + INTERSECT_EPS,
     ];
-    let c_lo = lo.map(|x| cell_coord(x * CUBES_PER_VOXEL));
-    let c_hi = hi.map(|x| cell_coord(x * CUBES_PER_VOXEL));
+    let c_lo = lo.map(|x| cell_coord(x * cubes));
+    let c_hi = hi.map(|x| cell_coord(x * cubes));
     (BoxEntry { lo, hi, c_lo }, c_hi)
 }
 
@@ -153,7 +220,8 @@ fn cell_coord(x: f64) -> i32 {
 /// Appends `(cell, ti)` for every cell in `[c_lo, c_hi]`.
 fn push_cells(entries: &mut Vec<([i32; 3], usize)>, c_lo: [i32; 3], c_hi: [i32; 3], ti: usize) {
     // A triangle joins vertices of cells about one edge, each within its cell or at its
-    // mass point: its box spans at most two voxels and its padding, three cubes.
+    // mass point: its box spans at most two voxels of its coarsest cell's level and its
+    // padding, three cubes.
     debug_assert!(
         (0..3).all(|a| i64::from(c_hi[a]) - i64::from(c_lo[a]) <= 2),
         "a triangle spans at most three cubes"
@@ -167,38 +235,21 @@ fn push_cells(entries: &mut Vec<([i32; 3], usize)>, c_lo: [i32; 3], c_hi: [i32; 
     }
 }
 
-/// Scans contiguous cell buckets in `entries`, testing each overlapping pair at its canonical cell.
-fn scan_sorted_cells(
-    mesh: &Mesh,
-    boxes: &[BoxEntry],
-    entries: &[([i32; 3], usize)],
-    bad: &mut [bool],
-) -> bool {
-    let mut found = false;
-    for bucket in entries.chunk_by(|a, b| a.0 == b.0) {
-        if let Some(&(cell, _)) = bucket.first()
-            && scan_bucket(mesh, boxes, cell, bucket, bad)
-        {
-            found = true;
-        }
-    }
-    found
-}
-
-/// Tests all triangle pairs in `bucket` whose canonical overlap cell equals `cell`.
+/// Tests all triangle pairs in `bucket`, one of them `mine`, whose canonical overlap cell is
+/// the bucket's.
 fn scan_bucket(
     mesh: &Mesh,
     boxes: &[BoxEntry],
-    cell: [i32; 3],
     bucket: &[([i32; 3], usize)],
+    mine: &impl Fn(usize) -> bool,
     bad: &mut [bool],
 ) -> bool {
     let mut found = false;
-    for (a, &(_, ti)) in bucket.iter().enumerate() {
-        let bi = &boxes[ti];
+    for (a, &(cell, ti)) in bucket.iter().enumerate() {
+        let (bi, own) = (&boxes[ti], mine(ti));
         for &(_, tj) in &bucket[a + 1..] {
             let bj = &boxes[tj];
-            if !is_canonical_overlap(cell, bi, bj) {
+            if !is_canonical_overlap(cell, bi, bj) || !(own || mine(tj)) {
                 continue;
             }
             if pair_intersects(mesh, mesh.triangles[ti], mesh.triangles[tj]) {

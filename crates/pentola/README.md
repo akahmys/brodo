@@ -14,7 +14,8 @@ says what each gives.
   as a `colino` conversion, as an `Sdf`, and its zero set as a mesh by surface nets
   (`surface_nets`); Booleans of two, hard, blended by a rolling ball or chamfered
   (`csg`); Hermite data's surface by Dual Contouring, its sharp edges kept
-  (`dual_contour`), repaired or, by `dual_contour_with`, not; and offsets, openings,
+  (`dual_contour`), repaired or, by `dual_contour_with`, not, and across levels of grids
+  (`dual_contour_levels`); and offsets, openings,
   closings and shells, by the distance to that surface when Hermite data is given and to
   the surface nets otherwise, or to a mesh of your own (`offset`), and the search for a
   mesh's nearest point they use (`nearest`); an SDF and its Hermite data taken through
