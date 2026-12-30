@@ -19,7 +19,8 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   (`spikes/refine/REPORT.md`): reading across levels and changing the region met their
   criteria, one tree of leaves of several sizes was set aside, and Hermite data cut to a region
   was found to need a rule of its own. The second part, a surface across levels, closes in
-  every case, and misses its criterion only where a slit under a voxel leaves the region.
+  every case, and misses its criterion only where a slit under a voxel leaves the region. The
+  third, what levels are worth, met its criterion for a flow, and for shapes from h/4 on.
 - **Unresolved**: GitHub gave no macOS runner to four of P17's pushes, `4f4cace`, `ae9af2d`,
   `54e411d` and `91da865`; the tests passed there on later commits holding their changes.
   And pentola's benchmark `erode` lies in one of two states about 15 % apart, what puts it
@@ -67,7 +68,7 @@ implementation (PLANNING.md §2).
 
 | # | Question |
 | :--- | :--- |
-| B-035 | How is a finer grid laid where a coarse one is not enough, flow fields the main use, SDFs and Hermite data the check that the way is general? `spikes/refine/` measured levels of grids: what lies across a level's edge, a change of region, what a set of levels holds, and a surface across levels. Still to measure: where signs stop holding, the gain for its cost, reads over three or more levels, and a region converted alone. Whether it is within ARCHITECTURE.md §1 is the owner's (§4) |
+| B-035 | How is a finer grid laid where a coarse one is not enough, flow fields the main use, SDFs and Hermite data the check that the way is general? `spikes/refine/` measured levels of grids: what lies across a level's edge, a change of region, what a set of levels holds, a surface across levels, and the gain for its cost. Still to measure: where signs stop holding, reads over three or more levels, and a region converted alone. Whether it is within ARCHITECTURE.md §1 is the owner's (§4) |
 
 Questions decided "not now", each revisited only when what it names happens:
 

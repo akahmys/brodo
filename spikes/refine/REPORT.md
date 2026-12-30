@@ -1,7 +1,7 @@
 # Spike: local refinement by levels of grids
 
 Measured on 2026-12-30 with rustc 1.98.1 on an Apple M5 of 32 GB, against the crates at
-`3b8c6ea`. Reproduce from the repository's root, at rest, in about ten minutes:
+`3b8c6ea`. Reproduce from the repository's root, at rest, in about fifteen minutes:
 
 ```bash
 spikes/refine/run.sh out/spike/refine > out/spike/refine.txt
@@ -10,10 +10,12 @@ spikes/refine/run.sh out/spike/refine > out/spike/refine.txt
 What does not depend on load runs first, at the same time. The times follow alone, on four
 threads, one a performance core: each item once a round, in turn, from evicted caches, the
 fastest of 25 rounds, in two processes one after the other. The two agreed within 5.7 % on
-every item. The spike has two parts so far: gates A and B, question 2 and a count of way D;
-then question 1, a surface across levels, run the same day once the first was judged. With it
-all that does not depend on load was run again and came out the same; the times were not. The
-other questions are listed at the end.
+every item. The spike has three parts so far, all run the same day: gates A and B, question 2
+and a count of way D; then question 1, a surface across levels; then question 4, what levels
+are worth. With question 1 all of the first part that does not depend on load was run again and
+came out the same; its times were not. Question 4's times have rounds and processes of their
+own, 15 rounds for the flow and 5 for the shapes, the two processes within 10 % on every item.
+The other questions are listed at the end.
 
 ## Question
 
@@ -38,6 +40,10 @@ The owner approved these criteria on 2026-12-30, before the run:
   finest side is no farther off than the finest grid everywhere, the rest and the level's
   edge no farther than the coarse grid everywhere. Failing it narrows which shapes are
   served, and does not reject way A.
+- **Question 4**, what levels are worth: with the refined part as accurate as the finest grid
+  everywhere, and at most 1/8 of the domain or the surface refined, at most 1/3 of its leaves
+  and of its bytes. Times, and way F, today's one grid with tiles for the rest, are compared
+  without a criterion.
 - **Way D** is only counted, and set aside if a flow example takes over 1.5 times A's leaves.
 
 ## Method
@@ -222,6 +228,60 @@ input just inside it over the finest side's criterion.
 So h may lie beside h/4 without a gap, but steps of one level make a better mesh on the turned
 box. Today's rule, that a set may jump and a user can ask whether it does, still serves.
 
+## Results: question 4, met for the flow, and for shapes from h/4 on
+
+**The flow** is a diffusion whose exact answer is known: a broad Gaussian, and a narrow one on
+its slope, in a domain of 8³ coarse leaves. A box round the narrow one is refined. All grids
+of one finest level take the same steps. Way F keeps the box as leaves of the finest grid and
+the rest as tiles of 8³ voxels, one value each, which today's API holds.
+
+Everything over the finest grid everywhere, the levels with the sloped flux, times of the
+first process:
+
+| Finest, region | leaves | bytes | error in the box | a step, gate A's kernel | a step, quick |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| h/2, 1/64 | 0.141 | 0.146 | 1.000 | 0.497 | 0.243 |
+| h/2, 1/8 | 0.250 | 0.260 | 1.000 | 1.480 | 0.430 |
+| h/4, 1/64 | 0.038 | 0.040 | 1.000 | 0.261 | 0.076 |
+| h/4, 1/8 | 0.171 | 0.177 | 1.000 | 0.964 | 0.274 |
+| h/8, 1/64 | 0.022 | 0.023 | 1.000 | 0.130 | 0.037 |
+| h/8, 1/8 | 0.153 | 0.157 | 1.000 | 0.556 | 0.210 |
+
+- **The criterion is met** in all six. Past 1/8 it stops holding: at 1/4 of the domain the
+  leaves are 0.375 at h/2 and 0.298 at h/8, at half of it 0.625 and 0.582.
+- **Gate A's kernel hid the gain in time.** `quick` updates an interface leaf by the plain
+  kernel and then puts right the faces between levels alone. It gives the same values within
+  1e-12, asserted on every set to h/4, and with 1/8 refined it turns a step slower than the
+  finest grid's into one of 0.430 of it. At half the domain it is still 0.821 at h/2.
+- **Outside the box the levels do worse than the coarse grid everywhere**, by up to 8.714
+  times with the sloped flux, at the levels' edge. With 1/64 refined that error is 5.32e-4 at
+  h/4 and 5.20e-4 at h/8, above the 3.14e-4 and 7.94e-5 in the box: finer levels do not mend
+  it, a wider region does, 5.16e-5 and 3.77e-5 with 1/8. The coarse grid everywhere has
+  3.82e-3 in the box.
+- **The flux matters more than the level**: with the constant one and 1/64 refined the error in
+  the box is 6.963 to 33.028 times the finest grid's. Which flux to use is the solver's.
+- **Way F** takes less time, 0.154 of the finest's at h/8 with 1/8 refined, and at h/8 with 1/64
+  more bytes than the levels, 0.055 against 0.023, for its tiles. Its error in the box is 1.296
+  to 4.224 times the finest grid's with 1/8 refined, and 36.073 to 231.736 with 1/64, worse
+  than no refinement at all. It serves where the rest is uniform.
+
+**The shapes** are Hermite data round a whole surface, refined in a slab; question 1 measured
+how near they lie. The slab holds 0.1320 of the torus's surface, a little over the criterion's
+1/8, and 0.0663 of the rod's.
+
+| Finest | torus, leaves | bytes | sliver rod, leaves | bytes |
+| :--- | ---: | ---: | ---: | ---: |
+| h/2 | **0.452** | **0.546** | **0.465** | **0.684** |
+| h/4 | 0.266 | 0.310 | 0.193 | 0.298 |
+| h/8 | 0.202 | 0.227 | 0.129 | 0.143 |
+
+- **At h/2 the criterion fails**, and could be met by a very small region only: a surface's
+  coarse leaves, all kept, are already 200 of the finest's 704 on the torus.
+- **From mesh to surface the levels are slower**, 1.155 to 1.303 times the finest grid's time,
+  since colino converts no region alone and every level is converted whole, then cut. The
+  contouring alone takes 0.231 to 0.366 of it. For shapes the time saved waits on question 6;
+  the levels of the rod were timed at h/2 only.
+
 ## Conclusion
 
 Way A meets gates A and B through today's public API, and nothing measured asks for a change
@@ -229,10 +289,15 @@ to the tree, the topology or the cache profile. What it lacks is the relation be
 the marks, their check, the faces between levels, and a change of every level at once. For
 Hermite data a rule is also needed for a set cut to a region, with the leaves past its upper
 sides; with them a surface across levels closes, whatever the step between levels, and is as
-near as its levels allow but where a slit under a voxel leaves the region. What the API is, and whether it is within ARCHITECTURE.md §1, are the owner's.
+near as its levels allow but where a slit under a voxel leaves the region.
 
-Not measured: where signs stop holding (question 3), the
-gain in accuracy for its cost (question 4), reading by voxel over three or more levels
+For a flow, levels give the finest grid's accuracy where refined for a fraction of its leaves,
+bytes and time, as long as the region is a small part of the domain, wide enough round what it
+follows, and the solver's flux between levels is better than constant. For shapes they save
+leaves and bytes from h/4 on, and no time until a region can be converted alone. What the API
+is, and whether it is within ARCHITECTURE.md §1, are the owner's.
+
+Not measured: where signs stop holding (question 3), reading by voxel over three or more levels
 (question 5), converting a region alone (question 6), several fields, time steps differing by
-level, an interface kernel written for speed, and what extracting a surface across levels
-costs.
+level, a region that follows a moving feature against the finest grid, and a flux between
+levels of second order.

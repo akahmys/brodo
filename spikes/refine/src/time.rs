@@ -10,14 +10,14 @@ use std::hint::black_box;
 use std::time::Instant;
 
 const ROUNDS: usize = 25;
-type Item<'a> = (String, usize, Box<dyn FnMut() -> f64 + 'a>);
+pub type Item<'a> = (String, usize, Box<dyn FnMut() -> f64 + 'a>);
 
-fn timed(f: impl FnOnce()) -> f64 { let s = Instant::now(); f(); s.elapsed().as_secs_f64() }
+pub fn timed(f: impl FnOnce()) -> f64 { let s = Instant::now(); f(); s.elapsed().as_secs_f64() }
 /// Prints each item's fastest time and the count it is over.
-fn bench(items: &mut [Item<'_>]) {
+pub fn bench(items: &mut [Item<'_>], rounds: usize) {
     let mut buffer = vec![0u8; 256 << 20];
     let mut best = vec![f64::MAX; items.len()];
-    for r in 0..ROUNDS { for k in 0..items.len() {
+    for r in 0..rounds { for k in 0..items.len() {
         let j = (r + k) % items.len();
         for b in buffer.iter_mut().step_by(64) { *b = b.wrapping_add(1); }
         black_box(&buffer);
@@ -87,11 +87,11 @@ pub fn run() {
             (name("set read back"), leaves, Box::new(|| timed(|| { black_box(brodo::cache::from_bytes(&bytes).unwrap()); }))),
             (name("set checked"), leaves, Box::new(|| timed(|| check(&stored).unwrap()))),
         ];
-        bench(&mut items);
+        bench(&mut items, ROUNDS);
     }
 }
 
-fn load(path: &str) -> (Vec<String>, BTreeMap<String, (f64, f64)>) {
+pub fn load(path: &str) -> (Vec<String>, BTreeMap<String, (f64, f64)>) {
     let (mut notes, mut m) = (vec![], BTreeMap::new());
     for l in std::fs::read_to_string(path).unwrap().lines() {
         if l.starts_with('#') { notes.push(l.to_owned()); continue; }
@@ -100,19 +100,23 @@ fn load(path: &str) -> (Vec<String>, BTreeMap<String, (f64, f64)>) {
     }
     (notes, m)
 }
-/// Both processes' times, the most they disagree by, and the ratios the criteria are on.
-pub fn judge(a: &str, b: &str) {
-    let ((notes, a), (_, b)) = (load(a), load(b));
-    for n in notes { println!("{n}"); }
+/// Both processes' times of every item.
+pub fn table(a: &BTreeMap<String, (f64, f64)>, b: &BTreeMap<String, (f64, f64)>) {
     println!("item\tover\tfirst ms\tsecond ms\tapart\tµs each");
     let mut fits = true;
-    for (k, (n, x)) in &a {
+    for (k, (n, x)) in a {
         let y = b[k].1;
         let apart = (x - y).abs() / x.min(y);
         fits &= apart <= 0.10;
         println!("{k}\t{n}\t{:.3}\t{:.3}\t{:.1} %\t{:.3}", x * 1e3, y * 1e3, apart * 100.0, x.min(y) * 1e6 / n);
     }
     println!("every item within 10 %\t{}", if fits { "yes" } else { "NO: refused" });
+}
+/// Both processes' times, the most they disagree by, and the ratios the criteria are on.
+pub fn judge(a: &str, b: &str) {
+    let ((notes, a), (_, b)) = (load(a), load(b));
+    for n in notes { println!("{n}"); }
+    table(&a, &b);
     for n in ["10", "20"] {
         let r = |m: &BTreeMap<String, (f64, f64)>, k: &str| m[&format!("{n} {k}")];
         let both = |f: &dyn Fn(&BTreeMap<String, (f64, f64)>) -> f64| format!("{:.3} / {:.3}", f(&a), f(&b));

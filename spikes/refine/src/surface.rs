@@ -20,10 +20,10 @@ use std::collections::BTreeMap;
 
 type P = [f64; 3];
 type Cell = (usize, V);
-type Region = dyn Fn(usize, P) -> bool + Sync;
+pub type Region = dyn Fn(usize, P) -> bool + Sync;
 
 /// Levels of Hermite data, and which octants of each are refined, by an octant's centre.
-struct Data<'a> { held: Vec<(Topology, Field<u8>, Crossings)>, refined: &'a Region }
+pub struct Data<'a> { pub held: Vec<(Topology, Field<u8>, Crossings)>, refined: &'a Region }
 
 impl Data<'_> {
     /// Whether voxel `c` of level `l` is refined.
@@ -43,7 +43,7 @@ impl Data<'_> {
 }
 /// The data of `full`, one set a level, cut to the region; `upper` keeps the leaves past its
 /// upper sides.
-fn data<'a>(full: &[Hermite], refined: &'a Region, upper: bool) -> Data<'a> {
+pub fn data<'a>(full: &[Hermite], refined: &'a Region, upper: bool) -> Data<'a> {
     let mut d = Data { held: full.iter().map(|s| (s.topology().clone(), s.signs().clone(), s.crossings().clone())).collect(), refined };
     let cuts: Vec<_> = (1..full.len()).map(|l| {
         let t = full[l].topology();
@@ -58,12 +58,12 @@ fn data<'a>(full: &[Hermite], refined: &'a Region, upper: bool) -> Data<'a> {
 /// Which crossings place a coarse cell's vertex beside finer cells: all those of the edges in
 /// use on its faces, or those of its own twelve edges where it has any.
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum Place { InUse, Own }
+pub enum Place { InUse, Own }
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum Defect { None, CoarseKept, NoVertex }
+pub enum Defect { None, CoarseKept, NoVertex }
 
 struct Edge { l: usize, v: V, a: usize, inside: bool, x: Crossing }
-struct Made { mesh: Mesh, fixed: Mesh, cells: Vec<Cell>, polygons: Vec<[u32; 4]>, seam: Vec<bool>, lone: Vec<bool>, kinds: [usize; 5], bare: usize, step: usize }
+pub struct Made { mesh: Mesh, fixed: Mesh, cells: Vec<Cell>, polygons: Vec<[u32; 4]>, seam: Vec<bool>, lone: Vec<bool>, kinds: [usize; 5], bare: usize, step: usize }
 
 /// The four cells round an edge, as pentola orders them.
 fn around(v: V, a: usize, inside: bool) -> [V; 4] {
@@ -74,7 +74,7 @@ fn around(v: V, a: usize, inside: bool) -> [V; 4] {
     q
 }
 
-fn contour(d: &Data, how: Place, defect: Defect) -> Made {
+pub fn contour(d: &Data, how: Place, defect: Defect) -> Made {
     let mut edges = vec![];
     let mut kinds = [0; 5];
     let mut step = 0;

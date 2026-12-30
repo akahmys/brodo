@@ -268,3 +268,86 @@ pub fn digest<R: Real>(lv: &Levels, f: &[Field<R>]) -> u64 {
     }
     h
 }
+
+/// `step` with an interface leaf updated by the plain kernel and then put right on the faces
+/// between levels alone, an octant's side of 16 at a time. The same but for rounding.
+pub fn quick<R: Real>(lv: &Levels, now: &[Field<R>], next: &mut [Field<R>], lam: f64, flux: Flux) {
+    assert!(!lv.walls, "the domain's edge as the plain kernel has it");
+    let last = lv.t.len() - 1;
+    for l in 0..=last {
+        let here = lam / 4f64.powi((last - l) as i32);
+        let (same, to_fine, to_coarse) = (R::of(here), R::of(here / 3.0), R::of(here / 1.5));
+        let (t, f, rel) = (&lv.t[l], &now[l], &lv.rel[l]);
+        let fine = now.get(l + 1).map(|f| f.leaves(&lv.t[l + 1]).unwrap());
+        let coarse = if l > 0 { Some(now[l - 1].leaves(&lv.t[l - 1]).unwrap()) } else { None };
+        par_update(t, &mut next[l], |n, out| -> Result<(), FieldError> {
+            let k = n.get() as usize;
+            match rel.class[k] { Class::Covered => return Ok(()), Class::Plain => return plain(t, f, n, same, out), Class::Interface => {} }
+            let mut g = [f.background(); GATHER_VOXELS];
+            gather(t, f, n, &mut g)?;
+            let six = R::from(6.0);
+            for (i, u) in out.iter_mut().enumerate() {
+                let c = (i % 8 + 1) + 10 * (i / 8 % 8 + 1) + 100 * (i / 64 + 1);
+                *u = g[c] + same * (g[c - 1] + g[c + 1] + g[c - 10] + g[c + 10] + g[c - 100] + g[c + 100] - six * g[c]);
+            }
+            let sides = &rel.sides[rel.row[k] as usize];
+            let o = t.leaf_origin(n).unwrap();
+            let quarter = [R::from(-0.25), R::from(0.25)];
+            let half = R::from(0.5);
+            let mut above = if l > 0 { Some(brodo::accessor::ValueAccessor::new(&lv.t[l - 1], &now[l - 1])?) } else { None };
+            for e in (0..8usize).filter(|e| rel.refined[k] >> e & 1 == 0) { for d in 0..6 {
+                let (a, up) = (d / 2, d % 2);
+                let across = e ^ (1 << a);
+                let leaves = if (e >> a) & 1 == up {
+                    match sides[d] {
+                        Side::Same(m) if rel.refined[m as usize] >> across & 1 == 1 => Some(rel.child[m as usize][across]),
+                        Side::Coarse(_) => None,
+                        _ => continue,
+                    }
+                } else if rel.refined[k] >> across & 1 == 1 { Some(rel.child[k][across]) } else { continue };
+                let (b, c) = ((a + 1) % 3, (a + 2) % 3);
+                for j in 0..16 {
+                    let mut p: [usize; 3] = std::array::from_fn(|x| 4 * (e >> x & 1));
+                    p[a] += 3 * up;
+                    p[b] += j % 4;
+                    p[c] += j / 4;
+                    let i = p[0] + 8 * p[1] + 64 * p[2];
+                    let s = (p[0] + 1) + 10 * (p[1] + 1) + 100 * (p[2] + 1);
+                    let u = g[s];
+                    let past = if up == 0 { g[s - STRIDE[a]] } else { g[s + STRIDE[a]] };
+                    let right = if let Some(m) = leaves {
+                        let v = &fine.unwrap()[m as usize];
+                        let q = p.map(|x| x as i32);
+                        // The slopes' parts cancel in the sum of the four.
+                        let sum = four({ let mut q = q; q[a] = (q[a] + if up == 0 { 7 } else { 1 }) % 8; q }, d, false).iter().fold(R::from(0.0), |x, &q| x + (v[q] - u));
+                        to_fine * sum
+                    } else {
+                        let Side::Coarse(m) = sides[d] else { unreachable!() };
+                        let mut w = add(o, p.map(|x| x as i32));
+                        let odd = [b, c].map(|x| w[x].rem_euclid(2) as usize);
+                        w[a] += if up == 0 { -1 } else { 1 };
+                        let w = w.map(|x| x.div_euclid(2));
+                        let r = w.map(|x| x.rem_euclid(8) as usize);
+                        let (v, at) = (&coarse.unwrap()[m as usize], r[0] + 8 * r[1] + 64 * r[2]);
+                        let mut x = v[at];
+                        if flux == Flux::Sloped {
+                            for (axis, odd) in [b, c].into_iter().zip(odd) {
+                                let slope = if (1..7).contains(&r[axis]) { v[at + [1, 8, 64][axis]] - v[at - [1, 8, 64][axis]] } else {
+                                    let mut s = [0; 3];
+                                    s[axis] = 1;
+                                    let acc = above.as_mut().unwrap();
+                                    acc.get(add(w, s)) - acc.get(add(w, s.map(|x: i32| -x)))
+                                };
+                                x = x + slope * half * quarter[odd];
+                            }
+                        }
+                        to_coarse * (x - u)
+                    };
+                    out[i] = out[i] + (right - same * (past - u));
+                }
+            }}
+            Ok(())
+        }).unwrap();
+    }
+    restrict(lv, next);
+}

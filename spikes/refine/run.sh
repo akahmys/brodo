@@ -7,7 +7,7 @@ S=spikes/refine; O=$1; mkdir -p "$O"
 cargo build --release -q --manifest-path $S/Cargo.toml
 B=$S/target/release/refine-spike
 pids=()
-for m in faces sums errors region file shape count; do "$B" $m > "$O/$m.tsv" & pids+=($!); done
+for m in faces sums errors region file shape count worth worthshape; do "$B" $m > "$O/$m.tsv" & pids+=($!); done
 for p in "${pids[@]}"; do wait "$p"; done
 "$B" surface > "$O/surface.tsv"  # on every core
 # At rest: no other process above half a core, three times running.
@@ -22,4 +22,7 @@ RAYON_NUM_THREADS=$(sysctl -n hw.perflevel0.logicalcpu); export RAYON_NUM_THREAD
 "$B" time > "$O/time1.tsv"
 "$B" time > "$O/time2.tsv"
 "$B" judge "$O/time1.tsv" "$O/time2.tsv" > "$O/time.tsv"
-for m in faces sums errors region file shape count time surface; do echo "== $m"; cat "$O/$m.tsv"; done
+"$B" worthtime > "$O/worthtime1.tsv"
+"$B" worthtime > "$O/worthtime2.tsv"
+"$B" worthjudge "$O/worthtime1.tsv" "$O/worthtime2.tsv" > "$O/worthtime.tsv"
+for m in faces sums errors region file shape count time surface worth worthshape worthtime; do echo "== $m"; cat "$O/$m.tsv"; done
