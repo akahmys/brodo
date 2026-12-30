@@ -205,4 +205,9 @@ pub enum Rule {
     UnnamedGroup,
     /// Signs that differ across an edge whose owner is not a leaf point.
     Owner,
+    /// Signs of two levels that differ at a point both have (ADR-0068).
+    Shared,
+    /// A leaf refined itself that lies past the octants the level above has refined
+    /// (ADR-0068).
+    Refined,
 }

@@ -194,6 +194,17 @@ pub enum HermiteError {
     /// written with it would be taken for an SDF.
     #[error("the metadata states the SDF convention, which a Hermite set does not keep")]
     ClaimsSdf,
+    /// The levels a set lies on were refused, or have not the level asked for.
+    #[error(transparent)]
+    Levels(#[from] LevelsError),
+    /// A level's part of a set on levels was refused, a point named in it being that level's.
+    #[error("level {level}: {source}")]
+    OnLevel {
+        /// The level.
+        level: usize,
+        /// Why.
+        source: Box<HermiteError>,
+    },
     /// A set's crossings were built out of the builder's order: leaves in number order,
     /// each once, places below 512 and ascending on each axis (`CrossingsBuilder`).
     #[error("the crossings were built with {0}")]

@@ -16,7 +16,7 @@ use brodo::archive::region_from_bytes;
 use brodo::cache::{CacheEntry, CacheFile};
 use brodo::field::Field;
 use brodo::field::Stored;
-use brodo::hermite::HermiteView;
+use brodo::hermite::{HermiteLevelsView, HermiteView};
 use brodo::levels::LevelsView;
 use brodo::meta::Bounds;
 use brodo::topology::LeafNumber;
@@ -35,6 +35,7 @@ const GOLDEN: &[&str] = &[
     "hermite_v3.bin",
     "hermite_v3_cache_v2.bin",
     "levels_v1.bin",
+    "hermite_levels_v1.bin",
     #[cfg(feature = "archive")]
     "archive_v3.bin",
     #[cfg(feature = "archive")]
@@ -218,9 +219,9 @@ fn same_cache_grid(file: &CacheFile, i: usize, lines: &[String]) {
     }
 }
 
-/// Whether a report's line is the verdict of a set of Hermite data or of levels.
+/// Whether a report's line is the verdict of a set of Hermite data, of levels, or of both.
 fn is_set(line: &str) -> bool {
-    line.starts_with("hermite ") || line.starts_with("levels ")
+    ["hermite ", "levels ", "hermite_levels "].iter().any(|kind| line.starts_with(kind))
 }
 
 /// The grids' lines in a report, each grid's after its `grid` line.
@@ -236,8 +237,14 @@ fn grids(lines: &[String]) -> Vec<(u32, Vec<String>)> {
     out
 }
 
+/// The line of a set found, with its group table.
+fn found(kind: &str, set: &str, names: &[String]) -> String {
+    let names: Vec<String> = names.iter().map(|n| hex(n.as_bytes())).collect();
+    format!("{kind} {} ok {}", hex(set.as_bytes()), names.join(" ")).trim_end().to_owned()
+}
+
 /// What the crates make of a file: accepted or not, and the verdict of each Hermite set and
-/// each set of levels, as the reader prints them.
+/// each set of levels and each Hermite set on levels, as the reader prints them.
 fn crates_read(bytes: &[u8]) -> Vec<String> {
     if bytes.starts_with(b"BRDG") {
         let copy = aligned(bytes);
@@ -265,13 +272,7 @@ fn crates_read(bytes: &[u8]) -> Vec<String> {
     sets.dedup();
     for set in sets {
         out.push(match HermiteView::find(&file, &set) {
-            Ok(v) => {
-                let names: Vec<String> =
-                    v.group_names().iter().map(|n| hex(n.as_bytes())).collect();
-                format!("hermite {} ok {}", hex(set.as_bytes()), names.join(" "))
-                    .trim_end()
-                    .to_owned()
-            }
+            Ok(v) => found("hermite", &set, v.group_names()),
             Err(_) => format!("hermite {} refused", hex(set.as_bytes())),
         });
     }
@@ -282,6 +283,14 @@ fn crates_read(bytes: &[u8]) -> Vec<String> {
         out.push(match LevelsView::find(&file, &set) {
             Ok(v) => format!("levels {name} ok {}", v.count()),
             Err(_) => format!("levels {name} refused"),
+        });
+    }
+    let mut sets = HermiteLevelsView::names(&file);
+    sets.sort();
+    for set in sets {
+        out.push(match HermiteLevelsView::find(&file, &set) {
+            Ok(v) => found("hermite_levels", &set, v.group_names()),
+            Err(_) => format!("hermite_levels {} refused", hex(set.as_bytes())),
         });
     }
     out
@@ -411,34 +420,46 @@ fn damaged_words(bytes: &[u8]) -> Vec<usize> {
     at
 }
 
+/// Holds the document's reader to the crates' verdict on each damaged copy of a golden file,
+/// and gives how many there were.
+fn damaged_alike(golden: &str) -> usize {
+    let path = data(golden);
+    let bytes = std::fs::read(&path).unwrap();
+    let mut patches = String::new();
+    let mut ours = Vec::new();
+    for at in damaged_words(&bytes) {
+        let was = u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap());
+        for value in [0, 0xFFFF_FFFF, was ^ 1, was ^ 0x8000_0000] {
+            if value == was {
+                continue;
+            }
+            let mut damaged = bytes.clone();
+            damaged[at..at + 4].copy_from_slice(&value.to_le_bytes());
+            patches.push_str(&format!("{at} {value:x}\n"));
+            ours.push((format!("{at} {value:x}"), crates_read(&damaged)));
+        }
+    }
+    let path = path.display().to_string();
+    let theirs = reports(&reader(&["--patch", &path], &patches));
+    assert_eq!(theirs.len(), ours.len(), "{golden}");
+    for ((name, lines), (patch, ours)) in theirs.iter().zip(&ours) {
+        assert_eq!(&verdict(lines), ours, "{golden} with {patch} ({name})");
+    }
+    ours.len()
+}
+
 #[test]
 fn the_document_s_reader_accepts_and_refuses_damaged_files_as_the_crates_do() {
-    let mut cases = 0;
-    for golden in GOLDEN.iter().copied() {
-        let path = data(golden);
-        let bytes = std::fs::read(&path).unwrap();
-        let mut patches = String::new();
-        let mut ours = Vec::new();
-        for at in damaged_words(&bytes) {
-            let was = u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap());
-            for value in [0, 0xFFFF_FFFF, was ^ 1, was ^ 0x8000_0000] {
-                if value == was {
-                    continue;
-                }
-                let mut damaged = bytes.clone();
-                damaged[at..at + 4].copy_from_slice(&value.to_le_bytes());
-                patches.push_str(&format!("{at} {value:x}\n"));
-                ours.push((format!("{at} {value:x}"), crates_read(&damaged)));
-            }
-        }
-        let path = path.display().to_string();
-        let theirs = reports(&reader(&["--patch", &path], &patches));
-        assert_eq!(theirs.len(), ours.len(), "{golden}");
-        for ((name, lines), (patch, ours)) in theirs.iter().zip(&ours) {
-            assert_eq!(&verdict(lines), ours, "{golden} with {patch} ({name})");
-        }
-        cases += ours.len();
-    }
+    // Four files at a time, each worker taking the next: a file's reader is a process.
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let worker = || {
+        let take = || GOLDEN.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
+        std::iter::from_fn(take).map(|golden| damaged_alike(golden)).sum::<usize>()
+    };
+    let cases: usize = std::thread::scope(|s| {
+        let workers = [(); 4].map(|()| s.spawn(worker));
+        workers.into_iter().map(|w| w.join().unwrap()).sum()
+    });
     // Every golden file damaged in more than a few places.
     assert!(cases > 1000, "{cases} damaged files");
 }

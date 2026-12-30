@@ -69,6 +69,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "hermite_levels"
+path = "fuzz_targets/hermite_levels.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "levels"
 path = "fuzz_targets/levels.rs"
 test = false

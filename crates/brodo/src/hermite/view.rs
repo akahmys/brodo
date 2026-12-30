@@ -6,10 +6,47 @@ use super::*;
 /// A set's crossings read in place from its entry of bytes, its leaves' starts worked out
 /// from their masks.
 #[derive(Debug, Clone)]
-struct ViewCrossings<'a> {
+pub(super) struct ViewCrossings<'a> {
     masks: &'a [u8],
     items: &'a [u8],
     starts: Vec<u32>,
+}
+
+impl ViewCrossings<'_> {
+    fn get(&self, n: u32, axis: usize, place: usize) -> Result<Option<Crossing>, HermiteError> {
+        sparse_crossing(self.masks, self.items, &self.starts, n, axis, place)
+    }
+
+    /// As `get`, but none for a leaf the set has not or a place past 511.
+    pub(super) fn ask(
+        &self,
+        leaf: LeafNumber,
+        axis: Axis,
+        place: usize,
+    ) -> Result<Option<Crossing>, HermiteError> {
+        if place >= LEAF_VOXELS || leaf_masks(self.masks, leaf.0).is_none() {
+            return Ok(None);
+        }
+        self.get(leaf.0, axis.index(), place)
+    }
+
+    /// The crossings copied, on `t`, the sign grid's topology thawed.
+    pub(super) fn thaw(&self, t: &Topology) -> Result<Crossings, HermiteError> {
+        let mut built = Crossings::builder(t);
+        for n in t.leaf_numbers() {
+            let mut axes: [Vec<(usize, Crossing)>; 3] = Default::default();
+            for (axis, held) in axes.iter_mut().enumerate() {
+                for place in 0..LEAF_VOXELS {
+                    if let Some(x) = self.get(n.get(), axis, place)? {
+                        held.push((place, x));
+                    }
+                }
+            }
+            let [x, y, z] = &axes;
+            built.leaf(n, [x, y, z])?;
+        }
+        built.build()
+    }
 }
 
 /// A set read in place from a cache file, checked whole when found.
@@ -20,10 +57,21 @@ pub struct HermiteView<'a> {
     group_names: Vec<String>,
 }
 
-/// A set read from a file.
-struct Viewed<'a, 'b> {
-    set: &'b HermiteView<'a>,
+/// A set read from a file, or one level's part of one.
+pub(super) struct Viewed<'a, 'b> {
+    signs: &'b GridView<'a, u8>,
+    crossings: &'b ViewCrossings<'a>,
     regions: crate::view::ViewRegions<u8>,
+}
+
+impl<'a, 'b> Viewed<'a, 'b> {
+    /// The parts as the check reads them, every node of the sign grid walked.
+    pub(super) fn new(
+        signs: &'b GridView<'a, u8>,
+        crossings: &'b ViewCrossings<'a>,
+    ) -> Result<Viewed<'a, 'b>, HermiteError> {
+        Ok(Viewed { signs, crossings, regions: signs.regions()? })
+    }
 }
 
 impl Source for Viewed<'_, '_> {
@@ -35,20 +83,23 @@ impl Source for Viewed<'_, '_> {
         Ok(Cow::Borrowed(self.regions.tiles()))
     }
 
-    fn is_leaf(&self, v: Coord) -> Result<bool, HermiteError> {
-        Ok(matches!(self.set.signs.locate(v)?, ViewLocation::Leaf(_)))
+    fn leaf_at(&self, v: Coord) -> Result<Option<u32>, HermiteError> {
+        Ok(match self.signs.locate(v)? {
+            ViewLocation::Leaf(n) => Some(n.get()),
+            ViewLocation::Tile(..) | ViewLocation::Background => None,
+        })
     }
 
     fn holds_node(&self, level: TileLevel, v: Coord) -> Result<bool, HermiteError> {
-        Ok(self.set.signs.holds_node(level, v)?)
+        Ok(self.signs.holds_node(level, v)?)
     }
 
     fn sign_at(&self, v: Coord) -> Result<u8, HermiteError> {
-        Ok(self.set.signs.get(v)?)
+        Ok(self.signs.get(v)?)
     }
 
     fn sign_leaf(&self, n: u32) -> Result<&[u8; LEAF_VOXELS], HermiteError> {
-        Ok(self.set.signs.leaf(LeafNumber(n))?)
+        Ok(self.signs.leaf(LeafNumber(n))?)
     }
 
     fn crossing(
@@ -57,12 +108,11 @@ impl Source for Viewed<'_, '_> {
         n: u32,
         place: usize,
     ) -> Result<Option<Crossing>, HermiteError> {
-        let c = &self.set.crossings;
-        sparse_crossing(c.masks, c.items, &c.starts, n, axis, place)
+        self.crossings.get(n, axis, place)
     }
 
     fn sign_background(&self) -> u8 {
-        self.set.signs.background()
+        self.signs.background()
     }
 }
 
@@ -107,7 +157,7 @@ fn sparse_crossing(
 
 /// An entry of crossings checked against a count of leaves (docs/formats.md §4.2, rule 3): its
 /// masks and its crossings, and where each leaf's start.
-fn sparse(bytes: &[u8], leaves: usize) -> Result<ViewCrossings<'_>, HermiteError> {
+pub(super) fn sparse(bytes: &[u8], leaves: usize) -> Result<ViewCrossings<'_>, HermiteError> {
     let lost = || HermiteError::OtherTopology(CROSSINGS);
     let (masks, items) = bytes
         .split_at_checked(leaves.checked_mul(MASK_BYTES).ok_or_else(lost)?)
@@ -128,11 +178,12 @@ fn sparse(bytes: &[u8], leaves: usize) -> Result<ViewCrossings<'_>, HermiteError
     Ok(ViewCrossings { masks, items, starts })
 }
 
-/// The group table in a sign grid's `extra`: ids from 1 with no gap.
-fn group_table(meta: &GridMeta) -> Result<Vec<String>, HermiteError> {
+/// The group table in a sign grid's `extra`, under keys beginning `prefix`: ids from 1 with
+/// no gap.
+pub(super) fn group_table(meta: &GridMeta, prefix: &str) -> Result<Vec<String>, HermiteError> {
     let mut by_id = BTreeMap::new();
     for (key, name) in &meta.extra {
-        let Some(id) = key.strip_prefix(KEY_GROUP) else { continue };
+        let Some(id) = key.strip_prefix(prefix) else { continue };
         let n: u32 = id.parse().map_err(|_| HermiteError::BadGroupKey(key.clone()))?;
         if n == 0 || n.to_string() != id {
             return Err(HermiteError::BadGroupKey(key.clone()));
@@ -223,10 +274,9 @@ impl<'a> HermiteView<'a> {
         let view = HermiteView {
             crossings: sparse(crossings, signs.leaf_count())?,
             signs,
-            group_names: group_table(sign.meta())?,
+            group_names: group_table(sign.meta(), KEY_GROUP)?,
         };
-        let regions = view.signs.regions()?;
-        check(&Viewed { set: &view, regions }, &view.group_names)?;
+        check(&Viewed::new(&view.signs, &view.crossings)?, &view.group_names)?;
         Ok(view)
     }
 
@@ -256,23 +306,8 @@ impl<'a> HermiteView<'a> {
     /// its signs is (`HermiteError::Format`).
     pub fn to_hermite(&self) -> Result<Hermite, HermiteError> {
         let (t, signs) = self.signs.thaw()?;
-        let c = &self.crossings;
-        let mut built = Crossings::builder(&t);
-        for n in t.leaf_numbers() {
-            let mut axes: [Vec<(usize, Crossing)>; 3] = Default::default();
-            for (axis, held) in axes.iter_mut().enumerate() {
-                for place in 0..LEAF_VOXELS {
-                    if let Some(x) =
-                        sparse_crossing(c.masks, c.items, &c.starts, n.get(), axis, place)?
-                    {
-                        held.push((place, x));
-                    }
-                }
-            }
-            let [x, y, z] = &axes;
-            built.leaf(n, [x, y, z])?;
-        }
-        Hermite::new(t, signs, built.build()?, self.group_names.clone())
+        let crossings = self.crossings.thaw(&t)?;
+        Hermite::new(t, signs, crossings, self.group_names.clone())
     }
 
     /// Whether the set holds no crossing.
@@ -294,11 +329,7 @@ impl<'a> HermiteView<'a> {
         axis: Axis,
         place: usize,
     ) -> Result<Option<Crossing>, HermiteError> {
-        let c = &self.crossings;
-        if place >= LEAF_VOXELS || leaf_masks(c.masks, leaf.0).is_none() {
-            return Ok(None);
-        }
-        sparse_crossing(c.masks, c.items, &c.starts, leaf.0, axis.index(), place)
+        self.crossings.ask(leaf, axis, place)
     }
 
     /// Each group's name, by id; empty, every group is 0.

@@ -6,8 +6,8 @@
 
 For each file it prints `file PATH`, then either `refused REASON` or what it read: the
 grids, each with its metadata, background, leaves, some of their voxels found as §2.4
-says, and tiles, then each Hermite set's
-verdict, and `end`; for an OpenVDB file, §9, each grid's metadata, transform, background,
+says, and tiles, then the verdict of
+each Hermite set, set of levels and Hermite set on levels, and `end`; for an OpenVDB file, §9, each grid's metadata, transform, background,
 leaves, their values in brodo's order, and tiles. With `--brief`, a read file prints `accepted` in place of its grids.
 With `--region`, an archive's grid I is read through the box of voxels X0 Y0 Z0 to X1 Y1 Z1
 as §8.6 says, printing each leaf meeting it, `leaf N X Y Z`, and each voxel in it, z
@@ -30,6 +30,7 @@ UPPER_NODE, LOWER_NODE = 8224, 1056
 SIGN_TYPE = 3
 H = b"brodo.hermite."
 L = b"brodo.levels."
+HL = b"brodo.hermite_levels."
 
 
 class Refused(Exception):
@@ -717,13 +718,13 @@ def dump_vdb(name, kind, g):
         print("tile", level, *o, v.hex())
 
 
-def group_table(pairs):
+def group_table(pairs, prefix=H):
     """§4.1: the names by id, group 0 first; [] when there is no group key."""
     by_id = {}
     for k, v in pairs:
-        if not k.startswith(H + b"group."):
+        if not k.startswith(prefix + b"group."):
             continue
-        id_ = k[len(H + b"group.") :]
+        id_ = k[len(prefix + b"group.") :]
         need(id_.isdigit() and id_[:1] != b"0" and int(id_) < 2 ** 32, "group key")
         by_id[int(id_)] = v
     need(sorted(by_id) == list(range(1, len(by_id) + 1)), "group ids")
@@ -765,6 +766,12 @@ def hermite(grids, name, entries=()):
             crossings.append(data)
     need(len(signs) == 1 and len(crossings) == 1, "hermite missing")
     (sm, s), data = signs[0], crossings[0]
+    return hermite_check(group_table(sm["pairs"]), s, crossings_of(s, data))
+
+
+def crossings_of(s, data):
+    """§4.1, §4.2 rule 3: the crossings `data` holds for the sign grid `s`, as a function from
+    a leaf, an axis and a place to a crossing or none."""
     need(s.code == SIGN_TYPE, "hermite type")
     masks, starts = [], [0]
     for n in range(s.nleaves):
@@ -783,13 +790,23 @@ def hermite(grids, name, entries=()):
         at = 192 * s.nleaves + 20 * (starts[n] + before)
         return data[at : at + 4], data[at + 4 : at + 16], struct.unpack_from("<I", data, at + 16)[0]
 
-    return hermite_check(sm, s, crossing)
+    return crossing
 
 
-def hermite_check(sm, s, crossing):
-    """§4.2 rules 2 and 4 to 10 on a set's sign grid `s` and its crossings, `crossing`, a
-    function from a leaf, an axis and a place to a crossing or none."""
-    names = group_table(sm["pairs"])
+def crossing_check(c, a, here, groups):
+    """§4.2 rule 8: a crossing's values, on an edge along `a` whose lower end's sign is `here`."""
+    fraction = struct.unpack("<f", c[0])[0]
+    normal = struct.unpack("<3f", c[1])
+    length = sum(x * x for x in normal) ** 0.5
+    need(0.0 <= fraction <= 1.0, "fraction")
+    need(abs(length - 1.0) <= 1e-6, "normal length")
+    need(normal[a] >= 0 if here == 1 else normal[a] <= 0, "normal inward")
+    need(c[2] < groups, "group")
+
+
+def hermite_check(names, s, crossing):
+    """§4.2 rules 4 to 10 on a set's sign grid `s`, its crossings (`crossings_of`) and its
+    group table; returns the table."""
     groups = max(len(names), 1)
     sign = lambda v: s.get(v)[0]
     need(s.background == b"\0", "sign background")
@@ -822,21 +839,15 @@ def hermite_check(sm, s, crossing):
                     need(c is None, "crossing where signs agree")
                 else:
                     need(c is not None, "no crossing where signs differ")
-                    fraction = struct.unpack("<f", c[0])[0]
-                    normal = struct.unpack("<3f", c[1])
-                    length = sum(x * x for x in normal) ** 0.5
-                    need(0.0 <= fraction <= 1.0, "fraction")
-                    need(abs(length - 1.0) <= 1e-6, "normal length")
-                    need(normal[a] >= 0 if here == 1 else normal[a] <= 0, "normal inward")
-                    need(c[2] < groups, "group")
+                    crossing_check(c, a, here, groups)
                 u = [v[k] - unit[a][k] for k in range(3)]
                 need(is_leaf(u) or sign(u) == here, "owner")
     return names
 
 
-def plain(pairs, key):
+def plain(pairs, key, prefix=L):
     """§11.1: a number in decimal with no leading zero."""
-    text = pairs.get(L + key, b"")
+    text = pairs.get(prefix + key, b"")
     need(text.isdigit() and len(text) <= 20 and str(int(text)).encode() == text, "levels number")
     return int(text)
 
@@ -887,15 +898,111 @@ def levels(grids, name, entries):
     return count
 
 
+def hermite_levels(grids, name, entries):
+    """§12.2: checks the Hermite set on levels `name`; returns its group table."""
+    count = levels(grids, name, entries)
+    ours = lambda all_: [(dict(m["pairs"]), x) for m, x in all_ if dict(m["pairs"]).get(HL + b"set") == name]
+    every = {HL + b"version", HL + b"set", HL + b"field"}
+    signs, data = {}, {}
+    for pairs, g in ours(grids):
+        need(pairs.get(HL + b"version") == b"1" and pairs.get(HL + b"field") == b"sign", "sign grid's keys")
+        need(pairs.get(L + b"set") == name, "sign grid of no level")
+        l = plain(pairs, b"level")
+        own = {k for k in pairs if k.startswith(HL)} - every
+        need(not own or l == 0 and all(k.startswith(HL + b"group.") for k in own), "sign grid's keys")
+        need(l not in signs, "two sign grids")
+        signs[l] = g
+        if l == 0:
+            names = group_table(pairs.items(), HL)
+    for pairs, x in ours(entries):
+        need(pairs.get(HL + b"version") == b"1" and pairs.get(HL + b"field") == b"crossings", "crossings' keys")
+        need({k for k in pairs if k.startswith(HL)} == every | {HL + b"level"}, "crossings' keys")
+        l = plain(pairs, b"level", HL)
+        need(l < count and l not in data, "crossings' level")
+        data[l] = x
+    need(len(signs) == count and len(data) == count, "a level's part missing")
+    signs = [signs[l] for l in range(count)]
+    crossings = [crossings_of(signs[l], data[l]) for l in range(count)]
+    hermite_check(names, signs[0], crossings[0])
+    marks = next(x for m, x in entries if dict(m["pairs"]).get(L + b"set") == name)
+    blocks = [set()]
+    for l in range(count - 1):
+        leaves = signs[l].regions()[0]
+        over = set()
+        for n, o in enumerate(leaves):
+            need(l == 0 or not marks[n] or tuple(o) in blocks[l], "refined past the region")
+            over |= {tuple(2 * (o[a] + 4 * (k >> a & 1)) for a in range(3)) for k in range(8) if marks[n] >> k & 1}
+        marks = marks[len(leaves) :]
+        blocks.append(over)
+    for l in range(1, count):
+        level_check(signs[: l + 1], crossings[l], blocks[l], max(len(names), 1))
+    return names
+
+
+def level_check(signs, crossing, blocks, groups):
+    """§12.2 rules 4 and 6 to 8 on the last of the levels `signs`, over the blocks at the
+    corners `blocks`."""
+    s = signs[-1]
+    need(s.background == b"\0", "sign background")
+    leaves = {tuple(o): s.leaf(n) for n, o in enumerate(s.regions()[0])}
+    need(all(x <= 1 for leaf in leaves.values() for x in leaf), "leaf sign")
+    beyond = lambda v: any(not -(2 ** 31) <= c < 2 ** 31 for c in v)
+
+    def held(v):
+        leaf = leaves.get(tuple(c & ~7 for c in v))
+        return None if leaf is None else leaf[(v[0] & 7) + 8 * (v[1] & 7) + 64 * (v[2] & 7)]
+
+    def above(v):
+        for l in range(len(signs) - 2, -1, -1):
+            v = [c >> 1 for c in v]
+            if l == 0 or signs[l].locate(v)[0] == "leaf":
+                return signs[l].get(v)[0]
+
+    step = [(1, 0, 0), (0, 1, 0), (0, 0, 1)]
+    # Every edge of every block, by its lower end and its axis; and rules 7 and 8.
+    edges = set()
+    for b in blocks:
+        whole = all(tuple(b[k] + 8 * (d >> k & 1) for k in range(3)) in leaves for d in range(8))
+        for i in range(729):
+            d = (i % 9, i // 9 % 9, i // 81)
+            v = tuple(b[k] + d[k] for k in range(3))
+            here = held(v)
+            if here is not None and not any(c & 1 for c in v):
+                need(here == above(v), "signs of two levels")
+            for a in range(3):
+                if d[a] == 8 or whole and max(d) < 7:
+                    continue
+                w = tuple(v[k] + step[a][k] for k in range(3))
+                edges.add((v, a))
+                if here is None:
+                    mine = 0 if beyond(v) else above(v)
+                    other = 0 if beyond(w) else held(w)
+                    need(mine == (above(w) if other is None else other), "a leaf left out")
+    for n, (o, leaf) in enumerate(leaves.items()):
+        for i in range(512):
+            v = (o[0] + i % 8, o[1] + i // 8 % 8, o[2] + i // 64)
+            here = leaf[i]
+            for a in range(3):
+                w = tuple(v[k] + step[a][k] for k in range(3))
+                other = 0 if beyond(w) else held(w)
+                if other is None and (v, a) in edges:
+                    other = above(w)
+                c = crossing(n, a, i)
+                need(other is None or (c is not None) == (other != here), "crossing against signs")
+                if c is not None:
+                    crossing_check(c, a, here, groups)
+
+
 def verdicts(grids, entries):
-    """Each Hermite set's and each set of levels' verdict, a line each."""
+    """The verdict of each Hermite set, set of levels and Hermite set on levels, a line each."""
     out = []
-    named = {dict(m["pairs"]).get(L + b"set") for m, _ in list(grids) + list(entries)}
-    for kind, names, check in (("hermite", sets_of(grids, entries), hermite), ("levels", sorted(named - {None}), levels)):
+    named = lambda key: sorted({dict(m["pairs"]).get(key + b"set") for m, _ in list(grids) + list(entries)} - {None})
+    kinds = (("hermite", sets_of(grids, entries), hermite), ("levels", named(L), levels), ("hermite_levels", named(HL), hermite_levels))
+    for kind, names, check in kinds:
         for name in names:
             try:
                 found = check(grids, name, entries)
-                said = " ".join(n.hex() or "-" for n in found) if kind == "hermite" else found
+                said = found if kind == "levels" else " ".join(n.hex() or "-" for n in found)
                 out.append(f"{kind} {name.hex() or '-'} ok {said}")
             except (Refused, struct.error, IndexError, ZeroDivisionError) as e:
                 out.append(f"{kind} {name.hex() or '-'} refused {e}")

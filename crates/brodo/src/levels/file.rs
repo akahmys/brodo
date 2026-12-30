@@ -12,9 +12,9 @@ use crate::meta::GridMeta;
 /// The format's version, in each entry's `brodo.levels.version`.
 pub(super) const VERSION: &str = "1";
 pub(super) const KEY_VERSION: &str = "brodo.levels.version";
-pub(super) const KEY_SET: &str = "brodo.levels.set";
+pub(crate) const KEY_SET: &str = "brodo.levels.set";
 /// A grid's level.
-pub(super) const KEY_LEVEL: &str = "brodo.levels.level";
+pub(crate) const KEY_LEVEL: &str = "brodo.levels.level";
 /// The number of levels, on the entry of masks.
 pub(super) const KEY_COUNT: &str = "brodo.levels.count";
 /// What the format's keys begin with.
@@ -55,13 +55,25 @@ impl Levels {
         meta: &GridMeta,
         field: &Field<T>,
     ) -> Result<CacheEntry, LevelsError> {
-        let t = self.topology(level)?;
+        let m = self.level_meta(set, level, meta)?;
+        Ok(CacheEntry::with_reserved_keys(&m, self.topology(level)?, field)?)
+    }
+
+    /// Level `level`'s metadata in the set named `set`, worked out from level 0's, `meta`,
+    /// with the format's keys.
+    pub(crate) fn level_meta(
+        &self,
+        set: &str,
+        level: usize,
+        meta: &GridMeta,
+    ) -> Result<GridMeta, LevelsError> {
+        self.topology(level)?;
         if let Some(key) = meta.extra.keys().find(|k| reserved(k)) {
             return Err(LevelsError::ReservedKey(key.clone()));
         }
         let mut m = (0..level).fold(meta.clone(), |m, _| halved(&m));
         m.extra.extend(keys(set, KEY_LEVEL, level));
-        Ok(CacheEntry::with_reserved_keys(&m, t, field)?)
+        Ok(m)
     }
 
     /// The cache entry of the masks of the set named `set`, itself named `name`: with one

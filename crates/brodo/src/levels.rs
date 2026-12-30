@@ -75,7 +75,9 @@ mod view;
 use check::{Shape, check};
 pub use edit::LevelsEditor;
 pub use faces::LevelFace;
+pub(crate) use file::{KEY_LEVEL, KEY_SET};
 pub use view::LevelsView;
+pub(crate) use view::number;
 
 /// The octants of a leaf.
 pub const OCTANTS: usize = 8;
@@ -105,7 +107,7 @@ fn leaf_at(v: Coord) -> Coord {
 
 /// The origin of the next level's leaf over octant `k` of the leaf at `o`; none where it
 /// leaves the range of coordinates.
-fn child_origin(o: Coord, k: usize) -> Option<Coord> {
+pub(crate) fn child_origin(o: Coord, k: usize) -> Option<Coord> {
     let mut out = o;
     for (axis, c) in out.iter_mut().enumerate() {
         let half = if k >> axis & 1 == 1 { OCTANT_EDGE } else { 0 };
@@ -184,6 +186,11 @@ impl Levels {
         let hole = check(&shapes, &marks)?;
         drop(shapes);
         Ok(Levels { topologies, masks, hole })
+    }
+
+    /// The masks of each level but the finest.
+    pub(crate) fn masks(&self) -> Vec<&[u8]> {
+        self.masks.iter().map(Vec::as_slice).collect()
     }
 
     /// The number of levels, at least 1.

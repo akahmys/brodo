@@ -29,9 +29,11 @@ use crate::tree::{Axis, Coord, TileLevel};
 use crate::view::{GridView, ViewLocation};
 
 mod check;
+mod levels;
 mod view;
 
 use check::{SignTile, Source, check};
+pub use levels::{HermiteLevels, HermiteLevelsView};
 pub use view::HermiteView;
 
 /// The format's version, in each entry's `brodo.hermite.version`.
@@ -220,31 +222,56 @@ pub struct Hermite {
     group_names: Vec<String>,
 }
 
-/// A set in memory.
-struct Owned<'a>(&'a Hermite);
+/// A set in memory, or one level's part of one.
+#[derive(Clone, Copy)]
+struct Owned<'a> {
+    topology: &'a Topology,
+    signs: &'a Field<u8>,
+    crossings: &'a Crossings,
+}
+
+impl<'a> Owned<'a> {
+    /// The parts, refused unless both are on `topology`.
+    fn new(
+        topology: &'a Topology,
+        signs: &'a Field<u8>,
+        crossings: &'a Crossings,
+    ) -> Result<Owned<'a>, HermiteError> {
+        if signs.belongs_to(topology).is_err() {
+            return Err(HermiteError::OtherTopology("sign"));
+        }
+        if !crossings.belongs_to(topology) {
+            return Err(HermiteError::OtherTopology(CROSSINGS));
+        }
+        Ok(Owned { topology, signs, crossings })
+    }
+}
 
 impl Source for Owned<'_> {
     fn leaves(&self) -> Result<Cow<'_, [Coord]>, HermiteError> {
-        let t = &self.0.topology;
+        let t = self.topology;
         Ok(Cow::Owned(t.leaf_numbers().map(|n| t.leaf_origin(n)).collect::<Result<_, _>>()?))
     }
 
     fn tiles(&self) -> Result<Cow<'_, [SignTile]>, HermiteError> {
-        let t = &self.0.topology;
+        let t = self.topology;
         let mut out = Vec::with_capacity(t.tile_count());
         for n in t.tile_numbers() {
             let (level, origin) = t.tile(n)?;
-            out.push((level, origin, self.0.signs.tile_value_at(n.get())?));
+            out.push((level, origin, self.signs.tile_value_at(n.get())?));
         }
         Ok(Cow::Owned(out))
     }
 
-    fn is_leaf(&self, v: Coord) -> Result<bool, HermiteError> {
-        Ok(matches!(self.0.topology.locate(v), Location::Leaf(_)))
+    fn leaf_at(&self, v: Coord) -> Result<Option<u32>, HermiteError> {
+        Ok(match self.topology.locate(v) {
+            Location::Leaf(n) => Some(n.get()),
+            Location::Tile(..) | Location::Background => None,
+        })
     }
 
     fn holds_node(&self, level: TileLevel, v: Coord) -> Result<bool, HermiteError> {
-        let t = &self.0.topology;
+        let t = self.topology;
         Ok(match level {
             TileLevel::Root => t.has_upper_node(v),
             TileLevel::Upper => t.has_lower_node(v),
@@ -253,11 +280,11 @@ impl Source for Owned<'_> {
     }
 
     fn sign_at(&self, v: Coord) -> Result<u8, HermiteError> {
-        Ok(self.0.signs.value_at(&self.0.topology, v)?)
+        Ok(self.signs.value_at(self.topology, v)?)
     }
 
     fn sign_leaf(&self, n: u32) -> Result<&[u8; LEAF_VOXELS], HermiteError> {
-        Ok(self.0.signs.leaf(&self.0.topology, crate::topology::LeafNumber(n))?)
+        Ok(self.signs.leaf(self.topology, crate::topology::LeafNumber(n))?)
     }
 
     fn crossing(
@@ -267,12 +294,18 @@ impl Source for Owned<'_> {
         place: usize,
     ) -> Result<Option<Crossing>, HermiteError> {
         let axis = Axis::ALL.get(axis).copied().ok_or(HermiteError::Missing("an axis"))?;
-        Ok(self.0.crossings.get(LeafNumber(n), axis, place))
+        Ok(self.crossings.get(LeafNumber(n), axis, place))
     }
 
     fn sign_background(&self) -> u8 {
-        self.0.signs.background()
+        self.signs.background()
     }
+}
+
+/// `[""]` names group 0 alone, as an empty table does; it is kept empty, as a file reads it
+/// back.
+fn plain_names(names: Vec<String>) -> Vec<String> {
+    if names == [""] { Vec::new() } else { names }
 }
 
 impl Hermite {
@@ -285,18 +318,9 @@ impl Hermite {
         crossings: Crossings,
         group_names: Vec<String>,
     ) -> Result<Hermite, HermiteError> {
-        if signs.belongs_to(&topology).is_err() {
-            return Err(HermiteError::OtherTopology("sign"));
-        }
-        if !crossings.belongs_to(&topology) {
-            return Err(HermiteError::OtherTopology(CROSSINGS));
-        }
-        // `[""]` names group 0 alone, as an empty table does; it is kept empty, as a file
-        // reads it back.
-        let group_names = if group_names == [""] { Vec::new() } else { group_names };
-        let set = Hermite { topology, signs, crossings, group_names };
-        check(&Owned(&set), &set.group_names)?;
-        Ok(set)
+        let group_names = plain_names(group_names);
+        check(&Owned::new(&topology, &signs, &crossings)?, &group_names)?;
+        Ok(Hermite { topology, signs, crossings, group_names })
     }
 
     /// The topology the signs are on.

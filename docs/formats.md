@@ -363,12 +363,12 @@ samples shifted by −h/2.
 ## 6. Versions
 
 Each format carries its own version: the frozen layout in its header, the cache profile in
-its header, the archive profile in its header, Hermite data, the SDF convention and levels
-of grids in free pairs; which older versions a release reads is TESTING.md V6's (ADR-0038). The frozen
+its header, the archive profile in its header, Hermite data, the SDF convention, levels of
+grids and Hermite data on levels in free pairs; which older versions a release reads is TESTING.md V6's (ADR-0038). The frozen
 layout is at version 2 (ADR-0052); the cache and archive profiles at version 3, their
 directory last, version 2 still read and written on request (§3.5, §8.8, ADR-0067);
 Hermite data at version 3 and the SDF convention at version 2, their keys under `brodo.`
-(ADR-0053). Levels of grids are at version 1 (ADR-0068). No other earlier version is read: before 1.0, the owner set V6's rule aside
+(ADR-0053). Levels of grids and Hermite data on levels are at version 1 (ADR-0068). No other earlier version is read: before 1.0, the owner set V6's rule aside
 for them (ADR-0053, ADR-0054).
 
 Within a version only two changes are made, each recorded in CHANGELOG.md: a value type
@@ -378,7 +378,7 @@ wrote, so that every file brodo wrote at that version is still read. Any other c
 the bytes or to what a reader takes raises the version. A cache file holds frozen buffers
 of its own version (§3.4), so raising the frozen layout's version raises the cache
 profile's, and the cache profile's raises the archive profile's (§8); Hermite data, the
-SDF convention and levels of grids carry versions of their own.
+SDF convention, levels of grids and Hermite data on levels carry versions of their own.
 
 ## 7. Test vectors
 
@@ -402,6 +402,7 @@ The golden files in `crates/brodo/tests/data/`, written by brodo's Format-tier t
 | `hermite_v3.bin` | `hermite_v2.bin`'s set at version 3: its sign grid and its entry of crossings, in a cache file of version 3 |
 | `hermite_v3_cache_v2.bin` | `hermite_v3.bin`'s set in a cache file of version 2 |
 | `levels_v1.bin` | a cache file holding one set of levels, `golden`, of three levels: two grids on the coarsest and one on each finer, an octant marked with no leaf and a leaf past an upper side among them (§11) |
+| `hermite_levels_v1.bin` | a cache file holding one Hermite set on levels, `golden`, of a ball on three levels, with one named group, leaves past the regions' upper sides among its leaves (§12) |
 
 ## 8. The archive profile, format version 3
 
@@ -814,3 +815,63 @@ set unless:
 
 Whether every marked octant holds its leaf, and whether levels side by side differ by more
 than one, are not checked: a set may be either way.
+
+## 12. Hermite data on levels, version 1
+
+Hermite data (§4) on a set of levels (§11), a finer level given only where the one above is
+refined (ARCHITECTURE.md §4.9, ADR-0068), in a cache file (§3) of version 3 or 2, the set's
+bytes the same in either. A finer level ends where its region does, and there breaks the
+rules of a set alone, so its keys are not §4's, and a reader of §4's sets does not find it.
+
+### 12.1 The set
+
+A set is a set of levels of the same name (§11.1), and for each of its levels:
+
+- a **sign grid**, of `u8`, as §4.1's, one of the level's grids, its free pairs holding, beside
+  §11.1's, `brodo.hermite_levels.version` = `1`, `brodo.hermite_levels.set` = the set's name
+  and `brodo.hermite_levels.field` = `sign`; level 0's holds the group table too, for every
+  level: `brodo.hermite_levels.group.<id>` as §4.1's `brodo.hermite.group.<id>`;
+- an **entry of crossings**, its bytes as §4.1's for the sign grid's leaves, its free pairs
+  holding `brodo.hermite_levels.version` and `brodo.hermite_levels.set` as the sign grid's,
+  `brodo.hermite_levels.field` = `crossings` and `brodo.hermite_levels.level` = the level, in
+  decimal with no leading zero.
+
+Keys beginning `brodo.hermite_levels.` are the format's: a writer puts no other. Other grids
+on the levels, other grids and other keys are free.
+
+Point v of a level lies where point 2v of the next does. The **block** of a refined octant is
+the 9³ points of the next level from its leaf's origin (§11.1), b, to b + 8 along each axis,
+and the edges between them: those of its upper faces belong to the leaves past them, which a
+set holds where a surface crosses them. The sign of a level at a point is its leaf's, where
+one holds the point; on level 0, that found by §2.4; and on another level, where none does,
+that of the level above at half the point's coordinates, each rounded down, found in the same
+way. A point beyond the `i32` range is outside, sign 0, and in no leaf.
+
+### 12.2 What a reader checks
+
+A reader finds the entries whose `brodo.hermite_levels.set` is the name asked for, and
+refuses the set unless:
+
+1. the levels of that name keep §11.2;
+2. each level has one sign grid, of type `u8`, among the set of levels' grids, and one entry of
+   crossings, and each entry has the keys of §12.1 for its kind, no other beginning
+   `brodo.hermite_levels.`, and `brodo.hermite_levels.version` 1; an entry of crossings' level
+   is below the count;
+3. the group table is as §4.2 rule 2 says;
+4. each level keeps §4.2's rules 3, 4 and 6, and level 0 all of rules 3 to 9;
+5. a leaf of a level but level 0 with an octant refined lies over a refined octant of the level
+   above;
+
+and, on each level but level 0, with signs as §12.1 finds them:
+
+6. for every leaf point v and axis a, with w = v + â: where w is in a leaf or beyond the
+   range, or the edge is in a block, the mask's bit is set exactly when v and w differ in
+   sign; and wherever a bit is set, the crossing's values are as §4.2 rule 8 says;
+7. for every edge of a block whose lower end is in no leaf, the two ends have one sign;
+8. every point of a block whose coordinates are all even, and which a leaf holds, has the sign
+   of the level above at half of them.
+
+An edge from a leaf point that is in no block and whose upper end is in no leaf is not
+judged: the set does not say its end's sign. Rule 7 holds that a leaf left out of a refined
+octant holds no surface, and rule 8 that a surface followed from one level to the next has no
+gap between them.

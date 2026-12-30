@@ -130,6 +130,8 @@ fn rule(e: &Rule) -> &'static str {
         Rule::NormalInward => "NormalInward",
         Rule::UnnamedGroup => "UnnamedGroup",
         Rule::Owner => "Owner",
+        Rule::Shared => "Shared",
+        Rule::Refined => "Refined",
         _ => "later",
     }
 }
@@ -150,6 +152,8 @@ fn hermite_error(e: &HermiteError) -> &'static str {
         HermiteError::BadGroupKey(..) => "BadGroupKey",
         HermiteError::ReservedKey(..) => "ReservedKey",
         HermiteError::ClaimsSdf => "ClaimsSdf",
+        HermiteError::Levels(..) => "Levels",
+        HermiteError::OnLevel { .. } => "OnLevel",
         HermiteError::Build(..) => "Build",
         _ => "later",
     }

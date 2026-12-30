@@ -14,6 +14,10 @@ are recorded here when they change (V6).
   (ADR-0068).
 - Levels of grids in a cache file or an archive, format version 1 (docs/formats.md §11),
   under keys beginning `brodo.levels.`; the cache and archive profiles do not change.
+- Hermite data on levels of grids, `brodo::hermite::HermiteLevels`, a finer level given only
+  where the one above is refined and checked by a rule of its own, and its format, version 1
+  (docs/formats.md §12), under keys beginning `brodo.hermite_levels.`. A set alone keeps its
+  rules and its bytes.
 
 ## 3.1.1 (2026-12-26)
 

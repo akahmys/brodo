@@ -1,6 +1,6 @@
 # ADR-0068: A finer grid is laid as levels of ordinary grids
 
-- **Status**: Accepted
+- **Status**: Amended
 - **Date**: 2026-12-30
 
 ## Context
@@ -76,3 +76,31 @@ four and surfaces over three.
   of the whole's time at h/2 with one tree, and 0.330 with two.
 - ARCHITECTURE.md §1 gains levels of grids. Solvers, fluxes and interpolation stay outside
   it.
+
+## Amendment: Hermite data's rule for levels
+
+- **Date**: 2026-12-30
+
+The decision left open what the rule for levels is. The spike had named two
+things its own check let through: a leaf missing from a refined octant where a surface
+passes, and two levels whose signs differ at a point both have. Either leaves a gap in a
+surface followed from one level to the next, so the rule refuses both (docs/formats.md
+§12.2).
+
+- **A finer level is judged over the closed blocks of its refined octants**, their upper
+  faces included. A point there in no leaf has the sign of the level above, found in the same
+  way up to level 0. An edge out of the region whose end no leaf holds is not judged, since
+  the set does not say its end's sign; level 0 keeps the rules of a set alone.
+- **Two levels have one sign at a point both have.** Measured before it was made a rule, by a
+  program not kept: 15 shapes at three places on the lattice, h, h/2 and h/4, by winding
+  number and by parity. Of the 180 pairs of levels, `colino` refused 36, of a torus with a
+  wide hole and a box without a side by both signs, and by the winding number of two meshes
+  with faces turned over. In the other 144, no shared point of 30 402 880 differed, nor did
+  any of 77 551 104 points that no finer leaf held from the level above. An offset made on
+  each level alone, which this ADR does not promise, may be refused by the rule.
+- **A leaf past the refined octants is not refined itself**: its signs outside the region are
+  not judged, so nothing finer can be read from them. Levels of other fields may be so.
+- **A type and keys of their own**, `HermiteLevels` and `brodo.hermite_levels.`, version 1. A
+  reader of sets alone would find a finer level's part and refuse it, or, where its region
+  happens to end in the open, take it for a whole. The set is a set of levels too, by its
+  masks, so that other fields lie on the same levels.

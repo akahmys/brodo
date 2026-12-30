@@ -71,7 +71,7 @@ impl ForType for TopologyOf<'_> {
 }
 
 /// The number the pair `key` holds, in decimal with no leading zero.
-fn number(extra: &BTreeMap<String, String>, key: &str) -> Result<usize, LevelsError> {
+pub(crate) fn number(extra: &BTreeMap<String, String>, key: &str) -> Result<usize, LevelsError> {
     let bad = || LevelsError::BadKey(key.to_owned());
     let text = extra.get(key).ok_or_else(bad)?;
     let n: usize = text.parse().map_err(|_| bad())?;
@@ -167,6 +167,11 @@ impl<'a> LevelsView<'a> {
             }
         }
         names
+    }
+
+    /// The masks of each level but the finest.
+    pub(crate) fn masks(&self) -> &[&'a [u8]] {
+        &self.masks
     }
 
     /// The number of levels, at least 1.

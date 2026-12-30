@@ -429,6 +429,17 @@ are in ADR-0030.
   to the sign grid's leaves (§4.2).
 - A producer's own information, such as edges it found no surface for, is not in the
   format; it reports it beside the set.
+- On levels of grids (§4.10) a set is `HermiteLevels`: signs and crossings a level, and one
+  table of groups (ADR-0068). Level 0 keeps the rules above. A finer level is judged over its
+  region, the closed blocks over the refined octants, whose upper faces' points and edges
+  belong to the leaves past them. A point there in no leaf has the sign of the level above, at
+  half its coordinates rounded down; an edge has a crossing exactly when its ends' signs, read
+  so, differ, and its owner is then a leaf point; and a point two levels have has one sign. An
+  edge that leaves the region for a point in no leaf is not judged, but for its crossing's own
+  values. A leaf past the refined octants is not refined itself. In a file the set has keys of
+  its own, beginning `brodo.hermite_levels.`, on a set of levels of the same name
+  ([docs/formats.md](docs/formats.md) §12), and `HermiteLevelsView` finds it and checks it
+  whole, in place; a reader of sets alone does not find it.
 
 ### 4.10 Levels of grids (ADR-0068)
 
@@ -461,7 +472,8 @@ for a grid alone.
   an entry of bytes holding the masks, told apart by keys beginning `brodo.levels.`
   ([docs/formats.md](docs/formats.md) §11). `LevelsView` finds a set and checks it whole, in
   place. A writer refuses metadata holding a key beginning `brodo.`: a finer level is no SDF
-  by §5.1's convention, nor a Hermite set by §4.9's, its region's edge breaking both.
+  by §5.1's convention, nor a Hermite set alone, its region's edge breaking both; Hermite
+  data on levels are written by `HermiteLevels` (§4.9).
 
 ## 5. `colino` (ADR-0017, ADR-0064)
 
