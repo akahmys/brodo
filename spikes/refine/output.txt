@@ -228,3 +228,183 @@ a change made, in steps	0.424 / 0.419
 a change of nothing, in steps	0.393 / 0.391
 a whole step, over the plain kernel on the finest everywhere, worked out from its time a leaf	0.136 / 0.137
 a set checked, over its reading	0.091 / 0.087
+== surface
+# whole grids, as pentola makes them, unrepaired: off, how far the mesh lies off the input; back, the input off the mesh
+shape	triangles in	level	triangles	open	crowded	fanless	bad vertices	bad once repaired	off	back	volume	one level here, bit by bit, unrepaired and repaired
+torus	131072	h/1	15424	0	0	0	40	48	0.0339	0.0315	19369.35	true true
+torus	131072	h/2	62720	0	0	0	48	48	0.0106	0.0094	19347.98	true true
+torus	131072	h/4	253376	0	0	0	48	48	0.0036	0.0030	19342.40	true true
+slit 0.6h	24	h/1	4332	0	0	0	0	0	0.2000	9.4000	7301.38	true true
+slit 0.6h	24	h/2	24024	0	0	0	0	0	0.0000	0.0000	7075.57	true true
+slit 0.6h	24	h/4	93632	0	0	0	0	0	0.0000	0.0000	7075.57	true true
+slit 0.7h	24	h/1	4368	0	0	0	168	0	0.2333	5.7772	7301.07	true true
+slit 0.7h	24	h/2	24072	0	3	0	18	18	0.0000	0.0000	7037.93	true true
+slit 0.7h	24	h/4	93744	0	4	0	20	20	0.0000	0.0000	7037.93	true true
+slit 1.7h	24	h/1	5632	0	0	0	0	0	0.0000	0.0000	6661.57	true true
+slit 1.7h	24	h/2	23424	0	1	0	6	6	0.0000	0.0000	6661.57	true true
+slit 1.7h	24	h/4	91248	0	1	0	6	6	0.0000	0.0000	6661.57	true true
+turned box	12	h/1	6524	0	0	0	122	0	0.0000	0.0000	7416.05	true true
+turned box	12	h/2	26468	0	0	0	211	0	0.0000	0.0000	7416.05	true true
+turned box	12	h/4	106420	0	0	0	436	0	0.0000	0.0000	7416.05	true true
+box on lattice planes	12	h/1	3468	0	0	0	0	0	0.0000	0.0000	4096.00	true true
+box on lattice planes	12	h/2	13068	0	0	0	0	0	0.0000	0.0000	4096.00	true true
+box on lattice planes	12	h/4	50700	0	0	0	0	0	0.0000	0.0000	4096.00	true true
+sliver rod	4096	h/1	11592	0	21	0	671	665	0.0247	0.0228	18866.49	true true
+sliver rod	4096	h/2	44664	0	22	0	1051	1050	0.0062	0.0056	18853.32	true true
+sliver rod	4096	h/4	176336	0	30	0	2026	2066	0.0018	0.0017	18850.34	true true
+holed torus	131058	h/1	15424	0	0	0	38	48	0.0339	0.0315	19369.35	true true
+holed torus	131058	h/2	62720	0	0	0	48	48	0.0106	0.0094	19347.98	true true
+holed torus	131058	h/4	253376	0	0	0	48	48	0.0057	0.0040	19342.40	true true
+# across levels
+shape	region	levels	placed by	triangles	edges beside coarser cells	coarse cells with no crossing of their own	open	unbalanced	crowded	fanless	bad vertices	bad once repaired	off, finest	off, rest	off, seam	off, rest but by coarse cells with no crossing of their own	all finest	all coarse	back, finest	back, rest	all finest	all coarse	volume	closed	off the input	input off it
+torus	slab	h, h/2	InUse	21448	232	0	0	0	0	0	44	48	0.0106	0.0339	0.0306	0.0339	0.0106	0.0339	0.0093	0.0315	0.0094	0.0315	19366.51	closed	near	near
+torus	slab	h, h/2	Own	21448	232	0	0	0	0	0	44	48	0.0106	0.0339	0.0306	0.0339	0.0106	0.0339	0.0093	0.0315	0.0094	0.0315	19366.71	closed	near	near
+torus	slab	h beside h/4	InUse	45640	472	0	0	0	0	0	44	48	0.0036	0.0339	0.0322	0.0339	0.0036	0.0339	0.0029	0.0340	0.0030	0.0315	19365.63	closed	near	FARTHER
+torus	slab	h beside h/4	Own	45640	472	0	0	0	0	0	44	48	0.0036	0.0339	0.0306	0.0339	0.0036	0.0339	0.0029	0.0315	0.0030	0.0315	19366.01	closed	near	near
+torus	slab	h, h/2, h/4	InUse	38968	688	0	0	0	0	0	44	48	0.0036	0.0339	0.0306	0.0339	0.0036	0.0339	0.0029	0.0315	0.0030	0.0315	19365.98	closed	near	near
+torus	slab	h, h/2, h/4	Own	38968	688	0	0	0	0	0	44	48	0.0036	0.0339	0.0306	0.0339	0.0036	0.0339	0.0029	0.0315	0.0030	0.0315	19366.21	closed	near	near
+torus	quarter	h, h/2	InUse	30260	228	0	0	0	0	0	42	48	0.0106	0.0339	0.0330	0.0339	0.0106	0.0339	0.0094	0.0315	0.0094	0.0315	19362.43	closed	near	near
+torus	quarter	h, h/2	Own	30260	228	0	0	0	0	0	42	48	0.0106	0.0339	0.0330	0.0339	0.0106	0.0339	0.0094	0.0315	0.0094	0.0315	19362.66	closed	near	near
+torus	quarter	h beside h/4	InUse	90020	460	0	0	0	0	0	42	48	0.0036	0.0339	0.0330	0.0339	0.0036	0.0339	0.0029	0.0315	0.0030	0.0315	19360.54	closed	near	near
+torus	quarter	h beside h/4	Own	90020	460	0	0	0	0	0	42	48	0.0036	0.0339	0.0330	0.0339	0.0036	0.0339	0.0029	0.0315	0.0030	0.0315	19360.90	closed	near	near
+torus	quarter	h, h/2, h/4	InUse	83944	678	0	0	0	0	0	42	48	0.0036	0.0339	0.0330	0.0339	0.0036	0.0339	0.0029	0.0315	0.0030	0.0315	19360.84	closed	near	near
+torus	quarter	h, h/2, h/4	Own	83944	678	0	0	0	0	0	42	48	0.0036	0.0339	0.0330	0.0339	0.0036	0.0339	0.0029	0.0315	0.0030	0.0315	19361.10	closed	near	near
+torus	scattered	h, h/2	InUse	50690	2643	0	0	0	0	0	48	48	0.0106	0.0339	0.0339	0.0339	0.0106	0.0339	0.0094	0.0299	0.0094	0.0315	19352.07	closed	near	near
+torus	scattered	h, h/2	Own	50690	2643	0	0	0	0	0	48	48	0.0106	0.0339	0.0339	0.0339	0.0106	0.0339	0.0094	0.0299	0.0094	0.0315	19353.87	closed	near	near
+torus	scattered	h beside h/4	InUse	193066	5309	0	0	0	0	0	112	48	0.0036	0.0374	0.0374	0.0374	0.0036	0.0339	0.0029	0.0374	0.0030	0.0315	19345.53	closed	FARTHER	FARTHER
+torus	scattered	h beside h/4	Own	193066	5309	0	0	0	0	0	79	48	0.0036	0.0339	0.0339	0.0339	0.0036	0.0339	0.0029	0.0299	0.0030	0.0315	19349.64	closed	near	near
+torus	scattered	h, h/2, h/4	InUse	67930	4922	0	0	0	0	0	53	48	0.0035	0.0339	0.0339	0.0339	0.0036	0.0339	0.0027	0.0299	0.0030	0.0315	19351.54	closed	near	near
+torus	scattered	h, h/2, h/4	Own	67930	4922	0	0	0	0	0	48	48	0.0035	0.0339	0.0339	0.0339	0.0036	0.0339	0.0027	0.0299	0.0030	0.0315	19353.46	closed	near	near
+slit 0.6h	slab	h, h/2	InUse	13048	372	36	0	0	0	0	0	0	0.0000	0.3000	0.3000	0.3000	0.0000	0.2000	0.0000	0.8714	0.0000	9.4000	7117.86	closed	FARTHER	near
+slit 0.6h	slab	h, h/2	Own	13048	372	36	0	0	0	0	0	0	0.0000	0.3000	0.3000	0.2667	0.0000	0.2000	0.0000	0.8714	0.0000	9.4000	7117.67	closed	FARTHER	near
+slit 0.6h	slab	h beside h/4	InUse	42104	736	36	0	0	0	0	12	0	0.0000	0.3000	0.3000	0.3000	0.0000	0.2000	0.0000	0.8714	0.0000	9.4000	7116.46	closed	FARTHER	near
+slit 0.6h	slab	h beside h/4	Own	42104	736	36	0	0	0	0	0	0	0.0000	0.3000	0.3000	0.2667	0.0000	0.2000	0.0000	0.8714	0.0000	9.4000	7116.22	closed	FARTHER	near
+slit 0.6h	slab	h, h/2, h/4	InUse	22936	744	36	0	0	0	0	0	0	0.0000	0.3000	0.3000	0.3000	0.0000	0.2000	0.0000	0.8714	0.0000	9.4000	7117.86	closed	FARTHER	near
+slit 0.6h	slab	h, h/2, h/4	Own	22936	744	36	0	0	0	0	0	0	0.0000	0.3000	0.3000	0.2667	0.0000	0.2000	0.0000	0.8714	0.0000	9.4000	7117.67	closed	FARTHER	near
+slit 0.6h	quarter	h, h/2	InUse	12624	264	18	0	0	0	0	0	0	0.0000	0.3000	0.3000	0.3000	0.0000	0.2000	0.0000	4.7713	0.0000	9.4000	7189.84	closed	FARTHER	near
+slit 0.6h	quarter	h, h/2	Own	12624	264	18	0	0	0	0	0	0	0.0000	0.3000	0.3000	0.2667	0.0000	0.2000	0.0000	4.7713	0.0000	9.4000	7189.74	closed	FARTHER	near
+slit 0.6h	quarter	h beside h/4	InUse	41564	522	18	0	0	0	0	0	0	0.0000	0.3000	0.3000	0.3000	0.0000	0.2000	0.0000	4.7713	0.0000	9.4000	7189.13	closed	FARTHER	near
+slit 0.6h	quarter	h beside h/4	Own	41564	522	18	0	0	0	0	0	0	0.0000	0.3000	0.3000	0.2667	0.0000	0.2000	0.0000	4.7713	0.0000	9.4000	7189.01	closed	FARTHER	near
+slit 0.6h	quarter	h, h/2, h/4	InUse	35516	754	18	0	0	0	0	0	0	0.0000	0.3000	0.3000	0.3000	0.0000	0.2000	0.0000	4.7713	0.0000	9.4000	7189.84	closed	FARTHER	near
+slit 0.6h	quarter	h, h/2, h/4	Own	35516	754	18	0	0	0	0	0	0	0.0000	0.3000	0.3000	0.2667	0.0000	0.2000	0.0000	4.7713	0.0000	9.4000	7189.74	closed	FARTHER	near
+slit 0.6h	scattered	h, h/2	InUse	18724	1229	52	0	0	0	0	0	0	0.0000	0.3000	0.3000	0.3000	0.0000	0.2000	0.0000	2.8218	0.0000	9.4000	7144.94	closed	FARTHER	near
+slit 0.6h	scattered	h, h/2	Own	18724	1229	52	0	0	0	0	0	0	0.0000	0.3000	0.3000	0.2667	0.0000	0.2000	0.0000	2.8218	0.0000	9.4000	7144.47	closed	FARTHER	near
+slit 0.6h	scattered	h beside h/4	InUse	69180	2447	52	0	0	0	0	0	0	0.0000	0.3000	0.3000	0.3000	0.0000	0.2000	0.0000	2.8218	0.0000	9.4000	7142.70	closed	FARTHER	near
+slit 0.6h	scattered	h beside h/4	Own	69180	2447	52	0	0	0	0	0	0	0.0000	0.3000	0.3000	0.2667	0.0000	0.2000	0.0000	2.8218	0.0000	9.4000	7142.16	closed	FARTHER	near
+slit 0.6h	scattered	h, h/2, h/4	InUse	28596	1911	52	0	0	0	0	0	0	0.0000	0.3000	0.3000	0.3000	0.0000	0.2000	0.0000	2.8218	0.0000	9.4000	7144.94	closed	FARTHER	near
+slit 0.6h	scattered	h, h/2, h/4	Own	28596	1911	52	0	0	0	0	0	0	0.0000	0.3000	0.3000	0.2667	0.0000	0.2000	0.0000	2.8218	0.0000	9.4000	7144.47	closed	FARTHER	near
+slit 0.7h	slab	h, h/2	InUse	13096	372	36	0	0	3	0	122	18	0.0000	0.3500	0.3500	0.3111	0.0000	0.2333	0.0000	0.8818	0.0000	5.7772	7087.27	closed	FARTHER	near
+slit 0.7h	slab	h, h/2	Own	13096	372	36	0	0	3	0	161	18	0.0000	0.3500	0.3500	0.2333	0.0000	0.2333	0.0000	0.8818	0.0000	5.7772	7087.06	closed	FARTHER	near
+slit 0.7h	slab	h beside h/4	InUse	42216	736	36	0	0	4	0	132	20	0.0000	0.3500	0.3500	0.2917	0.0000	0.2333	0.0000	0.8818	0.0000	5.7772	7085.63	closed	FARTHER	near
+slit 0.7h	slab	h beside h/4	Own	42216	736	36	0	0	4	0	184	20	0.0000	0.3500	0.3500	0.2917	0.0000	0.2333	0.0000	0.8818	0.0000	5.7772	7085.36	closed	FARTHER	near
+slit 0.7h	slab	h, h/2, h/4	InUse	22984	744	36	0	0	3	0	122	18	0.0000	0.3500	0.3500	0.3111	0.0000	0.2333	0.0000	0.8818	0.0000	5.7772	7087.27	closed	FARTHER	near
+slit 0.7h	slab	h, h/2, h/4	Own	22984	744	36	0	0	3	0	161	18	0.0000	0.3500	0.3500	0.2333	0.0000	0.2333	0.0000	0.8818	0.0000	5.7772	7087.06	closed	FARTHER	near
+slit 0.7h	quarter	h, h/2	InUse	12668	264	18	0	0	2	0	99	12	0.0000	0.3500	0.3500	0.3111	0.0000	0.2333	0.0000	4.7747	0.0000	5.7772	7171.14	closed	FARTHER	near
+slit 0.7h	quarter	h, h/2	Own	12668	264	18	0	0	2	0	120	12	0.0000	0.3500	0.3500	0.2833	0.0000	0.2333	0.0000	4.7747	0.0000	5.7772	7171.03	closed	FARTHER	near
+slit 0.7h	quarter	h beside h/4	InUse	41656	522	18	0	0	2	0	102	10	0.0000	0.3500	0.3500	0.2917	0.0000	0.2333	0.0000	4.7747	0.0000	5.7772	7170.32	closed	FARTHER	near
+slit 0.7h	quarter	h beside h/4	Own	41656	522	18	0	0	2	0	128	10	0.0000	0.3500	0.3500	0.3250	0.0000	0.2333	0.0000	4.7747	0.0000	5.7772	7170.18	closed	FARTHER	near
+slit 0.7h	quarter	h, h/2, h/4	InUse	35584	756	18	0	0	1	0	96	9	0.0000	0.3500	0.3500	0.3111	0.0000	0.2333	0.0000	4.7747	0.0000	5.7772	7171.14	closed	FARTHER	near
+slit 0.7h	quarter	h, h/2, h/4	Own	35584	756	18	0	0	1	0	114	6	0.0000	0.3500	0.3500	0.2833	0.0000	0.2333	0.0000	4.7747	0.0000	5.7772	7171.03	closed	FARTHER	near
+slit 0.7h	scattered	h, h/2	InUse	18772	1229	52	0	0	3	0	46	18	0.0000	0.3500	0.3500	0.3111	0.0000	0.2333	0.0000	2.8218	0.0000	5.7772	7118.85	closed	FARTHER	near
+slit 0.7h	scattered	h, h/2	Own	18772	1229	52	0	0	3	0	210	18	0.0000	0.3500	0.3500	0.2833	0.0000	0.2333	0.0000	2.8218	0.0000	5.7772	7118.33	closed	FARTHER	near
+slit 0.7h	scattered	h beside h/4	InUse	69292	2447	52	0	0	4	0	34	20	0.0000	0.3500	0.3500	0.3250	0.0000	0.2333	0.0000	2.8218	0.0000	5.7772	7116.23	closed	FARTHER	near
+slit 0.7h	scattered	h beside h/4	Own	69292	2447	52	0	0	4	0	342	20	0.0000	0.3500	0.3500	0.3250	0.0000	0.2333	0.0000	2.8218	0.0000	5.7772	7115.63	closed	FARTHER	near
+slit 0.7h	scattered	h, h/2, h/4	InUse	28692	1913	52	0	0	3	0	44	16	0.0000	0.3500	0.3500	0.3111	0.0000	0.2333	0.0000	2.8218	0.0000	5.7772	7118.85	closed	FARTHER	near
+slit 0.7h	scattered	h, h/2, h/4	Own	28692	1913	52	0	0	3	0	208	16	0.0000	0.3500	0.3500	0.2833	0.0000	0.2333	0.0000	2.8218	0.0000	5.7772	7118.33	closed	FARTHER	near
+slit 1.7h	slab	h, h/2	InUse	12880	364	0	0	0	1	0	6	6	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	6661.57	closed	near	near
+slit 1.7h	slab	h, h/2	Own	12880	364	0	0	0	1	0	6	6	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	6661.57	closed	near	near
+slit 1.7h	slab	h beside h/4	InUse	41224	720	0	0	0	1	0	6	6	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	6661.57	closed	near	near
+slit 1.7h	slab	h beside h/4	Own	41224	720	0	0	0	1	0	6	6	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	6661.57	closed	near	near
+slit 1.7h	slab	h, h/2, h/4	InUse	22804	772	0	0	0	1	5	68	68	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	6661.57	closed	near	near
+slit 1.7h	slab	h, h/2, h/4	Own	22804	772	0	0	0	1	5	68	68	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	6661.57	closed	near	near
+slit 1.7h	quarter	h, h/2	InUse	12936	260	0	0	0	1	0	6	6	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	6661.57	closed	near	near
+slit 1.7h	quarter	h, h/2	Own	12936	260	0	0	0	1	0	6	6	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	6661.57	closed	near	near
+slit 1.7h	quarter	h beside h/4	InUse	40996	514	0	0	0	0	0	0	0	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	6661.57	closed	near	near
+slit 1.7h	quarter	h beside h/4	Own	40996	514	0	0	0	0	0	0	0	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	6661.57	closed	near	near
+slit 1.7h	quarter	h, h/2, h/4	InUse	35028	742	0	0	0	0	0	0	0	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	6661.57	closed	near	near
+slit 1.7h	quarter	h, h/2, h/4	Own	35028	742	0	0	0	0	0	0	0	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	6661.57	closed	near	near
+slit 1.7h	scattered	h, h/2	InUse	18592	1209	0	0	0	1	0	6	6	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	6661.57	closed	near	near
+slit 1.7h	scattered	h, h/2	Own	18592	1209	0	0	0	1	0	6	6	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	6661.57	closed	near	near
+slit 1.7h	scattered	h beside h/4	InUse	67936	2407	0	0	0	1	0	15	6	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	6661.57	closed	near	near
+slit 1.7h	scattered	h beside h/4	Own	67936	2407	0	0	0	1	0	6	6	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	6661.57	closed	near	near
+slit 1.7h	scattered	h, h/2, h/4	InUse	28292	1899	2	0	0	0	1	17	17	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	6661.57	closed	near	near
+slit 1.7h	scattered	h, h/2, h/4	Own	28292	1899	2	0	0	0	1	33	33	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	6661.57	closed	near	near
+turned box	slab	h, h/2	InUse	13282	246	0	0	0	0	0	170	0	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	7416.05	closed	near	near
+turned box	slab	h, h/2	Own	13282	246	0	0	0	0	0	170	0	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	7416.05	closed	near	near
+turned box	slab	h beside h/4	InUse	40002	490	0	0	0	0	0	256	53	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	7416.05	closed	near	near
+turned box	slab	h beside h/4	Own	40002	490	0	0	0	0	0	225	27	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	7416.05	closed	near	near
+turned box	slab	h, h/2, h/4	InUse	32486	664	1	0	0	0	0	188	0	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	7416.05	closed	near	near
+turned box	slab	h, h/2, h/4	Own	32486	664	1	0	0	0	0	188	0	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	7416.05	closed	near	near
+turned box	quarter	h, h/2	InUse	14406	230	0	0	0	0	0	154	0	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	7416.05	closed	near	near
+turned box	quarter	h, h/2	Own	14406	230	0	0	0	0	0	160	6	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	7416.05	closed	near	near
+turned box	quarter	h beside h/4	InUse	46338	462	0	0	0	0	0	294	22	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	7416.05	closed	near	near
+turned box	quarter	h beside h/4	Own	46338	462	0	0	0	0	0	270	17	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	7416.05	closed	near	near
+turned box	quarter	h, h/2, h/4	InUse	37456	684	0	0	0	0	0	228	0	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	7416.05	closed	near	near
+turned box	quarter	h, h/2, h/4	Own	37456	684	0	0	0	0	0	245	6	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	7416.05	closed	near	near
+turned box	scattered	h, h/2	InUse	20746	1425	1	0	0	2	0	255	0	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	7416.05	closed	near	near
+turned box	scattered	h, h/2	Own	20746	1425	1	0	0	2	0	214	0	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	7416.05	closed	near	near
+turned box	scattered	h beside h/4	InUse	77678	2875	3	0	0	3	0	686	180	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	7416.05	closed	near	near
+turned box	scattered	h beside h/4	Own	77678	2875	3	0	0	3	0	473	78	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	7416.05	closed	near	near
+turned box	scattered	h, h/2, h/4	InUse	25396	2001	1	0	0	2	0	280	0	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	7416.05	closed	near	near
+turned box	scattered	h, h/2, h/4	Own	25396	2001	1	0	0	2	0	229	0	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	7416.05	closed	near	near
+box on lattice planes	slab	h, h/2	InUse	6604	196	0	0	0	0	0	0	0	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	4096.00	closed	near	near
+box on lattice planes	slab	h, h/2	Own	6604	196	0	0	0	0	0	0	0	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	4096.00	closed	near	near
+box on lattice planes	slab	h beside h/4	InUse	19020	388	0	0	0	0	0	12	0	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	4096.00	closed	near	near
+box on lattice planes	slab	h beside h/4	Own	19020	388	0	0	0	0	0	12	0	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	4096.00	closed	near	near
+box on lattice planes	slab	h, h/2, h/4	InUse	14764	520	0	0	0	0	0	0	0	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	4096.00	closed	near	near
+box on lattice planes	slab	h, h/2, h/4	Own	14764	520	0	0	0	0	0	0	0	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	4096.00	closed	near	near
+box on lattice planes	quarter	h, h/2	InUse	7436	164	0	0	0	0	0	0	0	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	4096.00	closed	near	near
+box on lattice planes	quarter	h, h/2	Own	7436	164	0	0	0	0	0	0	0	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	4096.00	closed	near	near
+box on lattice planes	quarter	h beside h/4	InUse	23052	324	0	0	0	0	0	6	0	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	4096.00	closed	near	near
+box on lattice planes	quarter	h beside h/4	Own	23052	324	0	0	0	0	0	6	0	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	4096.00	closed	near	near
+box on lattice planes	quarter	h, h/2, h/4	InUse	19372	456	0	0	0	0	0	0	0	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	4096.00	closed	near	near
+box on lattice planes	quarter	h, h/2, h/4	Own	19372	456	0	0	0	0	0	0	0	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	4096.00	closed	near	near
+box on lattice planes	scattered	h, h/2	InUse	10220	821	0	0	0	0	0	0	0	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	4096.00	closed	near	near
+box on lattice planes	scattered	h, h/2	Own	10220	821	0	0	0	0	0	0	0	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	4096.00	closed	near	near
+box on lattice planes	scattered	h beside h/4	InUse	36588	1637	0	0	0	0	0	28	0	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	4096.00	closed	near	near
+box on lattice planes	scattered	h beside h/4	Own	36588	1637	0	0	0	0	0	28	0	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	4096.00	closed	near	near
+box on lattice planes	scattered	h, h/2, h/4	InUse	14108	1145	0	0	0	0	0	0	0	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	4096.00	closed	near	near
+box on lattice planes	scattered	h, h/2, h/4	Own	14108	1145	0	0	0	0	0	0	0	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	0.0000	4096.00	closed	near	near
+sliver rod	slab	h, h/2	InUse	22240	390	0	0	0	18	0	755	752	0.0062	0.0247	0.0228	0.0247	0.0062	0.0247	0.0056	0.0228	0.0056	0.0228	18861.82	closed	near	near
+sliver rod	slab	h, h/2	Own	22240	390	0	0	0	18	0	755	752	0.0062	0.0247	0.0228	0.0247	0.0062	0.0247	0.0056	0.0228	0.0056	0.0228	18862.19	closed	near	near
+sliver rod	slab	h beside h/4	InUse	64272	774	0	0	0	20	0	982	987	0.0018	0.0247	0.0228	0.0247	0.0018	0.0247	0.0017	0.0228	0.0017	0.0228	18860.18	closed	near	near
+sliver rod	slab	h beside h/4	Own	64272	774	0	0	0	20	0	990	996	0.0018	0.0247	0.0228	0.0247	0.0018	0.0247	0.0017	0.0228	0.0017	0.0228	18861.24	closed	near	near
+sliver rod	slab	h, h/2, h/4	InUse	49760	1096	0	0	0	20	0	954	971	0.0012	0.0247	0.0228	0.0247	0.0018	0.0247	0.0011	0.0228	0.0017	0.0228	18861.29	closed	near	near
+sliver rod	slab	h, h/2, h/4	Own	49760	1096	0	0	0	20	0	959	971	0.0012	0.0247	0.0228	0.0247	0.0018	0.0247	0.0011	0.0228	0.0017	0.0228	18861.69	closed	near	near
+sliver rod	quarter	h, h/2	InUse	21872	350	6	0	0	34	0	892	903	0.0062	0.0247	0.0228	0.0247	0.0062	0.0247	0.0056	0.0228	0.0056	0.0228	18861.82	closed	near	near
+sliver rod	quarter	h, h/2	Own	21872	350	6	0	0	34	0	892	890	0.0062	0.0247	0.0228	0.0247	0.0062	0.0247	0.0056	0.0228	0.0056	0.0228	18862.25	closed	near	near
+sliver rod	quarter	h beside h/4	InUse	62640	714	18	0	0	70	0	1512	1411	0.0018	0.0247	0.0228	0.0247	0.0018	0.0247	0.0017	0.0228	0.0017	0.0228	18860.39	closed	near	near
+sliver rod	quarter	h beside h/4	Own	62640	714	18	0	0	70	0	1475	1432	0.0018	0.0247	0.0228	0.0247	0.0018	0.0247	0.0017	0.0228	0.0017	0.0228	18861.28	closed	near	near
+sliver rod	quarter	h, h/2, h/4	InUse	55936	866	6	0	0	36	0	1196	1195	0.0018	0.0247	0.0228	0.0247	0.0018	0.0247	0.0017	0.0228	0.0017	0.0228	18860.99	closed	near	near
+sliver rod	quarter	h, h/2, h/4	Own	55936	866	6	0	0	36	0	1193	1179	0.0018	0.0247	0.0228	0.0247	0.0018	0.0247	0.0017	0.0228	0.0017	0.0228	18861.44	closed	near	near
+sliver rod	scattered	h, h/2	InUse	36322	2286	7	0	0	28	0	992	1001	0.0062	0.0247	0.0247	0.0247	0.0062	0.0247	0.0056	0.0228	0.0056	0.0228	18855.22	closed	near	near
+sliver rod	scattered	h, h/2	Own	36322	2286	7	0	0	28	0	990	982	0.0062	0.0247	0.0247	0.0247	0.0062	0.0247	0.0056	0.0228	0.0056	0.0228	18856.66	closed	near	near
+sliver rod	scattered	h beside h/4	InUse	134788	4602	27	0	0	59	0	2024	1888	0.0018	0.0247	0.0247	0.0247	0.0018	0.0247	0.0017	0.0228	0.0017	0.0228	18851.30	closed	near	near
+sliver rod	scattered	h beside h/4	Own	134788	4602	27	0	0	59	0	1967	1873	0.0018	0.0247	0.0247	0.0247	0.0018	0.0247	0.0017	0.0228	0.0017	0.0228	18854.29	closed	near	near
+sliver rod	scattered	h, h/2, h/4	InUse	48702	3546	9	0	0	45	0	1188	1221	0.0017	0.0247	0.0247	0.0247	0.0018	0.0247	0.0017	0.0228	0.0017	0.0228	18854.86	closed	near	near
+sliver rod	scattered	h, h/2, h/4	Own	48702	3546	9	0	0	45	0	1244	1242	0.0017	0.0247	0.0247	0.0247	0.0018	0.0247	0.0017	0.0228	0.0017	0.0228	18856.37	closed	near	near
+holed torus	slab	h, h/2	InUse	21448	232	0	0	0	0	0	44	48	0.0106	0.0339	0.0306	0.0339	0.0106	0.0339	0.0093	0.0315	0.0094	0.0315	19366.51	closed	near	near
+holed torus	slab	h, h/2	Own	21448	232	0	0	0	0	0	44	48	0.0106	0.0339	0.0306	0.0339	0.0106	0.0339	0.0093	0.0315	0.0094	0.0315	19366.71	closed	near	near
+holed torus	slab	h beside h/4	InUse	45640	472	0	0	0	0	0	44	48	0.0057	0.0339	0.0322	0.0339	0.0057	0.0339	0.0040	0.0340	0.0040	0.0315	19365.63	closed	near	FARTHER
+holed torus	slab	h beside h/4	Own	45640	472	0	0	0	0	0	44	48	0.0057	0.0339	0.0306	0.0339	0.0057	0.0339	0.0040	0.0315	0.0040	0.0315	19366.01	closed	near	near
+holed torus	slab	h, h/2, h/4	InUse	38968	688	0	0	0	0	0	44	48	0.0057	0.0339	0.0306	0.0339	0.0057	0.0339	0.0040	0.0315	0.0040	0.0315	19365.98	closed	near	near
+holed torus	slab	h, h/2, h/4	Own	38968	688	0	0	0	0	0	44	48	0.0057	0.0339	0.0306	0.0339	0.0057	0.0339	0.0040	0.0315	0.0040	0.0315	19366.21	closed	near	near
+holed torus	quarter	h, h/2	InUse	30260	228	0	0	0	0	0	40	48	0.0106	0.0339	0.0330	0.0339	0.0106	0.0339	0.0094	0.0315	0.0094	0.0315	19362.43	closed	near	near
+holed torus	quarter	h, h/2	Own	30260	228	0	0	0	0	0	40	48	0.0106	0.0339	0.0330	0.0339	0.0106	0.0339	0.0094	0.0315	0.0094	0.0315	19362.66	closed	near	near
+holed torus	quarter	h beside h/4	InUse	90020	460	0	0	0	0	0	40	48	0.0036	0.0339	0.0330	0.0339	0.0057	0.0339	0.0029	0.0315	0.0040	0.0315	19360.54	closed	near	near
+holed torus	quarter	h beside h/4	Own	90020	460	0	0	0	0	0	40	48	0.0036	0.0339	0.0330	0.0339	0.0057	0.0339	0.0029	0.0315	0.0040	0.0315	19360.90	closed	near	near
+holed torus	quarter	h, h/2, h/4	InUse	83944	678	0	0	0	0	0	40	48	0.0036	0.0339	0.0330	0.0339	0.0057	0.0339	0.0029	0.0315	0.0040	0.0315	19360.84	closed	near	near
+holed torus	quarter	h, h/2, h/4	Own	83944	678	0	0	0	0	0	40	48	0.0036	0.0339	0.0330	0.0339	0.0057	0.0339	0.0029	0.0315	0.0040	0.0315	19361.10	closed	near	near
+holed torus	scattered	h, h/2	InUse	50690	2643	0	0	0	0	0	48	48	0.0106	0.0339	0.0339	0.0339	0.0106	0.0339	0.0094	0.0299	0.0094	0.0315	19352.07	closed	near	near
+holed torus	scattered	h, h/2	Own	50690	2643	0	0	0	0	0	48	48	0.0106	0.0339	0.0339	0.0339	0.0106	0.0339	0.0094	0.0299	0.0094	0.0315	19353.87	closed	near	near
+holed torus	scattered	h beside h/4	InUse	193066	5309	0	0	0	0	0	112	48	0.0057	0.0374	0.0374	0.0374	0.0057	0.0339	0.0029	0.0374	0.0040	0.0315	19345.53	closed	FARTHER	FARTHER
+holed torus	scattered	h beside h/4	Own	193066	5309	0	0	0	0	0	79	48	0.0057	0.0339	0.0339	0.0339	0.0057	0.0339	0.0029	0.0299	0.0040	0.0315	19349.64	closed	near	near
+holed torus	scattered	h, h/2, h/4	InUse	67930	4922	0	0	0	0	0	53	48	0.0035	0.0339	0.0339	0.0339	0.0057	0.0339	0.0027	0.0299	0.0040	0.0315	19351.54	closed	near	near
+holed torus	scattered	h, h/2, h/4	Own	67930	4922	0	0	0	0	0	48	48	0.0035	0.0339	0.0339	0.0339	0.0057	0.0339	0.0027	0.0299	0.0040	0.0315	19353.46	closed	near	near
+# crossed edges in use, all cases: within one level 1463530, in a coarse cell's face 52632, by one quarter of a coarse cell 2801, by two 31196, by three 836
+every closed input's surface closed	yes
+# defects put in: open edges, unbalanced edges
+torus, slab	the upper leaves left out (172, 172)	a coarse edge kept beside finer (112, 224)	a coarse cell with no crossing of its own left without a vertex (0, 0)
+torus, scattered	the upper leaves left out (1907, 1907)	a coarse edge kept beside finer (1406, 2460)	a coarse cell with no crossing of its own left without a vertex (0, 0)
+slit 0.7h, slab	the upper leaves left out (196, 196)	a coarse edge kept beside finer (104, 216)	a coarse cell with no crossing of its own left without a vertex (156, 156)
+slit 0.7h, scattered	the upper leaves left out (859, 859)	a coarse edge kept beside finer (500, 884)	a coarse cell with no crossing of its own left without a vertex (282, 282)

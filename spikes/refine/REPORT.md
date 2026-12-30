@@ -1,7 +1,7 @@
 # Spike: local refinement by levels of grids
 
 Measured on 2026-12-30 with rustc 1.98.1 on an Apple M5 of 32 GB, against the crates at
-`3b8c6ea`. Reproduce from the repository's root, at rest, in about five minutes:
+`3b8c6ea`. Reproduce from the repository's root, at rest, in about ten minutes:
 
 ```bash
 spikes/refine/run.sh out/spike/refine > out/spike/refine.txt
@@ -10,8 +10,10 @@ spikes/refine/run.sh out/spike/refine > out/spike/refine.txt
 What does not depend on load runs first, at the same time. The times follow alone, on four
 threads, one a performance core: each item once a round, in turn, from evicted caches, the
 fastest of 25 rounds, in two processes one after the other. The two agreed within 5.7 % on
-every item. This is the first part of the spike: gates A and B, question 2, and a count of
-way D. The other questions are listed at the end.
+every item. The spike has two parts so far: gates A and B, question 2 and a count of way D;
+then question 1, a surface across levels, run the same day once the first was judged. With it
+all that does not depend on load was run again and came out the same; the times were not. The
+other questions are listed at the end.
 
 ## Question
 
@@ -31,6 +33,11 @@ The owner approved these criteria on 2026-12-30, before the run:
 - **Question 2**, what a set of levels holds: every sign and crossing a surface across levels
   needs is given; a grid alone keeps its format and bytes; a broken set is refused at a cost
   that follows its leaves.
+- **Question 1**, a surface across levels, by Dual Contouring of Hermite data: no open edge,
+  and as many triangles each way at every edge; one level alone gives today's bits; the
+  finest side is no farther off than the finest grid everywhere, the rest and the level's
+  edge no farther than the coarse grid everywhere. Failing it narrows which shapes are
+  served, and does not reject way A.
 - **Way D** is only counted, and set aside if a flow example takes over 1.5 times A's leaves.
 
 ## Method
@@ -154,15 +161,78 @@ D takes less only where a region's faces lie on coarse leaves. By the criterion 
 though at h/2 alone it is within 1.12 of A in every flow example. D's values are counted,
 512 of `f32` a leaf, not built; A's bytes are the allocator's.
 
+## Results: question 1, met but for slits under a voxel
+
+`src/surface.rs` follows the rule for octrees of Ju, Losasso, Schaefer and Warren, "Dual
+Contouring of Hermite Data" (2002), §3.2: a polygon for each crossed edge that contains no
+finer cell's edge, joining the cells round it, three where a coarse cell takes two of the four
+places. A cell's vertex and the mesh's repair are pentola's code, copied, the repair taught
+triangles. The data are the marks and the leaves past the upper sides, as question 2 found.
+
+Eight shapes: the torus, the three slits, the turned box, a box on the lattice's planes, a rod
+of 4096 triangles, most of them slivers, and the torus with a hole. Three regions: a slab, a
+quarter, and about three quarters of the octants in no pattern. Three ways to lay levels: h
+and h/2; h directly beside h/4; and h, h/2, h/4 in steps of one. The surface crosses a level's
+edge in a coarse cell's face, and along edges with one, two and three quarters coarse.
+
+- **Closed**: in all 72 cases, no open edge and none unbalanced, before the repair; the repair
+  keeps the balance. Steps of two levels close as well as steps of one.
+- **One level alone** gives pentola's mesh in all 24 cases, bit by bit, repaired or not.
+- **Defects put in are caught**: leaving out the leaves past the upper sides opens 172 edges
+  or more, and keeping a coarse edge beside its finer halves 104 or more. A coarse cell none of
+  whose own twelve edges is crossed, left without a vertex, opens 156 or more on the slit of
+  0.7h; the torus has no such cell.
+
+**What places a coarse cell's vertex beside finer ones** was tried in two ways. By all the
+crossings in use on it, finer ones included, the torus with h beside h/4 lies up to 0.0374h off
+against 0.0339h for the coarse grid everywhere. By its own twelve edges' crossings, and the
+finer ones only where it has none, no shape is farther off than the criterion allows but the
+two thin slits. The coarse crossings under fine leaves are kept, so the second costs no data.
+
+| Off the input, own crossings, worst case | finest side | allowed | rest | allowed |
+| :--- | ---: | ---: | ---: | ---: |
+| torus, h and h/2 | 0.0106 | 0.0106 | 0.0339 | 0.0339 |
+| torus, h beside h/4 | 0.0036 | 0.0036 | 0.0339 | 0.0339 |
+| sliver rod, h beside h/4 | 0.0018 | 0.0018 | 0.0247 | 0.0247 |
+| slit of 0.6h | 0.0000 | 0.0000 | **0.3000** | 0.2000 |
+| slit of 0.7h | 0.0000 | 0.0000 | **0.3500** | 0.2333 |
+
+The slits of 1.7h and both boxes are at 0.0000 throughout. **The slits under a voxel fail**, in
+every region: a coarse cell at the region's edge holds both walls and has one vertex, which
+falls midway, half the slit's width off each. The coarse grid everywhere does not see most of
+the slit of 0.6h and leaves input up to 9.4000h from the mesh; with a region it is at most
+4.7713h.
+So the mesh as a whole is nearer, and only the cells where the slit ends are worse. One vertex
+for each sheet of a cell (Schaefer, Ju and Warren, "Manifold Dual Contouring"), or a region
+grown until no such cell is left, may mend it; neither was tried.
+
+Input nearer than a voxel of h to anything coarser was counted with the rest, not the finest
+side. That margin was set after a first run, in which triangles at the level's edge put the
+input just inside it over the finest side's criterion.
+
+**What closing does not give:**
+
+- **A manifold.** Levels add edges shared by more than two triangles: 3 at most on the turned
+  box, which has none on one level, and 70 on the rod against at most 30. In one case of the
+  slit of 1.7h five vertices have more than one fan of triangles.
+- **A mesh free of folds**, counted with a cell's own crossings. The repair leaves none on the
+  turned box on one level. In steps of one it leaves at most 6 bad vertices, and with h beside
+  h/4 up to 78. On the slit of 1.7h one case in steps of one leaves 68, against 6 on one level.
+
+So h may lie beside h/4 without a gap, but steps of one level make a better mesh on the turned
+box. Today's rule, that a set may jump and a user can ask whether it does, still serves.
+
 ## Conclusion
 
 Way A meets gates A and B through today's public API, and nothing measured asks for a change
 to the tree, the topology or the cache profile. What it lacks is the relation between levels:
 the marks, their check, the faces between levels, and a change of every level at once. For
 Hermite data a rule is also needed for a set cut to a region, with the leaves past its upper
-sides. What the API is, and whether it is within ARCHITECTURE.md §1, are the owner's.
+sides; with them a surface across levels closes, whatever the step between levels, and is as
+near as its levels allow but where a slit under a voxel leaves the region. What the API is, and whether it is within ARCHITECTURE.md §1, are the owner's.
 
-Not measured: a surface across levels (question 1), where signs stop holding (question 3), the
+Not measured: where signs stop holding (question 3), the
 gain in accuracy for its cost (question 4), reading by voxel over three or more levels
 (question 5), converting a region alone (question 6), several fields, time steps differing by
-level, and an interface kernel written for speed.
+level, an interface kernel written for speed, and what extracting a surface across levels
+costs.

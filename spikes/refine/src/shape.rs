@@ -12,12 +12,12 @@ use colino::convert::{Converted, Options, convert};
 use colino::mesh::Mesh;
 
 pub fn conv(m: &Mesh, h: f64) -> Converted { convert(m, &Options::new(h).with_unit(Some("mm".into()))).unwrap() }
-fn place(v: V) -> usize { let p = v.map(|x| x.rem_euclid(8) as usize); p[0] + 8 * p[1] + 64 * p[2] }
+pub fn place(v: V) -> usize { let p = v.map(|x| x.rem_euclid(8) as usize); p[0] + 8 * p[1] + 64 * p[2] }
 fn crossing(s: &Hermite, v: V, a: Axis) -> Option<Crossing> {
     match s.topology().locate(v) { Location::Leaf(n) => s.crossings().get(n, a, place(v)), _ => None }
 }
 /// `s` on those of its leaves in `keep`: its topology, signs and crossings, as parts.
-fn cut(s: &Hermite, keep: &Set) -> (Topology, Field<u8>, Crossings) {
+pub fn cut(s: &Hermite, keep: &Set) -> (Topology, Field<u8>, Crossings) {
     let t = topology(keep);
     let signs = s.signs().remap(&Remap::between(s.topology(), &t).unwrap(), &uniform).unwrap();
     let mut b = Crossings::builder(&t);

@@ -9,6 +9,7 @@ B=$S/target/release/refine-spike
 pids=()
 for m in faces sums errors region file shape count; do "$B" $m > "$O/$m.tsv" & pids+=($!); done
 for p in "${pids[@]}"; do wait "$p"; done
+"$B" surface > "$O/surface.tsv"  # on every core
 # At rest: no other process above half a core, three times running.
 quiet=0
 for _ in $(seq 240); do
@@ -21,4 +22,4 @@ RAYON_NUM_THREADS=$(sysctl -n hw.perflevel0.logicalcpu); export RAYON_NUM_THREAD
 "$B" time > "$O/time1.tsv"
 "$B" time > "$O/time2.tsv"
 "$B" judge "$O/time1.tsv" "$O/time2.tsv" > "$O/time.tsv"
-for m in faces sums errors region file shape count time; do echo "== $m"; cat "$O/$m.tsv"; done
+for m in faces sums errors region file shape count time surface; do echo "== $m"; cat "$O/$m.tsv"; done

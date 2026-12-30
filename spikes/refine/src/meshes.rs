@@ -46,3 +46,8 @@ pub fn rod(r: f64, half: f64, n: u32) -> Mesh {
     }
     Mesh::new(v, t)
 }
+/// `m` without its triangles whose first corner lies in the box.
+pub fn holed(m: &Mesh, lo: P, hi: P) -> Mesh {
+    let t = m.triangles.iter().filter(|t| { let p = m.vertices[t[0] as usize]; !(0..3).all(|a| p[a] > lo[a] && p[a] < hi[a]) }).copied().collect();
+    Mesh::new(m.vertices.clone(), t)
+}

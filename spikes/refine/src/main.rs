@@ -1,5 +1,6 @@
 //! The spike's modes: `faces`, `sums`, `errors`, `region` and `file` (what gates A and B
-//! and question 2 give), `shape` (question 2), `count` (way
+//! and question 2 give), `shape` (question 2), `surface`
+//! (question 1), `count` (way
 //! D's leaves and bytes) and `time` (their times), which
 //! `judge` compares over two processes. See REPORT.md.
 mod count;
@@ -7,7 +8,10 @@ mod exact;
 mod flow;
 mod levels;
 mod meshes;
+mod repair;
 mod shape;
+mod solve;
+mod surface;
 mod time;
 mod verify;
 
@@ -31,6 +35,7 @@ fn main() {
         Some(p @ ("faces" | "sums" | "errors" | "region" | "file")) => exact::run(p),
         Some("shape") => shape::run(),
         Some("count") => { ON.store(true, Relaxed); count::run() }
+        Some("surface") => surface::run(),
         Some("time") => time::run(),
         Some("judge") => time::judge(&std::env::args().nth(2).unwrap(), &std::env::args().nth(3).unwrap()),
         _ => panic!("a mode"),
