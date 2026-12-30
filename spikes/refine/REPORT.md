@@ -1,7 +1,7 @@
 # Spike: local refinement by levels of grids
 
 Measured on 2026-12-30 with rustc 1.98.1 on an Apple M5 of 32 GB, against the crates at
-`3b8c6ea`. Reproduce from the repository's root, at rest, in about fifteen minutes:
+`3b8c6ea`. Reproduce from the repository's root, at rest, in about twenty minutes:
 
 ```bash
 spikes/refine/run.sh out/spike/refine > out/spike/refine.txt
@@ -10,12 +10,13 @@ spikes/refine/run.sh out/spike/refine > out/spike/refine.txt
 What does not depend on load runs first, at the same time. The times follow alone, on four
 threads, one a performance core: each item once a round, in turn, from evicted caches, the
 fastest of 25 rounds, in two processes one after the other. The two agreed within 5.7 % on
-every item. The spike has three parts so far, all run the same day: gates A and B, question 2
+every item. The spike has four parts so far, all run the same day: gates A and B, question 2
 and a count of way D; then question 1, a surface across levels; then question 4, what levels
-are worth. With question 1 all of the first part that does not depend on load was run again and
-came out the same; its times were not. Question 4's times have rounds and processes of their
-own, 15 rounds for the flow and 5 for the shapes, the two processes within 10 % on every item.
-The other questions are listed at the end.
+are worth; then question 3, where signs stop holding, which has no times. With question 1 all
+of the first part that does not depend on load was run again and came out the same; its times
+were not. Question 4's times have rounds and processes of their own, 15 rounds for the flow and
+5 for the shapes, the two processes within 10 % on every item. The other questions are listed
+at the end.
 
 ## Question
 
@@ -40,6 +41,9 @@ The owner approved these criteria on 2026-12-30, before the run:
   finest side is no farther off than the finest grid everywhere, the rest and the level's
   edge no farther than the coarse grid everywhere. Failing it narrows which shapes are
   served, and does not reject way A.
+- **Question 3**, signs: a point no fine leaf holds, read from the level above, has the sign
+  the finest grid everywhere gives it. None is wrong for a sound mesh or a hard Boolean; for a
+  broken mesh, only where inside is not settled.
 - **Question 4**, what levels are worth: with the refined part as accurate as the finest grid
   everywhere, and at most 1/8 of the domain or the surface refined, at most 1/3 of its leaves
   and of its bytes. Times, and way F, today's one grid with tiles for the rest, are compared
@@ -228,6 +232,56 @@ input just inside it over the finest side's criterion.
 So h may lie beside h/4 without a gap, but steps of one level make a better mesh on the turned
 box. Today's rule, that a set may jump and a user can ask whether it does, still serves.
 
+## Results: question 3, met for sound meshes and Booleans, not for faces turned over
+
+`src/signs.rs` reads SDFs of a whole shape on h and h/2, or h, h/2 and h/4. Where no fine leaf
+is, it reads the nearest level above that has a leaf, by the nearest voxel or trilinearly, and
+compares every such point with the finest grid's tile or background there. N is the band's
+half-width in voxels of each level.
+
+- **Sound meshes**: none wrong. Nine shapes, among them the slits, a plate 0.3h thick, a hollow
+  box and slivers, each at three places on the lattice, N of 1, 2 and 3.
+- **Booleans**, each level joined alone: none wrong, hard, round or bevelled, over three pairs
+  and three operations, the round and the bevel as wide as the finest band allows.
+- **Offsets, openings, closings and shells**, each level moved alone with no Hermite data:
+  none wrong in 144 cases of shapes level 0 sees.
+- **The check fires**: the level above read two voxels off gives 960 wrong by the nearest and
+  1036 trilinearly.
+
+**How near it comes to failing**, the least value read, in voxels of the level it is read from:
+
+| | nearest, N = 1 | trilinear, N = 1 | trilinear, N = 3 |
+| :--- | ---: | ---: | ---: |
+| sound meshes | 0.750 | 0.126 | 1.080 |
+| hard Booleans | 0.800 | 0.015 | 1.191 |
+| offsets and the like | 0.560 | 0.024 | 0.972 |
+
+So with a band of one voxel the trilinear reading holds in every case measured by next to
+nothing; the nearest, or a band of 3, holds with room, and so does one of 2 for meshes and
+Booleans, the offsets not having been tried with it.
+
+**A shape one level misses breaks it once moved.** Level 0 samples at its voxels' centres, and
+misses a slit of 0.6h or a plate of 0.3h that falls between them. As converted that does no
+harm, since fine leaves lie all about it. Offset far enough, it leaves a region the finest grid
+holds without a leaf and level 0 has on the other side. The plate is right at 2h and wrong at
+4h with N = 1, right at 4h and wrong at 8h with N = 3; the slit widened by 4h is wrong with
+N = 1. That is 8 cases of 64, up to 671744 points. A wider band puts it off and does not mend
+it. Offsetting the finest level and carrying it up should; it was not tried.
+
+**Broken meshes.** Inside is taken as not settled where the exact winding number is 0.25 or more
+from an integer, fixed before the first run. Up to about 4000 of each case's wrong points were
+looked at.
+
+- No point is wrong with a small hole or a small patch turned over, triangles of no area,
+  every wall doubled, a second wall 0.2h in, or two boxes through each other.
+- With a wide hole, or a box without a side, signs differ only where inside is not settled.
+- **With a wide patch or a side turned over some settled points differ**, which fails the
+  criterion: 14 of 999 looked at on the torus, 795 of 3966 on the box. At every one of them it
+  is the finest grid that disagrees with the winding number at the point, not the level above:
+  a region of 8³ voxels without a leaf takes one sign, its centre's.
+- By parity faces turned over do no harm, and 6 settled points of a wide hole's 3564 differ,
+  again the finest grid's doing.
+
 ## Results: question 4, met for the flow, and for shapes from h/4 on
 
 **The flow** is a diffusion whose exact answer is known: a broad Gaussian, and a narrow one on
@@ -291,13 +345,17 @@ Hermite data a rule is also needed for a set cut to a region, with the leaves pa
 sides; with them a surface across levels closes, whatever the step between levels, and is as
 near as its levels allow but where a slit under a voxel leaves the region.
 
+Signs hold across levels for sound meshes, Booleans, and offsets of what every level sees, with
+room where the reading is the nearest or the band is the default 3. An offset of what a level
+is too coarse to see is not safe level by level, and a mesh with wide holes or faces turned
+over is promised nothing.
+
 For a flow, levels give the finest grid's accuracy where refined for a fraction of its leaves,
 bytes and time, as long as the region is a small part of the domain, wide enough round what it
 follows, and the solver's flux between levels is better than constant. For shapes they save
 leaves and bytes from h/4 on, and no time until a region can be converted alone. What the API
 is, and whether it is within ARCHITECTURE.md §1, are the owner's.
 
-Not measured: where signs stop holding (question 3), reading by voxel over three or more levels
-(question 5), converting a region alone (question 6), several fields, time steps differing by
-level, a region that follows a moving feature against the finest grid, and a flux between
-levels of second order.
+Not measured: reading by voxel over three or more levels (question 5), converting a region
+alone (question 6), several fields, time steps differing by level, a region that follows a
+moving feature against the finest grid, and a flux between levels of second order.

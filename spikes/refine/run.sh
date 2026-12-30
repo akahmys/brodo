@@ -9,6 +9,9 @@ B=$S/target/release/refine-spike
 pids=()
 for m in faces sums errors region file shape count worth worthshape; do "$B" $m > "$O/$m.tsv" & pids+=($!); done
 for p in "${pids[@]}"; do wait "$p"; done
+pids=()
+for m in sound broken combined moved; do "$B" $m > "$O/$m.tsv" & pids+=($!); done
+for p in "${pids[@]}"; do wait "$p"; done
 "$B" surface > "$O/surface.tsv"  # on every core
 # At rest: no other process above half a core, three times running.
 quiet=0
@@ -25,4 +28,4 @@ RAYON_NUM_THREADS=$(sysctl -n hw.perflevel0.logicalcpu); export RAYON_NUM_THREAD
 "$B" worthtime > "$O/worthtime1.tsv"
 "$B" worthtime > "$O/worthtime2.tsv"
 "$B" worthjudge "$O/worthtime1.tsv" "$O/worthtime2.tsv" > "$O/worthtime.tsv"
-for m in faces sums errors region file shape count time surface worth worthshape worthtime; do echo "== $m"; cat "$O/$m.tsv"; done
+for m in faces sums errors region file shape count time surface worth worthshape worthtime sound broken combined moved; do echo "== $m"; cat "$O/$m.tsv"; done

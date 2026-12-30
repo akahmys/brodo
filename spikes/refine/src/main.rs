@@ -1,6 +1,7 @@
 //! The spike's modes: `faces`, `sums`, `errors`, `region` and `file` (what gates A and B
 //! and question 2 give), `shape` (question 2), `surface`
-//! (question 1), `worth`, `worthshape` and `worthtime` with `worthjudge` (question 4), `count` (way
+//! (question 1), `worth`, `worthshape` and `worthtime` with `worthjudge` (question 4), `sound`,
+//! `broken`, `combined` and `moved` (question 3), `count` (way
 //! D's leaves and bytes) and `time` (their times), which
 //! `judge` compares over two processes. See REPORT.md.
 mod count;
@@ -10,6 +11,7 @@ mod levels;
 mod meshes;
 mod repair;
 mod shape;
+mod signs;
 mod solve;
 mod surface;
 mod time;
@@ -41,6 +43,10 @@ fn main() {
         Some("worthshape") => { ON.store(true, Relaxed); worth::shape() }
         Some("worthtime") => { worth::flow_time(); worth::shape_time() }
         Some("worthjudge") => worth::judge(&std::env::args().nth(2).unwrap(), &std::env::args().nth(3).unwrap()),
+        Some("sound") => signs::sound(),
+        Some("broken") => signs::broken(),
+        Some("combined") => signs::combined(),
+        Some("moved") => signs::moved(),
         Some("time") => time::run(),
         Some("judge") => time::judge(&std::env::args().nth(2).unwrap(), &std::env::args().nth(3).unwrap()),
         _ => panic!("a mode"),

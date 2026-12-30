@@ -615,3 +615,529 @@ torus, h/2: mesh to surface, the whole converted	1.219 / 1.239
 torus, h/2: contouring alone, both by the spike	0.354 / 0.354
 torus, h/4: mesh to surface, the whole converted	1.155 / 1.161
 torus, h/4: contouring alone, both by the spike	0.232 / 0.231
+== sound
+kind	case	band N	finest	points read from above	of them inside	wrong, nearest	wrong, trilinear	least on the right side, nearest	trilinear
+sound	torus	1	h/2	4615168	163328	0	0	0.750	0.497
+sound	torus	1	h/4	39423488	2263552	0	0	0.750	0.282
+sound	torus	2	h/2	6096896	116224	0	0	1.254	1.011
+sound	torus	2	h/4	51959808	2063872	0	0	1.254	0.801
+sound	torus	3	h/2	6333440	84992	0	0	1.754	1.486
+sound	torus	3	h/4	54722560	1881600	0	0	1.754	1.289
+sound	slit 0.6h	1	h/2	2396160	73728	0	0	0.800	0.550
+sound	slit 0.6h	1	h/4	20203008	782336	0	0	0.760	0.425
+sound	slit 0.6h	2	h/2	2379776	57344	0	0	1.300	0.841
+sound	slit 0.6h	2	h/4	19735552	684032	0	0	1.300	0.675
+sound	slit 0.6h	3	h/2	2361344	38912	0	0	1.770	1.251
+sound	slit 0.6h	3	h/4	19395584	589824	0	0	1.770	1.080
+sound	slit 0.7h	1	h/2	2396160	73728	0	0	0.800	0.550
+sound	slit 0.7h	1	h/4	20203008	782336	0	0	0.760	0.425
+sound	slit 0.7h	2	h/2	2379776	57344	0	0	1.300	0.841
+sound	slit 0.7h	2	h/4	19735552	684032	0	0	1.300	0.675
+sound	slit 0.7h	3	h/2	2361344	38912	0	0	1.770	1.251
+sound	slit 0.7h	3	h/4	19395584	589824	0	0	1.770	1.080
+sound	slit 1.7h	1	h/2	2396160	73728	0	0	0.800	0.550
+sound	slit 1.7h	1	h/4	20096512	675840	0	0	0.760	0.425
+sound	slit 1.7h	2	h/2	2379776	57344	0	0	1.300	0.841
+sound	slit 1.7h	2	h/4	19633152	581632	0	0	1.300	0.675
+sound	slit 1.7h	3	h/2	2361344	38912	0	0	1.770	1.251
+sound	slit 1.7h	3	h/4	19330048	524288	0	0	1.770	1.080
+sound	turned box	1	h/2	2617856	56832	0	0	0.819	0.505
+sound	turned box	1	h/4	22258176	848384	0	0	0.819	0.308
+sound	turned box	2	h/2	3230208	43520	0	0	1.376	1.007
+sound	turned box	2	h/4	27352576	773120	0	0	1.302	0.822
+sound	turned box	3	h/2	5073408	33792	0	0	1.846	1.508
+sound	turned box	3	h/4	42277376	697344	0	0	1.810	1.311
+sound	box on lattice planes	1	h/2	4936704	436736	0	0	0.750	0.289
+sound	box on lattice planes	1	h/4	43243520	4860928	0	0	0.750	0.126
+sound	box on lattice planes	2	h/2	5156864	350208	0	0	1.250	1.000
+sound	box on lattice planes	2	h/4	46393856	4523008	0	0	1.250	0.875
+sound	box on lattice planes	3	h/2	5087232	331776	0	0	3.000	2.938
+sound	box on lattice planes	3	h/4	45855232	4315136	0	0	1.952	1.668
+sound	plate 0.3h thick	1	h/2	1355264	0	0	0	0.811	0.691
+sound	plate 0.3h thick	1	h/4	11449344	0	0	0	0.811	0.563
+sound	plate 0.3h thick	2	h/2	1606144	0	0	0	1.350	1.100
+sound	plate 0.3h thick	2	h/4	13762048	0	0	0	1.350	0.975
+sound	plate 0.3h thick	3	h/2	1572864	0	0	0	3.000	2.837
+sound	plate 0.3h thick	3	h/4	13661184	0	0	0	1.920	1.644
+sound	hollow box	1	h/2	2086912	206848	0	0	0.790	0.489
+sound	hollow box	1	h/4	19167232	1798144	0	0	0.790	0.326
+sound	hollow box	2	h/2	1968128	88064	0	0	1.270	0.751
+sound	hollow box	2	h/4	18946048	1695744	0	0	1.270	0.580
+sound	hollow box	3	h/2	2347008	0	0	0	2.650	2.400
+sound	hollow box	3	h/4	22133248	1474048	0	0	1.800	1.550
+sound	sliver rod	1	h/2	3895296	258048	0	0	0.938	0.596
+sound	sliver rod	1	h/4	33009664	2482688	0	0	0.843	0.427
+sound	sliver rod	2	h/2	3858432	229376	0	0	1.382	1.007
+sound	sliver rod	2	h/4	32474112	2351104	0	0	1.361	0.835
+sound	sliver rod	3	h/2	4470784	129024	0	0	1.753	1.508
+sound	sliver rod	3	h/4	38041088	2222080	0	0	1.753	1.360
+defect: the level above read two voxels off, torus, band 1	960 wrong by nearest, 1036 by trilinear
+== broken
+# inside is settled where the exact winding number is within 0.25 of an integer
+sign	case	band N	finest	points read from above	wrong, nearest	wrong, trilinear	points wrong either way looked at	least distance of their winding numbers from an integer	of them settled	settled, where the finest grid disagrees with the winding number there
+winding	torus, a small hole	1	h/2	1404928	0	0	0	-	0	0
+winding	torus, a small hole	1	h/4	12066816	0	0	0	-	0	0
+winding	torus, a small hole	3	h/2	2097152	0	0	0	-	0	0
+winding	torus, a small hole	3	h/4	18276352	0	0	0	-	0	0
+winding	torus, a wide hole	1	h/2	1409536	344	345	358	0.386	0	0
+winding	torus, a wide hole	1	h/4	12104192	3912	4001	2113	0.343	0	0
+winding	torus, a wide hole	3	h/2	2104832	304	304	313	0.413	0	0
+winding	torus, a wide hole	3	h/4	18320896	3480	3551	3738	0.368	0	0
+winding	box without a side	1	h/2	751616	8192	8188	2731	0.304	0	0
+winding	box without a side	1	h/4	6631424	65536	65478	3871	0.290	0	0
+winding	box without a side	3	h/2	671744	8192	8188	2731	0.304	0	0
+winding	box without a side	3	h/4	6287360	70144	69824	3897	0.299	0	0
+winding	torus, a patch turned over	1	h/2	1404928	0	0	0	-	0	0
+winding	torus, a patch turned over	1	h/4	12066816	0	0	0	-	0	0
+winding	torus, a patch turned over	3	h/2	2097152	0	0	0	-	0	0
+winding	torus, a patch turned over	3	h/4	18276352	0	0	0	-	0	0
+winding	torus, a wide patch turned over	1	h/2	1404928	968	970	999	0.166	14	14
+winding	torus, a wide patch turned over	1	h/4	12066816	10760	10950	3797	0.250	1	1
+winding	torus, a wide patch turned over	3	h/2	2097152	480	483	502	0.166	14	14
+winding	torus, a wide patch turned over	3	h/4	18276352	8560	8709	3015	0.288	0	0
+winding	box, a side turned over	1	h/2	733184	8704	8668	2914	0.262	0	0
+winding	box, a side turned over	1	h/4	6557696	120080	120367	3928	0.133	747	747
+winding	box, a side turned over	3	h/2	655360	6144	6144	3072	0.315	0	0
+winding	box, a side turned over	3	h/4	6184960	114824	114562	3966	0.132	795	795
+winding	torus, triangles of no area	1	h/2	1404928	0	0	0	-	0	0
+winding	torus, triangles of no area	1	h/4	12066816	0	0	0	-	0	0
+winding	torus, triangles of no area	3	h/2	2097152	0	0	0	-	0	0
+winding	torus, triangles of no area	3	h/4	18276352	0	0	0	-	0	0
+winding	torus, every wall doubled	1	h/2	1404928	0	0	0	-	0	0
+winding	torus, every wall doubled	1	h/4	12066816	0	0	0	-	0	0
+winding	torus, every wall doubled	3	h/2	2097152	0	0	0	-	0	0
+winding	torus, every wall doubled	3	h/4	18276352	0	0	0	-	0	0
+winding	box, a second wall 0.2h in	1	h/2	655360	0	0	0	-	0	0
+winding	box, a second wall 0.2h in	1	h/4	6354432	0	0	0	-	0	0
+winding	box, a second wall 0.2h in	3	h/2	655360	0	0	0	-	0	0
+winding	box, a second wall 0.2h in	3	h/4	6184960	0	0	0	-	0	0
+winding	two boxes through each other	1	h/2	1106432	0	0	0	-	0	0
+winding	two boxes through each other	1	h/4	10184704	0	0	0	-	0	0
+winding	two boxes through each other	3	h/2	1204224	0	0	0	-	0	0
+winding	two boxes through each other	3	h/4	11190272	0	0	0	-	0	0
+parity	torus, a small hole	1	h/2	1404928	0	0	0	-	0	0
+parity	torus, a small hole	1	h/4	12066816	0	0	0	-	0	0
+parity	torus, a small hole	3	h/2	2097152	0	0	0	-	0	0
+parity	torus, a small hole	3	h/4	18276352	0	0	0	-	0	0
+parity	torus, a wide hole	1	h/2	1409536	304	305	306	0.386	0	0
+parity	torus, a wide hole	1	h/4	12104192	6960	7020	3564	0.215	6	6
+parity	torus, a wide hole	3	h/2	2104832	256	258	258	0.413	0	0
+parity	torus, a wide hole	3	h/4	18320896	6192	6251	3162	0.287	0	0
+parity	box without a side	1	h/2	751616	8192	8188	2731	0.304	0	0
+parity	box without a side	1	h/4	6631424	65536	65478	3871	0.290	0	0
+parity	box without a side	3	h/2	671744	8192	8188	2731	0.304	0	0
+parity	box without a side	3	h/4	6287360	70144	69824	3897	0.299	0	0
+parity	torus, a patch turned over	1	h/2	1404928	0	0	0	-	0	0
+parity	torus, a patch turned over	1	h/4	12066816	0	0	0	-	0	0
+parity	torus, a patch turned over	3	h/2	2097152	0	0	0	-	0	0
+parity	torus, a patch turned over	3	h/4	18276352	0	0	0	-	0	0
+parity	torus, a wide patch turned over	1	h/2	1404928	0	0	0	-	0	0
+parity	torus, a wide patch turned over	1	h/4	12066816	0	0	0	-	0	0
+parity	torus, a wide patch turned over	3	h/2	2097152	0	0	0	-	0	0
+parity	torus, a wide patch turned over	3	h/4	18276352	0	0	0	-	0	0
+parity	box, a side turned over	1	h/2	733184	0	0	0	-	0	0
+parity	box, a side turned over	1	h/4	6557696	0	0	0	-	0	0
+parity	box, a side turned over	3	h/2	655360	0	0	0	-	0	0
+parity	box, a side turned over	3	h/4	6184960	0	0	0	-	0	0
+parity	torus, triangles of no area	1	h/2	1404928	0	0	0	-	0	0
+parity	torus, triangles of no area	1	h/4	12066816	0	0	0	-	0	0
+parity	torus, triangles of no area	3	h/2	2097152	0	0	0	-	0	0
+parity	torus, triangles of no area	3	h/4	18276352	0	0	0	-	0	0
+parity	torus, every wall doubled	1	h/2	1404928	0	0	0	-	0	0
+parity	torus, every wall doubled	1	h/4	12066816	0	0	0	-	0	0
+parity	torus, every wall doubled	3	h/2	2097152	0	0	0	-	0	0
+parity	torus, every wall doubled	3	h/4	18276352	0	0	0	-	0	0
+parity	box, a second wall 0.2h in	1	h/2	655360	0	0	0	-	0	0
+parity	box, a second wall 0.2h in	1	h/4	6354432	0	0	0	-	0	0
+parity	box, a second wall 0.2h in	3	h/2	655360	0	0	0	-	0	0
+parity	box, a second wall 0.2h in	3	h/4	6184960	0	0	0	-	0	0
+parity	two boxes through each other	1	h/2	1106432	0	0	0	-	0	0
+parity	two boxes through each other	1	h/4	10184704	0	0	0	-	0	0
+parity	two boxes through each other	3	h/2	1204224	0	0	0	-	0	0
+parity	two boxes through each other	3	h/4	11190272	0	0	0	-	0	0
+== combined
+kind	case	band N	finest	points read from above	of them inside	wrong, nearest	wrong, trilinear	least on the right side, nearest	trilinear
+hard	union, torus and turned box	1	h/2	2564608	59904	0	0	0.865	0.516
+hard	difference, torus and turned box	1	h/2	1397248	49152	0	0	0.924	0.466
+hard	intersection, torus and turned box	1	h/2	632320	4608	0	0	0.924	0.529
+round	union, torus and turned box	1	h/2	2564608	59904	0	0	0.865	0.516
+round	difference, torus and turned box	1	h/2	1397248	49152	0	0	0.924	0.438
+round	intersection, torus and turned box	1	h/2	632320	4608	0	0	0.924	0.529
+bevel	union, torus and turned box	1	h/2	2564608	59904	0	0	0.865	0.516
+bevel	difference, torus and turned box	1	h/2	1397248	49152	0	0	0.924	0.441
+bevel	intersection, torus and turned box	1	h/2	632320	4608	0	0	0.924	0.529
+hard	union, torus and turned box	1	h/4	21563904	856576	0	0	0.830	0.296
+hard	difference, torus and turned box	1	h/4	12016640	637440	0	0	0.901	0.242
+hard	intersection, torus and turned box	1	h/4	5286400	78336	0	0	0.901	0.332
+round	union, torus and turned box	1	h/4	21563904	856576	0	0	0.830	0.296
+round	difference, torus and turned box	1	h/4	12016640	637440	0	0	0.901	0.207
+round	intersection, torus and turned box	1	h/4	5286400	78336	0	0	0.901	0.332
+bevel	union, torus and turned box	1	h/4	21563904	856576	0	0	0.830	0.296
+bevel	difference, torus and turned box	1	h/4	12016640	637440	0	0	0.901	0.208
+bevel	intersection, torus and turned box	1	h/4	5286400	78336	0	0	0.901	0.332
+hard	union, torus and turned box	2	h/2	2519040	34304	0	0	1.362	1.058
+hard	difference, torus and turned box	2	h/2	2186240	28672	0	0	1.420	1.026
+hard	intersection, torus and turned box	2	h/2	1139200	3072	0	0	1.420	1.026
+round	union, torus and turned box	2	h/2	2519040	34304	0	0	1.362	1.058
+round	difference, torus and turned box	2	h/2	2186240	28672	0	0	1.420	1.026
+round	intersection, torus and turned box	2	h/2	1139200	3072	0	0	1.420	1.026
+bevel	union, torus and turned box	2	h/2	2519040	34304	0	0	1.362	1.058
+bevel	difference, torus and turned box	2	h/2	2186240	28672	0	0	1.420	1.026
+bevel	intersection, torus and turned box	2	h/2	1139200	3072	0	0	1.420	1.026
+hard	union, torus and turned box	2	h/4	21337088	774656	0	0	1.328	0.874
+hard	difference, torus and turned box	2	h/4	18382336	586240	0	0	1.338	0.829
+hard	intersection, torus and turned box	2	h/4	9370112	68608	0	0	1.338	0.829
+round	union, torus and turned box	2	h/4	21337088	774656	0	0	1.328	0.874
+round	difference, torus and turned box	2	h/4	18382336	586240	0	0	1.338	0.829
+round	intersection, torus and turned box	2	h/4	9370112	68608	0	0	1.338	0.829
+bevel	union, torus and turned box	2	h/4	21337088	774656	0	0	1.328	0.874
+bevel	difference, torus and turned box	2	h/4	18382336	586240	0	0	1.338	0.829
+bevel	intersection, torus and turned box	2	h/4	9370112	68608	0	0	1.338	0.829
+hard	union, torus and turned box	3	h/2	2428928	25088	0	0	1.873	1.593
+hard	difference, torus and turned box	3	h/2	2092544	22528	0	0	1.873	1.593
+hard	intersection, torus and turned box	3	h/2	1121792	1536	0	0	1.873	1.593
+round	union, torus and turned box	3	h/2	2428928	25088	0	0	1.873	1.593
+round	difference, torus and turned box	3	h/2	2092544	22528	0	0	1.873	1.593
+round	intersection, torus and turned box	3	h/2	1121792	1536	0	0	1.944	1.607
+bevel	union, torus and turned box	3	h/2	2428928	25088	0	0	1.873	1.593
+bevel	difference, torus and turned box	3	h/2	2092544	22528	0	0	1.873	1.593
+bevel	intersection, torus and turned box	3	h/2	1121792	1536	0	0	1.944	1.597
+hard	union, torus and turned box	3	h/4	21147136	682496	0	0	1.850	1.440
+hard	difference, torus and turned box	3	h/4	18236928	522752	0	0	1.850	1.451
+hard	intersection, torus and turned box	3	h/4	9335296	60416	0	0	1.873	1.400
+round	union, torus and turned box	3	h/4	21147136	682496	0	0	1.850	1.440
+round	difference, torus and turned box	3	h/4	18236928	522752	0	0	1.850	1.451
+round	intersection, torus and turned box	3	h/4	9335296	60416	0	0	1.930	1.400
+bevel	union, torus and turned box	3	h/4	21147136	682496	0	0	1.850	1.440
+bevel	difference, torus and turned box	3	h/4	18236928	522752	0	0	1.850	1.451
+bevel	intersection, torus and turned box	3	h/4	9335296	60416	0	0	1.904	1.400
+hard	union, boxes sharing a plane	1	h/2	845312	29696	0	0	0.800	0.208
+hard	difference, boxes sharing a plane	1	h/2	734720	23552	0	0	0.800	0.208
+hard	intersection, boxes sharing a plane	1	h/2	565248	2048	0	0	0.800	0.550
+round	union, boxes sharing a plane	1	h/2	845312	29696	0	0	0.800	0.208
+round	difference, boxes sharing a plane	1	h/2	734720	23552	0	0	0.800	0.208
+round	intersection, boxes sharing a plane	1	h/2	565248	2048	0	0	0.800	0.550
+bevel	union, boxes sharing a plane	1	h/2	845312	29696	0	0	0.800	0.208
+bevel	difference, boxes sharing a plane	1	h/2	734720	23552	0	0	0.800	0.208
+bevel	intersection, boxes sharing a plane	1	h/2	565248	2048	0	0	0.800	0.550
+hard	union, boxes sharing a plane	1	h/4	7543296	419328	0	0	0.800	0.015
+hard	difference, boxes sharing a plane	1	h/4	6520320	265728	0	0	0.800	0.015
+hard	intersection, boxes sharing a plane	1	h/4	4718592	61440	0	0	0.800	0.425
+round	union, boxes sharing a plane	1	h/4	7543296	419328	0	0	0.800	0.015
+round	difference, boxes sharing a plane	1	h/4	6520320	265728	0	0	0.800	0.015
+round	intersection, boxes sharing a plane	1	h/4	4718592	61440	0	0	0.800	0.425
+bevel	union, boxes sharing a plane	1	h/4	7543296	419328	0	0	0.800	0.015
+bevel	difference, boxes sharing a plane	1	h/4	6520320	265728	0	0	0.800	0.015
+bevel	intersection, boxes sharing a plane	1	h/4	4718592	61440	0	0	0.800	0.425
+hard	union, boxes sharing a plane	2	h/2	811008	6144	0	0	1.360	1.129
+hard	difference, boxes sharing a plane	2	h/2	711168	0	0	0	1.700	1.450
+hard	intersection, boxes sharing a plane	2	h/2	542208	2048	0	0	1.360	1.129
+round	union, boxes sharing a plane	2	h/2	811008	6144	0	0	1.360	1.129
+round	difference, boxes sharing a plane	2	h/2	711168	0	0	0	1.700	1.450
+round	intersection, boxes sharing a plane	2	h/2	542208	2048	0	0	1.360	1.129
+bevel	union, boxes sharing a plane	2	h/2	811008	6144	0	0	1.360	1.129
+bevel	difference, boxes sharing a plane	2	h/2	711168	0	0	0	1.700	1.450
+bevel	intersection, boxes sharing a plane	2	h/2	542208	2048	0	0	1.360	1.129
+hard	union, boxes sharing a plane	2	h/4	7389184	292864	0	0	1.360	0.992
+hard	difference, boxes sharing a plane	2	h/4	6393856	139264	0	0	1.700	1.325
+hard	intersection, boxes sharing a plane	2	h/4	4689920	61440	0	0	1.360	0.992
+round	union, boxes sharing a plane	2	h/4	7389184	292864	0	0	1.360	0.992
+round	difference, boxes sharing a plane	2	h/4	6393856	139264	0	0	1.700	1.325
+round	intersection, boxes sharing a plane	2	h/4	4689920	61440	0	0	1.360	0.992
+bevel	union, boxes sharing a plane	2	h/4	7389184	292864	0	0	1.360	0.992
+bevel	difference, boxes sharing a plane	2	h/4	6393856	139264	0	0	1.700	1.325
+bevel	intersection, boxes sharing a plane	2	h/4	4689920	61440	0	0	1.360	0.992
+hard	union, boxes sharing a plane	3	h/2	808448	4096	0	0	1.800	1.362
+hard	difference, boxes sharing a plane	3	h/2	710144	0	0	0	3.000	2.975
+hard	intersection, boxes sharing a plane	3	h/2	538624	1024	0	0	3.000	2.825
+round	union, boxes sharing a plane	3	h/2	808448	4096	0	0	1.800	1.362
+round	difference, boxes sharing a plane	3	h/2	710144	0	0	0	3.000	2.975
+round	intersection, boxes sharing a plane	3	h/2	538624	1024	0	0	3.000	2.825
+bevel	union, boxes sharing a plane	3	h/2	808448	4096	0	0	1.800	1.362
+bevel	difference, boxes sharing a plane	3	h/2	710144	0	0	0	3.000	2.975
+bevel	intersection, boxes sharing a plane	3	h/2	538624	1024	0	0	3.000	2.825
+hard	union, boxes sharing a plane	3	h/4	7358464	271360	0	0	1.800	1.191
+hard	difference, boxes sharing a plane	3	h/4	6372352	117760	0	0	2.025	1.747
+hard	intersection, boxes sharing a plane	3	h/4	4653056	61440	0	0	2.025	1.747
+round	union, boxes sharing a plane	3	h/4	7358464	271360	0	0	1.800	1.191
+round	difference, boxes sharing a plane	3	h/4	6372352	117760	0	0	2.025	1.747
+round	intersection, boxes sharing a plane	3	h/4	4653056	61440	0	0	2.025	1.747
+bevel	union, boxes sharing a plane	3	h/4	7358464	271360	0	0	1.800	1.191
+bevel	difference, boxes sharing a plane	3	h/4	6372352	117760	0	0	2.025	1.747
+bevel	intersection, boxes sharing a plane	3	h/4	4653056	61440	0	0	2.025	1.747
+hard	union, boxes a slit of 0.6h apart	1	h/2	798720	24576	0	0	0.800	0.550
+hard	difference, boxes a slit of 0.6h apart	1	h/2	679936	16384	0	0	0.800	0.550
+hard	intersection, boxes a slit of 0.6h apart	1	h/2	423936	0	0	0	1.000	0.850
+round	union, boxes a slit of 0.6h apart	1	h/2	798720	24576	0	0	0.800	0.554
+round	difference, boxes a slit of 0.6h apart	1	h/2	679936	16384	0	0	0.800	0.548
+round	intersection, boxes a slit of 0.6h apart	1	h/2	423936	0	0	0	1.000	0.910
+bevel	union, boxes a slit of 0.6h apart	1	h/2	798720	24576	0	0	0.800	0.550
+bevel	difference, boxes a slit of 0.6h apart	1	h/2	679936	16384	0	0	0.800	0.550
+bevel	intersection, boxes a slit of 0.6h apart	1	h/2	423936	0	0	0	1.000	0.908
+hard	union, boxes a slit of 0.6h apart	1	h/4	6795264	229376	0	0	0.800	0.425
+hard	difference, boxes a slit of 0.6h apart	1	h/4	5722112	131072	0	0	0.800	0.425
+hard	intersection, boxes a slit of 0.6h apart	1	h/4	3487744	0	0	0	1.000	0.775
+round	union, boxes a slit of 0.6h apart	1	h/4	6795264	229376	0	0	0.800	0.425
+round	difference, boxes a slit of 0.6h apart	1	h/4	5722112	131072	0	0	0.800	0.425
+round	intersection, boxes a slit of 0.6h apart	1	h/4	3487744	0	0	0	1.000	0.828
+bevel	union, boxes a slit of 0.6h apart	1	h/4	6795264	229376	0	0	0.800	0.425
+bevel	difference, boxes a slit of 0.6h apart	1	h/4	5722112	131072	0	0	0.800	0.425
+bevel	intersection, boxes a slit of 0.6h apart	1	h/4	3487744	0	0	0	1.000	0.823
+hard	union, boxes a slit of 0.6h apart	2	h/2	790528	16384	0	0	2.000	1.538
+hard	difference, boxes a slit of 0.6h apart	2	h/2	671744	8192	0	0	2.000	1.538
+hard	intersection, boxes a slit of 0.6h apart	2	h/2	571392	0	0	0	1.400	1.150
+round	union, boxes a slit of 0.6h apart	2	h/2	790528	16384	0	0	2.000	1.538
+round	difference, boxes a slit of 0.6h apart	2	h/2	671744	8192	0	0	2.000	1.538
+round	intersection, boxes a slit of 0.6h apart	2	h/2	571392	0	0	0	1.408	1.267
+bevel	union, boxes a slit of 0.6h apart	2	h/2	790528	16384	0	0	2.000	1.538
+bevel	difference, boxes a slit of 0.6h apart	2	h/2	671744	8192	0	0	2.000	1.538
+bevel	intersection, boxes a slit of 0.6h apart	2	h/2	571392	0	0	0	1.400	1.260
+hard	union, boxes a slit of 0.6h apart	2	h/4	6455296	196608	0	0	1.556	1.298
+hard	difference, boxes a slit of 0.6h apart	2	h/4	5515264	98304	0	0	1.556	1.298
+hard	intersection, boxes a slit of 0.6h apart	2	h/4	4646912	0	0	0	1.400	1.025
+round	union, boxes a slit of 0.6h apart	2	h/4	6455296	196608	0	0	1.556	1.298
+round	difference, boxes a slit of 0.6h apart	2	h/4	5515264	98304	0	0	1.556	1.298
+round	intersection, boxes a slit of 0.6h apart	2	h/4	4646912	0	0	0	1.400	1.115
+bevel	union, boxes a slit of 0.6h apart	2	h/4	6455296	196608	0	0	1.556	1.298
+bevel	difference, boxes a slit of 0.6h apart	2	h/4	5515264	98304	0	0	1.556	1.298
+bevel	intersection, boxes a slit of 0.6h apart	2	h/4	4646912	0	0	0	1.400	1.112
+hard	union, boxes a slit of 0.6h apart	3	h/2	790528	16384	0	0	2.200	1.622
+hard	difference, boxes a slit of 0.6h apart	3	h/2	671744	8192	0	0	2.200	1.622
+hard	intersection, boxes a slit of 0.6h apart	3	h/2	552960	0	0	0	2.828	2.634
+round	union, boxes a slit of 0.6h apart	3	h/2	790528	16384	0	0	2.200	1.622
+round	difference, boxes a slit of 0.6h apart	3	h/2	671744	8192	0	0	2.200	1.622
+round	intersection, boxes a slit of 0.6h apart	3	h/2	552960	0	0	0	3.000	3.000
+bevel	union, boxes a slit of 0.6h apart	3	h/2	790528	16384	0	0	2.200	1.622
+bevel	difference, boxes a slit of 0.6h apart	3	h/2	671744	8192	0	0	2.200	1.622
+bevel	intersection, boxes a slit of 0.6h apart	3	h/2	552960	0	0	0	3.000	3.000
+hard	union, boxes a slit of 0.6h apart	3	h/4	6389760	196608	0	0	2.200	1.444
+hard	difference, boxes a slit of 0.6h apart	3	h/4	5480448	98304	0	0	2.200	1.444
+hard	intersection, boxes a slit of 0.6h apart	3	h/4	4644864	0	0	0	2.300	2.050
+round	union, boxes a slit of 0.6h apart	3	h/4	6389760	196608	0	0	2.200	1.444
+round	difference, boxes a slit of 0.6h apart	3	h/4	5480448	98304	0	0	2.200	1.444
+round	intersection, boxes a slit of 0.6h apart	3	h/4	4644864	0	0	0	2.321	2.148
+bevel	union, boxes a slit of 0.6h apart	3	h/4	6389760	196608	0	0	2.200	1.444
+bevel	difference, boxes a slit of 0.6h apart	3	h/4	5480448	98304	0	0	2.200	1.444
+bevel	intersection, boxes a slit of 0.6h apart	3	h/4	4644864	0	0	0	2.300	2.092
+== moved
+kind	case	band N	finest	points read from above	of them inside	wrong, nearest	wrong, trilinear	least on the right side, nearest	trilinear
+moved	offset -4h, torus	1	h/2	962560	0	0	0	1.000	0.700
+moved	offset -2h, torus	1	h/2	1433600	0	0	0	0.995	0.639
+moved	offset -0.5h, torus	1	h/2	1413120	36864	0	0	0.982	0.589
+moved	offset 0.5h, torus	1	h/2	1396736	61440	0	0	1.000	0.758
+moved	offset 2h, torus	1	h/2	2068480	98304	0	0	0.945	0.590
+moved	offset 4h, torus	1	h/2	2076672	196608	0	0	0.918	0.516
+moved	opening 2h, torus	1	h/2	1404928	61440	0	0	0.874	0.436
+moved	closing 2h, torus	1	h/2	1404928	61440	0	0	0.914	0.458
+moved	shell 2h, torus	1	h/2	1343488	0	0	0	1.000	0.687
+moved	offset -4h, torus	1	h/4	7938048	65536	0	0	0.923	0.536
+moved	offset -2h, torus	1	h/4	12357632	331776	0	0	0.966	0.449
+moved	offset -0.5h, torus	1	h/4	12095488	638976	0	0	0.835	0.392
+moved	offset 0.5h, torus	1	h/4	12009472	909312	0	0	0.925	0.541
+moved	offset 2h, torus	1	h/4	18284544	1425408	0	0	0.900	0.414
+moved	offset 4h, torus	1	h/4	18014208	2318336	0	0	0.866	0.316
+moved	opening 2h, torus	1	h/4	12066816	765952	0	0	0.874	0.217
+moved	closing 2h, torus	1	h/4	12066816	765952	0	0	0.904	0.237
+moved	shell 2h, torus	1	h/4	11632640	0	0	0	0.935	0.531
+moved	offset -4h, torus	3	h/2	1466368	0	0	0	1.974	1.695
+moved	offset -2h, torus	3	h/2	1376256	0	0	0	2.482	2.089
+moved	offset -0.5h, torus	3	h/2	2174976	20480	0	0	1.937	1.536
+moved	offset 0.5h, torus	3	h/2	2068480	36864	0	0	1.927	1.566
+moved	offset 2h, torus	3	h/2	1974272	61440	0	0	2.175	1.850
+moved	offset 4h, torus	3	h/2	2985984	172032	0	0	1.838	1.529
+moved	opening 2h, torus	3	h/2	2097152	28672	0	0	1.956	1.659
+moved	closing 2h, torus	3	h/2	2097152	28672	0	0	1.936	1.641
+moved	shell 2h, torus	3	h/2	2068480	0	0	0	1.911	1.633
+moved	offset -4h, torus	3	h/4	12513280	0	0	0	1.974	1.528
+moved	offset -2h, torus	3	h/4	12152832	196608	0	0	1.871	1.521
+moved	offset -0.5h, torus	3	h/4	18341888	487424	0	0	1.935	1.339
+moved	offset 0.5h, torus	3	h/4	18141184	765952	0	0	1.830	1.385
+moved	offset 2h, torus	3	h/4	17887232	1220608	0	0	1.940	1.558
+moved	offset 4h, torus	3	h/4	26161152	2039808	0	0	1.838	1.369
+moved	opening 2h, torus	3	h/4	18288640	634880	0	0	1.817	1.468
+moved	closing 2h, torus	3	h/4	18292736	638976	0	0	1.817	1.470
+moved	shell 2h, torus	3	h/4	17850368	0	0	0	1.911	1.471
+moved	offset -4h, slit 0.6h	1	h/2	237568	0	0	0	1.000	0.812
+moved	offset -2h, slit 0.6h	1	h/2	851968	0	0	0	0.800	0.550
+moved	offset -0.5h, slit 0.6h	1	h/2	790528	16384	0	0	1.000	0.827
+moved	offset 0.5h, slit 0.6h	1	h/2	798720	24576	0	0	1.000	0.816
+moved	offset 2h, slit 0.6h	1	h/2	806912	32768	0	0	0.800	0.550
+moved	offset 4h, slit 0.6h	1	h/2	733184	106496	0	0	1.000	0.656
+moved	opening 2h, slit 0.6h	1	h/2	796672	22528	0	0	0.560	0.199
+moved	closing 2h, slit 0.6h	1	h/2	806912	32768	0	0	1.000	0.992
+moved	shell 2h, slit 0.6h	1	h/2	774144	0	0	0	1.000	1.000
+moved	offset -4h, slit 0.6h	1	h/4	2041856	0	0	0	1.000	0.719
+moved	offset -2h, slit 0.6h	1	h/4	6903808	55296	0	0	0.800	0.425
+moved	offset -0.5h, slit 0.6h	1	h/4	6762496	196608	0	0	1.000	0.773
+moved	offset 0.5h, slit 0.6h	1	h/4	6606848	409600	0	0	0.804	0.482
+moved	offset 2h, slit 0.6h	1	h/4	6705152	512000	0	0	0.800	0.425
+moved	offset 4h, slit 0.6h	1	h/4	6557696	880640	0	0	1.000	0.466
+moved	opening 2h, slit 0.6h	1	h/4	6795264	229376	0	0	0.560	0.024
+moved	closing 2h, slit 0.6h	1	h/4	6828032	262144	0	0	1.000	0.775
+moved	shell 2h, slit 0.6h	1	h/4	6621184	0	0	0	1.000	0.775
+moved	offset -4h, slit 0.6h	3	h/2	851968	0	0	0	2.800	2.550
+moved	offset -2h, slit 0.6h	3	h/2	774144	0	0	0	3.000	3.000
+moved	offset -0.5h, slit 0.6h	3	h/2	774144	0	0	0	3.000	2.825
+moved	offset 0.5h, slit 0.6h	3	h/2	790528	16384	0	0	2.300	2.050
+moved	offset 2h, slit 0.6h	3	h/2	696320	32768	0	0	1.800	1.775
+moved	offset 4h, slit 0.6h	3	h/2	1916928	81920	0	0	1.957	1.765
+moved	opening 2h, slit 0.6h	3	h/2	786432	12288	0	0	2.115	1.658
+moved	closing 2h, slit 0.6h	3	h/2	806912	32768	0	0	1.976	1.564
+moved	shell 2h, slit 0.6h	3	h/2	774144	0	0	0	2.800	2.550
+moved	offset -4h, slit 0.6h	3	h/4	6914048	0	0	0	2.300	2.050
+moved	offset -2h, slit 0.6h	3	h/4	6653952	36864	0	0	2.300	2.050
+moved	offset -0.5h, slit 0.6h	3	h/4	6729728	163840	0	0	2.100	1.850
+moved	offset 0.5h, slit 0.6h	3	h/4	6422528	229376	0	0	2.250	1.925
+moved	offset 2h, slit 0.6h	3	h/4	6262784	512000	0	0	1.800	1.605
+moved	offset 4h, slit 0.6h	3	h/4	15810560	880640	0	0	1.384	0.972
+moved	opening 2h, slit 0.6h	3	h/4	6459392	196608	0	0	1.969	1.458
+moved	closing 2h, slit 0.6h	3	h/4	6459392	262144	0	0	1.976	1.379
+moved	shell 2h, slit 0.6h	3	h/4	6234112	0	0	0	2.700	2.425
+moved	offset -4h, slit 1.7h	1	h/2	237568	0	0	0	1.000	1.000
+moved	offset -2h, slit 1.7h	1	h/2	851968	0	0	0	0.800	0.550
+moved	offset -0.5h, slit 1.7h	1	h/2	790528	16384	0	0	1.000	0.827
+moved	offset 0.5h, slit 1.7h	1	h/2	798720	24576	0	0	1.000	0.816
+moved	offset 2h, slit 1.7h	1	h/2	806912	32768	0	0	0.800	0.550
+moved	offset 4h, slit 1.7h	1	h/2	733184	106496	0	0	1.000	0.656
+moved	opening 2h, slit 1.7h	1	h/2	792576	18432	0	0	0.800	0.550
+moved	closing 2h, slit 1.7h	1	h/2	806912	32768	0	0	1.000	0.975
+moved	shell 2h, slit 1.7h	1	h/2	774144	0	0	0	1.000	1.000
+moved	offset -4h, slit 1.7h	1	h/4	2041856	0	0	0	1.000	0.775
+moved	offset -2h, slit 1.7h	1	h/4	6885376	36864	0	0	0.800	0.425
+moved	offset -0.5h, slit 1.7h	1	h/4	6780928	163840	0	0	0.900	0.650
+moved	offset 0.5h, slit 1.7h	1	h/4	6606848	409600	0	0	0.628	0.272
+moved	offset 2h, slit 1.7h	1	h/4	6705152	512000	0	0	0.800	0.425
+moved	offset 4h, slit 1.7h	1	h/4	6557696	880640	0	0	1.000	0.466
+moved	opening 2h, slit 1.7h	1	h/4	6762496	196608	0	0	0.800	0.387
+moved	closing 2h, slit 1.7h	1	h/4	6828032	262144	0	0	1.000	0.775
+moved	shell 2h, slit 1.7h	1	h/4	6602752	0	0	0	1.000	0.775
+moved	offset -4h, slit 1.7h	3	h/2	860160	0	0	0	2.500	2.250
+moved	offset -2h, slit 1.7h	3	h/2	774144	0	0	0	3.000	3.000
+moved	offset -0.5h, slit 1.7h	3	h/2	774144	0	0	0	3.000	2.825
+moved	offset 0.5h, slit 1.7h	3	h/2	790528	16384	0	0	2.300	2.050
+moved	offset 2h, slit 1.7h	3	h/2	688128	24576	0	0	2.101	1.775
+moved	offset 4h, slit 1.7h	3	h/2	1916928	81920	0	0	1.916	1.690
+moved	opening 2h, slit 1.7h	3	h/2	786432	12288	0	0	2.115	1.658
+moved	closing 2h, slit 1.7h	3	h/2	806912	32768	0	0	1.941	1.506
+moved	shell 2h, slit 1.7h	3	h/2	774144	0	0	0	2.800	2.550
+moved	offset -4h, slit 1.7h	3	h/4	6914048	0	0	0	2.500	2.125
+moved	offset -2h, slit 1.7h	3	h/4	6635520	18432	0	0	3.000	2.942
+moved	offset -0.5h, slit 1.7h	3	h/4	6729728	163840	0	0	2.100	1.850
+moved	offset 0.5h, slit 1.7h	3	h/4	6389760	196608	0	0	2.100	1.850
+moved	offset 2h, slit 1.7h	3	h/4	6262784	512000	0	0	1.901	1.605
+moved	offset 4h, slit 1.7h	3	h/4	15808512	878592	0	0	1.393	0.972
+moved	opening 2h, slit 1.7h	3	h/4	6443008	163840	0	0	2.115	1.458
+moved	closing 2h, slit 1.7h	3	h/4	6459392	262144	0	0	1.941	1.332
+moved	shell 2h, slit 1.7h	3	h/4	6215680	0	0	0	2.800	2.425
+moved	offset -4h, turned box	1	h/2	698368	1024	0	0	0.886	0.539
+moved	offset -2h, turned box	1	h/2	817664	5632	0	0	0.855	0.501
+moved	offset -0.5h, turned box	1	h/2	783872	13824	0	0	0.889	0.501
+moved	offset 0.5h, turned box	1	h/2	914944	23040	0	0	0.903	0.539
+moved	offset 2h, turned box	1	h/2	1421824	41984	0	0	0.741	0.413
+moved	offset 4h, turned box	1	h/2	1904640	77824	0	0	0.879	0.509
+moved	opening 2h, turned box	1	h/2	782336	19968	0	0	0.712	0.364
+moved	closing 2h, turned box	1	h/2	774656	19968	0	0	0.819	0.504
+moved	shell 2h, turned box	1	h/2	760832	0	0	0	0.889	0.519
+moved	offset -4h, turned box	1	h/4	5747712	32768	0	0	0.851	0.342
+moved	offset -2h, turned box	1	h/4	6795776	116736	0	0	0.815	0.304
+moved	offset -0.5h, turned box	1	h/4	6670848	231936	0	0	0.878	0.304
+moved	offset 0.5h, turned box	1	h/4	7779328	338944	0	0	0.640	0.272
+moved	offset 2h, turned box	1	h/4	11978752	546816	0	0	0.741	0.220
+moved	offset 4h, turned box	1	h/4	16003072	914944	0	0	0.717	0.305
+moved	opening 2h, turned box	1	h/4	6660608	276480	0	0	0.712	0.185
+moved	closing 2h, turned box	1	h/4	6632448	280064	0	0	0.819	0.342
+moved	shell 2h, turned box	1	h/4	6468608	0	0	0	0.833	0.335
+moved	offset -4h, turned box	3	h/2	829440	0	0	0	1.922	1.528
+moved	offset -2h, turned box	3	h/2	787456	2560	0	0	1.933	1.539
+moved	offset -0.5h, turned box	3	h/2	1072128	8192	0	0	1.883	1.539
+moved	offset 0.5h, turned box	3	h/2	1677312	13824	0	0	1.906	1.520
+moved	offset 2h, turned box	3	h/2	1897472	29184	0	0	1.872	1.512
+moved	offset 4h, turned box	3	h/2	1836544	56832	0	0	1.923	1.526
+moved	opening 2h, turned box	3	h/2	1070080	11264	0	0	1.889	1.521
+moved	closing 2h, turned box	3	h/2	1427968	11264	0	0	1.889	1.521
+moved	shell 2h, turned box	3	h/2	1419264	0	0	0	1.889	1.521
+moved	offset -4h, turned box	3	h/4	6867456	20480	0	0	1.848	1.331
+moved	offset -2h, turned box	3	h/4	6707200	89600	0	0	1.715	1.342
+moved	offset -0.5h, turned box	3	h/4	9100288	192512	0	0	1.883	1.342
+moved	offset 0.5h, turned box	3	h/4	14040064	280064	0	0	1.869	1.325
+moved	offset 2h, turned box	3	h/4	15976448	474624	0	0	1.727	1.296
+moved	offset 4h, turned box	3	h/4	15738368	814080	0	0	1.623	1.226
+moved	opening 2h, turned box	3	h/4	9093632	230400	0	0	1.825	1.323
+moved	closing 2h, turned box	3	h/4	11998720	231936	0	0	1.839	1.323
+moved	shell 2h, turned box	3	h/4	11855360	0	0	0	1.839	1.323
+moved	offset -4h, slit of 0.6h level 0 misses	1	h/2	237568	0	4608	3872	-1.000	-1.000
+moved	offset -2h, slit of 0.6h level 0 misses	1	h/2	851968	0	0	0	0.800	0.550
+moved	offset -0.5h, slit of 0.6h level 0 misses	1	h/2	790528	16384	0	0	1.000	0.827
+moved	offset 0.5h, slit of 0.6h level 0 misses	1	h/2	798720	24576	0	0	1.000	1.000
+moved	offset 2h, slit of 0.6h level 0 misses	1	h/2	806912	32768	0	0	0.800	0.550
+moved	offset 4h, slit of 0.6h level 0 misses	1	h/2	733184	106496	0	0	1.000	0.656
+moved	opening 2h, slit of 0.6h level 0 misses	1	h/2	798720	24576	0	0	1.000	0.947
+moved	closing 2h, slit of 0.6h level 0 misses	1	h/2	806912	32768	0	0	1.000	1.000
+moved	shell 2h, slit of 0.6h level 0 misses	1	h/2	774144	0	0	0	1.000	1.000
+moved	offset -4h, slit of 0.6h level 0 misses	1	h/4	2041856	0	36864	33792	-1.000	-1.000
+moved	offset -2h, slit of 0.6h level 0 misses	1	h/4	6903808	55296	0	0	0.800	0.425
+moved	offset -0.5h, slit of 0.6h level 0 misses	1	h/4	6762496	196608	0	0	1.000	0.773
+moved	offset 0.5h, slit of 0.6h level 0 misses	1	h/4	6606848	409600	0	0	0.894	0.594
+moved	offset 2h, slit of 0.6h level 0 misses	1	h/4	6705152	512000	0	0	0.800	0.425
+moved	offset 4h, slit of 0.6h level 0 misses	1	h/4	6557696	880640	0	0	1.000	0.466
+moved	opening 2h, slit of 0.6h level 0 misses	1	h/4	6795264	229376	0	0	1.000	0.775
+moved	closing 2h, slit of 0.6h level 0 misses	1	h/4	6828032	262144	0	0	1.000	0.775
+moved	shell 2h, slit of 0.6h level 0 misses	1	h/4	6621184	0	0	0	1.000	0.775
+moved	offset -4h, slit of 0.6h level 0 misses	3	h/2	851968	0	0	0	2.800	2.550
+moved	offset -2h, slit of 0.6h level 0 misses	3	h/2	774144	0	0	0	3.000	3.000
+moved	offset -0.5h, slit of 0.6h level 0 misses	3	h/2	774144	0	0	0	3.000	2.825
+moved	offset 0.5h, slit of 0.6h level 0 misses	3	h/2	790528	16384	0	0	2.300	2.050
+moved	offset 2h, slit of 0.6h level 0 misses	3	h/2	696320	32768	0	0	2.101	1.775
+moved	offset 4h, slit of 0.6h level 0 misses	3	h/2	1916928	81920	0	0	2.156	1.912
+moved	opening 2h, slit of 0.6h level 0 misses	3	h/2	786432	12288	0	0	2.115	1.658
+moved	closing 2h, slit of 0.6h level 0 misses	3	h/2	806912	32768	0	0	2.168	1.619
+moved	shell 2h, slit of 0.6h level 0 misses	3	h/2	774144	0	0	0	2.800	2.550
+moved	offset -4h, slit of 0.6h level 0 misses	3	h/4	6914048	0	0	0	2.750	2.425
+moved	offset -2h, slit of 0.6h level 0 misses	3	h/4	6653952	36864	0	0	2.250	2.000
+moved	offset -0.5h, slit of 0.6h level 0 misses	3	h/4	6729728	163840	0	0	2.100	1.850
+moved	offset 0.5h, slit of 0.6h level 0 misses	3	h/4	6422528	229376	0	0	2.300	1.925
+moved	offset 2h, slit of 0.6h level 0 misses	3	h/4	6262784	512000	0	0	2.101	1.605
+moved	offset 4h, slit of 0.6h level 0 misses	3	h/4	15810560	880640	0	0	1.384	0.972
+moved	opening 2h, slit of 0.6h level 0 misses	3	h/4	6475776	196608	0	0	1.801	1.338
+moved	closing 2h, slit of 0.6h level 0 misses	3	h/4	6459392	262144	0	0	2.168	1.439
+moved	shell 2h, slit of 0.6h level 0 misses	3	h/4	6234112	0	0	0	2.250	2.000
+moved	offset -4h, plate 0.3h thick level 0 misses	1	h/2	nothing left on any level
+moved	offset -2h, plate 0.3h thick level 0 misses	1	h/2	nothing left on any level
+moved	offset -0.5h, plate 0.3h thick level 0 misses	1	h/2	423936	0	0	0	1.000	1.000
+moved	offset 0.5h, plate 0.3h thick level 0 misses	1	h/2	524288	0	0	0	1.000	1.000
+moved	offset 2h, plate 0.3h thick level 0 misses	1	h/2	524288	0	0	0	1.000	1.000
+moved	offset 4h, plate 0.3h thick level 0 misses	1	h/2	903168	18432	18432	18432	-1.000	-1.000
+moved	offset 8h, plate 0.3h thick level 0 misses	1	h/2	1353728	83968	83968	83968	-1.000	-1.000
+moved	opening 2h, plate 0.3h thick level 0 misses	1	h/2	nothing left on any level
+moved	closing 2h, plate 0.3h thick level 0 misses	1	h/2	540672	0	0	0	1.000	1.000
+moved	shell 2h, plate 0.3h thick level 0 misses	1	h/2	540672	0	0	0	1.000	1.000
+moved	offset -4h, plate 0.3h thick level 0 misses	1	h/4	nothing left on any level
+moved	offset -2h, plate 0.3h thick level 0 misses	1	h/4	nothing left on any level
+moved	offset -0.5h, plate 0.3h thick level 0 misses	1	h/4	3538944	0	0	0	0.700	0.775
+moved	offset 0.5h, plate 0.3h thick level 0 misses	1	h/4	4517888	0	0	0	1.000	1.000
+moved	offset 2h, plate 0.3h thick level 0 misses	1	h/4	4339712	73728	0	0	1.000	0.727
+moved	offset 4h, plate 0.3h thick level 0 misses	1	h/4	7882752	274432	147456	147456	-1.000	-1.000
+moved	offset 8h, plate 0.3h thick level 0 misses	1	h/4	11763712	1003520	671744	671744	-1.000	-1.000
+moved	opening 2h, plate 0.3h thick level 0 misses	1	h/4	nothing left on any level
+moved	closing 2h, plate 0.3h thick level 0 misses	1	h/4	4546560	0	0	0	1.000	1.000
+moved	shell 2h, plate 0.3h thick level 0 misses	1	h/4	4546560	0	0	0	1.000	1.000
+moved	offset -4h, plate 0.3h thick level 0 misses	3	h/2	nothing left on any level
+moved	offset -2h, plate 0.3h thick level 0 misses	3	h/2	nothing left on any level
+moved	offset -0.5h, plate 0.3h thick level 0 misses	3	h/2	524288	0	0	0	3.000	3.000
+moved	offset 0.5h, plate 0.3h thick level 0 misses	3	h/2	524288	0	0	0	3.000	3.000
+moved	offset 2h, plate 0.3h thick level 0 misses	3	h/2	524288	0	0	0	3.000	3.000
+moved	offset 4h, plate 0.3h thick level 0 misses	3	h/2	884736	0	0	0	3.000	3.000
+moved	offset 8h, plate 0.3h thick level 0 misses	3	h/2	1286144	61440	61440	61440	-3.000	-3.000
+moved	opening 2h, plate 0.3h thick level 0 misses	3	h/2	nothing left on any level
+moved	closing 2h, plate 0.3h thick level 0 misses	3	h/2	524288	0	0	0	3.000	3.000
+moved	shell 2h, plate 0.3h thick level 0 misses	3	h/2	524288	0	0	0	3.000	3.000
+moved	offset -4h, plate 0.3h thick level 0 misses	3	h/4	nothing left on any level
+moved	offset -2h, plate 0.3h thick level 0 misses	3	h/4	nothing left on any level
+moved	offset -0.5h, plate 0.3h thick level 0 misses	3	h/4	4546560	0	0	0	2.176	1.950
+moved	offset 0.5h, plate 0.3h thick level 0 misses	3	h/4	4517888	0	0	0	2.700	2.450
+moved	offset 2h, plate 0.3h thick level 0 misses	3	h/4	4259840	0	0	0	2.163	1.829
+moved	offset 4h, plate 0.3h thick level 0 misses	3	h/4	7747584	198656	0	0	1.800	1.343
+moved	offset 8h, plate 0.3h thick level 0 misses	3	h/4	11507712	888832	491520	491520	-3.000	-3.000
+moved	opening 2h, plate 0.3h thick level 0 misses	3	h/4	nothing left on any level
+moved	closing 2h, plate 0.3h thick level 0 misses	3	h/4	4517888	0	0	0	3.000	2.925
+moved	shell 2h, plate 0.3h thick level 0 misses	3	h/4	4517888	0	0	0	3.000	2.925
