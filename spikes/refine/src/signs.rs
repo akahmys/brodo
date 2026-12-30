@@ -115,7 +115,7 @@ fn joined(ms: &[&Mesh]) -> Mesh {
     Mesh::new(v, t)
 }
 /// `m` with the triangles `pick` names turned over.
-fn turned_over(m: &Mesh, pick: impl Fn(usize, P) -> bool) -> Mesh {
+pub fn turned_over(m: &Mesh, pick: impl Fn(usize, P) -> bool) -> Mesh {
     let t = m.triangles.iter().enumerate().map(|(n, &[a, b, c])| if pick(n, m.vertices[a as usize]) { [a, c, b] } else { [a, b, c] }).collect();
     Mesh::new(m.vertices.clone(), t)
 }
@@ -129,7 +129,7 @@ const SHIFTS: [P; 3] = [[0.0; 3], [0.31, 0.17, 0.43], [0.5, 0.25, 0.75]];
 fn slit(g: f64) -> Mesh { meshes::boxes(&[([-9.7; 3], [0.3, 9.7, 9.7]), ([0.3 + g, -9.7, -9.7], [9.7; 3])]) }
 fn turned() -> Mesh { meshes::turned(&meshes::boxes(&[([-12.3, -7.1, -9.4], [11.8, 8.6, 10.2])])) }
 /// A solid with a hollow: the inner box turned over.
-fn hollow() -> Mesh {
+pub fn hollow() -> Mesh {
     let inner = turned_over(&meshes::boxes(&[([-7.3; 3], [7.4; 3])]), |_, _| true);
     joined(&[&meshes::boxes(&[([-13.2; 3], [13.1; 3])]), &inner])
 }

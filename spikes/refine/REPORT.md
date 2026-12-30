@@ -1,7 +1,7 @@
 # Spike: local refinement by levels of grids
 
 Measured on 2026-12-30 with rustc 1.98.1 on an Apple M5 of 32 GB, against the crates at
-`3b8c6ea`. Reproduce from the repository's root, at rest, in about twenty minutes:
+`3b8c6ea`. Reproduce from the repository's root, at rest, in about half an hour:
 
 ```bash
 spikes/refine/run.sh out/spike/refine > out/spike/refine.txt
@@ -10,13 +10,14 @@ spikes/refine/run.sh out/spike/refine > out/spike/refine.txt
 What does not depend on load runs first, at the same time. The times follow alone, on four
 threads, one a performance core: each item once a round, in turn, from evicted caches, the
 fastest of 25 rounds, in two processes one after the other. The two agreed within 5.7 % on
-every item. The spike has four parts so far, all run the same day: gates A and B, question 2
+every item. The spike has five parts so far, all run the same day: gates A and B, question 2
 and a count of way D; then question 1, a surface across levels; then question 4, what levels
-are worth; then question 3, where signs stop holding, which has no times. With question 1 all
-of the first part that does not depend on load was run again and came out the same; its times
-were not. Question 4's times have rounds and processes of their own, 15 rounds for the flow and
-5 for the shapes, the two processes within 10 % on every item. The other questions are listed
-at the end.
+are worth; then question 3, where signs stop holding, which has no times; then question 6, a
+region converted alone, 9 rounds for the torus of question 4 and 5 for the others, the two
+processes within 5.6 %. With question 1 all of the first part that does not depend on load was
+run again and came out the same; its times were not. Question 4's times have rounds and
+processes of their own, 15 rounds for the flow and 5 for the shapes, the two processes within
+10 % on every item. The other questions are listed at the end.
 
 ## Question
 
@@ -48,6 +49,9 @@ The owner approved these criteria on 2026-12-30, before the run:
   everywhere, and at most 1/8 of the domain or the surface refined, at most 1/3 of its leaves
   and of its bytes. Times, and way F, today's one grid with tiles for the rest, are compared
   without a criterion.
+- **Question 6**, a region converted alone, by a trial in the spike: at most half the whole's
+  time where the region holds at most 1/8 of the leaves, for about 100000 triangles and for
+  slivers, and the bits of the whole cut to the region. Failing it, colino is left as it is.
 - **Way D** is only counted, and set aside if a flow example takes over 1.5 times A's leaves.
 
 ## Method
@@ -333,8 +337,55 @@ how near they lie. The slab holds 0.1320 of the torus's surface, a little over t
   coarse leaves, all kept, are already 200 of the finest's 704 on the torus.
 - **From mesh to surface the levels are slower**, 1.155 to 1.303 times the finest grid's time,
   since colino converts no region alone and every level is converted whole, then cut. The
-  contouring alone takes 0.231 to 0.366 of it. For shapes the time saved waits on question 6;
+  contouring alone takes 0.231 to 0.366 of it. For shapes the time saved is question 6's;
   the levels of the rod were timed at h/2 only.
+
+## Results: question 6, bits met, the time met from h/2 on
+
+`src/part.rs` follows colino's steps for a region alone, over colino's public and hidden items,
+with nothing in `crates/` changed: the mesh's tree, the candidate leaves the region holds, their
+distances, signs and crossings. The leaves past the region's upper sides are made with it, and
+count in its share.
+
+**Bits: met.** SDF, corner signs and crossings are those of the whole converted by colino and
+cut to the region, in all 60 cases compared: seven closed shapes by either sign and one with a
+patch turned over by parity, over a slab, a quarter, scattered leaves and everywhere. One
+thread gives the same. Five more cases, of open or turned over meshes, give nothing to compare,
+since colino refuses Hermite data for the whole. Two things are needed for it:
+
+- **The whole mesh's tree.** From the region's triangles alone 522 SDF values and 108 crossings
+  of a torus differ, the winding number being of the whole mesh.
+- **Signs past the region's leaves**, found on their own where the surface is near. Taken as
+  outside, 2535 crossings differ.
+
+**Time.** The region is a box on the surface holding at most 1/8 of the leaves, over the whole
+converted by colino, SDF and Hermite data both, in the first process:
+
+| Mesh, triangles | Voxel | share of the leaves | a tree for each, as today | one tree for both |
+| :--- | :--- | ---: | ---: | ---: |
+| torus, 131072 | h | 0.0850 | **0.572** | 0.308 |
+| | h/2 | 0.0909 | 0.330 | 0.199 |
+| | h/4 | 0.1078 | 0.187 | 0.140 |
+| sliver rod, 4096 | h/2 | 0.0987 | 0.095 | 0.094 |
+| torus, 1048352 | h/2 | 0.0909 | **0.674** | 0.354 |
+| | h/4 | 0.1078 | 0.455 | 0.257 |
+
+- **The criterion**, half the time at about 100000 triangles and for slivers, is met at h/2 and
+  h/4, and not at h, a voxel no refined region would have here.
+- **The tree is what a region does not save.** It takes 74.935 ms of the smaller torus's
+  whole and 685.136 ms of the larger's, whatever the region, and colino builds it twice, for the
+  SDF and again for the Hermite data. The larger torus is past the criterion's size, and shows
+  where the gain ends: many triangles over few leaves.
+- **One tree for both** meets it in every case. It would serve the whole too: over a whole that
+  built one, the larger torus's region takes 0.521 at h/2.
+- **The spike's steps are colino's in cost**: everywhere, they take 0.959 to 1.004 of its time.
+- **Every level's data**, h whole and 1/8 of each finer level alone, takes 0.821 of the finest
+  grid's time at h/2 on the torus, 0.492 at h/4, and 0.430 at h/2 on the rod; with one tree a
+  level 0.690, 0.396 and 0.429. Question 4 had every level converted whole, at more than the
+  finest grid's time. The contouring is not in these.
+
+A region alone also sees nothing of the mesh's faults outside it, which the whole's conversion
+refuses; what it should promise there was not measured.
 
 ## Conclusion
 
@@ -353,9 +404,11 @@ over is promised nothing.
 For a flow, levels give the finest grid's accuracy where refined for a fraction of its leaves,
 bytes and time, as long as the region is a small part of the domain, wide enough round what it
 follows, and the solver's flux between levels is better than constant. For shapes they save
-leaves and bytes from h/4 on, and no time until a region can be converted alone. What the API
-is, and whether it is within ARCHITECTURE.md §1, are the owner's.
+leaves and bytes from h/4 on, and time only once colino converts a region alone, which the
+trial shows it can with the same bits: it gains most where the mesh's tree is built once, and
+least for many triangles over few leaves. What the API is, and whether it is within
+ARCHITECTURE.md §1, are the owner's.
 
-Not measured: reading by voxel over three or more levels (question 5), converting a region
-alone (question 6), several fields, time steps differing by level, a region that follows a
-moving feature against the finest grid, and a flux between levels of second order.
+Not measured: reading by voxel over three or more levels (question 5), several fields, time
+steps differing by level, a region that follows a moving feature against the finest grid, and a
+flux between levels of second order.

@@ -9,6 +9,7 @@ mod exact;
 mod flow;
 mod levels;
 mod meshes;
+mod part;
 mod repair;
 mod shape;
 mod signs;
@@ -47,6 +48,9 @@ fn main() {
         Some("broken") => signs::broken(),
         Some("combined") => signs::combined(),
         Some("moved") => signs::moved(),
+        Some("part") => part::same(),
+        Some("parttime") => part::time(&std::env::args().nth(2).unwrap()),
+        Some("partjudge") => part::judge(&std::env::args().nth(2).unwrap(), &std::env::args().nth(3).unwrap()),
         Some("time") => time::run(),
         Some("judge") => time::judge(&std::env::args().nth(2).unwrap(), &std::env::args().nth(3).unwrap()),
         _ => panic!("a mode"),

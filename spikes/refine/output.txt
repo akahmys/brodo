@@ -1141,3 +1141,211 @@ moved	offset 8h, plate 0.3h thick level 0 misses	3	h/4	11507712	888832	491520	49
 moved	opening 2h, plate 0.3h thick level 0 misses	3	h/4	nothing left on any level
 moved	closing 2h, plate 0.3h thick level 0 misses	3	h/4	4517888	0	0	0	3.000	2.925
 moved	shell 2h, plate 0.3h thick level 0 misses	3	h/4	4517888	0	0	0	3.000	2.925
+== part
+sign	shape	region at h/2	leaves	of	leaves in one alone	SDF values	corner signs	crossed edges	crossings	unhit
+winding	torus in three groups	slab	66	704	0	0	0	2930	0	0
+winding	torus in three groups	quarter	220	704	0	0	0	9832	0	0
+winding	torus in three groups	scattered leaves	142	704	0	0	0	6272	0	0
+winding	torus in three groups	everywhere	704	704	0	0	0	31360	0	0
+winding	slit 0.6h	slab	42	184	0	0	0	3720	0	0
+winding	slit 0.6h	quarter	74	184	0	0	0	5026	0	0
+winding	slit 0.6h	scattered leaves	29	184	0	0	0	1962	0	0
+winding	slit 0.6h	everywhere	184	184	0	0	0	12012	0	0
+winding	slit 1.7h	slab	42	184	0	0	0	3636	0	0
+winding	slit 1.7h	quarter	74	184	0	0	0	4876	0	0
+winding	slit 1.7h	scattered leaves	29	184	0	0	0	1938	0	0
+winding	slit 1.7h	everywhere	184	184	0	0	0	11712	0	0
+winding	turned box	slab	69	286	0	0	0	3465	0	0
+winding	turned box	quarter	116	286	0	0	0	5242	0	0
+winding	turned box	scattered leaves	51	286	0	0	0	2032	0	0
+winding	turned box	everywhere	286	286	0	0	0	13234	0	0
+winding	box on lattice planes	slab	48	204	0	0	0	1848	0	0
+winding	box on lattice planes	quarter	84	204	0	0	0	3256	0	0
+winding	box on lattice planes	scattered leaves	37	204	0	0	0	1059	0	0
+winding	box on lattice planes	everywhere	204	204	0	0	0	8366	0	0
+winding	hollow box	slab	92	504	0	0	0	4360	0	0
+winding	hollow box	quarter	188	504	0	0	0	8506	0	0
+winding	hollow box	scattered leaves	106	504	0	0	0	5455	0	0
+winding	hollow box	everywhere	504	504	0	0	0	21900	0	0
+winding	sliver rod	slab	116	456	0	0	0	5164	0	101
+winding	sliver rod	quarter	142	456	0	0	0	7015	0	115
+winding	sliver rod	scattered leaves	97	456	0	0	0	4423	0	67
+winding	sliver rod	everywhere	456	456	0	0	0	22332	0	294
+parity	torus in three groups	slab	66	704	0	0	0	2930	0	0
+parity	torus in three groups	quarter	220	704	0	0	0	9832	0	0
+parity	torus in three groups	scattered leaves	142	704	0	0	0	6272	0	0
+parity	torus in three groups	everywhere	704	704	0	0	0	31360	0	0
+parity	slit 0.6h	slab	42	184	0	0	0	3720	0	0
+parity	slit 0.6h	quarter	74	184	0	0	0	5026	0	0
+parity	slit 0.6h	scattered leaves	29	184	0	0	0	1962	0	0
+parity	slit 0.6h	everywhere	184	184	0	0	0	12012	0	0
+parity	slit 1.7h	slab	42	184	0	0	0	3624	0	0
+parity	slit 1.7h	quarter	74	184	0	0	0	4868	0	0
+parity	slit 1.7h	scattered leaves	29	184	0	0	0	1930	0	0
+parity	slit 1.7h	everywhere	184	184	0	0	0	11700	0	0
+parity	turned box	slab	69	286	0	0	0	3465	0	0
+parity	turned box	quarter	116	286	0	0	0	5242	0	0
+parity	turned box	scattered leaves	51	286	0	0	0	2032	0	0
+parity	turned box	everywhere	286	286	0	0	0	13234	0	0
+parity	box on lattice planes	slab	48	204	0	0	0	1848	0	0
+parity	box on lattice planes	quarter	84	204	0	0	0	3256	0	0
+parity	box on lattice planes	scattered leaves	37	204	0	0	0	1059	0	0
+parity	box on lattice planes	everywhere	204	204	0	0	0	8366	0	0
+parity	hollow box	slab	92	504	0	0	0	4360	0	0
+parity	hollow box	quarter	188	504	0	0	0	8506	0	0
+parity	hollow box	scattered leaves	106	504	0	0	0	5455	0	0
+parity	hollow box	everywhere	504	504	0	0	0	21900	0	0
+parity	sliver rod	slab	116	456	0	0	0	5138	0	0
+parity	sliver rod	quarter	142	456	0	0	0	6805	0	0
+parity	sliver rod	scattered leaves	97	456	0	0	0	4347	0	0
+parity	sliver rod	everywhere	456	456	0	0	0	21922	0	0
+winding	torus, a wide hole	colino refuses the whole's Hermite data: the signs change beyond the band, at point [32, -17, -8]: is the mesh badly oriented?
+winding	torus, a wide patch turned over	colino refuses the whole's Hermite data: the signs change beyond the band, at point [39, -24, -8]: is the mesh badly oriented?
+winding	box without a side	colino refuses the whole's Hermite data: the signs change beyond the band, at point [-25, -8, -16]: is the mesh badly oriented?
+parity	torus, a wide hole	colino refuses the whole's Hermite data: the signs change beyond the band, at point [32, -17, -8]: is the mesh badly oriented?
+parity	torus, a wide patch turned over	slab	66	704	0	0	0	2930	0	0
+parity	torus, a wide patch turned over	quarter	220	704	0	0	0	9832	0	0
+parity	torus, a wide patch turned over	scattered leaves	142	704	0	0	0	6272	0	0
+parity	torus, a wide patch turned over	everywhere	704	704	0	0	0	31360	0	0
+parity	box without a side	colino refuses the whole's Hermite data: the signs change beyond the band, at point [-25, -8, -16]: is the mesh badly oriented?
+# differences in all: closed meshes 0, broken ones 0
+defect: past the region taken as outside, torus, quarter	0 SDF values, 0 signs, 2535 crossings differ
+defect: the tree of the region's triangles alone, torus, quarter	522 SDF values, 2 signs, 108 crossings differ
+== parttime
+item	over	first ms	second ms	apart	µs each
+sliver rod of 4096, h/1: 1/16, one tree	9	59.202	58.903	0.5 %	6544.741
+sliver rod of 4096, h/1: 1/16, two trees	9	62.283	61.962	0.5 %	6884.616
+sliver rod of 4096, h/1: 1/4, one tree	18	100.032	99.834	0.2 %	5546.333
+sliver rod of 4096, h/1: 1/4, two trees	18	102.542	102.992	0.4 %	5696.801
+sliver rod of 4096, h/1: 1/8, one tree	18	101.084	100.177	0.9 %	5565.366
+sliver rod of 4096, h/1: 1/8, two trees	18	103.302	102.473	0.8 %	5692.942
+sliver rod of 4096, h/1: everywhere, two trees	152	856.176	842.699	1.6 %	5544.074
+sliver rod of 4096, h/1: the mesh's tree	152	2.778	2.677	3.8 %	17.610
+sliver rod of 4096, h/1: whole, SDF and Hermite data by colino	152	852.874	845.063	0.9 %	5559.624
+sliver rod of 4096, h/2: 1/16, one tree	18	99.879	98.255	1.7 %	5458.623
+sliver rod of 4096, h/2: 1/16, two trees	18	102.058	100.091	2.0 %	5560.637
+sliver rod of 4096, h/2: 1/4, one tree	98	499.814	490.489	1.9 %	5004.990
+sliver rod of 4096, h/2: 1/4, two trees	98	501.062	493.064	1.6 %	5031.268
+sliver rod of 4096, h/2: 1/8, one tree	45	237.949	233.321	2.0 %	5184.917
+sliver rod of 4096, h/2: 1/8, two trees	45	240.789	236.878	1.7 %	5263.965
+sliver rod of 4096, h/2: everywhere, two trees	456	2548.783	2497.007	2.1 %	5475.893
+sliver rod of 4096, h/2: the mesh's tree	456	2.768	2.671	3.6 %	5.858
+sliver rod of 4096, h/2: whole, SDF and Hermite data by colino	456	2542.350	2499.849	1.7 %	5482.126
+torus of 1048352, h/2: 1/16, one tree	22	709.878	705.875	0.6 %	32085.250
+torus of 1048352, h/2: 1/16, two trees	22	1394.033	1391.839	0.2 %	63265.409
+torus of 1048352, h/2: 1/4, one tree	166	854.168	854.730	0.1 %	5145.590
+torus of 1048352, h/2: 1/4, two trees	166	1539.759	1535.690	0.3 %	9251.143
+torus of 1048352, h/2: 1/8, one tree	64	758.265	755.807	0.3 %	11809.478
+torus of 1048352, h/2: 1/8, two trees	64	1442.150	1440.261	0.1 %	22504.078
+torus of 1048352, h/2: everywhere, two trees	704	2110.462	2113.615	0.1 %	2997.816
+torus of 1048352, h/2: the mesh's tree	704	685.136	683.897	0.2 %	971.444
+torus of 1048352, h/2: whole, SDF and Hermite data by colino	704	2139.517	2138.649	0.0 %	3037.853
+torus of 1048352, h/4: 1/16, one tree	124	764.874	769.221	0.6 %	6168.335
+torus of 1048352, h/4: 1/16, two trees	124	1456.957	1451.581	0.4 %	11706.294
+torus of 1048352, h/4: 1/4, one tree	666	1189.680	1193.489	0.3 %	1786.307
+torus of 1048352, h/4: 1/4, two trees	666	1870.453	1883.383	0.7 %	2808.487
+torus of 1048352, h/4: 1/8, one tree	288	889.982	890.320	0.0 %	3090.215
+torus of 1048352, h/4: 1/8, two trees	288	1572.665	1576.071	0.2 %	5460.644
+torus of 1048352, h/4: everywhere, two trees	2672	3403.808	3416.363	0.4 %	1273.880
+torus of 1048352, h/4: the mesh's tree	2672	684.187	685.820	0.2 %	256.058
+torus of 1048352, h/4: whole, SDF and Hermite data by colino	2672	3459.908	3463.737	0.1 %	1294.876
+torus of 131072, h/1: 1/16, one tree	8	81.410	81.427	0.0 %	10176.286
+torus of 131072, h/1: 1/16, two trees	8	156.942	156.433	0.3 %	19554.182
+torus of 131072, h/1: 1/4, one tree	34	97.283	97.374	0.1 %	2861.273
+torus of 131072, h/1: 1/4, two trees	34	172.711	172.637	0.0 %	5077.545
+torus of 131072, h/1: 1/8, one tree	17	87.572	86.899	0.8 %	5111.716
+torus of 131072, h/1: 1/8, two trees	17	162.403	162.229	0.1 %	9542.873
+torus of 131072, h/1: everywhere, two trees	200	279.679	289.083	3.4 %	1398.397
+torus of 131072, h/1: the mesh's tree	200	74.935	75.183	0.3 %	374.676
+torus of 131072, h/1: whole, SDF and Hermite data by colino	200	283.866	295.751	4.2 %	1419.328
+torus of 131072, h/2: 1/16, one tree	22	87.987	87.962	0.0 %	3998.294
+torus of 131072, h/2: 1/16, two trees	22	163.457	163.676	0.1 %	7429.848
+torus of 131072, h/2: 1/4, one tree	166	170.288	177.309	4.1 %	1025.831
+torus of 131072, h/2: 1/4, two trees	166	245.527	251.395	2.4 %	1479.078
+torus of 131072, h/2: 1/8, one tree	64	115.006	116.479	1.3 %	1796.971
+torus of 131072, h/2: 1/8, two trees	64	190.762	193.868	1.6 %	2980.662
+torus of 131072, h/2: everywhere, two trees	704	563.427	593.982	5.4 %	800.322
+torus of 131072, h/2: the mesh's tree	704	74.986	75.951	1.3 %	106.514
+torus of 131072, h/2: whole, SDF and Hermite data by colino	704	578.397	610.754	5.6 %	821.587
+torus of 131072, h/4: 1/16, one tree	124	131.249	131.616	0.3 %	1058.456
+torus of 131072, h/4: 1/16, two trees	124	207.293	208.364	0.5 %	1671.721
+torus of 131072, h/4: 1/4, one tree	666	416.460	417.329	0.2 %	625.315
+torus of 131072, h/4: 1/4, two trees	666	491.732	497.604	1.2 %	738.336
+torus of 131072, h/4: 1/8, one tree	288	218.263	216.992	0.6 %	753.445
+torus of 131072, h/4: 1/8, two trees	288	291.022	291.905	0.3 %	1010.495
+torus of 131072, h/4: everywhere, two trees	2672	1503.649	1504.456	0.1 %	562.743
+torus of 131072, h/4: the mesh's tree	2672	74.566	75.167	0.8 %	27.906
+torus of 131072, h/4: whole, SDF and Hermite data by colino	2672	1557.042	1568.187	0.7 %	582.725
+every item within 10 %	yes
+# each part's fastest of three, the first process
+# torus of 131072, h/1, 1/8 (17 leaves), ms: the mesh's tree 75.6, candidate leaves 1.1, distances 6.3, the SDF's signs 2.1, the corners' signs 2.2, the crossings 0.3
+# torus of 131072, h/1, everywhere (200 leaves), ms: the mesh's tree 75.3, candidate leaves 2.4, distances 85.5, the SDF's signs 19.2, the corners' signs 20.3, the crossings 1.8
+# torus of 131072, h/2, 1/8 (64 leaves), ms: the mesh's tree 75.3, candidate leaves 1.0, distances 19.8, the SDF's signs 9.0, the corners' signs 9.6, the crossings 0.7
+# torus of 131072, h/2, everywhere (704 leaves), ms: the mesh's tree 75.2, candidate leaves 3.3, distances 223.1, the SDF's signs 93.7, the corners' signs 98.9, the crossings 6.3
+# torus of 131072, h/4, 1/8 (288 leaves), ms: the mesh's tree 75.9, candidate leaves 1.2, distances 39.8, the SDF's signs 46.1, the corners' signs 48.1, the crossings 2.5
+# torus of 131072, h/4, everywhere (2672 leaves), ms: the mesh's tree 76.2, candidate leaves 5.3, distances 445.3, the SDF's signs 423.0, the corners' signs 448.5, the crossings 24.3
+# sliver rod of 4096, h/1, 1/8 (18 leaves), ms: the mesh's tree 2.8, candidate leaves 0.2, distances 1.3, the SDF's signs 48.3, the corners' signs 48.3, the crossings 0.5
+# sliver rod of 4096, h/1, everywhere (152 leaves), ms: the mesh's tree 2.9, candidate leaves 0.5, distances 12.9, the SDF's signs 416.6, the corners' signs 415.1, the crossings 5.2
+# sliver rod of 4096, h/2, 1/8 (45 leaves), ms: the mesh's tree 2.8, candidate leaves 0.2, distances 2.5, the SDF's signs 115.5, the corners' signs 115.8, the crossings 0.9
+# sliver rod of 4096, h/2, everywhere (456 leaves), ms: the mesh's tree 2.9, candidate leaves 0.7, distances 34.4, the SDF's signs 1247.8, the corners' signs 1234.2, the crossings 11.6
+# torus of 1048352, h/2, 1/8 (64 leaves), ms: the mesh's tree 684.1, candidate leaves 6.1, distances 47.1, the SDF's signs 8.9, the corners' signs 9.4, the crossings 0.8
+# torus of 1048352, h/2, everywhere (704 leaves), ms: the mesh's tree 685.6, candidate leaves 17.4, distances 537.6, the SDF's signs 91.1, the corners' signs 96.9, the crossings 7.7
+# torus of 1048352, h/4, 1/8 (288 leaves), ms: the mesh's tree 691.5, candidate leaves 6.1, distances 96.6, the SDF's signs 48.7, the corners' signs 52.3, the crossings 2.9
+# torus of 1048352, h/4, everywhere (2672 leaves), ms: the mesh's tree 694.0, candidate leaves 23.0, distances 1130.2, the SDF's signs 449.7, the corners' signs 472.4, the crossings 27.5
+# a region alone over the whole, first / second process: over colino's whole, then over it less one tree, as if its two calls shared one; and the region's share of the leaves
+sliver rod of 4096, h/1: 1/16, one tree	0.069 / 0.070	0.070 / 0.070	0.0592
+sliver rod of 4096, h/1: 1/16, two trees	0.073 / 0.073	0.073 / 0.074	0.0592
+sliver rod of 4096, h/1: 1/4, one tree	0.117 / 0.118	0.118 / 0.119	0.1184
+sliver rod of 4096, h/1: 1/4, two trees	0.120 / 0.122	0.121 / 0.122	0.1184
+sliver rod of 4096, h/1: 1/8, one tree	0.119 / 0.119	0.119 / 0.119	0.1184
+sliver rod of 4096, h/1: 1/8, two trees	0.121 / 0.121	0.122 / 0.122	0.1184
+sliver rod of 4096, h/1: everywhere, two trees	1.004 / 0.997	1.007 / 1.000	1.0000
+sliver rod of 4096, h/2: 1/16, one tree	0.039 / 0.039	0.039 / 0.039	0.0395
+sliver rod of 4096, h/2: 1/16, two trees	0.040 / 0.040	0.040 / 0.040	0.0395
+sliver rod of 4096, h/2: 1/4, one tree	0.197 / 0.196	0.197 / 0.196	0.2149
+sliver rod of 4096, h/2: 1/4, two trees	0.197 / 0.197	0.197 / 0.197	0.2149
+sliver rod of 4096, h/2: 1/8, one tree	0.094 / 0.093	0.094 / 0.093	0.0987
+sliver rod of 4096, h/2: 1/8, two trees	0.095 / 0.095	0.095 / 0.095	0.0987
+sliver rod of 4096, h/2: everywhere, two trees	1.003 / 0.999	1.004 / 1.000	1.0000
+torus of 1048352, h/2: 1/16, one tree	0.332 / 0.330	0.488 / 0.485	0.0312
+torus of 1048352, h/2: 1/16, two trees	0.652 / 0.651	0.959 / 0.957	0.0312
+torus of 1048352, h/2: 1/4, one tree	0.399 / 0.400	0.587 / 0.588	0.2358
+torus of 1048352, h/2: 1/4, two trees	0.720 / 0.718	1.059 / 1.056	0.2358
+torus of 1048352, h/2: 1/8, one tree	0.354 / 0.353	0.521 / 0.520	0.0909
+torus of 1048352, h/2: 1/8, two trees	0.674 / 0.673	0.992 / 0.990	0.0909
+torus of 1048352, h/2: everywhere, two trees	0.986 / 0.988	1.451 / 1.453	1.0000
+torus of 1048352, h/4: 1/16, one tree	0.221 / 0.222	0.276 / 0.277	0.0464
+torus of 1048352, h/4: 1/16, two trees	0.421 / 0.419	0.525 / 0.523	0.0464
+torus of 1048352, h/4: 1/4, one tree	0.344 / 0.345	0.429 / 0.430	0.2493
+torus of 1048352, h/4: 1/4, two trees	0.541 / 0.544	0.674 / 0.678	0.2493
+torus of 1048352, h/4: 1/8, one tree	0.257 / 0.257	0.321 / 0.320	0.1078
+torus of 1048352, h/4: 1/8, two trees	0.455 / 0.455	0.567 / 0.567	0.1078
+torus of 1048352, h/4: everywhere, two trees	0.984 / 0.986	1.226 / 1.230	1.0000
+torus of 131072, h/1: 1/16, one tree	0.287 / 0.275	0.390 / 0.369	0.0400
+torus of 131072, h/1: 1/16, two trees	0.553 / 0.529	0.751 / 0.709	0.0400
+torus of 131072, h/1: 1/4, one tree	0.343 / 0.329	0.466 / 0.441	0.1700
+torus of 131072, h/1: 1/4, two trees	0.608 / 0.584	0.827 / 0.783	0.1700
+torus of 131072, h/1: 1/8, one tree	0.308 / 0.294	0.419 / 0.394	0.0850
+torus of 131072, h/1: 1/8, two trees	0.572 / 0.549	0.777 / 0.736	0.0850
+torus of 131072, h/1: everywhere, two trees	0.985 / 0.977	1.339 / 1.311	1.0000
+torus of 131072, h/2: 1/16, one tree	0.152 / 0.144	0.175 / 0.164	0.0312
+torus of 131072, h/2: 1/16, two trees	0.283 / 0.268	0.325 / 0.306	0.0312
+torus of 131072, h/2: 1/4, one tree	0.294 / 0.290	0.338 / 0.332	0.2358
+torus of 131072, h/2: 1/4, two trees	0.424 / 0.412	0.488 / 0.470	0.2358
+torus of 131072, h/2: 1/8, one tree	0.199 / 0.191	0.228 / 0.218	0.0909
+torus of 131072, h/2: 1/8, two trees	0.330 / 0.317	0.379 / 0.363	0.0909
+torus of 131072, h/2: everywhere, two trees	0.974 / 0.973	1.119 / 1.111	1.0000
+torus of 131072, h/4: 1/16, one tree	0.084 / 0.084	0.089 / 0.088	0.0464
+torus of 131072, h/4: 1/16, two trees	0.133 / 0.133	0.140 / 0.140	0.0464
+torus of 131072, h/4: 1/4, one tree	0.267 / 0.266	0.281 / 0.280	0.2493
+torus of 131072, h/4: 1/4, two trees	0.316 / 0.317	0.332 / 0.333	0.2493
+torus of 131072, h/4: 1/8, one tree	0.140 / 0.138	0.147 / 0.145	0.1078
+torus of 131072, h/4: 1/8, two trees	0.187 / 0.186	0.196 / 0.196	0.1078
+torus of 131072, h/4: everywhere, two trees	0.966 / 0.959	1.014 / 1.008	1.0000
+# every level's data, h whole and 1/8 of each finer level alone, over the finest's whole by colino
+torus of 131072, h/2: levels, two trees	0.821 / 0.802
+torus of 131072, h/2: levels, one tree	0.690 / 0.675
+torus of 131072, h/4: levels, two trees	0.492 / 0.498
+torus of 131072, h/4: levels, one tree	0.396 / 0.401
+sliver rod of 4096, h/2: levels, two trees	0.430 / 0.433
+sliver rod of 4096, h/2: levels, one tree	0.429 / 0.431

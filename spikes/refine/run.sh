@@ -12,6 +12,7 @@ for p in "${pids[@]}"; do wait "$p"; done
 pids=()
 for m in sound broken combined moved; do "$B" $m > "$O/$m.tsv" & pids+=($!); done
 for p in "${pids[@]}"; do wait "$p"; done
+"$B" part > "$O/part.tsv"
 "$B" surface > "$O/surface.tsv"  # on every core
 # At rest: no other process above half a core, three times running.
 quiet=0
@@ -28,4 +29,6 @@ RAYON_NUM_THREADS=$(sysctl -n hw.perflevel0.logicalcpu); export RAYON_NUM_THREAD
 "$B" worthtime > "$O/worthtime1.tsv"
 "$B" worthtime > "$O/worthtime2.tsv"
 "$B" worthjudge "$O/worthtime1.tsv" "$O/worthtime2.tsv" > "$O/worthtime.tsv"
-for m in faces sums errors region file shape count time surface worth worthshape worthtime sound broken combined moved; do echo "== $m"; cat "$O/$m.tsv"; done
+for k in 1 2; do for w in torus slivers fine; do "$B" parttime $w; done > "$O/parttime$k.tsv"; done
+"$B" partjudge "$O/parttime1.tsv" "$O/parttime2.tsv" > "$O/parttime.tsv"
+for m in faces sums errors region file shape count time surface worth worthshape worthtime sound broken combined moved part parttime; do echo "== $m"; cat "$O/$m.tsv"; done

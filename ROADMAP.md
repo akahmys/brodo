@@ -22,7 +22,8 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   every case, and misses its criterion only where a slit under a voxel leaves the region. The
   third, what levels are worth, met its criterion for a flow, and for shapes from h/4 on. The
   fourth, signs read from a coarser level, holds for sound meshes and Booleans, and not for an
-  offset of what a level is too coarse to see, nor with faces turned over.
+  offset of what a level is too coarse to see, nor with faces turned over. The fifth, a region
+  converted alone, gives the whole's bits, in under half its time at h/2 and h/4.
 - **Unresolved**: GitHub gave no macOS runner to four of P17's pushes, `4f4cace`, `ae9af2d`,
   `54e411d` and `91da865`; the tests passed there on later commits holding their changes.
   And pentola's benchmark `erode` lies in one of two states about 15 % apart, what puts it
@@ -70,7 +71,7 @@ implementation (PLANNING.md §2).
 
 | # | Question |
 | :--- | :--- |
-| B-035 | How is a finer grid laid where a coarse one is not enough, flow fields the main use, SDFs and Hermite data the check that the way is general? `spikes/refine/` measured levels of grids: what lies across a level's edge, a change of region, what a set of levels holds, a surface across levels, the gain for its cost, and where signs stop holding. Still to measure: reads over three or more levels, and a region converted alone. Whether it is within ARCHITECTURE.md §1 is the owner's (§4) |
+| B-035 | How is a finer grid laid where a coarse one is not enough, flow fields the main use, SDFs and Hermite data the check that the way is general? `spikes/refine/` measured levels of grids: what lies across a level's edge, a change of region, what a set of levels holds, a surface across levels, the gain for its cost, where signs stop holding, and a region converted alone. Still to measure: reads over three or more levels. Whether it is within ARCHITECTURE.md §1 is the owner's (§4) |
 
 Questions decided "not now", each revisited only when what it names happens:
 
