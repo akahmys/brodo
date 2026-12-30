@@ -24,11 +24,16 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   fourth, signs read from a coarser level, holds for sound meshes and Booleans, and not for an
   offset of what a level is too coarse to see, nor with faces turned over. The fifth, a region
   converted alone, gives the whole's bits, in under half its time at h/2 and h/4.
+  From them the owner chose levels of ordinary grids (ADR-0068, 2026-12-30), and `brodo`'s
+  part is built: the relation, the faces between levels, a change of the refined region and
+  the set's file format (ARCHITECTURE.md §4.10, docs/formats.md §11), with a fuzz target.
 - **Unresolved**: GitHub gave no macOS runner to four of P17's pushes, `4f4cace`, `ae9af2d`,
   `54e411d` and `91da865`; the tests passed there on later commits holding their changes.
   And pentola's benchmark `erode` lies in one of two states about 15 % apart, what puts it
   there not found (ADR-0019's amendment of 2026-12-24).
-- **Next**: the rest of B-035's spike (§3). Issue 36 waits for a later MAJOR (§4).
+- **Next**: ADR-0068's other parts, in its order: Hermite data's rule for levels, `pentola`'s
+  contouring across levels, `colino`'s conversion of a region alone. B-035 (§3) is left for
+  how a voxel is read across levels. Issue 36 waits for a later MAJOR (§4).
 
 ## 2. Milestones
 
@@ -71,7 +76,7 @@ implementation (PLANNING.md §2).
 
 | # | Question |
 | :--- | :--- |
-| B-035 | How is a finer grid laid where a coarse one is not enough, flow fields the main use, SDFs and Hermite data the check that the way is general? `spikes/refine/` measured levels of grids: what lies across a level's edge, a change of region, what a set of levels holds, a surface across levels, the gain for its cost, where signs stop holding, and a region converted alone. Still to measure: reads over three or more levels. Whether it is within ARCHITECTURE.md §1 is the owner's (§4) |
+| B-035 | How is a voxel read across levels of grids, by what API, and at what cost over three levels or more? The rest of the question, how a finer grid is laid, is answered by `spikes/refine/` and ADR-0068 |
 
 Questions decided "not now", each revisited only when what it names happens:
 
@@ -130,7 +135,7 @@ Questions answered, each by its spike and ADR:
 - No spike: B-003 and B-004, both no, questions of scope (ADR-0012's amendment of
   2026-11-02)
 
-`spikes/refine/` is unfinished (B-035); no other spike is running.
+`spikes/refine/` keeps its code for what is left of B-035; no other spike is running.
 
 ## 4. Administrative items still open
 
@@ -161,22 +166,8 @@ Questions answered, each by its spike and ADR:
   (the review of the promises, 2026-10-28). From a user keeping time-stepped fields on
   brodo's tree (2026-10-20), beside its requests met, answered or declined:
   - Asked, not requested: grids of several resolutions with a defined relation between
-    coarse and fine voxels. The design does not decide it: a cache file holds several
-    grids, each with its own affine transform, and nothing relates their voxels. The owner
-    expects it to be requested, a finer grid where a coarse one is not enough (2026-11-04);
-    when it is, a spike and an ADR decide it, on a narrow-band SDF among its cases. An
-    agent's reading of the design (2026-11-04), measured by nothing: levels of ordinary
-    grids, each half the voxel size of the one above, a fine grid refining whole leaves,
-    since a leaf has no per-voxel active state. Open: whether a coarse grid keeps its
-    leaves under a fine one, since without them a sparse fine level reads its background
-    where a coarse tile held the inside, the SDF's sign wrong; how a level is placed at
-    voxel corners or centres, the second's offset not exact in `f64`; a band of coarser
-    leaves round each level, so that a gather meets one level only; ghost values from a
-    coarser level, which need interpolation, a solver's choice (AGENTS.md S4); an edit
-    that moves leaves between levels at once; coarse tiles under fine leaves; fine
-    coordinates within `i32`; and the check of a set of levels read as untrusted, its
-    cost, its limit and its fuzz target (TESTING.md T6). Whether it is within
-    ARCHITECTURE.md §1 is the owner's.
+    coarse and fine voxels. Answered by levels of grids (ADR-0068, 2026-12-30); how a voxel
+    is read across them is open (B-035).
   From a user building cut cells on brodo's grid (2026-10-20), its request R11 accepted
   (ADR-0030):
   - Held until asked: a per-triangle table in the cache file, for exact `f64` crossings;

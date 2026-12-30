@@ -18,6 +18,7 @@ pub mod gather;
 pub mod grid;
 pub mod hermite;
 pub mod kind;
+pub mod levels;
 mod limits;
 mod manifest;
 #[cfg(feature = "mmap")]

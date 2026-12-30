@@ -1,0 +1,78 @@
+# ADR-0068: A finer grid is laid as levels of ordinary grids
+
+- **Status**: Accepted
+- **Date**: 2026-12-30
+
+## Context
+
+A user asked how grids of several resolutions relate, and the owner expected a finer grid
+to be asked for where a coarse one is not enough (B-035). Flow fields are the main use;
+SDFs and Hermite data are the check that the way is general. `spikes/refine/REPORT.md`
+measured three ways:
+
+- **Levels of ordinary grids** met the criteria for reading across a level's edge and for
+  changing the region, through the public API of 3.1.1.
+- **One tree with leaves of several sizes** took up to 3.51 times the levels' leaves in a
+  flow example, over the limit of 1.5, and was set aside.
+- **One grid with tiles for the rest** needs nothing new and is quicker, but its error in
+  the refined box was 1.296 to 4.224 times the finest grid's with 1/8 refined. It serves
+  where the rest is uniform.
+
+With 1/8 of a flow's domain refined, the levels took 0.250 of the finest grid's leaves at
+h/2 and 0.153 at h/8, with the same error in the box. For shapes, leaves and bytes met the
+criterion of 1/3 from h/4 on, and not at h/2.
+
+## Decision
+
+The owner was shown the design below on 2026-12-30, and the same day had it implemented:
+
+- **A set of levels is ordinary grids**, each half the voxel size of the one above, corners
+  aligned: voxel v covers voxels 2v to 2v + 1 of the next level along each axis. A coarse
+  leaf stays under the finer ones and has a mask of its refined octants, 4³ voxels each,
+  what one finer leaf covers. The tree, the topology and a grid's own bytes do not change.
+- **The mask is what says a place is refined**, not the finer leaf: an SDF's or a Hermite
+  set's finer level holds no leaf far from the surface, and Hermite data hold leaves past
+  the region's upper sides. A user can ask whether every marked octant holds its leaf and
+  no leaf lies elsewhere, as a flow field's do.
+- **Levels may lie side by side more than one step apart**, and a user can ask whether they
+  do.
+- **`brodo` gives the faces between levels**, each fine face once, and one change of every
+  level at once with a remap for each. Interpolation, averaging and fluxes stay the user's.
+- **In a cache file a set is its grids and one entry of bytes holding the masks**, under
+  keys beginning `brodo.levels.` and with a version of its own (docs/formats.md §11). A
+  reader checks the set whole, and is fuzzed.
+- **Hermite data**: a refined level's set is checked by a rule for levels; a set alone keeps
+  its rule and bytes.
+- **`pentola`** contours across levels by Dual Contouring, a coarse cell's vertex placed by
+  its own edges' crossings, and by the finer ones only where it has none. It promises a
+  closed surface; not a manifold or one free of folds, nor the nearness of a slit under a
+  voxel where it leaves the region.
+- **`colino`** converts a region alone, giving the bits of the whole converted and cut to
+  the region, the SDF and the Hermite data sharing one tree of the mesh.
+- **Signs read from a coarser level** are promised for closed, consistently oriented meshes
+  and for Booleans, read by the nearest voxel, or trilinearly with a band of 3 or more; not
+  for meshes with wide holes or faces turned over, nor for an offset made on each level
+  alone, which goes wrong where a level is too coarse to see the shape.
+
+It is built in that order, `brodo`'s part first; ARCHITECTURE.md states each part once it
+is built.
+
+Left open, and not implemented before an amendment decides it: how a voxel is read across
+levels, its API and its cost over three levels or more, for which alone B-035 stays open
+and its spike keeps its code; offsets of a set, by moving the finest level and carrying it
+up; Booleans of sets whose regions differ; what converting a region promises when the mesh
+is faulty outside it; and a limit on the number of levels, flows having been measured over
+four and surfaces over three.
+
+## Consequences
+
+- Refinement pays where the region is small: at half a flow's domain the leaves are already
+  0.625 of the finest grid's at h/2.
+- A change of region costs by the whole grid, not by what changed: a change of nothing took
+  4.979 ms of 5.370 ms.
+- A level's edge where a field curves most is worse than no refinement, so where the region
+  ends matters. That choice is the user's.
+- For at most 1/8 of the leaves and a torus of 131072 triangles, a region converts in 0.199
+  of the whole's time at h/2 with one tree, and 0.330 with two.
+- ARCHITECTURE.md §1 gains levels of grids. Solvers, fluxes and interpolation stay outside
+  it.

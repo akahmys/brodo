@@ -82,6 +82,11 @@ impl TopologyEditor<'_> {
         self.tree.merge(level, v)
     }
 
+    /// Whether a leaf holds the voxel, as edited so far.
+    pub(crate) fn holds_leaf(&self, v: Coord) -> bool {
+        matches!(self.tree.probe(v), Probe::Leaf(_))
+    }
+
     /// The edited topology, with a new stamp, and the remap to it from the old one. Where
     /// each new value comes from is found by locating each new leaf's and tile's origin in
     /// the old topology, and each region a merged tile covers, but for the regions whose

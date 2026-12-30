@@ -4,6 +4,17 @@ Each version, newest first, with the milestones it closed and every change that 
 user (TESTING.md V2, V3). Format versions of the `GridView` layout and the file profiles
 are recorded here when they change (V6).
 
+## Unreleased
+
+### Added
+
+- brodo's levels of grids, `brodo::levels`: grids each of half the voxel size of the one
+  above, the finer laid where a coarse one is not enough, with a leaf's children and parent,
+  the faces between levels, and a change of the refined region giving a remap for each level
+  (ADR-0068).
+- Levels of grids in a cache file or an archive, format version 1 (docs/formats.md §11),
+  under keys beginning `brodo.levels.`; the cache and archive profiles do not change.
+
 ## 3.1.1 (2026-12-26)
 
 Closes no milestone: fixes of 3.1.0, and less time and memory for pentola's offsets and

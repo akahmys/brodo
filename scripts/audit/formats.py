@@ -29,6 +29,7 @@ LEVEL_EDGE_LOG2 = {"root": 12, "upper": 7, "lower": 3}
 UPPER_NODE, LOWER_NODE = 8224, 1056
 SIGN_TYPE = 3
 H = b"brodo.hermite."
+L = b"brodo.levels."
 
 
 class Refused(Exception):
@@ -270,15 +271,13 @@ class Grid:
                 tiles.append(("root", key, index))
                 continue
             children, utiles, fc, ft = self.uppers[index]
-            for p in range(32 ** 3):
-                if not (bit(children, p) or bit(utiles, p)):
-                    continue
+            for p in sorted(set(set_bits(children)) | set(set_bits(utiles))):
                 at = [key[k] + 128 * c for k, c in enumerate(unplace(p, 5))]
                 if bit(utiles, p):
                     tiles.append(("upper", at, ft + below(utiles, p)))
                     continue
                 lch, ltiles, lfc, lft = self.lowers[fc + below(children, p)]
-                for q in range(16 ** 3):
+                for q in sorted(set(set_bits(lch)) | set(set_bits(ltiles))):
                     leaf_at = [at[k] + 8 * c for k, c in enumerate(unplace(q, 4))]
                     if bit(ltiles, q):
                         tiles.append(("lower", leaf_at, lft + below(ltiles, q)))
@@ -835,6 +834,74 @@ def hermite_check(sm, s, crossing):
     return names
 
 
+def plain(pairs, key):
+    """§11.1: a number in decimal with no leading zero."""
+    text = pairs.get(L + key, b"")
+    need(text.isdigit() and len(text) <= 20 and str(int(text)).encode() == text, "levels number")
+    return int(text)
+
+
+def levels(grids, name, entries):
+    """§11.2: checks the set of levels `name`; returns how many it has."""
+    ours = lambda all_: [(dict(m["pairs"]), m, x) for m, x in all_ if dict(m["pairs"]).get(L + b"set") == name]
+    own, masks = ours(grids), ours(entries)
+    for kind, key in ((own, b"level"), (masks, b"count")):
+        for pairs, _, _ in kind:
+            need(pairs.get(L + b"version") == b"1", "levels version")
+            need({k for k in pairs if k.startswith(L)} == {L + b"version", L + b"set", L + key}, "levels key")
+    need(len(masks) == 1, "levels masks")
+    pairs, _, data = masks[0]
+    count = plain(pairs, b"count")
+    by_level = {}
+    for pairs, m, g in own:
+        by_level.setdefault(plain(pairs, b"level"), []).append((m, g))
+    need(count >= 1 and len(by_level) == count and max(by_level) == count - 1, "levels missing")
+    regions, place = [], None
+    for l in range(count):
+        found = None
+        for m, g in by_level[l]:
+            leaves, tiles = g.regions()
+            need(None not in leaves, "leaf unreached")
+            shape = leaves, [(level, o) for level, o, _ in sorted(tiles, key=lambda t: t[2])]
+            need(found in (None, shape), "levels topology")
+            found = shape
+            here = m["unit"], m["voxel_size"], m["transform"]
+            need(place in (None, here), "levels spacing")
+            place = here
+        need(l == 0 or not found[1], "levels tile")
+        regions.append({tuple(o): n for n, o in enumerate(found[0])})
+        half = lambda x: struct.pack("<d", struct.unpack("<d", x)[0] * 0.5)
+        unit, size, rows = place
+        place = unit, [half(x) for x in size], [x if i % 4 == 3 else half(x) for i, x in enumerate(rows)]
+    need(len(data) == sum(len(r) for r in regions[:-1]), "levels length")
+    at = 0
+    for above, fine in zip(regions, regions[1:]):
+        over = set()
+        for o, n in above.items():
+            mask = data[at + n]
+            need(mask == 0 or all(-(2 ** 30) <= c < 2 ** 30 for c in o), "levels range")
+            over |= {tuple(2 * (o[a] + 4 * (k >> a & 1)) for a in range(3)) for k in range(8) if mask >> k & 1}
+        for f in fine:
+            need(any(tuple(f[a] - 8 * (k >> a & 1) for a in range(3)) in over for k in range(8)), "levels leaf")
+        at += len(above)
+    return count
+
+
+def verdicts(grids, entries):
+    """Each Hermite set's and each set of levels' verdict, a line each."""
+    out = []
+    named = {dict(m["pairs"]).get(L + b"set") for m, _ in list(grids) + list(entries)}
+    for kind, names, check in (("hermite", sets_of(grids, entries), hermite), ("levels", sorted(named - {None}), levels)):
+        for name in names:
+            try:
+                found = check(grids, name, entries)
+                said = " ".join(n.hex() or "-" for n in found) if kind == "hermite" else found
+                out.append(f"{kind} {name.hex() or '-'} ok {said}")
+            except (Refused, struct.error, IndexError, ZeroDivisionError) as e:
+                out.append(f"{kind} {name.hex() or '-'} refused {e}")
+    return out
+
+
 def read_region(path, brief, box, b):
     """§8.6: grid `box[0]`'s region `box[1:4]` to `box[4:7]`: its leaves and each voxel's
     value, or `accepted`, or `refused`."""
@@ -878,16 +945,10 @@ def read(path, brief, b=None, box=None):
     try:
         entries = []
         if b[0:4] == b"BRDG":
-            grids, sets = [(None, Grid(b))], []
+            grids, said = [(None, Grid(b))], []
         else:
             grids = archive(b, entries) if b[0:4] == b"BRDA" else cache(b, entries)
-            sets = sets_of(grids, entries)
-        verdicts = []
-        for name in sets:
-            try:
-                verdicts.append(f"hermite {name.hex()} ok " + " ".join(n.hex() or "-" for n in hermite(grids, name, entries)))
-            except (Refused, struct.error, IndexError, ZeroDivisionError) as e:
-                verdicts.append(f"hermite {name.hex()} refused {e}")
+            said = verdicts(grids, entries)
     except (Refused, struct.error, IndexError) as e:
         print("refused", e)
         return
@@ -896,7 +957,7 @@ def read(path, brief, b=None, box=None):
     else:
         for i, (m, g) in enumerate(grids):
             dump(i, m, g)
-    for v in verdicts:
+    for v in said:
         print(v)
     print("end")
 

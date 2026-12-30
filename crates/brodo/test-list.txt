@@ -1,5 +1,6 @@
 doc brodo crates/brodo/src/field/value.rs - field::value::Stored #1
 doc brodo crates/brodo/src/grid.rs - grid::Grid<T>::edit #1
+doc brodo crates/brodo/src/levels.rs - levels #1
 doc brodo crates/brodo/src/lib.rs - #1
 example diffusion tests::the_gaussian_is_followed_to_second_order_and_its_sum_kept
 example spheres tests::exact_distances_before_and_after_pruning
@@ -31,6 +32,8 @@ lib brodo grid::tests::a_grid_writes_its_leaves_in_parallel_and_its_tiles
 lib brodo grid::tests::a_removed_root_tile_leaves_the_background_and_a_tile_added_again_takes_none_of_it
 lib brodo grid::tests::an_edit_keeps_the_values_and_a_refused_one_changes_nothing
 lib brodo kind::tests::each_kind_is_told_by_its_magic_number_and_no_other_bytes_are
+lib brodo levels::tests::a_voxel_is_halved_rounding_down_for_any_number_of_steps
+lib brodo levels::tests::an_octant_and_the_leaf_over_it_name_each_other
 lib brodo manifest::tests::a_direction_is_made_from_its_number_and_its_step
 lib brodo manifest::tests::a_location_is_eight_bytes
 lib brodo manifest::tests::a_row_is_112_bytes
@@ -218,6 +221,20 @@ test hermite_format format_version_3_keeps_its_bytes
 test hermite_format group_tables_and_topologies_that_do_not_fit_are_refused
 test hermite_format inside_tiles_side_by_side_are_refused_at_a_change
 test hermite_format the_builder_refuses_crossings_out_of_its_order
+test levels_format a_levels_grid_has_half_the_voxel_of_the_one_above_its_corners_aligned
+test levels_format a_set_breaking_one_rule_is_refused_for_it_by_the_crate_and_by_the_document
+test levels_format a_set_is_found_among_others_and_one_not_there_is_missing
+test levels_format a_set_reads_back_from_a_cache_file_of_version_2_in_any_order
+test levels_format a_set_reads_back_from_an_archive
+test levels_format a_writer_refuses_a_brodo_key_and_a_field_of_another_topology
+test levels_format format_version_1_keeps_its_bytes
+test levels_reference a_leaf_is_refined_up_to_the_end_of_the_range_and_no_farther
+test levels_reference a_level_leaf_or_octant_the_set_has_not_is_refused
+test levels_reference a_marked_octant_may_lack_its_leaf_and_a_leaf_may_lie_past_an_upper_side
+test levels_reference a_set_breaking_a_rule_is_refused_for_it
+test levels_reference an_edit_gives_the_set_made_anew_and_each_field_its_values
+test levels_reference an_editor_refuses_what_it_cannot_change
+test levels_reference the_relation_is_the_one_a_painted_map_gives
 test manifest_reference neighbours_match_coordinates_and_are_symmetric
 test miri_paths miri_a_cache_files_bytes_read_in_place
 test miri_paths miri_a_frozen_grid_reads_in_place

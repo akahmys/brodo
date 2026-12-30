@@ -230,8 +230,8 @@ largest voxel, inclusive, x, y, z each, or zero for an empty one; the count of f
 The writer works the bounds out from the grid's leaves and tiles.
 
 Keys beginning `brodo.` are brodo's formats' (ADR-0053): Hermite data's, beginning
-`brodo.hermite.` (§4.1), the SDF convention's, `brodo.sdf.version` (§5), and those of
-formats brodo builds on the cache profile later. A writer puts none but for such a format,
+`brodo.hermite.` (§4.1), the SDF convention's, `brodo.sdf.version` (§5), those of levels of
+grids, beginning `brodo.levels.` (§11.1), and those of formats brodo builds on the cache profile later. A writer puts none but for such a format,
 the SDF convention's on a grid it states, and a reader leaves those it does not know
 unread. Every other key is free.
 
@@ -363,12 +363,12 @@ samples shifted by −h/2.
 ## 6. Versions
 
 Each format carries its own version: the frozen layout in its header, the cache profile in
-its header, the archive profile in its header, Hermite data and the SDF convention in free
-pairs; which older versions a release reads is TESTING.md V6's (ADR-0038). The frozen
+its header, the archive profile in its header, Hermite data, the SDF convention and levels
+of grids in free pairs; which older versions a release reads is TESTING.md V6's (ADR-0038). The frozen
 layout is at version 2 (ADR-0052); the cache and archive profiles at version 3, their
 directory last, version 2 still read and written on request (§3.5, §8.8, ADR-0067);
 Hermite data at version 3 and the SDF convention at version 2, their keys under `brodo.`
-(ADR-0053). No other earlier version is read: before 1.0, the owner set V6's rule aside
+(ADR-0053). Levels of grids are at version 1 (ADR-0068). No other earlier version is read: before 1.0, the owner set V6's rule aside
 for them (ADR-0053, ADR-0054).
 
 Within a version only two changes are made, each recorded in CHANGELOG.md: a value type
@@ -377,8 +377,8 @@ know it refuses; and a reader's rule added that refuses only what brodo's writer
 wrote, so that every file brodo wrote at that version is still read. Any other change to
 the bytes or to what a reader takes raises the version. A cache file holds frozen buffers
 of its own version (§3.4), so raising the frozen layout's version raises the cache
-profile's, and the cache profile's raises the archive profile's (§8); Hermite data and the
-SDF convention carry versions of their own.
+profile's, and the cache profile's raises the archive profile's (§8); Hermite data, the
+SDF convention and levels of grids carry versions of their own.
 
 ## 7. Test vectors
 
@@ -401,6 +401,7 @@ The golden files in `crates/brodo/tests/data/`, written by brodo's Format-tier t
 | `hermite_v2.bin` | a cache file holding one Hermite set of version 2, `golden`, on one leaf, with two named groups: refused by its version (§4.2, rule 1) |
 | `hermite_v3.bin` | `hermite_v2.bin`'s set at version 3: its sign grid and its entry of crossings, in a cache file of version 3 |
 | `hermite_v3_cache_v2.bin` | `hermite_v3.bin`'s set in a cache file of version 2 |
+| `levels_v1.bin` | a cache file holding one set of levels, `golden`, of three levels: two grids on the coarsest and one on each finer, an octant marked with no leaf and a leaf past an upper side among them (§11) |
 
 ## 8. The archive profile, format version 3
 
@@ -755,3 +756,61 @@ colino reads STL as the Library of Congress's descriptions fdd000505 and fdd0005
 - The header never begins with `solid`, and holds no date or path: the same mesh gives the
   same bytes. The mesh's unit and groups are not written; a reader finds every triangle's
   corners as vertices of their own, in group 0.
+
+## 11. Levels of grids, version 1
+
+Grids of several voxel sizes laid over one another, the finer where a coarse one is not
+enough (ARCHITECTURE.md §4.10, ADR-0068), in a cache file (§3) of version 3 or 2, the set's
+bytes the same in either.
+
+### 11.1 The set
+
+Level 0 is the coarsest; each level's voxels are half the size of the level's above it,
+l − 1's, corners aligned: voxel v of a level covers voxels 2v to 2v + 1 of the next along
+each axis. An **octant** of a leaf is 4³ of its voxels, what one leaf of the next level
+covers; octant k, with bits i, j and l from the lowest, of the leaf at origin o is the
+voxels from o + 4 (i, j, l), and the next level's leaf over it has origin 2 (o + 4 (i, j,
+l)). A set is:
+
+- for each level one **grid** or more, of any value types, all with the same leaves and
+  tiles, their free pairs holding `brodo.levels.version` = `1`, `brodo.levels.set` = the
+  set's name and `brodo.levels.level` = the level;
+- one **entry of masks**, an entry of bytes, its free pairs holding `brodo.levels.version`
+  and `brodo.levels.set` as the grids' and `brodo.levels.count` = the number of levels, at
+  least 1.
+
+A level and a count are in decimal with no leading zero. Keys beginning `brodo.levels.` are
+the format's: a writer puts no other. Other grids and other keys are free.
+
+The entry's bytes are one byte a leaf, for each level but the finest from level 0 on, in its
+grids' leaf order (§2: the leaves' Morton order): bit k is set where octant k is refined. A
+leaf whose octant is refined stays in its level. An octant may be marked with no leaf of the
+next level over it, where that level holds only its background there, as an SDF far from the
+surface; and a leaf of the next level may lie past a marked octant's upper sides, for the
+lattice points and edges there (§4.1).
+
+### 11.2 What a reader checks
+
+A reader finds the entries whose `brodo.levels.set` is the name asked for, and refuses the
+set unless:
+
+1. there is one entry of masks, and each entry has the keys of §11.1 for its kind, no other
+   beginning `brodo.levels.`, and `brodo.levels.version` 1; the count is at least 1, each
+   grid's level is below it, and each level below it has a grid;
+2. a level's grids have the same leaves, by number and origin, and the same tiles, by level
+   and origin in the order of their numbers, and each grid's walk from its root table (§2.4)
+   reaches every leaf and tile value;
+3. a level's grids have the same unit, voxel size and transform, by their bits, and each
+   finer level has the unit of the level above it, half its voxel size, and its transform
+   with the first three numbers of each row halved, each halved as an `f64` and compared by
+   its bits;
+4. the entry's byte length is the number of leaves of every level but the finest;
+5. no level but level 0 holds a tile;
+6. a leaf with a bit set has each coordinate of its origin in [−2³⁰, 2³⁰), so that the next
+   level's leaves over it lie in the `i32` range;
+7. each leaf of a level but level 0, at origin f, lies over a marked octant of the level
+   above, or one of the seven origins f − 8 (i, j, l), i, j and l each 0 or 1 and not all 0,
+   does.
+
+Whether every marked octant holds its leaf, and whether levels side by side differ by more
+than one, are not checked: a set may be either way.

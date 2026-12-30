@@ -17,6 +17,7 @@ use brodo::cache::{CacheEntry, CacheFile};
 use brodo::field::Field;
 use brodo::field::Stored;
 use brodo::hermite::HermiteView;
+use brodo::levels::LevelsView;
 use brodo::meta::Bounds;
 use brodo::topology::LeafNumber;
 use brodo::tree::TileLevel;
@@ -33,6 +34,7 @@ const GOLDEN: &[&str] = &[
     "hermite_v2.bin",
     "hermite_v3.bin",
     "hermite_v3_cache_v2.bin",
+    "levels_v1.bin",
     #[cfg(feature = "archive")]
     "archive_v3.bin",
     #[cfg(feature = "archive")]
@@ -216,10 +218,15 @@ fn same_cache_grid(file: &CacheFile, i: usize, lines: &[String]) {
     }
 }
 
+/// Whether a report's line is the verdict of a set of Hermite data or of levels.
+fn is_set(line: &str) -> bool {
+    line.starts_with("hermite ") || line.starts_with("levels ")
+}
+
 /// The grids' lines in a report, each grid's after its `grid` line.
 fn grids(lines: &[String]) -> Vec<(u32, Vec<String>)> {
     let mut out: Vec<(u32, Vec<String>)> = Vec::new();
-    for line in lines.iter().filter(|l| !l.starts_with("hermite ")) {
+    for line in lines.iter().filter(|l| !is_set(l)) {
         if let Some(rest) = line.strip_prefix("grid ") {
             out.push((rest.split(' ').nth(1).unwrap().parse().unwrap(), Vec::new()));
         } else {
@@ -229,8 +236,8 @@ fn grids(lines: &[String]) -> Vec<(u32, Vec<String>)> {
     out
 }
 
-/// What the crates make of a file: accepted or not, and each Hermite set's verdict, as the
-/// reader prints them.
+/// What the crates make of a file: accepted or not, and the verdict of each Hermite set and
+/// each set of levels, as the reader prints them.
 fn crates_read(bytes: &[u8]) -> Vec<String> {
     if bytes.starts_with(b"BRDG") {
         let copy = aligned(bytes);
@@ -268,6 +275,15 @@ fn crates_read(bytes: &[u8]) -> Vec<String> {
             Err(_) => format!("hermite {} refused", hex(set.as_bytes())),
         });
     }
+    let mut sets = LevelsView::names(&file);
+    sets.sort();
+    for set in sets {
+        let name = hex(set.as_bytes());
+        out.push(match LevelsView::find(&file, &set) {
+            Ok(v) => format!("levels {name} ok {}", v.count()),
+            Err(_) => format!("levels {name} refused"),
+        });
+    }
     out
 }
 
@@ -276,7 +292,7 @@ fn verdict(lines: &[String]) -> Vec<String> {
     lines
         .iter()
         .map(|l| match l.find(" refused") {
-            Some(at) if l.starts_with("hermite ") => l[..at + " refused".len()].to_owned(),
+            Some(at) if is_set(l) => l[..at + " refused".len()].to_owned(),
             _ if l.starts_with("refused") => "refused".to_owned(),
             _ => l.trim_end().to_owned(),
         })
@@ -304,9 +320,8 @@ fn the_document_s_reader_reads_every_golden_file_as_the_crates_do() {
             assert_eq!(*code, file.grids()[i].value_type().code(), "{name}: grid {i}'s type");
             same_cache_grid(&file, i, lines);
         }
-        let hermite: Vec<String> =
-            lines.iter().filter(|l| l.starts_with("hermite ")).cloned().collect();
-        assert_eq!(verdict(&hermite), crates_read(&bytes)[1..], "{name}: Hermite sets");
+        let sets: Vec<String> = lines.iter().filter(|l| is_set(l)).cloned().collect();
+        assert_eq!(verdict(&sets), crates_read(&bytes)[1..], "{name}: sets");
     }
 }
 

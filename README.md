@@ -11,7 +11,8 @@ from disk, compress, or open in OpenVDB tools. Turn triangle meshes into signed 
 fields, and find out whether the voxelisation changed the shape's topology.
 
 - **[brodo](crates/brodo/README.md)**: the sparse tree, in the style of VDB, with many
-  fields sharing one topology; its own file formats and OpenVDB's `.vdb`; Hermite data; and a slice as PNG
+  fields sharing one topology; its own file formats and OpenVDB's `.vdb`; Hermite data; levels of
+  grids, the finer laid where a coarse one is not enough; and a slice as PNG
   or a field for ParaView, to check a result by eye.
 - **[colino](crates/colino/README.md)**: reads STL, OBJ and 3MF meshes, converts them to
   narrow-band signed distance fields and Hermite data on brodo's tree, and writes a mesh as

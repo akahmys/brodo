@@ -7,7 +7,8 @@ a change to it goes through an ADR first (PLANNING.md §2). What is checked of i
 ## 1. Purpose and scope
 
 brodo holds, edits and stores sparse volumes in three dimensions (signed distance fields,
-fluid fields, smoke, temperature) in pure Rust (ADR-0012). It is a part published on its
+fluid fields, smoke, temperature) in pure Rust (ADR-0012), on one grid or on levels of
+grids, the finer laid where a coarse one is not enough (§4.10, ADR-0068). It is a part published on its
 own and knows nothing of its users.
 
 | User | Use | What it needs from brodo |
@@ -23,7 +24,8 @@ own and knows nothing of its users.
 
 **Out of scope**: in `brodo`, operations on level sets and meshes, which are `pentola`'s
 and `colino`'s (ADR-0064); redistancing; solvers,
-discretisation and linear algebra; an application's own interface (choosing faces,
+discretisation and linear algebra, what a value becomes across levels of grids among them
+(interpolation, averaging, fluxes); an application's own interface (choosing faces,
 labelling, showing provenance), which belongs to the application, and a viewer of grids
 (§6.2, ADR-0018).
 
@@ -36,7 +38,7 @@ a discretisation, its user's.
 
 | Crate | Contents |
 | :--- | :--- |
-| `brodo` | The sparse tree, `Topology`, `Field<T>`, `Grid<T>`, topology editing and `Remap`, `LeafManifest`, `ValueAccessor`, leaf-parallel updates and gather, `GridView`, the file profiles, the Hermite data format, OpenVDB files, checking output (slice PNG, VTK) |
+| `brodo` | The sparse tree, `Topology`, `Field<T>`, `Grid<T>`, topology editing and `Remap`, `LeafManifest`, `ValueAccessor`, leaf-parallel updates and gather, `GridView`, the file profiles, the Hermite data format, levels of grids, OpenVDB files, checking output (slice PNG, VTK) |
 | `colino` | The way meshes come in: `Mesh`, reading STL, OBJ and 3MF, a mesh's conversion to a narrow-band SDF and to Hermite data on brodo's tree, and writing a mesh as binary STL (ADR-0064) |
 | `pentola` | Topology analysis (connected-component labelling, flood fill, Euler characteristic), morphology (dilation and erosion of topology and values), the topology report of a conversion, and operations on signed distance fields: their surfaces by surface nets and Dual Contouring, Booleans, offsets, openings, closings and shells, and mass properties and voids, on brodo's tree (ADR-0063, ADR-0064) |
 | `mestolo` | A command that looks inside brodo's files: what they hold, a slice as PNG, a conversion to `.vdb` or `.vtu` (ADR-0050) |
@@ -427,6 +429,39 @@ are in ADR-0030.
   to the sign grid's leaves (§4.2).
 - A producer's own information, such as edges it found no surface for, is not in the
   format; it reports it beside the set.
+
+### 4.10 Levels of grids (ADR-0068)
+
+A finer grid laid where a coarse one is not enough, as ordinary grids, each of half the
+voxel size of the one above it. The tree, the topology, a field and a grid's bytes are as
+for a grid alone.
+
+- Level 0 is the coarsest. Corners are aligned: voxel v covers voxels 2v to 2v + 1 of the
+  next level along each axis. An octant, 4³ voxels of a leaf numbered x + 2y + 4z by its
+  half along each axis, is what one leaf of the next level covers. A refined leaf stays in
+  its level.
+- `brodo::levels::Levels` is a topology a level and, for each level but the finest, a mask
+  a leaf of its refined octants. The mask says what is refined: an octant may be marked with
+  no leaf over it, where the next level holds only its background, and a leaf may lie past a
+  marked octant's upper sides, for the lattice points and edges there (§4.9). `is_full` says
+  that neither is so, as for a field given at every voxel of its region. A leaf elsewhere, a
+  tile on a level but level 0, and a leaf refined where the next level's coordinates leave
+  the `i32` range are refused. Of several faults, which is named is not promised.
+- A leaf's children and parent are asked for by number. `faces` lists where a level's leaves
+  lie against a coarser level's, each voxel face of the finer side once, however many steps
+  apart the two are; it asks for a full set. Levels side by side may differ by more than one
+  step, and `is_graded` says whether any do, over an edge or a corner too.
+- `Levels::edit` changes the refined region: octants are refined and coarsened on any level
+  and level 0 itself edited, and one commit gives the new set and a `Remap` a level (§4.2).
+  A new leaf's values are the background until its user fills them. The number of levels
+  stays. The cost follows the whole set, not what changed.
+- What a value becomes across a level's edge, interpolated, averaged or as a flux, is its
+  user's. How a voxel is read across levels is open (B-035).
+- In a cache file, of version 3 or 2, or an archive, a set is one grid or more a level and
+  an entry of bytes holding the masks, told apart by keys beginning `brodo.levels.`
+  ([docs/formats.md](docs/formats.md) §11). `LevelsView` finds a set and checks it whole, in
+  place. A writer refuses metadata holding a key beginning `brodo.`: a finer level is no SDF
+  by §5.1's convention, nor a Hermite set by §4.9's, its region's edge breaking both.
 
 ## 5. `colino` (ADR-0017, ADR-0064)
 

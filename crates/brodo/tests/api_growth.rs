@@ -15,7 +15,8 @@ use brodo::error::VdbError;
 #[cfg(feature = "vtk")]
 use brodo::error::VtkError;
 use brodo::error::{
-    CacheError, FieldError, FormatError, FreezeError, HermiteError, MetaError, Rule, TreeError,
+    CacheError, FieldError, FormatError, FreezeError, HermiteError, LevelsError, MetaError, Rule,
+    TreeError,
 };
 use brodo::field::{AnyField, ValueType};
 use brodo::gather::GhostWidth;
@@ -154,6 +155,32 @@ fn hermite_error(e: &HermiteError) -> &'static str {
     }
 }
 
+fn levels_error(e: &LevelsError) -> &'static str {
+    match e {
+        LevelsError::Tree(..) => "Tree",
+        LevelsError::Cache(..) => "Cache",
+        LevelsError::Format(..) => "Format",
+        LevelsError::NoLevels => "NoLevels",
+        LevelsError::UnknownLevel(..) => "UnknownLevel",
+        LevelsError::UnknownOctant(..) => "UnknownOctant",
+        LevelsError::MaskCount => "MaskCount",
+        LevelsError::Tile(..) => "Tile",
+        LevelsError::Unmarked { .. } => "Unmarked",
+        LevelsError::OutOfRange { .. } => "OutOfRange",
+        LevelsError::NotFull { .. } => "NotFull",
+        LevelsError::NotALeaf { .. } => "NotALeaf",
+        LevelsError::StillRefined { .. } => "StillRefined",
+        LevelsError::Missing(..) => "Missing",
+        LevelsError::TwoMasks => "TwoMasks",
+        LevelsError::UnsupportedVersion(..) => "UnsupportedVersion",
+        LevelsError::BadKey(..) => "BadKey",
+        LevelsError::ReservedKey(..) => "ReservedKey",
+        LevelsError::OtherTopology(..) => "OtherTopology",
+        LevelsError::Spacing(..) => "Spacing",
+        _ => "later",
+    }
+}
+
 #[cfg(feature = "slice-png")]
 fn slice_error(e: &SliceError) -> &'static str {
     match e {
@@ -280,6 +307,7 @@ fn every_enum_that_may_grow_is_matched_with_a_wildcard() {
     assert_eq!(cache_error(&not_a_file), "BadMagic");
     assert_eq!(rule(&Rule::Owner), "Owner");
     assert_eq!(hermite_error(&HermiteError::Missing("sign")), "Missing");
+    assert_eq!(levels_error(&LevelsError::NoLevels), "NoLevels");
     #[cfg(feature = "slice-png")]
     assert_eq!(slice_error(&SliceError::EmptyRange), "EmptyRange");
     #[cfg(feature = "vtk")]

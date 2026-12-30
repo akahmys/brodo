@@ -26,6 +26,8 @@ UNTRUSTED_INPUT = [
     "crates/brodo/src/cache",
     "crates/brodo/src/hermite.rs",
     "crates/brodo/src/hermite",
+    "crates/brodo/src/levels.rs",
+    "crates/brodo/src/levels",
     "crates/brodo/src/view.rs",
     "crates/brodo/src/view",
     "crates/brodo/src/vdb_read.rs",

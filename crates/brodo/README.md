@@ -27,6 +27,8 @@ belong to.
 - **Hermite data**: where a surface crosses each voxel edge, with its normal and a group
   naming the face, beside the signs at the voxels' corners: what a reader needs to place
   the surface within a voxel, sharp edges kept.
+- **Levels of grids**: a finer grid laid where a coarse one is not enough, each level half
+  the voxel size of the one above, with the faces between levels and one edit of them all.
 - **Checking output**: a slice drawn as PNG, and a field for ParaView, to look at a result.
 
 Where to start:
@@ -35,6 +37,7 @@ Where to start:
 | :--- | :--- |
 | make and edit the set of active voxels | `topology::Topology` and its `edit` |
 | hold values on it | `field::Field` |
+| lay a finer grid over part of one | `levels::Levels` |
 | save and load | `cache`, `archive`, `vdb` |
 | read a saved grid in place | `frozen::freeze`, `view::GridView` |
 | look at a field | `slice`, `vtk` |

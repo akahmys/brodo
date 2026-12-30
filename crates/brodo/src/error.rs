@@ -5,8 +5,10 @@ use crate::topology::Location;
 use crate::tree::{Coord, TileLevel};
 
 mod format;
+mod levels;
 
 pub use format::{CacheError, FormatError, MetaError, Rule};
+pub use levels::LevelsError;
 
 /// The kinds of node a tree keeps in arenas.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

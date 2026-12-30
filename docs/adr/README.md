@@ -102,3 +102,4 @@ A record is `Proposed` until the human accepts it.
 | [0065](0065-a-source-file-is-at-most-800-lines.md) | A source file is at most 500 lines |
 | [0066](0066-a-modules-unit-tests-are-a-file-of-their-own.md) | A module's unit tests are a file of their own |
 | [0067](0067-the-cache-and-archive-profiles-put-their-directory-last.md) | The cache and archive profiles put their directory last |
+| [0068](0068-a-finer-grid-is-laid-as-levels-of-ordinary-grids.md) | A finer grid is laid as levels of ordinary grids |

@@ -57,6 +57,7 @@ copyright notice (`grep -rniE 'copyright|spdx|licen[cs]e' crates/*/src` finds no
 | `crates/brodo/src/cache/write/tests.rs` | what `cache/write.rs` draws on | `cache/write.rs`'s unit tests (TESTING.md T1) |
 | `crates/brodo/src/error.rs` | ADR-0058 only | the crate's error types; those of reading its files are the file of `error/` |
 | `crates/brodo/src/error/format.rs` | ADR-0058 only | the errors of reading a frozen grid's bytes, a grid's metadata and a cache file |
+| `crates/brodo/src/error/levels.rs` | ARCHITECTURE.md §4.10, ADR-0068 only | why a set of levels was refused |
 | `crates/brodo/src/frozen.rs` | ARCHITECTURE.md §4.6, ADR-0016, ADR-0052, ADR-0054, ADR-0060 only | the frozen layout, version 2, version 1 refused, and `freeze` |
 | `crates/brodo/src/gather.rs` | ARCHITECTURE.md §4.4, ADR-0015 only | the gather of a leaf and one, two or three ghost layers |
 | `crates/brodo/src/field.rs` | ARCHITECTURE.md §4.2, §4.8, ADR-0014, ADR-0056, ADR-0062 only | fields: values by leaf and tile number, the stamp check, the remap and merge rules; the values they hold are the file `field/value.rs` |
@@ -69,6 +70,13 @@ copyright notice (`grep -rniE 'copyright|spdx|licen[cs]e' crates/*/src` finds no
 | `crates/brodo/src/hermite.rs` | ARCHITECTURE.md §4.9, ADR-0032, ADR-0051; Ju, Losasso, Schaefer and Warren (2002), *Dual Contouring of Hermite Data*, for Hermite data as signs on a lattice and a crossing and normal on each edge whose ends differ | the Hermite data format: a sign grid and its crossings held sparsely, its cache entries; its check and its reading in place are the files of `hermite/` |
 | `crates/brodo/src/hermite/check.rs` | ARCHITECTURE.md §4.9, ADR-0032, ADR-0051; Ju, Losasso, Schaefer and Warren (2002), for a crossing on each edge whose ends differ | a Hermite set checked against the format's rules, in memory or read in place: each leaf's points and edges, and the faces of tiles and the background |
 | `crates/brodo/src/hermite/view.rs` | ARCHITECTURE.md §4.9, ADR-0032, ADR-0051 only | a Hermite set read in place from a cache file: its entries found, its crossings read from their bytes, the whole checked when found |
+| `crates/brodo/src/levels.rs` | ARCHITECTURE.md §4.10, ADR-0068, `spikes/refine/` only | levels of grids: topologies each of half the voxel size of the one above, the masks of refined octants, a leaf's children and parent, and whether a set is full and steps by one |
+| `crates/brodo/src/levels/check.rs` | ARCHITECTURE.md §4.10, ADR-0068, `spikes/refine/`; docs/formats.md §11.2 | a set of levels checked against its rules, in memory or read in place |
+| `crates/brodo/src/levels/edit.rs` | ARCHITECTURE.md §4.10, ADR-0068, `spikes/refine/`, ADR-0014 | a change of the refined region, every level committed at once with a remap for each |
+| `crates/brodo/src/levels/faces.rs` | ARCHITECTURE.md §4.10, ADR-0068, `spikes/refine/` only | the faces between levels |
+| `crates/brodo/src/levels/file.rs` | ARCHITECTURE.md §4.10, ADR-0068, `spikes/refine/`; docs/formats.md §11.1 | a set of levels' cache entries |
+| `crates/brodo/src/levels/tests.rs` | what `levels.rs` draws on | `levels.rs`'s unit tests (TESTING.md T1) |
+| `crates/brodo/src/levels/view.rs` | ARCHITECTURE.md §4.10, ADR-0068, `spikes/refine/`; docs/formats.md §11 | a set of levels read in place from a cache file |
 | `crates/brodo/src/lib.rs` | none | crate root |
 | `crates/brodo/src/limits.rs` | ADR-0035 only | the limits a reader takes, as a struct |
 | `crates/brodo/src/manifest.rs` | ARCHITECTURE.md §4.3, ADR-0014, ADR-0062 only | the leaf manifest: 26 directions and each leaf's neighbours |
