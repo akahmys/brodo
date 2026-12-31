@@ -3,19 +3,18 @@
 //! package, the XML or the model is its own error; damaged packages are refused or read
 //! safely. Packages are written by a small ZIP writer after PKWARE's APPNOTE.
 
+#[path = "support/debug.rs"]
+mod debug;
 mod timed;
 
 use colino::error::ReadError;
 use colino::mesh::{Limits, Mesh};
 use colino::threemf::from_bytes;
+use debug::debug;
 use proptest::prelude::*;
 
 const ROOMY: Limits = Limits::new(1 << 20, 1 << 20, 1 << 26);
 
-/// An error's `Debug` text: `ReadError` holds an `io::Error`, and so has no `PartialEq`.
-fn debug(e: impl std::fmt::Debug) -> String {
-    format!("{e:?}")
-}
 const CORE: &str = "http://schemas.microsoft.com/3dmanufacturing/core/2015/02";
 const RELS: &str = "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">\
     <Relationship Target=\"/3D/3dmodel.model\" Id=\"rel0\" \

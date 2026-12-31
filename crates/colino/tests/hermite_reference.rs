@@ -253,8 +253,7 @@ fn every_crossed_edge_of_a_torus_is_hit() {
                 let f = c.fraction.leaf(t, n).unwrap()[i];
                 assert!(f <= 0.0, "{v:?}: {f}");
             }
-            // The edge into it from an outside point below crosses exactly at its upper end
-            // (W7 of P5's review).
+            // The edge into it from an outside point below crosses exactly at its upper end.
             for (k, c) in dense.iter().enumerate() {
                 let mut u = *v;
                 u[k] -= 1;
@@ -584,8 +583,8 @@ fn a_normal_perpendicular_to_its_edge_keeps_its_triangle_s_side() {
     }
 }
 
-/// The set's own metadata (U1 of P5's review): the conversion's lattice and unit, named
-/// `hermite`, without the SDF convention's key, which `entries` refuses.
+/// The set's own metadata: the conversion's lattice and unit, named `hermite`, without the
+/// SDF convention's key, which `entries` refuses.
 #[test]
 fn the_set_is_written_with_its_own_metadata() {
     let m = common::torus(20.0, 7.0, 32);
@@ -600,9 +599,9 @@ fn the_set_is_written_with_its_own_metadata() {
     assert!(matches!(p.set.entries("torus", &c.meta), Err(HermiteError::ClaimsSdf)));
 }
 
-/// A conversion a user changed, with a leaf at the end of the `i32` range (C3 of P5's
-/// review): the edge beyond its last points reaches the background, sign 0, as brodo takes
-/// it, rather than overflowing.
+/// A conversion a user changed, with a leaf at the end of the `i32` range: the edge
+/// beyond its last points reaches the background, sign 0, as brodo takes it, rather than
+/// overflowing.
 #[test]
 fn a_leaf_at_the_end_of_the_range_has_the_background_beyond() {
     let m = common::torus(20.0, 7.0, 32);
@@ -617,10 +616,9 @@ fn a_leaf_at_the_end_of_the_range_has_the_background_beyond() {
     assert_eq!(p.set.signs().value_at(p.set.topology(), [i32::MAX, 0, 0]), Ok(0));
 }
 
-/// A box across the end of the `i32` range (the final mutation run of P5): the
-/// conversion moved so that voxel x = `i32::MAX` lies at world x = 0, inside a box whose
-/// face is at 0.5. The edge from it to the point beyond the range, the background, crosses
-/// that face half way, and is hit.
+/// A box across the end of the `i32` range: the conversion moved so that voxel
+/// x = `i32::MAX` lies at world x = 0, inside a box whose face is at 0.5. The edge from it
+/// to the point beyond the range, the background, crosses that face half way, and is hit.
 #[test]
 fn an_edge_to_beyond_the_range_crosses_where_the_mesh_does() {
     let m = boxes(&[([-1.5, 2.5, 2.5], [0.5, 5.5, 5.5], false)]);
@@ -639,9 +637,9 @@ fn an_edge_to_beyond_the_range_crosses_where_the_mesh_does() {
     assert!((f64::from(half) - 0.5).abs() <= FRACTION_TOLERANCE, "{half}");
 }
 
-/// Hermite data follows its conversion's accuracy (Q5 of P5's review): made from a
-/// conversion at a coarse β, every leaf point's sign is the winding number's at that β, as
-/// the conversion records it, not at β = 2.
+/// Hermite data follows its conversion's accuracy: made from a conversion at a coarse β,
+/// every leaf point's sign is the winding number's at that β, as the conversion records it,
+/// not at β = 2.
 #[test]
 fn signs_follow_the_conversions_accuracy() {
     let m = common::torus(9.0, 3.5, 24);

@@ -6,17 +6,16 @@
 #[path = "../../brodo/tests/support/scratch.rs"]
 mod scratch;
 
+#[path = "support/debug.rs"]
+mod debug;
+
 use colino::error::{MeshError, ReadError, WriteError};
 use colino::mesh::{Limits, Mesh};
 use colino::stl::{from_bytes, to_bytes};
+use debug::debug;
 use proptest::prelude::*;
 
 const ROOMY: Limits = Limits::new(1 << 20, 1 << 22, 1 << 30);
-
-/// An error's `Debug` text: `ReadError` holds an `io::Error`, and so has no `PartialEq`.
-fn debug(e: impl std::fmt::Debug) -> String {
-    format!("{e:?}")
-}
 
 /// A binary STL of triangles, with a header and, unused by readers, normals of zero.
 fn binary(header: &[u8; 80], triangles: &[[[f32; 3]; 3]]) -> Vec<u8> {
@@ -117,8 +116,8 @@ fn each_ascii_solid_is_a_group_and_binary_has_none() {
     assert!(m.groups.is_empty() && m.group_names.is_empty());
 }
 
-/// A solid's name is the rest of its line (D5 of P5's review): it may hold the format's
-/// words, and ends early only where the line goes on with a triangle or ends the solid.
+/// A solid's name is the rest of its line: it may hold the format's words, and ends
+/// early only where the line goes on with a triangle or ends the solid.
 #[test]
 fn a_solids_name_is_the_rest_of_its_line() {
     let facet = "facet outer loop vertex 0 0 0 vertex 1 0 0 vertex 0 1 0 endloop endfacet";
@@ -136,8 +135,8 @@ fn a_solids_name_is_the_rest_of_its_line() {
         Ok(vec![String::new(), "a b".into()])
     );
     assert_eq!(names("solid empty endsolid").map(|n| n.len()).map_err(debug), Ok(0));
-    // Two solids on one line, and lines ended by a lone `\r`, the old Macintosh ending
-    // (the re-review of P5's fixes): each solid reads, its triangle its own.
+    // Two solids on one line, and lines ended by a lone `\r`, the old Macintosh ending:
+    // each solid reads, its triangle its own.
     let both = |text: &str| {
         from_bytes(text.as_bytes(), &ROOMY).map(|m| (m.triangles.len(), m.group_names))
     };

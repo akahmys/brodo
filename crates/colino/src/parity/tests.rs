@@ -94,7 +94,7 @@ proptest::proptest! {
 
 /// Two quads across one axis and none across another: the votes tie, and a tie is
 /// outside; a line crossing an odd number of times, through the third axis's one quad,
-/// does not vote (W1 of P5's review).
+/// does not vote.
 #[test]
 fn tied_votes_are_outside_and_an_odd_line_does_not_vote() {
     // A unit square in the plane across axis `k` at `at`, as two triangles.

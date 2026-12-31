@@ -6,19 +6,17 @@
 #[path = "../../brodo/tests/support/scratch.rs"]
 mod scratch;
 
+#[path = "support/debug.rs"]
+mod debug;
 mod timed;
 
 use colino::error::ReadError;
 use colino::mesh::{Limits, Mesh};
 use colino::obj::from_bytes;
+use debug::debug;
 use proptest::prelude::*;
 
 const ROOMY: Limits = Limits::new(1 << 20, 1 << 20, 1 << 30);
-
-/// An error's `Debug` text: `ReadError` holds an `io::Error`, and so has no `PartialEq`.
-fn debug(e: impl std::fmt::Debug) -> String {
-    format!("{e:?}")
-}
 
 fn read_str(s: &str) -> Result<Mesh, ReadError> {
     from_bytes(s.as_bytes(), &ROOMY)
@@ -69,8 +67,8 @@ fn reference_forms_comments_continuations_and_skipped_statements_read() {
 }
 
 /// Groups (ADR-0030): the last `g`'s names joined by a space, else the last `o`'s name,
-/// else group 0; a `g` naming no group is as none (Q3 of P5's review); ids in the order a
-/// triangle first takes each name.
+/// else group 0; a `g` naming no group is as none; ids in the order a triangle first
+/// takes each name.
 #[test]
 fn faces_take_the_last_groups_names_else_the_objects() {
     let text = "v 0 0 0\nv 1 0 0\nv 0 1 0\nv 1 1 0\n\

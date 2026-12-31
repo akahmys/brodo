@@ -35,12 +35,12 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   alone (§5.1), and a voxel read across levels (§4.10), which closes B-035.
   README.md and ARCHITECTURE.md §7 name major version 3, and the gate checks
   that they name the workspace's; and the gate's tests are built at opt-level 1, P18's
-  first three items; `brodo` is refactored, its fourth.
+  first three items; `brodo` and `colino` are refactored, its next two.
 - **Unresolved**: GitHub gave no macOS runner to four of P17's pushes, `4f4cace`, `ae9af2d`,
   `54e411d` and `91da865`; the tests passed there on later commits holding their changes.
   And pentola's benchmark `erode` lies in one of two states about 15 % apart, what puts it
   there not found (ADR-0019's amendment of 2026-12-24).
-- **Next**: P18 (§2), opened by the owner on 2026-12-31: `colino`'s refactoring. Issue 36 waits
+- **Next**: P18 (§2), opened by the owner on 2026-12-31: `pentola`'s refactoring. Issue 36 waits
   for a later MAJOR (§4).
 
 ## 2. Milestones
@@ -98,7 +98,11 @@ of its own.
       `cache/parse.rs` and `cache/encode.rs` taken out; the VDB reader's `values`, which
       read and restored, parted; comments pointing at a closed milestone; and helpers its
       tests repeated kept in `tests/support/`
-- [ ] `colino` refactored: the leaf's walk that `Bvh`'s nearest and touching searches share
+- [x] `colino` refactored: the leaf's walk that `Bvh`'s searches and the winding number
+      share, and the readers' checks of their limits, in one place; `bvh.rs` and
+      `convert.rs`, near CODING.md's 500 lines, cut by role, `bvh/aabb.rs` and
+      `convert/tiles.rs` taken out; the longest functions parted; comments pointing at a
+      closed milestone; and helpers its tests repeated kept in `tests/support/`
 - [ ] `pentola` refactored: the last steps offsets and shells share; the deepest functions,
       `leaf_vertices`, `Runs::new` and `fanless`, and `grown`, parted
 - [ ] `mestolo` refactored: `args.rs`, at 500 lines, cut by role

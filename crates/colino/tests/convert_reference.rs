@@ -17,19 +17,10 @@ use proptest::prelude::*;
 mod common;
 #[path = "support/edge.rs"]
 mod edge;
+#[path = "support/vectors.rs"]
+mod vectors;
 use common::{sphere, torus};
-
-fn sub(a: Point, b: Point) -> Point {
-    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
-}
-
-fn cross(a: Point, b: Point) -> Point {
-    [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
-}
-
-fn dot(a: Point, b: Point) -> f64 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-}
+use vectors::{cross, dot, sub};
 
 /// The distance to the mesh by every triangle, projected to its plane or its nearest edge.
 /// Triangles whose box lies farther than the best so far are skipped.
@@ -233,7 +224,7 @@ fn bad_options_and_a_missing_unit_are_refused() {
         refused(Options::new(1.0).with_accuracy(Accuracy::Approximate { beta: 0.0 })),
         Some(ConvertError::BadOption(_))
     ));
-    // A vertex not finite, in a mesh made by hand: refused, not converted (N4 of P5's review).
+    // A vertex not finite, in a mesh made by hand: refused, not converted.
     for x in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
         let mut bad = m.clone();
         let vertex = bad.triangles[0][1];

@@ -10,6 +10,9 @@ use proptest::prelude::*;
 
 #[path = "support/edge.rs"]
 mod edge;
+#[path = "support/vectors.rs"]
+mod vectors;
+use vectors::{cross, dot, sub};
 
 /// The rounding of a distance found by two methods, relative to the distance, or to 1 for
 /// a shorter one.
@@ -21,18 +24,6 @@ const SQUARED_ROUNDING: f64 = 1e-24;
 /// triangle's size: √ε, the rounding of a normal no longer than √ε of its edges' product,
 /// where the face's point gives way to the edges'.
 const SLIVER_ROUNDING: f64 = 1.5e-8;
-
-fn sub(a: Point, b: Point) -> Point {
-    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
-}
-
-fn cross(a: Point, b: Point) -> Point {
-    [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
-}
-
-fn dot(a: Point, b: Point) -> f64 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-}
 
 /// The squared distance by projection: inside the triangle when the three sub-triangles
 /// the projection makes with its edges turn the triangle's way.
