@@ -271,5 +271,8 @@ joining of a node's empty runs, a gap since those runs were written. A test of a
 places against a search over them, as the root's regions had, catches 14; the other four give
 the same result for every input, and are excluded: `bounds`, its box not grown, and
 `Runs::join`, each pair of rows seen from its other row. Each passed the two searches on
-20 000 random cases apiece. The owner approved the four, on 2026-12-31. The body of a
-function named `new` is thus held by review alone.
+20 000 random cases apiece. The owner approved the four, on 2026-12-31. No mutant holds the
+body of a function named `new`: cargo-mutants passes over it as one whose mutants are mostly
+false positives (its changelog, 0.2.5). The eight such functions of the workspace's
+libraries over 12 lines were given another name in a copy on 2027-01-01, and none of their
+mutants was missed, nor any of 21 breaks made by hand where the tool makes no mutant.
