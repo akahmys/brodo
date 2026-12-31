@@ -1,3 +1,7 @@
+use std::path::PathBuf;
+
+use brodo::slice::Axis;
+
 use super::*;
 
 /// Two slices are equal where each part is, a range's values bit for bit.

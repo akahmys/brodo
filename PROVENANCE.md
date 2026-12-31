@@ -196,6 +196,9 @@ copyright notice (`grep -rniE 'copyright|spdx|licen[cs]e' crates/*/src` finds no
 | `crates/mestolo/src/watched/tests.rs` | what `watched.rs` draws on | `watched.rs`'s unit tests (TESTING.md T1) |
 | `crates/mestolo/src/args.rs` | ARCHITECTURE.md §6.3, ADR-0050 only | the command line parsed with `std` |
 | `crates/mestolo/src/args/tests.rs` | what `args.rs` draws on | `args.rs`'s unit tests (TESTING.md T1) |
+| `crates/mestolo/src/args/request.rs` | ARCHITECTURE.md §6.3, ADR-0050 only | the commands and what each is given, cut from `args.rs` |
+| `crates/mestolo/src/args/options.rs` | ARCHITECTURE.md §6.3, ADR-0050 only | the list of options and a command's arguments read by it, cut from `args.rs` |
+| `crates/mestolo/src/args/check.rs` | ARCHITECTURE.md §6.3, ADR-0050 only | the options that do not go together refused, cut from `args.rs` |
 | `crates/mestolo/src/args/values.rs` | ARCHITECTURE.md §6.3, ADR-0050 only | the options' values parsed, cut from `args.rs` (CODING.md Rule 23) |
 | `crates/mestolo/src/error.rs` | none | the crate's error type |
 | `crates/mestolo/src/load.rs` | ARCHITECTURE.md §6.3, ADR-0050, ADR-0056 only | a file's kind told and its grids read and thawed through brodo, within the limit |
