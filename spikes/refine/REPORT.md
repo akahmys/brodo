@@ -10,14 +10,16 @@ spikes/refine/run.sh out/spike/refine > out/spike/refine.txt
 What does not depend on load runs first, at the same time. The times follow alone, on four
 threads, one a performance core: each item once a round, in turn, from evicted caches, the
 fastest of 25 rounds, in two processes one after the other. The two agreed within 5.7 % on
-every item. The spike has five parts so far, all run the same day: gates A and B, question 2
+every item. The spike has six parts, the first five run the same day: gates A and B, question 2
 and a count of way D; then question 1, a surface across levels; then question 4, what levels
 are worth; then question 3, where signs stop holding, which has no times; then question 6, a
 region converted alone, 9 rounds for the torus of question 4 and 5 for the others, the two
-processes within 5.6 %. With question 1 all of the first part that does not depend on load was
+processes within 5.6 %. Question 5, a voxel read across levels, was run on 2026-12-31 against
+the crates at `cb65652`, on one thread, 9 rounds; its two processes do not agree on every item,
+which its results tell. With question 1 all of the first part that does not depend on load was
 run again and came out the same; its times were not. Question 4's times have rounds and
 processes of their own, 15 rounds for the flow and 5 for the shapes, the two processes within
-10 % on every item. The other questions are listed at the end.
+10 % on every item.
 
 ## Question
 
@@ -387,6 +389,66 @@ converted by colino, SDF and Hermite data both, in the first process:
 A region alone also sees nothing of the mesh's faults outside it, which the whole's conversion
 refuses; what it should promise there was not measured.
 
+## Results: question 5, answers met, the time met but at random
+
+`src/read.rs` asks for a voxel of a level and is given a value and the level it came from. The
+rule is docs/formats.md §12.1's: a voxel in no leaf of its level is read from the level above,
+at half its coordinates rounded down, up to level 0, whose tile or background answers last. The
+criteria were put to the owner before the run. The levels are two to five: a flow's, every mark
+with its leaf, and a torus's of 131072 triangles and a sliver rod's of 4096, converted by
+`colino::region`, with marks that have no leaf and leaves past the marks.
+
+Four ways are compared, all over brodo's public API:
+
+- **hand**: what a user writes today, a `ValueAccessor` a level and `coarser`;
+- **reader**: it keeps the values of the leaf that answered for the 8³ voxels last asked for;
+  they lie in one leaf, or in none, of every level above, so one answer serves them all;
+- **light**: it keeps only which level answered. It was added after a first run had shown the
+  reader slower than the hand at random, and is no part of what was put to the owner;
+- **down**: from level 0 down the marks, to the finest leaf they lead to.
+
+**Answers: met.** Hand, reader and light give the level and the value's bits found from plain
+lists of leaves and tiles, with none wrong, in every scene and at both ends of the coordinates:
+19132595 voxels asked for in each scene of five levels. Two flaws, not going up and forgetting
+which level was asked for, are caught in every scene; rounding towards zero is caught wherever
+coordinates are negative.
+
+**Going down is another rule.** It agrees everywhere in the flow. In the shapes it differs in
+283354 to 711642 voxels a scene, always by answering from another level: it stops at a mark
+with no leaf, and never reaches a leaf past the marks.
+
+**Time**, in the slower of two processes, over all scenes:
+
+| Criterion | At most | reader | light |
+| :--- | ---: | ---: | ---: |
+| own leaves in order, over one `ValueAccessor` | 1.1 | 0.996 | **2.235** |
+| answered k levels up, over k + 1 times its own leaf's | 1 | 0.827 | 0.808 |
+| over the hand: own leaves in order | 1 | 0.356 | 0.788 |
+| over the hand: a voxel's six neighbours | 1 | 0.604 | 0.930 |
+| over the hand: by region | 1 | 0.353 | 0.784 |
+| over the hand: single voxels at random | 1 | **1.312** | **1.222** |
+
+- **At random the reader misses.** What it keeps is then of no use, and costs. The most is in
+  the flow at two levels; in the shapes it takes 1.010 to 1.105 of the hand's time. The light
+  one takes 0.965 to 1.083 there, and gives up most of the gain in order.
+- **The levels cost little in order.** By region, at five levels in the torus, the reader takes
+  1.68 ns a voxel answered by its own leaf and 1.76 ns answered four levels up; the hand takes
+  4.91 and 11.48. At random they take 17.31 and 44.37 against 15.91 and 41.24.
+- **A stencil** of a voxel's six neighbours takes the reader 1.549 to 1.627 times one accessor,
+  which answers wrongly past the level's leaves.
+- **Going down** is quicker than the reader only at random and far up, where the reader takes up
+  to 2.803 times as long; in every other reading the reader takes at most 0.341 of its
+  time.
+
+**The two processes** differ by up to 14.2 %, over the 10 % allowed, on 11 items, all of the
+reader in order: it takes about 1.5 or 1.75 ns a voxel in one process or another. Why was not
+found. A first run, without the light one, showed the same. The ratios above are each within one
+process, and every criterion is met or missed alike in both; a difference of 15 % in the
+reader's times in order is not to be read from them.
+
+A reader inside brodo would look its leaf up once where this one, over the public API, checks
+the field's stamp at each new region; what that saves at random was not measured.
+
 ## Conclusion
 
 Way A meets gates A and B through today's public API, and nothing measured asks for a change
@@ -409,6 +471,11 @@ trial shows it can with the same bits: it gains most where the mesh's tree is bu
 least for many triangles over few leaves. What the API is, and whether it is within
 ARCHITECTURE.md §1, are the owner's.
 
-Not measured: reading by voxel over three or more levels (question 5), several fields, time
-steps differing by level, a region that follows a moving feature against the finest grid, and a
-flux between levels of second order.
+A voxel is read across levels right by going up, and wrong by going down where marks and leaves
+do not match. A reader that keeps its last leaf costs no more than one accessor in order and
+about a third of what a user writes by hand, and is slower than it for single voxels at random.
+Whether that is worth an item of the API is the owner's.
+
+Not measured: a ghost layer gathered across levels, several fields, time steps differing by
+level, a region that follows a moving feature against the finest grid, and a flux between levels
+of second order.

@@ -3,13 +3,15 @@
 //! (question 1), `worth`, `worthshape` and `worthtime` with `worthjudge` (question 4), `sound`,
 //! `broken`, `combined` and `moved` (question 3), `count` (way
 //! D's leaves and bytes) and `time` (their times), which
-//! `judge` compares over two processes. See REPORT.md.
+//! `judge` compares over two processes; `part` with `parttime` and `partjudge` (question 6),
+//! and `read` with `readtime` and `readjudge` (question 5). See REPORT.md.
 mod count;
 mod exact;
 mod flow;
 mod levels;
 mod meshes;
 mod part;
+mod read;
 mod repair;
 mod shape;
 mod signs;
@@ -51,6 +53,9 @@ fn main() {
         Some("part") => part::same(),
         Some("parttime") => part::time(&std::env::args().nth(2).unwrap()),
         Some("partjudge") => part::judge(&std::env::args().nth(2).unwrap(), &std::env::args().nth(3).unwrap()),
+        Some("read") => read::correct(),
+        Some("readtime") => read::time(&std::env::args().nth(2).unwrap()),
+        Some("readjudge") => read::judge(&std::env::args().nth(2).unwrap(), &std::env::args().nth(3).unwrap()),
         Some("time") => time::run(),
         Some("judge") => time::judge(&std::env::args().nth(2).unwrap(), &std::env::args().nth(3).unwrap()),
         _ => panic!("a mode"),

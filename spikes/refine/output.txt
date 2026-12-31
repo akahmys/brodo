@@ -1349,3 +1349,871 @@ torus of 131072, h/4: levels, two trees	0.492 / 0.498
 torus of 131072, h/4: levels, one tree	0.396 / 0.401
 sliver rod of 4096, h/2: levels, two trees	0.430 / 0.433
 sliver rod of 4096, h/2: levels, one tree	0.429 / 0.431
+== read
+scene	leaves a level	read	answered by level	by a tile	hand wrong	reader wrong	light wrong	down: answers other than the rule's	of them from another level	flaw, no climb: wrong	flaw, rounded to zero: wrong	flaw, level left out: wrong
+flow, 2 levels	512+1000	7427948	4518196+2909752	0	0	0	0	0	0	804222	890	69258
+flow, 3 levels	512+1000+1728	11254467	4721095+3462253+3071119	0	0	0	0	0	0	1521605	3061	181109
+flow, 4 levels	512+1000+1728+2744	15156016	4952609+3511902+3526366+3165139	0	0	0	0	0	0	2220495	7355	330984
+flow, 5 levels	512+1000+1728+2744+4096	19132595	5215724+3568273+3555654+3662660+3130284	0	0	0	0	0	0	3029274	11719	517624
+torus, 2 levels	2672+432	7427948	5317144+2110804	605158	0	0	0	283354	283354	1603170	134964	56037
+torus, 3 levels	2672+432+576	11254467	5834259+3363038+2057170	650764	0	0	0	478604	478604	3335004	308025	133347
+torus, 4 levels	2672+432+576+816	15156016	6145292+3700731+3242652+2067341	669191	0	0	0	617398	617398	5131697	529907	229735
+torus, 5 levels	2672+432+576+816+1280	19132595	6488553+3738849+3616328+3226378+2062487	683725	0	0	0	711642	711642	7008274	748178	326127
+rod, 2 levels	1064+351	7427948	5412196+2015752	660377	0	0	0	287964	287964	1698222	86952	55084
+rod, 3 levels	1064+351+544	11254467	5886879+3306902+2060686	757812	0	0	0	447975	447975	3426533	185642	154429
+rod, 4 levels	1064+351+544+798	15156016	6185065+3641691+3256825+2072435	889544	0	0	0	576422	576422	5218131	291491	293664
+rod, 5 levels	1064+351+544+798+1350	19132595	6528935+3671284+3575321+3253412+2103643	1048517	0	0	0	701175	701175	7053552	385892	466400
+lower end of the coordinates, 2 levels	1+1	222414	206435+15979	0	0	0	0	0	0	90364	5227	218
+upper end of the coordinates, 2 levels	1+1	222414	209150+13264	0	0	0	0	0	0	93079	0	222
+lower end of the coordinates, 3 levels	1+1+1	342007	318202+7713+16092	0	0	0	0	0	0	208143	16201	385
+upper end of the coordinates, 3 levels	1+1+1	342007	321701+7219+13087	0	0	0	0	0	0	211148	0	343
+lower end of the coordinates, 4 levels	1+1+1+1	463944	426679+13437+7774+16054	0	0	0	0	0	0	328419	46389	729
+upper end of the coordinates, 4 levels	1+1+1+1	463944	431603+12096+7052+13193	0	0	0	0	0	0	331280	0	643
+lower end of the coordinates, 5 levels	1+1+1+1+1	588227	518483+32394+13528+7751+16071	0	0	0	0	0	0	450985	80580	1073
+upper end of the coordinates, 5 levels	1+1+1+1+1	588227	526865+28955+12080+7218+13109	0	0	0	0	0	0	453947	0	1022
+# wrong in all, by hand and by the two readers	0
+== readtime
+# flow, 2 levels: leaves 512+1000; of a voxel's six neighbours 15296 of 1047552 answered from above
+# flow, 2 levels: 1000 regions answered 0 up
+# flow, 2 levels: 2048 regions answered 1 up
+# flow, 3 levels: leaves 512+1000+1728; of a voxel's six neighbours 16704 of 1047552 answered from above
+# flow, 3 levels: 1728 regions answered 0 up
+# flow, 3 levels: 2048 regions answered 1 up
+# flow, 3 levels: 2048 regions answered 2 up
+# flow, 4 levels: leaves 512+1000+1728+2744; of a voxel's six neighbours 18368 of 1047552 answered from above
+# flow, 4 levels: 2048 regions answered 0 up
+# flow, 4 levels: 2048 regions answered 1 up
+# flow, 4 levels: 2048 regions answered 2 up
+# flow, 4 levels: 2048 regions answered 3 up
+# flow, 5 levels: leaves 512+1000+1728+2744+4096; of a voxel's six neighbours 22208 of 1047552 answered from above
+# flow, 5 levels: 2048 regions answered 0 up
+# flow, 5 levels: 2048 regions answered 1 up
+# flow, 5 levels: 2048 regions answered 2 up
+# flow, 5 levels: 2048 regions answered 3 up
+# flow, 5 levels: 2048 regions answered 4 up
+# torus, 2 levels: leaves 2672+432; of a voxel's six neighbours 36608 of 1047552 answered from above
+# torus, 2 levels: 432 regions answered 0 up
+# torus, 2 levels: 2048 regions answered 1 up
+# torus, 3 levels: leaves 2672+432+576; of a voxel's six neighbours 38784 of 1047552 answered from above
+# torus, 3 levels: 576 regions answered 0 up
+# torus, 3 levels: 2048 regions answered 1 up
+# torus, 3 levels: 2048 regions answered 2 up
+# torus, 4 levels: leaves 2672+432+576+816; of a voxel's six neighbours 38336 of 1047552 answered from above
+# torus, 4 levels: 816 regions answered 0 up
+# torus, 4 levels: 2048 regions answered 1 up
+# torus, 4 levels: 2048 regions answered 2 up
+# torus, 4 levels: 2048 regions answered 3 up
+# torus, 5 levels: leaves 2672+432+576+816+1280; of a voxel's six neighbours 37312 of 1047552 answered from above
+# torus, 5 levels: 1280 regions answered 0 up
+# torus, 5 levels: 2048 regions answered 1 up
+# torus, 5 levels: 2048 regions answered 2 up
+# torus, 5 levels: 2048 regions answered 3 up
+# torus, 5 levels: 2048 regions answered 4 up
+# rod, 2 levels: leaves 1064+351; of a voxel's six neighbours 35264 of 1047552 answered from above
+# rod, 2 levels: 351 regions answered 0 up
+# rod, 2 levels: 2048 regions answered 1 up
+# rod, 3 levels: leaves 1064+351+544; of a voxel's six neighbours 32128 of 1047552 answered from above
+# rod, 3 levels: 544 regions answered 0 up
+# rod, 3 levels: 2048 regions answered 1 up
+# rod, 3 levels: 2048 regions answered 2 up
+# rod, 4 levels: leaves 1064+351+544+798; of a voxel's six neighbours 31104 of 1047552 answered from above
+# rod, 4 levels: 798 regions answered 0 up
+# rod, 4 levels: 2048 regions answered 1 up
+# rod, 4 levels: 2048 regions answered 2 up
+# rod, 4 levels: 2048 regions answered 3 up
+# rod, 5 levels: leaves 1064+351+544+798+1350; of a voxel's six neighbours 30336 of 1047552 answered from above
+# rod, 5 levels: 1350 regions answered 0 up
+# rod, 5 levels: 2048 regions answered 1 up
+# rod, 5 levels: 2048 regions answered 2 up
+# rod, 5 levels: 2048 regions answered 3 up
+# rod, 5 levels: 2048 regions answered 4 up
+item	over	first ms	second ms	apart	µs each
+flow, 2 levels: answered 0 up, at random: down	512000	8.192	8.148	0.5 %	0.016
+flow, 2 levels: answered 0 up, at random: hand	512000	4.496	4.568	1.6 %	0.009
+flow, 2 levels: answered 0 up, at random: light	512000	5.475	5.454	0.4 %	0.011
+flow, 2 levels: answered 0 up, at random: reader	512000	5.072	5.172	2.0 %	0.010
+flow, 2 levels: answered 0 up, by region: down	512000	4.902	4.909	0.1 %	0.010
+flow, 2 levels: answered 0 up, by region: hand	512000	2.512	2.514	0.1 %	0.005
+flow, 2 levels: answered 0 up, by region: light	512000	1.914	1.939	1.3 %	0.004
+flow, 2 levels: answered 0 up, by region: reader	512000	0.843	0.859	2.0 %	0.002
+flow, 2 levels: answered 1 up, at random: down	1048576	11.333	11.303	0.3 %	0.011
+flow, 2 levels: answered 1 up, at random: hand	1048576	10.784	10.886	0.9 %	0.010
+flow, 2 levels: answered 1 up, at random: light	1048576	13.183	13.197	0.1 %	0.013
+flow, 2 levels: answered 1 up, at random: reader	1048576	14.146	14.097	0.3 %	0.013
+flow, 2 levels: answered 1 up, by region: down	1048576	7.808	7.788	0.2 %	0.007
+flow, 2 levels: answered 1 up, by region: hand	1048576	5.660	5.640	0.4 %	0.005
+flow, 2 levels: answered 1 up, by region: light	1048576	3.940	3.969	0.7 %	0.004
+flow, 2 levels: answered 1 up, by region: reader	1048576	1.553	1.552	0.0 %	0.001
+flow, 2 levels: own leaves in order: down	512000	4.926	4.881	0.9 %	0.010
+flow, 2 levels: own leaves in order: hand	512000	2.483	2.489	0.2 %	0.005
+flow, 2 levels: own leaves in order: light	512000	1.926	1.937	0.6 %	0.004
+flow, 2 levels: own leaves in order: one accessor	512000	0.866	0.867	0.0 %	0.002
+flow, 2 levels: own leaves in order: reader	512000	0.782	0.862	10.2 %	0.002
+flow, 2 levels: six neighbours: down	1047552	12.433	12.464	0.2 %	0.012
+flow, 2 levels: six neighbours: hand	1047552	6.817	6.778	0.6 %	0.006
+flow, 2 levels: six neighbours: light	1047552	6.253	6.283	0.5 %	0.006
+flow, 2 levels: six neighbours: one accessor	1047552	2.526	2.524	0.0 %	0.002
+flow, 2 levels: six neighbours: reader	1047552	3.974	3.976	0.0 %	0.004
+flow, 3 levels: answered 0 up, at random: down	884736	25.154	24.883	1.1 %	0.028
+flow, 3 levels: answered 0 up, at random: hand	884736	11.003	10.978	0.2 %	0.012
+flow, 3 levels: answered 0 up, at random: light	884736	11.428	11.355	0.6 %	0.013
+flow, 3 levels: answered 0 up, at random: reader	884736	12.706	12.851	1.1 %	0.014
+flow, 3 levels: answered 0 up, by region: down	884736	12.239	12.112	1.0 %	0.014
+flow, 3 levels: answered 0 up, by region: hand	884736	4.360	4.338	0.5 %	0.005
+flow, 3 levels: answered 0 up, by region: light	884736	3.329	3.328	0.0 %	0.004
+flow, 3 levels: answered 0 up, by region: reader	884736	1.420	1.507	6.1 %	0.002
+flow, 3 levels: answered 1 up, at random: down	1048576	18.346	18.206	0.8 %	0.017
+flow, 3 levels: answered 1 up, at random: hand	1048576	16.214	16.218	0.0 %	0.015
+flow, 3 levels: answered 1 up, at random: light	1048576	18.429	18.503	0.4 %	0.018
+flow, 3 levels: answered 1 up, at random: reader	1048576	17.705	17.732	0.2 %	0.017
+flow, 3 levels: answered 1 up, by region: down	1048576	12.430	12.340	0.7 %	0.012
+flow, 3 levels: answered 1 up, by region: hand	1048576	7.417	7.377	0.6 %	0.007
+flow, 3 levels: answered 1 up, by region: light	1048576	3.985	3.983	0.1 %	0.004
+flow, 3 levels: answered 1 up, by region: reader	1048576	1.587	1.788	12.7 %	0.002
+flow, 3 levels: answered 2 up, at random: down	1048576	11.277	11.223	0.5 %	0.011
+flow, 3 levels: answered 2 up, at random: hand	1048576	17.948	17.945	0.0 %	0.017
+flow, 3 levels: answered 2 up, at random: light	1048576	20.627	20.660	0.2 %	0.020
+flow, 3 levels: answered 2 up, at random: reader	1048576	21.708	21.694	0.1 %	0.021
+flow, 3 levels: answered 2 up, by region: down	1048576	7.812	7.727	1.1 %	0.007
+flow, 3 levels: answered 2 up, by region: hand	1048576	7.778	7.833	0.7 %	0.007
+flow, 3 levels: answered 2 up, by region: light	1048576	3.946	3.977	0.8 %	0.004
+flow, 3 levels: answered 2 up, by region: reader	1048576	1.636	1.798	9.9 %	0.002
+flow, 3 levels: own leaves in order: down	884736	12.283	12.023	2.2 %	0.014
+flow, 3 levels: own leaves in order: hand	884736	4.233	4.325	2.2 %	0.005
+flow, 3 levels: own leaves in order: light	884736	3.307	3.360	1.6 %	0.004
+flow, 3 levels: own leaves in order: one accessor	884736	1.504	1.514	0.7 %	0.002
+flow, 3 levels: own leaves in order: reader	884736	1.321	1.503	13.8 %	0.001
+flow, 3 levels: six neighbours: down	1047552	17.131	17.017	0.7 %	0.016
+flow, 3 levels: six neighbours: hand	1047552	6.895	6.913	0.3 %	0.007
+flow, 3 levels: six neighbours: light	1047552	5.883	5.891	0.1 %	0.006
+flow, 3 levels: six neighbours: one accessor	1047552	2.555	2.568	0.5 %	0.002
+flow, 3 levels: six neighbours: reader	1047552	3.985	4.048	1.6 %	0.004
+flow, 4 levels: answered 0 up, at random: down	1048576	40.021	39.853	0.4 %	0.038
+flow, 4 levels: answered 0 up, at random: hand	1048576	13.562	13.564	0.0 %	0.013
+flow, 4 levels: answered 0 up, at random: light	1048576	13.964	13.930	0.2 %	0.013
+flow, 4 levels: answered 0 up, at random: reader	1048576	15.605	15.971	2.3 %	0.015
+flow, 4 levels: answered 0 up, by region: down	1048576	19.572	19.286	1.5 %	0.018
+flow, 4 levels: answered 0 up, by region: hand	1048576	5.174	5.188	0.3 %	0.005
+flow, 4 levels: answered 0 up, by region: light	1048576	3.930	3.959	0.7 %	0.004
+flow, 4 levels: answered 0 up, by region: reader	1048576	1.589	1.791	12.7 %	0.002
+flow, 4 levels: answered 1 up, at random: down	1048576	30.861	30.816	0.1 %	0.029
+flow, 4 levels: answered 1 up, at random: hand	1048576	19.754	19.872	0.6 %	0.019
+flow, 4 levels: answered 1 up, at random: light	1048576	19.666	19.862	1.0 %	0.019
+flow, 4 levels: answered 1 up, at random: reader	1048576	21.451	21.242	1.0 %	0.020
+flow, 4 levels: answered 1 up, by region: down	1048576	17.051	16.983	0.4 %	0.016
+flow, 4 levels: answered 1 up, by region: hand	1048576	7.371	7.368	0.0 %	0.007
+flow, 4 levels: answered 1 up, by region: light	1048576	3.979	3.981	0.0 %	0.004
+flow, 4 levels: answered 1 up, by region: reader	1048576	1.573	1.794	14.1 %	0.001
+flow, 4 levels: answered 2 up, at random: down	1048576	18.147	18.040	0.6 %	0.017
+flow, 4 levels: answered 2 up, at random: hand	1048576	25.292	25.271	0.1 %	0.024
+flow, 4 levels: answered 2 up, at random: light	1048576	25.970	26.173	0.8 %	0.025
+flow, 4 levels: answered 2 up, at random: reader	1048576	26.772	26.971	0.7 %	0.026
+flow, 4 levels: answered 2 up, by region: down	1048576	12.446	12.372	0.6 %	0.012
+flow, 4 levels: answered 2 up, by region: hand	1048576	9.510	9.391	1.3 %	0.009
+flow, 4 levels: answered 2 up, by region: light	1048576	4.003	4.054	1.3 %	0.004
+flow, 4 levels: answered 2 up, by region: reader	1048576	1.596	1.809	13.3 %	0.002
+flow, 4 levels: answered 3 up, at random: down	1048576	11.251	11.202	0.4 %	0.011
+flow, 4 levels: answered 3 up, at random: hand	1048576	22.236	22.238	0.0 %	0.021
+flow, 4 levels: answered 3 up, at random: light	1048576	24.258	24.455	0.8 %	0.023
+flow, 4 levels: answered 3 up, at random: reader	1048576	26.216	26.364	0.6 %	0.025
+flow, 4 levels: answered 3 up, by region: down	1048576	7.779	7.713	0.9 %	0.007
+flow, 4 levels: answered 3 up, by region: hand	1048576	9.633	9.919	3.0 %	0.009
+flow, 4 levels: answered 3 up, by region: light	1048576	3.935	3.976	1.0 %	0.004
+flow, 4 levels: answered 3 up, by region: reader	1048576	1.609	1.830	13.8 %	0.002
+flow, 4 levels: own leaves in order: down	1048576	19.252	19.201	0.3 %	0.018
+flow, 4 levels: own leaves in order: hand	1048576	5.074	5.075	0.0 %	0.005
+flow, 4 levels: own leaves in order: light	1048576	3.909	3.942	0.8 %	0.004
+flow, 4 levels: own leaves in order: one accessor	1048576	1.794	1.801	0.4 %	0.002
+flow, 4 levels: own leaves in order: reader	1048576	1.558	1.774	13.9 %	0.001
+flow, 4 levels: six neighbours: down	1047552	22.227	22.304	0.3 %	0.021
+flow, 4 levels: six neighbours: hand	1047552	6.897	6.971	1.1 %	0.007
+flow, 4 levels: six neighbours: light	1047552	5.889	5.820	1.2 %	0.006
+flow, 4 levels: six neighbours: one accessor	1047552	2.563	2.586	0.9 %	0.002
+flow, 4 levels: six neighbours: reader	1047552	3.970	4.046	1.9 %	0.004
+flow, 5 levels: answered 0 up, at random: down	1048576	49.129	49.003	0.3 %	0.047
+flow, 5 levels: answered 0 up, at random: hand	1048576	13.539	13.585	0.3 %	0.013
+flow, 5 levels: answered 0 up, at random: light	1048576	13.773	13.719	0.4 %	0.013
+flow, 5 levels: answered 0 up, at random: reader	1048576	15.762	15.790	0.2 %	0.015
+flow, 5 levels: answered 0 up, by region: down	1048576	23.541	23.692	0.6 %	0.022
+flow, 5 levels: answered 0 up, by region: hand	1048576	5.178	5.132	0.9 %	0.005
+flow, 5 levels: answered 0 up, by region: light	1048576	4.027	3.874	3.9 %	0.004
+flow, 5 levels: answered 0 up, by region: reader	1048576	1.688	1.809	7.2 %	0.002
+flow, 5 levels: answered 1 up, at random: down	1048576	41.150	41.087	0.2 %	0.039
+flow, 5 levels: answered 1 up, at random: hand	1048576	20.111	20.086	0.1 %	0.019
+flow, 5 levels: answered 1 up, at random: light	1048576	19.897	20.144	1.2 %	0.019
+flow, 5 levels: answered 1 up, at random: reader	1048576	21.689	21.515	0.8 %	0.021
+flow, 5 levels: answered 1 up, by region: down	1048576	21.642	21.657	0.1 %	0.021
+flow, 5 levels: answered 1 up, by region: hand	1048576	7.454	7.454	0.0 %	0.007
+flow, 5 levels: answered 1 up, by region: light	1048576	3.985	4.068	2.1 %	0.004
+flow, 5 levels: answered 1 up, by region: reader	1048576	1.683	1.586	6.2 %	0.002
+flow, 5 levels: answered 2 up, at random: down	1048576	30.400	30.295	0.3 %	0.029
+flow, 5 levels: answered 2 up, at random: hand	1048576	25.113	25.180	0.3 %	0.024
+flow, 5 levels: answered 2 up, at random: light	1048576	24.980	25.305	1.3 %	0.024
+flow, 5 levels: answered 2 up, at random: reader	1048576	27.367	27.554	0.7 %	0.026
+flow, 5 levels: answered 2 up, by region: down	1048576	17.017	17.056	0.2 %	0.016
+flow, 5 levels: answered 2 up, by region: hand	1048576	9.434	9.510	0.8 %	0.009
+flow, 5 levels: answered 2 up, by region: light	1048576	4.075	4.060	0.4 %	0.004
+flow, 5 levels: answered 2 up, by region: reader	1048576	1.614	1.826	13.1 %	0.002
+flow, 5 levels: answered 3 up, at random: down	1048576	18.057	17.942	0.6 %	0.017
+flow, 5 levels: answered 3 up, at random: hand	1048576	29.648	29.793	0.5 %	0.028
+flow, 5 levels: answered 3 up, at random: light	1048576	30.625	30.994	1.2 %	0.029
+flow, 5 levels: answered 3 up, at random: reader	1048576	31.799	32.186	1.2 %	0.030
+flow, 5 levels: answered 3 up, by region: down	1048576	12.313	12.375	0.5 %	0.012
+flow, 5 levels: answered 3 up, by region: hand	1048576	11.425	11.603	1.6 %	0.011
+flow, 5 levels: answered 3 up, by region: light	1048576	3.926	3.991	1.6 %	0.004
+flow, 5 levels: answered 3 up, by region: reader	1048576	1.649	1.835	11.3 %	0.002
+flow, 5 levels: answered 4 up, at random: down	1048576	11.184	11.203	0.2 %	0.011
+flow, 5 levels: answered 4 up, at random: hand	1048576	26.438	26.779	1.3 %	0.025
+flow, 5 levels: answered 4 up, at random: light	1048576	28.171	28.580	1.5 %	0.027
+flow, 5 levels: answered 4 up, at random: reader	1048576	30.860	31.397	1.7 %	0.029
+flow, 5 levels: answered 4 up, by region: down	1048576	7.733	7.727	0.1 %	0.007
+flow, 5 levels: answered 4 up, by region: hand	1048576	11.987	12.208	1.8 %	0.011
+flow, 5 levels: answered 4 up, by region: light	1048576	3.957	3.995	0.9 %	0.004
+flow, 5 levels: answered 4 up, by region: reader	1048576	1.626	1.857	14.2 %	0.002
+flow, 5 levels: own leaves in order: down	1048576	23.496	23.651	0.7 %	0.022
+flow, 5 levels: own leaves in order: hand	1048576	5.136	5.054	1.6 %	0.005
+flow, 5 levels: own leaves in order: light	1048576	3.947	3.958	0.3 %	0.004
+flow, 5 levels: own leaves in order: one accessor	1048576	1.832	1.837	0.3 %	0.002
+flow, 5 levels: own leaves in order: reader	1048576	1.630	1.790	9.8 %	0.002
+flow, 5 levels: six neighbours: down	1047552	27.033	27.062	0.1 %	0.026
+flow, 5 levels: six neighbours: hand	1047552	6.884	6.962	1.1 %	0.007
+flow, 5 levels: six neighbours: light	1047552	5.830	5.846	0.3 %	0.006
+flow, 5 levels: six neighbours: one accessor	1047552	2.534	2.548	0.6 %	0.002
+flow, 5 levels: six neighbours: reader	1047552	3.946	3.952	0.2 %	0.004
+rod, 2 levels: answered 0 up, at random: down	179712	5.323	5.327	0.1 %	0.030
+rod, 2 levels: answered 0 up, at random: hand	179712	2.811	2.872	2.2 %	0.016
+rod, 2 levels: answered 0 up, at random: light	179712	3.045	3.008	1.2 %	0.017
+rod, 2 levels: answered 0 up, at random: reader	179712	3.074	3.079	0.2 %	0.017
+rod, 2 levels: answered 0 up, by region: down	179712	1.658	1.667	0.5 %	0.009
+rod, 2 levels: answered 0 up, by region: hand	179712	0.878	0.879	0.2 %	0.005
+rod, 2 levels: answered 0 up, by region: light	179712	0.670	0.677	1.1 %	0.004
+rod, 2 levels: answered 0 up, by region: reader	179712	0.305	0.305	0.2 %	0.002
+rod, 2 levels: answered 1 up, at random: down	1048576	24.881	24.753	0.5 %	0.024
+rod, 2 levels: answered 1 up, at random: hand	1048576	26.767	27.023	1.0 %	0.026
+rod, 2 levels: answered 1 up, at random: light	1048576	26.472	26.085	1.5 %	0.025
+rod, 2 levels: answered 1 up, at random: reader	1048576	29.048	29.120	0.2 %	0.028
+rod, 2 levels: answered 1 up, by region: down	1048576	7.921	8.004	1.0 %	0.008
+rod, 2 levels: answered 1 up, by region: hand	1048576	5.705	5.642	1.1 %	0.005
+rod, 2 levels: answered 1 up, by region: light	1048576	4.017	3.990	0.7 %	0.004
+rod, 2 levels: answered 1 up, by region: reader	1048576	1.819	1.812	0.4 %	0.002
+rod, 2 levels: own leaves in order: down	179712	1.666	1.664	0.1 %	0.009
+rod, 2 levels: own leaves in order: hand	179712	0.874	0.861	1.4 %	0.005
+rod, 2 levels: own leaves in order: light	179712	0.673	0.673	0.0 %	0.004
+rod, 2 levels: own leaves in order: one accessor	179712	0.308	0.308	0.1 %	0.002
+rod, 2 levels: own leaves in order: reader	179712	0.305	0.306	0.5 %	0.002
+rod, 2 levels: six neighbours: down	1047552	12.388	12.416	0.2 %	0.012
+rod, 2 levels: six neighbours: hand	1047552	6.900	6.976	1.1 %	0.007
+rod, 2 levels: six neighbours: light	1047552	6.330	6.368	0.6 %	0.006
+rod, 2 levels: six neighbours: one accessor	1047552	2.599	2.608	0.3 %	0.002
+rod, 2 levels: six neighbours: reader	1047552	4.137	4.143	0.1 %	0.004
+rod, 3 levels: answered 0 up, at random: down	278528	10.691	10.696	0.0 %	0.038
+rod, 3 levels: answered 0 up, at random: hand	278528	4.342	4.438	2.2 %	0.016
+rod, 3 levels: answered 0 up, at random: light	278528	4.434	4.456	0.5 %	0.016
+rod, 3 levels: answered 0 up, at random: reader	278528	4.781	4.822	0.9 %	0.017
+rod, 3 levels: answered 0 up, by region: down	278528	3.831	3.809	0.6 %	0.014
+rod, 3 levels: answered 0 up, by region: hand	278528	1.368	1.360	0.6 %	0.005
+rod, 3 levels: answered 0 up, by region: light	278528	1.053	1.067	1.3 %	0.004
+rod, 3 levels: answered 0 up, by region: reader	278528	0.472	0.470	0.4 %	0.002
+rod, 3 levels: answered 1 up, at random: down	1048576	40.772	40.853	0.2 %	0.039
+rod, 3 levels: answered 1 up, at random: hand	1048576	25.467	25.794	1.3 %	0.024
+rod, 3 levels: answered 1 up, at random: light	1048576	25.934	25.996	0.2 %	0.025
+rod, 3 levels: answered 1 up, at random: reader	1048576	26.026	26.233	0.8 %	0.025
+rod, 3 levels: answered 1 up, by region: down	1048576	11.843	11.929	0.7 %	0.011
+rod, 3 levels: answered 1 up, by region: hand	1048576	7.290	7.275	0.2 %	0.007
+rod, 3 levels: answered 1 up, by region: light	1048576	3.941	3.914	0.7 %	0.004
+rod, 3 levels: answered 1 up, by region: reader	1048576	1.773	1.774	0.0 %	0.002
+rod, 3 levels: answered 2 up, at random: down	1048576	24.715	24.714	0.0 %	0.024
+rod, 3 levels: answered 2 up, at random: hand	1048576	33.031	33.277	0.7 %	0.032
+rod, 3 levels: answered 2 up, at random: light	1048576	33.134	32.972	0.5 %	0.031
+rod, 3 levels: answered 2 up, at random: reader	1048576	35.565	35.923	1.0 %	0.034
+rod, 3 levels: answered 2 up, by region: down	1048576	7.941	7.990	0.6 %	0.008
+rod, 3 levels: answered 2 up, by region: hand	1048576	7.816	7.812	0.0 %	0.007
+rod, 3 levels: answered 2 up, by region: light	1048576	4.048	4.065	0.4 %	0.004
+rod, 3 levels: answered 2 up, by region: reader	1048576	1.821	1.825	0.2 %	0.002
+rod, 3 levels: own leaves in order: down	278528	3.808	3.819	0.3 %	0.014
+rod, 3 levels: own leaves in order: hand	278528	1.363	1.338	1.8 %	0.005
+rod, 3 levels: own leaves in order: light	278528	1.051	1.043	0.7 %	0.004
+rod, 3 levels: own leaves in order: one accessor	278528	0.476	0.476	0.1 %	0.002
+rod, 3 levels: own leaves in order: reader	278528	0.470	0.473	0.5 %	0.002
+rod, 3 levels: six neighbours: down	1047552	17.286	17.337	0.3 %	0.017
+rod, 3 levels: six neighbours: hand	1047552	6.923	7.065	2.0 %	0.007
+rod, 3 levels: six neighbours: light	1047552	5.935	5.920	0.2 %	0.006
+rod, 3 levels: six neighbours: one accessor	1047552	2.583	2.586	0.1 %	0.002
+rod, 3 levels: six neighbours: reader	1047552	4.108	4.159	1.2 %	0.004
+rod, 4 levels: answered 0 up, at random: down	408576	19.344	19.478	0.7 %	0.047
+rod, 4 levels: answered 0 up, at random: hand	408576	6.507	6.547	0.6 %	0.016
+rod, 4 levels: answered 0 up, at random: light	408576	6.559	6.553	0.1 %	0.016
+rod, 4 levels: answered 0 up, at random: reader	408576	7.153	7.156	0.0 %	0.018
+rod, 4 levels: answered 0 up, by region: down	408576	7.312	7.467	2.1 %	0.018
+rod, 4 levels: answered 0 up, by region: hand	408576	1.992	2.004	0.6 %	0.005
+rod, 4 levels: answered 0 up, by region: light	408576	1.538	1.542	0.2 %	0.004
+rod, 4 levels: answered 0 up, by region: reader	408576	0.688	0.691	0.4 %	0.002
+rod, 4 levels: answered 1 up, at random: down	1048576	48.944	48.973	0.1 %	0.047
+rod, 4 levels: answered 1 up, at random: hand	1048576	25.396	25.676	1.1 %	0.024
+rod, 4 levels: answered 1 up, at random: light	1048576	24.898	25.002	0.4 %	0.024
+rod, 4 levels: answered 1 up, at random: reader	1048576	25.679	25.935	1.0 %	0.024
+rod, 4 levels: answered 1 up, by region: down	1048576	16.719	16.772	0.3 %	0.016
+rod, 4 levels: answered 1 up, by region: hand	1048576	7.310	7.306	0.1 %	0.007
+rod, 4 levels: answered 1 up, by region: light	1048576	3.981	3.942	1.0 %	0.004
+rod, 4 levels: answered 1 up, by region: reader	1048576	1.781	1.779	0.1 %	0.002
+rod, 4 levels: answered 2 up, at random: down	1048576	40.864	40.941	0.2 %	0.039
+rod, 4 levels: answered 2 up, at random: hand	1048576	34.673	35.004	1.0 %	0.033
+rod, 4 levels: answered 2 up, at random: light	1048576	34.991	35.049	0.2 %	0.033
+rod, 4 levels: answered 2 up, at random: reader	1048576	35.726	35.945	0.6 %	0.034
+rod, 4 levels: answered 2 up, by region: down	1048576	11.855	11.909	0.5 %	0.011
+rod, 4 levels: answered 2 up, by region: hand	1048576	9.305	9.264	0.4 %	0.009
+rod, 4 levels: answered 2 up, by region: light	1048576	3.977	3.957	0.5 %	0.004
+rod, 4 levels: answered 2 up, by region: reader	1048576	1.816	1.809	0.4 %	0.002
+rod, 4 levels: answered 3 up, at random: down	1048576	24.759	24.667	0.4 %	0.024
+rod, 4 levels: answered 3 up, at random: hand	1048576	38.929	39.289	0.9 %	0.037
+rod, 4 levels: answered 3 up, at random: light	1048576	39.309	39.217	0.2 %	0.037
+rod, 4 levels: answered 3 up, at random: reader	1048576	41.699	41.961	0.6 %	0.040
+rod, 4 levels: answered 3 up, by region: down	1048576	7.878	7.862	0.2 %	0.007
+rod, 4 levels: answered 3 up, by region: hand	1048576	9.771	9.838	0.7 %	0.009
+rod, 4 levels: answered 3 up, by region: light	1048576	3.959	3.981	0.5 %	0.004
+rod, 4 levels: answered 3 up, by region: reader	1048576	1.845	1.855	0.5 %	0.002
+rod, 4 levels: own leaves in order: down	408576	7.357	7.429	1.0 %	0.018
+rod, 4 levels: own leaves in order: hand	408576	1.942	1.949	0.4 %	0.005
+rod, 4 levels: own leaves in order: light	408576	1.531	1.531	0.0 %	0.004
+rod, 4 levels: own leaves in order: one accessor	408576	0.697	0.693	0.5 %	0.002
+rod, 4 levels: own leaves in order: reader	408576	0.689	0.690	0.2 %	0.002
+rod, 4 levels: six neighbours: down	1047552	22.037	22.103	0.3 %	0.021
+rod, 4 levels: six neighbours: hand	1047552	6.899	6.920	0.3 %	0.007
+rod, 4 levels: six neighbours: light	1047552	5.874	5.869	0.1 %	0.006
+rod, 4 levels: six neighbours: one accessor	1047552	2.521	2.531	0.4 %	0.002
+rod, 4 levels: six neighbours: reader	1047552	4.067	4.099	0.8 %	0.004
+rod, 5 levels: answered 0 up, at random: down	691200	40.784	41.036	0.6 %	0.059
+rod, 5 levels: answered 0 up, at random: hand	691200	11.316	11.562	2.2 %	0.016
+rod, 5 levels: answered 0 up, at random: light	691200	11.332	11.291	0.4 %	0.016
+rod, 5 levels: answered 0 up, at random: reader	691200	12.429	12.653	1.8 %	0.018
+rod, 5 levels: answered 0 up, by region: down	691200	15.424	15.656	1.5 %	0.022
+rod, 5 levels: answered 0 up, by region: hand	691200	3.381	3.395	0.4 %	0.005
+rod, 5 levels: answered 0 up, by region: light	691200	2.604	2.585	0.8 %	0.004
+rod, 5 levels: answered 0 up, by region: reader	691200	1.166	1.163	0.3 %	0.002
+rod, 5 levels: answered 1 up, at random: down	1048576	61.291	61.362	0.1 %	0.058
+rod, 5 levels: answered 1 up, at random: hand	1048576	27.668	28.010	1.2 %	0.026
+rod, 5 levels: answered 1 up, at random: light	1048576	27.286	27.459	0.6 %	0.026
+rod, 5 levels: answered 1 up, at random: reader	1048576	28.725	29.111	1.3 %	0.027
+rod, 5 levels: answered 1 up, by region: down	1048576	21.531	21.691	0.7 %	0.021
+rod, 5 levels: answered 1 up, by region: hand	1048576	7.350	7.350	0.0 %	0.007
+rod, 5 levels: answered 1 up, by region: light	1048576	3.988	3.981	0.2 %	0.004
+rod, 5 levels: answered 1 up, by region: reader	1048576	1.791	1.792	0.1 %	0.002
+rod, 5 levels: answered 2 up, at random: down	1048576	49.174	49.188	0.0 %	0.047
+rod, 5 levels: answered 2 up, at random: hand	1048576	33.747	33.784	0.1 %	0.032
+rod, 5 levels: answered 2 up, at random: light	1048576	32.703	33.156	1.4 %	0.031
+rod, 5 levels: answered 2 up, at random: reader	1048576	35.014	35.215	0.6 %	0.033
+rod, 5 levels: answered 2 up, by region: down	1048576	16.806	16.842	0.2 %	0.016
+rod, 5 levels: answered 2 up, by region: hand	1048576	9.333	9.430	1.0 %	0.009
+rod, 5 levels: answered 2 up, by region: light	1048576	4.008	4.007	0.0 %	0.004
+rod, 5 levels: answered 2 up, by region: reader	1048576	1.819	1.815	0.3 %	0.002
+rod, 5 levels: answered 3 up, at random: down	1048576	40.547	40.681	0.3 %	0.039
+rod, 5 levels: answered 3 up, at random: hand	1048576	42.125	42.371	0.6 %	0.040
+rod, 5 levels: answered 3 up, at random: light	1048576	42.567	42.303	0.6 %	0.040
+rod, 5 levels: answered 3 up, at random: reader	1048576	43.145	43.582	1.0 %	0.041
+rod, 5 levels: answered 3 up, by region: down	1048576	11.885	11.882	0.0 %	0.011
+rod, 5 levels: answered 3 up, by region: hand	1048576	11.502	11.665	1.4 %	0.011
+rod, 5 levels: answered 3 up, by region: light	1048576	3.986	3.960	0.7 %	0.004
+rod, 5 levels: answered 3 up, by region: reader	1048576	1.855	1.840	0.8 %	0.002
+rod, 5 levels: answered 4 up, at random: down	1048576	24.671	24.777	0.4 %	0.024
+rod, 5 levels: answered 4 up, at random: hand	1048576	44.547	44.318	0.5 %	0.042
+rod, 5 levels: answered 4 up, at random: light	1048576	45.637	45.254	0.8 %	0.043
+rod, 5 levels: answered 4 up, at random: reader	1048576	47.923	47.613	0.7 %	0.045
+rod, 5 levels: answered 4 up, by region: down	1048576	7.834	7.888	0.7 %	0.007
+rod, 5 levels: answered 4 up, by region: hand	1048576	12.019	12.001	0.1 %	0.011
+rod, 5 levels: answered 4 up, by region: light	1048576	4.017	4.035	0.4 %	0.004
+rod, 5 levels: answered 4 up, by region: reader	1048576	1.839	1.856	0.9 %	0.002
+rod, 5 levels: own leaves in order: down	691200	15.546	15.587	0.3 %	0.022
+rod, 5 levels: own leaves in order: hand	691200	3.343	3.367	0.7 %	0.005
+rod, 5 levels: own leaves in order: light	691200	2.594	2.604	0.4 %	0.004
+rod, 5 levels: own leaves in order: one accessor	691200	1.173	1.173	0.0 %	0.002
+rod, 5 levels: own leaves in order: reader	691200	1.161	1.162	0.1 %	0.002
+rod, 5 levels: six neighbours: down	1047552	27.029	27.182	0.6 %	0.026
+rod, 5 levels: six neighbours: hand	1047552	6.915	7.063	2.1 %	0.007
+rod, 5 levels: six neighbours: light	1047552	5.927	5.943	0.3 %	0.006
+rod, 5 levels: six neighbours: one accessor	1047552	2.627	2.622	0.2 %	0.003
+rod, 5 levels: six neighbours: reader	1047552	4.132	4.162	0.7 %	0.004
+torus, 2 levels: answered 0 up, at random: down	221184	6.618	6.616	0.0 %	0.030
+torus, 2 levels: answered 0 up, at random: hand	221184	3.513	3.537	0.7 %	0.016
+torus, 2 levels: answered 0 up, at random: light	221184	3.703	3.735	0.9 %	0.017
+torus, 2 levels: answered 0 up, at random: reader	221184	3.796	3.813	0.5 %	0.017
+torus, 2 levels: answered 0 up, by region: down	221184	2.060	2.053	0.4 %	0.009
+torus, 2 levels: answered 0 up, by region: hand	221184	1.088	1.082	0.5 %	0.005
+torus, 2 levels: answered 0 up, by region: light	221184	0.836	0.831	0.6 %	0.004
+torus, 2 levels: answered 0 up, by region: reader	221184	0.378	0.376	0.4 %	0.002
+torus, 2 levels: answered 1 up, at random: down	1048576	24.192	24.240	0.2 %	0.023
+torus, 2 levels: answered 1 up, at random: hand	1048576	27.022	26.901	0.5 %	0.026
+torus, 2 levels: answered 1 up, at random: light	1048576	27.046	26.904	0.5 %	0.026
+torus, 2 levels: answered 1 up, at random: reader	1048576	29.749	29.471	0.9 %	0.028
+torus, 2 levels: answered 1 up, by region: down	1048576	7.918	7.865	0.7 %	0.008
+torus, 2 levels: answered 1 up, by region: hand	1048576	5.758	5.771	0.2 %	0.005
+torus, 2 levels: answered 1 up, by region: light	1048576	4.060	4.000	1.5 %	0.004
+torus, 2 levels: answered 1 up, by region: reader	1048576	1.801	1.801	0.0 %	0.002
+torus, 2 levels: own leaves in order: down	221184	2.050	2.066	0.8 %	0.009
+torus, 2 levels: own leaves in order: hand	221184	1.069	1.061	0.8 %	0.005
+torus, 2 levels: own leaves in order: light	221184	0.816	0.830	1.7 %	0.004
+torus, 2 levels: own leaves in order: one accessor	221184	0.381	0.378	0.8 %	0.002
+torus, 2 levels: own leaves in order: reader	221184	0.376	0.377	0.3 %	0.002
+torus, 2 levels: six neighbours: down	1047552	12.272	12.269	0.0 %	0.012
+torus, 2 levels: six neighbours: hand	1047552	6.912	6.925	0.2 %	0.007
+torus, 2 levels: six neighbours: light	1047552	6.431	6.391	0.6 %	0.006
+torus, 2 levels: six neighbours: one accessor	1047552	2.684	2.683	0.0 %	0.003
+torus, 2 levels: six neighbours: reader	1047552	4.160	4.182	0.5 %	0.004
+torus, 3 levels: answered 0 up, at random: down	294912	11.624	11.633	0.1 %	0.039
+torus, 3 levels: answered 0 up, at random: hand	294912	4.676	4.723	1.0 %	0.016
+torus, 3 levels: answered 0 up, at random: light	294912	4.756	4.741	0.3 %	0.016
+torus, 3 levels: answered 0 up, at random: reader	294912	5.065	5.092	0.5 %	0.017
+torus, 3 levels: answered 0 up, by region: down	294912	4.001	4.042	1.0 %	0.014
+torus, 3 levels: answered 0 up, by region: hand	294912	1.447	1.447	0.0 %	0.005
+torus, 3 levels: answered 0 up, by region: light	294912	1.108	1.108	0.0 %	0.004
+torus, 3 levels: answered 0 up, by region: reader	294912	0.501	0.500	0.2 %	0.002
+torus, 3 levels: answered 1 up, at random: down	1048576	39.413	39.603	0.5 %	0.038
+torus, 3 levels: answered 1 up, at random: hand	1048576	26.440	26.416	0.1 %	0.025
+torus, 3 levels: answered 1 up, at random: light	1048576	26.802	26.738	0.2 %	0.025
+torus, 3 levels: answered 1 up, at random: reader	1048576	27.125	27.353	0.8 %	0.026
+torus, 3 levels: answered 1 up, by region: down	1048576	11.916	11.838	0.7 %	0.011
+torus, 3 levels: answered 1 up, by region: hand	1048576	7.255	7.299	0.6 %	0.007
+torus, 3 levels: answered 1 up, by region: light	1048576	3.930	3.924	0.1 %	0.004
+torus, 3 levels: answered 1 up, by region: reader	1048576	1.779	1.775	0.2 %	0.002
+torus, 3 levels: answered 2 up, at random: down	1048576	24.202	24.293	0.4 %	0.023
+torus, 3 levels: answered 2 up, at random: hand	1048576	32.917	32.893	0.1 %	0.031
+torus, 3 levels: answered 2 up, at random: light	1048576	32.778	32.702	0.2 %	0.031
+torus, 3 levels: answered 2 up, at random: reader	1048576	35.946	35.883	0.2 %	0.034
+torus, 3 levels: answered 2 up, by region: down	1048576	7.907	7.862	0.6 %	0.007
+torus, 3 levels: answered 2 up, by region: hand	1048576	7.851	7.916	0.8 %	0.007
+torus, 3 levels: answered 2 up, by region: light	1048576	4.093	4.089	0.1 %	0.004
+torus, 3 levels: answered 2 up, by region: reader	1048576	1.823	1.828	0.3 %	0.002
+torus, 3 levels: own leaves in order: down	294912	4.025	4.029	0.1 %	0.014
+torus, 3 levels: own leaves in order: hand	294912	1.424	1.417	0.5 %	0.005
+torus, 3 levels: own leaves in order: light	294912	1.104	1.078	2.4 %	0.004
+torus, 3 levels: own leaves in order: one accessor	294912	0.505	0.505	0.1 %	0.002
+torus, 3 levels: own leaves in order: reader	294912	0.503	0.499	0.7 %	0.002
+torus, 3 levels: six neighbours: down	1047552	16.887	16.879	0.0 %	0.016
+torus, 3 levels: six neighbours: hand	1047552	7.016	6.945	1.0 %	0.007
+torus, 3 levels: six neighbours: light	1047552	6.000	6.010	0.2 %	0.006
+torus, 3 levels: six neighbours: one accessor	1047552	2.597	2.590	0.3 %	0.002
+torus, 3 levels: six neighbours: reader	1047552	4.153	4.193	1.0 %	0.004
+torus, 4 levels: answered 0 up, at random: down	417792	20.353	20.273	0.4 %	0.049
+torus, 4 levels: answered 0 up, at random: hand	417792	6.694	6.607	1.3 %	0.016
+torus, 4 levels: answered 0 up, at random: light	417792	6.822	6.758	1.0 %	0.016
+torus, 4 levels: answered 0 up, at random: reader	417792	7.253	7.303	0.7 %	0.017
+torus, 4 levels: answered 0 up, by region: down	417792	7.574	7.518	0.7 %	0.018
+torus, 4 levels: answered 0 up, by region: hand	417792	2.057	2.041	0.8 %	0.005
+torus, 4 levels: answered 0 up, by region: light	417792	1.568	1.568	0.0 %	0.004
+torus, 4 levels: answered 0 up, by region: reader	417792	0.708	0.710	0.3 %	0.002
+torus, 4 levels: answered 1 up, at random: down	1048576	49.596	49.670	0.1 %	0.047
+torus, 4 levels: answered 1 up, at random: hand	1048576	25.624	25.402	0.9 %	0.024
+torus, 4 levels: answered 1 up, at random: light	1048576	25.279	25.071	0.8 %	0.024
+torus, 4 levels: answered 1 up, at random: reader	1048576	25.891	26.303	1.6 %	0.025
+torus, 4 levels: answered 1 up, by region: down	1048576	16.768	16.811	0.3 %	0.016
+torus, 4 levels: answered 1 up, by region: hand	1048576	7.374	7.365	0.1 %	0.007
+torus, 4 levels: answered 1 up, by region: light	1048576	3.980	3.973	0.2 %	0.004
+torus, 4 levels: answered 1 up, by region: reader	1048576	1.790	1.787	0.2 %	0.002
+torus, 4 levels: answered 2 up, at random: down	1048576	39.306	39.360	0.1 %	0.037
+torus, 4 levels: answered 2 up, at random: hand	1048576	35.992	35.909	0.2 %	0.034
+torus, 4 levels: answered 2 up, at random: light	1048576	35.996	35.460	1.5 %	0.034
+torus, 4 levels: answered 2 up, at random: reader	1048576	36.932	36.864	0.2 %	0.035
+torus, 4 levels: answered 2 up, by region: down	1048576	11.951	11.880	0.6 %	0.011
+torus, 4 levels: answered 2 up, by region: hand	1048576	9.491	9.222	2.9 %	0.009
+torus, 4 levels: answered 2 up, by region: light	1048576	4.009	3.985	0.6 %	0.004
+torus, 4 levels: answered 2 up, by region: reader	1048576	1.816	1.812	0.3 %	0.002
+torus, 4 levels: answered 3 up, at random: down	1048576	24.264	24.257	0.0 %	0.023
+torus, 4 levels: answered 3 up, at random: hand	1048576	38.732	38.126	1.6 %	0.036
+torus, 4 levels: answered 3 up, at random: light	1048576	38.737	38.414	0.8 %	0.037
+torus, 4 levels: answered 3 up, at random: reader	1048576	41.915	41.382	1.3 %	0.039
+torus, 4 levels: answered 3 up, by region: down	1048576	7.842	7.820	0.3 %	0.007
+torus, 4 levels: answered 3 up, by region: hand	1048576	9.846	9.739	1.1 %	0.009
+torus, 4 levels: answered 3 up, by region: light	1048576	3.991	4.031	1.0 %	0.004
+torus, 4 levels: answered 3 up, by region: reader	1048576	1.848	1.839	0.5 %	0.002
+torus, 4 levels: own leaves in order: down	417792	7.572	7.518	0.7 %	0.018
+torus, 4 levels: own leaves in order: hand	417792	2.038	2.007	1.5 %	0.005
+torus, 4 levels: own leaves in order: light	417792	1.544	1.561	1.1 %	0.004
+torus, 4 levels: own leaves in order: one accessor	417792	0.716	0.715	0.0 %	0.002
+torus, 4 levels: own leaves in order: reader	417792	0.707	0.709	0.3 %	0.002
+torus, 4 levels: six neighbours: down	1047552	21.399	21.298	0.5 %	0.020
+torus, 4 levels: six neighbours: hand	1047552	7.046	6.929	1.7 %	0.007
+torus, 4 levels: six neighbours: light	1047552	5.958	5.876	1.4 %	0.006
+torus, 4 levels: six neighbours: one accessor	1047552	2.575	2.570	0.2 %	0.002
+torus, 4 levels: six neighbours: reader	1047552	4.145	4.161	0.4 %	0.004
+torus, 5 levels: answered 0 up, at random: down	655360	38.063	37.876	0.5 %	0.058
+torus, 5 levels: answered 0 up, at random: hand	655360	10.441	10.427	0.1 %	0.016
+torus, 5 levels: answered 0 up, at random: light	655360	10.602	10.578	0.2 %	0.016
+torus, 5 levels: answered 0 up, at random: reader	655360	11.368	11.347	0.2 %	0.017
+torus, 5 levels: answered 0 up, by region: down	655360	14.736	14.722	0.1 %	0.022
+torus, 5 levels: answered 0 up, by region: hand	655360	3.215	3.249	1.1 %	0.005
+torus, 5 levels: answered 0 up, by region: light	655360	2.473	2.452	0.9 %	0.004
+torus, 5 levels: answered 0 up, by region: reader	655360	1.107	1.104	0.3 %	0.002
+torus, 5 levels: answered 1 up, at random: down	1048576	60.676	60.633	0.1 %	0.058
+torus, 5 levels: answered 1 up, at random: hand	1048576	27.806	27.771	0.1 %	0.026
+torus, 5 levels: answered 1 up, at random: light	1048576	27.140	27.343	0.8 %	0.026
+torus, 5 levels: answered 1 up, at random: reader	1048576	28.429	28.234	0.7 %	0.027
+torus, 5 levels: answered 1 up, by region: down	1048576	21.670	21.629	0.2 %	0.021
+torus, 5 levels: answered 1 up, by region: hand	1048576	7.377	7.398	0.3 %	0.007
+torus, 5 levels: answered 1 up, by region: light	1048576	3.998	4.009	0.3 %	0.004
+torus, 5 levels: answered 1 up, by region: reader	1048576	1.796	1.794	0.1 %	0.002
+torus, 5 levels: answered 2 up, at random: down	1048576	49.672	49.802	0.3 %	0.047
+torus, 5 levels: answered 2 up, at random: hand	1048576	33.498	33.499	0.0 %	0.032
+torus, 5 levels: answered 2 up, at random: light	1048576	32.645	32.634	0.0 %	0.031
+torus, 5 levels: answered 2 up, at random: reader	1048576	34.495	34.449	0.1 %	0.033
+torus, 5 levels: answered 2 up, by region: down	1048576	16.851	16.871	0.1 %	0.016
+torus, 5 levels: answered 2 up, by region: hand	1048576	9.385	9.294	1.0 %	0.009
+torus, 5 levels: answered 2 up, by region: light	1048576	4.039	4.048	0.2 %	0.004
+torus, 5 levels: answered 2 up, by region: reader	1048576	1.832	1.827	0.2 %	0.002
+torus, 5 levels: answered 3 up, at random: down	1048576	39.272	39.453	0.5 %	0.037
+torus, 5 levels: answered 3 up, at random: hand	1048576	42.979	42.818	0.4 %	0.041
+torus, 5 levels: answered 3 up, at random: light	1048576	42.551	42.657	0.3 %	0.041
+torus, 5 levels: answered 3 up, at random: reader	1048576	43.595	43.739	0.3 %	0.042
+torus, 5 levels: answered 3 up, by region: down	1048576	11.926	11.893	0.3 %	0.011
+torus, 5 levels: answered 3 up, by region: hand	1048576	11.681	11.404	2.4 %	0.011
+torus, 5 levels: answered 3 up, by region: light	1048576	3.968	3.963	0.1 %	0.004
+torus, 5 levels: answered 3 up, by region: reader	1048576	1.848	1.847	0.1 %	0.002
+torus, 5 levels: answered 4 up, at random: down	1048576	24.076	24.169	0.4 %	0.023
+torus, 5 levels: answered 4 up, at random: hand	1048576	43.555	43.248	0.7 %	0.041
+torus, 5 levels: answered 4 up, at random: light	1048576	43.867	43.806	0.1 %	0.042
+torus, 5 levels: answered 4 up, at random: reader	1048576	46.969	46.529	0.9 %	0.044
+torus, 5 levels: answered 4 up, by region: down	1048576	7.817	7.750	0.9 %	0.007
+torus, 5 levels: answered 4 up, by region: hand	1048576	12.127	12.035	0.8 %	0.011
+torus, 5 levels: answered 4 up, by region: light	1048576	3.967	4.046	2.0 %	0.004
+torus, 5 levels: answered 4 up, by region: reader	1048576	1.881	1.850	1.7 %	0.002
+torus, 5 levels: own leaves in order: down	655360	14.782	14.757	0.2 %	0.023
+torus, 5 levels: own leaves in order: hand	655360	3.175	3.205	1.0 %	0.005
+torus, 5 levels: own leaves in order: light	655360	2.411	2.448	1.5 %	0.004
+torus, 5 levels: own leaves in order: one accessor	655360	1.118	1.117	0.1 %	0.002
+torus, 5 levels: own leaves in order: reader	655360	1.106	1.106	0.0 %	0.002
+torus, 5 levels: six neighbours: down	1047552	26.332	26.280	0.2 %	0.025
+torus, 5 levels: six neighbours: hand	1047552	7.022	6.979	0.6 %	0.007
+torus, 5 levels: six neighbours: light	1047552	5.950	5.908	0.7 %	0.006
+torus, 5 levels: six neighbours: one accessor	1047552	2.566	2.554	0.5 %	0.002
+torus, 5 levels: six neighbours: reader	1047552	4.134	4.155	0.5 %	0.004
+every item within 10 %	NO: refused
+# ns a voxel, the faster process
+item	one accessor	hand	reader	light	down
+flow, 2 levels: answered 0 up, at random	-	8.78	9.91	10.65	15.91
+flow, 2 levels: answered 0 up, by region	-	4.91	1.65	3.74	9.57
+flow, 2 levels: answered 1 up, at random	-	10.28	13.44	12.57	10.78
+flow, 2 levels: answered 1 up, by region	-	5.38	1.48	3.76	7.43
+flow, 2 levels: own leaves in order	1.69	4.85	1.53	3.76	9.53
+flow, 2 levels: six neighbours	2.41	6.47	3.79	5.97	11.87
+flow, 3 levels: answered 0 up, at random	-	12.41	14.36	12.83	28.12
+flow, 3 levels: answered 0 up, by region	-	4.90	1.61	3.76	13.69
+flow, 3 levels: answered 1 up, at random	-	15.46	16.89	17.58	17.36
+flow, 3 levels: answered 1 up, by region	-	7.03	1.51	3.80	11.77
+flow, 3 levels: answered 2 up, at random	-	17.11	20.69	19.67	10.70
+flow, 3 levels: answered 2 up, by region	-	7.42	1.56	3.76	7.37
+flow, 3 levels: own leaves in order	1.70	4.78	1.49	3.74	13.59
+flow, 3 levels: six neighbours	2.44	6.58	3.80	5.62	16.24
+flow, 4 levels: answered 0 up, at random	-	12.93	14.88	13.28	38.01
+flow, 4 levels: answered 0 up, by region	-	4.93	1.52	3.75	18.39
+flow, 4 levels: answered 1 up, at random	-	18.84	20.26	18.76	29.39
+flow, 4 levels: answered 1 up, by region	-	7.03	1.50	3.79	16.20
+flow, 4 levels: answered 2 up, at random	-	24.10	25.53	24.77	17.20
+flow, 4 levels: answered 2 up, by region	-	8.96	1.52	3.82	11.80
+flow, 4 levels: answered 3 up, at random	-	21.21	25.00	23.13	10.68
+flow, 4 levels: answered 3 up, by region	-	9.19	1.53	3.75	7.36
+flow, 4 levels: own leaves in order	1.71	4.84	1.49	3.73	18.31
+flow, 4 levels: six neighbours	2.45	6.58	3.79	5.56	21.22
+flow, 5 levels: answered 0 up, at random	-	12.91	15.03	13.08	46.73
+flow, 5 levels: answered 0 up, by region	-	4.89	1.61	3.69	22.45
+flow, 5 levels: answered 1 up, at random	-	19.16	20.52	18.97	39.18
+flow, 5 levels: answered 1 up, by region	-	7.11	1.51	3.80	20.64
+flow, 5 levels: answered 2 up, at random	-	23.95	26.10	23.82	28.89
+flow, 5 levels: answered 2 up, by region	-	9.00	1.54	3.87	16.23
+flow, 5 levels: answered 3 up, at random	-	28.27	30.33	29.21	17.11
+flow, 5 levels: answered 3 up, by region	-	10.90	1.57	3.74	11.74
+flow, 5 levels: answered 4 up, at random	-	25.21	29.43	26.87	10.67
+flow, 5 levels: answered 4 up, by region	-	11.43	1.55	3.77	7.37
+flow, 5 levels: own leaves in order	1.75	4.82	1.55	3.76	22.41
+flow, 5 levels: six neighbours	2.42	6.57	3.77	5.57	25.81
+rod, 2 levels: answered 0 up, at random	-	15.64	17.11	16.74	29.62
+rod, 2 levels: answered 0 up, by region	-	4.88	1.70	3.73	9.23
+rod, 2 levels: answered 1 up, at random	-	25.53	27.70	24.88	23.61
+rod, 2 levels: answered 1 up, by region	-	5.38	1.73	3.80	7.55
+rod, 2 levels: own leaves in order	1.71	4.79	1.70	3.74	9.26
+rod, 2 levels: six neighbours	2.48	6.59	3.95	6.04	11.83
+rod, 3 levels: answered 0 up, at random	-	15.59	17.17	15.92	38.38
+rod, 3 levels: answered 0 up, by region	-	4.88	1.69	3.78	13.67
+rod, 3 levels: answered 1 up, at random	-	24.29	24.82	24.73	38.88
+rod, 3 levels: answered 1 up, by region	-	6.94	1.69	3.73	11.29
+rod, 3 levels: answered 2 up, at random	-	31.50	33.92	31.44	23.57
+rod, 3 levels: answered 2 up, by region	-	7.45	1.74	3.86	7.57
+rod, 3 levels: own leaves in order	1.71	4.80	1.69	3.75	13.67
+rod, 3 levels: six neighbours	2.47	6.61	3.92	5.65	16.50
+rod, 4 levels: answered 0 up, at random	-	15.93	17.51	16.04	47.35
+rod, 4 levels: answered 0 up, by region	-	4.88	1.68	3.77	17.90
+rod, 4 levels: answered 1 up, at random	-	24.22	24.49	23.74	46.68
+rod, 4 levels: answered 1 up, by region	-	6.97	1.70	3.76	15.94
+rod, 4 levels: answered 2 up, at random	-	33.07	34.07	33.37	38.97
+rod, 4 levels: answered 2 up, by region	-	8.83	1.73	3.77	11.31
+rod, 4 levels: answered 3 up, at random	-	37.13	39.77	37.40	23.52
+rod, 4 levels: answered 3 up, by region	-	9.32	1.76	3.78	7.50
+rod, 4 levels: own leaves in order	1.70	4.75	1.69	3.75	18.01
+rod, 4 levels: six neighbours	2.41	6.59	3.88	5.60	21.04
+rod, 5 levels: answered 0 up, at random	-	16.37	17.98	16.33	59.00
+rod, 5 levels: answered 0 up, by region	-	4.89	1.68	3.74	22.32
+rod, 5 levels: answered 1 up, at random	-	26.39	27.39	26.02	58.45
+rod, 5 levels: answered 1 up, by region	-	7.01	1.71	3.80	20.53
+rod, 5 levels: answered 2 up, at random	-	32.18	33.39	31.19	46.90
+rod, 5 levels: answered 2 up, by region	-	8.90	1.73	3.82	16.03
+rod, 5 levels: answered 3 up, at random	-	40.17	41.15	40.34	38.67
+rod, 5 levels: answered 3 up, by region	-	10.97	1.76	3.78	11.33
+rod, 5 levels: answered 4 up, at random	-	42.26	45.41	43.16	23.53
+rod, 5 levels: answered 4 up, by region	-	11.45	1.75	3.83	7.47
+rod, 5 levels: own leaves in order	1.70	4.84	1.68	3.75	22.49
+rod, 5 levels: six neighbours	2.50	6.60	3.94	5.66	25.80
+torus, 2 levels: answered 0 up, at random	-	15.88	17.16	16.74	29.91
+torus, 2 levels: answered 0 up, by region	-	4.89	1.70	3.76	9.28
+torus, 2 levels: answered 1 up, at random	-	25.65	28.11	25.66	23.07
+torus, 2 levels: answered 1 up, by region	-	5.49	1.72	3.81	7.50
+torus, 2 levels: own leaves in order	1.71	4.80	1.70	3.69	9.27
+torus, 2 levels: six neighbours	2.56	6.60	3.97	6.10	11.71
+torus, 3 levels: answered 0 up, at random	-	15.86	17.17	16.08	39.41
+torus, 3 levels: answered 0 up, by region	-	4.91	1.70	3.76	13.57
+torus, 3 levels: answered 1 up, at random	-	25.19	25.87	25.50	37.59
+torus, 3 levels: answered 1 up, by region	-	6.92	1.69	3.74	11.29
+torus, 3 levels: answered 2 up, at random	-	31.37	34.22	31.19	23.08
+torus, 3 levels: answered 2 up, by region	-	7.49	1.74	3.90	7.50
+torus, 3 levels: own leaves in order	1.71	4.81	1.69	3.66	13.65
+torus, 3 levels: six neighbours	2.47	6.63	3.96	5.73	16.11
+torus, 4 levels: answered 0 up, at random	-	15.81	17.36	16.18	48.52
+torus, 4 levels: answered 0 up, by region	-	4.89	1.69	3.75	18.00
+torus, 4 levels: answered 1 up, at random	-	24.23	24.69	23.91	47.30
+torus, 4 levels: answered 1 up, by region	-	7.02	1.70	3.79	15.99
+torus, 4 levels: answered 2 up, at random	-	34.25	35.16	33.82	37.49
+torus, 4 levels: answered 2 up, by region	-	8.79	1.73	3.80	11.33
+torus, 4 levels: answered 3 up, at random	-	36.36	39.46	36.63	23.13
+torus, 4 levels: answered 3 up, by region	-	9.29	1.75	3.81	7.46
+torus, 4 levels: own leaves in order	1.71	4.80	1.69	3.69	18.00
+torus, 4 levels: six neighbours	2.45	6.61	3.96	5.61	20.33
+torus, 5 levels: answered 0 up, at random	-	15.91	17.31	16.14	57.79
+torus, 5 levels: answered 0 up, by region	-	4.91	1.68	3.74	22.46
+torus, 5 levels: answered 1 up, at random	-	26.48	26.93	25.88	57.82
+torus, 5 levels: answered 1 up, by region	-	7.04	1.71	3.81	20.63
+torus, 5 levels: answered 2 up, at random	-	31.95	32.85	31.12	47.37
+torus, 5 levels: answered 2 up, by region	-	8.86	1.74	3.85	16.07
+torus, 5 levels: answered 3 up, at random	-	40.83	41.58	40.58	37.45
+torus, 5 levels: answered 3 up, by region	-	10.88	1.76	3.78	11.34
+torus, 5 levels: answered 4 up, at random	-	41.24	44.37	41.78	22.96
+torus, 5 levels: answered 4 up, by region	-	11.48	1.76	3.78	7.39
+torus, 5 levels: own leaves in order	1.70	4.84	1.69	3.68	22.52
+torus, 5 levels: six neighbours	2.44	6.66	3.95	5.64	25.09
+# the reader's time over one accessor's, the hand's and the way down's, first / second process
+item	over one accessor	over hand	over down
+flow, 2 levels: answered 0 up, at random	-	1.128 / 1.132	0.619 / 0.635
+flow, 2 levels: answered 0 up, by region	-	0.335 / 0.342	0.172 / 0.175
+flow, 2 levels: answered 1 up, at random	-	1.312 / 1.295	1.248 / 1.247
+flow, 2 levels: answered 1 up, by region	-	0.274 / 0.275	0.199 / 0.199
+flow, 2 levels: own leaves in order	0.903 / 0.995	0.315 / 0.347	0.159 / 0.177
+flow, 2 levels: six neighbours	1.574 / 1.575	0.583 / 0.587	0.320 / 0.319
+flow, 3 levels: answered 0 up, at random	-	1.155 / 1.171	0.505 / 0.516
+flow, 3 levels: answered 0 up, by region	-	0.326 / 0.347	0.116 / 0.124
+flow, 3 levels: answered 1 up, at random	-	1.092 / 1.093	0.965 / 0.974
+flow, 3 levels: answered 1 up, by region	-	0.214 / 0.242	0.128 / 0.145
+flow, 3 levels: answered 2 up, at random	-	1.209 / 1.209	1.925 / 1.933
+flow, 3 levels: answered 2 up, by region	-	0.210 / 0.230	0.209 / 0.233
+flow, 3 levels: own leaves in order	0.879 / 0.993	0.312 / 0.348	0.108 / 0.125
+flow, 3 levels: six neighbours	1.560 / 1.576	0.578 / 0.586	0.233 / 0.238
+flow, 4 levels: answered 0 up, at random	-	1.151 / 1.177	0.390 / 0.401
+flow, 4 levels: answered 0 up, by region	-	0.307 / 0.345	0.081 / 0.093
+flow, 4 levels: answered 1 up, at random	-	1.086 / 1.069	0.695 / 0.689
+flow, 4 levels: answered 1 up, by region	-	0.213 / 0.244	0.092 / 0.106
+flow, 4 levels: answered 2 up, at random	-	1.059 / 1.067	1.475 / 1.495
+flow, 4 levels: answered 2 up, by region	-	0.168 / 0.193	0.128 / 0.146
+flow, 4 levels: answered 3 up, at random	-	1.179 / 1.186	2.330 / 2.354
+flow, 4 levels: answered 3 up, by region	-	0.167 / 0.185	0.207 / 0.237
+flow, 4 levels: own leaves in order	0.868 / 0.985	0.307 / 0.350	0.081 / 0.092
+flow, 4 levels: six neighbours	1.549 / 1.564	0.576 / 0.580	0.179 / 0.181
+flow, 5 levels: answered 0 up, at random	-	1.164 / 1.162	0.321 / 0.322
+flow, 5 levels: answered 0 up, by region	-	0.326 / 0.353	0.072 / 0.076
+flow, 5 levels: answered 1 up, at random	-	1.078 / 1.071	0.527 / 0.524
+flow, 5 levels: answered 1 up, by region	-	0.226 / 0.213	0.078 / 0.073
+flow, 5 levels: answered 2 up, at random	-	1.090 / 1.094	0.900 / 0.910
+flow, 5 levels: answered 2 up, by region	-	0.171 / 0.192	0.095 / 0.107
+flow, 5 levels: answered 3 up, at random	-	1.073 / 1.080	1.761 / 1.794
+flow, 5 levels: answered 3 up, by region	-	0.144 / 0.158	0.134 / 0.148
+flow, 5 levels: answered 4 up, at random	-	1.167 / 1.172	2.759 / 2.803
+flow, 5 levels: answered 4 up, by region	-	0.136 / 0.152	0.210 / 0.240
+flow, 5 levels: own leaves in order	0.890 / 0.974	0.317 / 0.354	0.069 / 0.076
+flow, 5 levels: six neighbours	1.557 / 1.551	0.573 / 0.568	0.146 / 0.146
+rod, 2 levels: answered 0 up, at random	-	1.094 / 1.072	0.578 / 0.578
+rod, 2 levels: answered 0 up, by region	-	0.347 / 0.347	0.184 / 0.183
+rod, 2 levels: answered 1 up, at random	-	1.085 / 1.078	1.167 / 1.176
+rod, 2 levels: answered 1 up, by region	-	0.319 / 0.321	0.230 / 0.226
+rod, 2 levels: own leaves in order	0.990 / 0.993	0.349 / 0.356	0.183 / 0.184
+rod, 2 levels: six neighbours	1.592 / 1.589	0.600 / 0.594	0.334 / 0.334
+rod, 3 levels: answered 0 up, at random	-	1.101 / 1.086	0.447 / 0.451
+rod, 3 levels: answered 0 up, by region	-	0.345 / 0.346	0.123 / 0.123
+rod, 3 levels: answered 1 up, at random	-	1.022 / 1.017	0.638 / 0.642
+rod, 3 levels: answered 1 up, by region	-	0.243 / 0.244	0.150 / 0.149
+rod, 3 levels: answered 2 up, at random	-	1.077 / 1.080	1.439 / 1.454
+rod, 3 levels: answered 2 up, by region	-	0.233 / 0.234	0.229 / 0.228
+rod, 3 levels: own leaves in order	0.988 / 0.993	0.345 / 0.353	0.123 / 0.124
+rod, 3 levels: six neighbours	1.591 / 1.608	0.593 / 0.589	0.238 / 0.240
+rod, 4 levels: answered 0 up, at random	-	1.099 / 1.093	0.370 / 0.367
+rod, 4 levels: answered 0 up, by region	-	0.345 / 0.345	0.094 / 0.092
+rod, 4 levels: answered 1 up, at random	-	1.011 / 1.010	0.525 / 0.530
+rod, 4 levels: answered 1 up, by region	-	0.244 / 0.243	0.107 / 0.106
+rod, 4 levels: answered 2 up, at random	-	1.030 / 1.027	0.874 / 0.878
+rod, 4 levels: answered 2 up, by region	-	0.195 / 0.195	0.153 / 0.152
+rod, 4 levels: answered 3 up, at random	-	1.071 / 1.068	1.684 / 1.701
+rod, 4 levels: answered 3 up, by region	-	0.189 / 0.189	0.234 / 0.236
+rod, 4 levels: own leaves in order	0.988 / 0.995	0.355 / 0.354	0.094 / 0.093
+rod, 4 levels: six neighbours	1.613 / 1.619	0.589 / 0.592	0.185 / 0.185
+rod, 5 levels: answered 0 up, at random	-	1.098 / 1.094	0.305 / 0.308
+rod, 5 levels: answered 0 up, by region	-	0.345 / 0.342	0.076 / 0.074
+rod, 5 levels: answered 1 up, at random	-	1.038 / 1.039	0.469 / 0.474
+rod, 5 levels: answered 1 up, by region	-	0.244 / 0.244	0.083 / 0.083
+rod, 5 levels: answered 2 up, at random	-	1.038 / 1.042	0.712 / 0.716
+rod, 5 levels: answered 2 up, by region	-	0.195 / 0.192	0.108 / 0.108
+rod, 5 levels: answered 3 up, at random	-	1.024 / 1.029	1.064 / 1.071
+rod, 5 levels: answered 3 up, by region	-	0.161 / 0.158	0.156 / 0.155
+rod, 5 levels: answered 4 up, at random	-	1.076 / 1.074	1.942 / 1.922
+rod, 5 levels: answered 4 up, by region	-	0.153 / 0.155	0.235 / 0.235
+rod, 5 levels: own leaves in order	0.990 / 0.991	0.347 / 0.345	0.075 / 0.075
+rod, 5 levels: six neighbours	1.573 / 1.587	0.598 / 0.589	0.153 / 0.153
+torus, 2 levels: answered 0 up, at random	-	1.081 / 1.078	0.574 / 0.576
+torus, 2 levels: answered 0 up, by region	-	0.347 / 0.348	0.183 / 0.183
+torus, 2 levels: answered 1 up, at random	-	1.101 / 1.096	1.230 / 1.216
+torus, 2 levels: answered 1 up, by region	-	0.313 / 0.312	0.227 / 0.229
+torus, 2 levels: own leaves in order	0.985 / 0.996	0.352 / 0.355	0.183 / 0.182
+torus, 2 levels: six neighbours	1.550 / 1.558	0.602 / 0.604	0.339 / 0.341
+torus, 3 levels: answered 0 up, at random	-	1.083 / 1.078	0.436 / 0.438
+torus, 3 levels: answered 0 up, by region	-	0.346 / 0.346	0.125 / 0.124
+torus, 3 levels: answered 1 up, at random	-	1.026 / 1.035	0.688 / 0.691
+torus, 3 levels: answered 1 up, by region	-	0.245 / 0.243	0.149 / 0.150
+torus, 3 levels: answered 2 up, at random	-	1.092 / 1.091	1.485 / 1.477
+torus, 3 levels: answered 2 up, by region	-	0.232 / 0.231	0.231 / 0.233
+torus, 3 levels: own leaves in order	0.994 / 0.989	0.353 / 0.352	0.125 / 0.124
+torus, 3 levels: six neighbours	1.599 / 1.619	0.592 / 0.604	0.246 / 0.248
+torus, 4 levels: answered 0 up, at random	-	1.083 / 1.105	0.356 / 0.360
+torus, 4 levels: answered 0 up, by region	-	0.344 / 0.348	0.093 / 0.094
+torus, 4 levels: answered 1 up, at random	-	1.010 / 1.035	0.522 / 0.530
+torus, 4 levels: answered 1 up, by region	-	0.243 / 0.243	0.107 / 0.106
+torus, 4 levels: answered 2 up, at random	-	1.026 / 1.027	0.940 / 0.937
+torus, 4 levels: answered 2 up, by region	-	0.191 / 0.196	0.152 / 0.152
+torus, 4 levels: answered 3 up, at random	-	1.082 / 1.085	1.727 / 1.706
+torus, 4 levels: answered 3 up, by region	-	0.188 / 0.189	0.236 / 0.235
+torus, 4 levels: own leaves in order	0.988 / 0.991	0.347 / 0.353	0.093 / 0.094
+torus, 4 levels: six neighbours	1.609 / 1.619	0.588 / 0.600	0.194 / 0.195
+torus, 5 levels: answered 0 up, at random	-	1.089 / 1.088	0.299 / 0.300
+torus, 5 levels: answered 0 up, by region	-	0.344 / 0.340	0.075 / 0.075
+torus, 5 levels: answered 1 up, at random	-	1.022 / 1.017	0.469 / 0.466
+torus, 5 levels: answered 1 up, by region	-	0.243 / 0.243	0.083 / 0.083
+torus, 5 levels: answered 2 up, at random	-	1.030 / 1.028	0.694 / 0.692
+torus, 5 levels: answered 2 up, by region	-	0.195 / 0.197	0.109 / 0.108
+torus, 5 levels: answered 3 up, at random	-	1.014 / 1.022	1.110 / 1.109
+torus, 5 levels: answered 3 up, by region	-	0.158 / 0.162	0.155 / 0.155
+torus, 5 levels: answered 4 up, at random	-	1.078 / 1.076	1.951 / 1.925
+torus, 5 levels: answered 4 up, by region	-	0.155 / 0.154	0.241 / 0.239
+torus, 5 levels: own leaves in order	0.989 / 0.990	0.348 / 0.345	0.075 / 0.075
+torus, 5 levels: six neighbours	1.611 / 1.627	0.589 / 0.595	0.157 / 0.158
+# reader, the most: over one accessor on its own leaves 0.996 (at most 1.1); over the hand's (at most 1): own leaves 0.356, six neighbours 0.604, by region 0.353, at random 1.312; answered from above, over the levels visited 0.827 (at most 1)
+# the light's time over one accessor's, the hand's and the way down's, first / second process
+item	over one accessor	over hand	over down
+flow, 2 levels: answered 0 up, at random	-	1.218 / 1.194	0.668 / 0.669
+flow, 2 levels: answered 0 up, by region	-	0.762 / 0.771	0.390 / 0.395
+flow, 2 levels: answered 1 up, at random	-	1.222 / 1.212	1.163 / 1.168
+flow, 2 levels: answered 1 up, by region	-	0.696 / 0.704	0.505 / 0.510
+flow, 2 levels: own leaves in order	2.222 / 2.235	0.776 / 0.778	0.391 / 0.397
+flow, 2 levels: six neighbours	2.476 / 2.489	0.917 / 0.927	0.503 / 0.504
+flow, 3 levels: answered 0 up, at random	-	1.039 / 1.034	0.454 / 0.456
+flow, 3 levels: answered 0 up, by region	-	0.763 / 0.767	0.272 / 0.275
+flow, 3 levels: answered 1 up, at random	-	1.137 / 1.141	1.005 / 1.016
+flow, 3 levels: answered 1 up, by region	-	0.537 / 0.540	0.321 / 0.323
+flow, 3 levels: answered 2 up, at random	-	1.149 / 1.151	1.829 / 1.841
+flow, 3 levels: answered 2 up, by region	-	0.507 / 0.508	0.505 / 0.515
+flow, 3 levels: own leaves in order	2.199 / 2.219	0.781 / 0.777	0.269 / 0.279
+flow, 3 levels: six neighbours	2.303 / 2.294	0.853 / 0.852	0.343 / 0.346
+flow, 4 levels: answered 0 up, at random	-	1.030 / 1.027	0.349 / 0.350
+flow, 4 levels: answered 0 up, by region	-	0.760 / 0.763	0.201 / 0.205
+flow, 4 levels: answered 1 up, at random	-	0.996 / 0.999	0.637 / 0.645
+flow, 4 levels: answered 1 up, by region	-	0.540 / 0.540	0.233 / 0.234
+flow, 4 levels: answered 2 up, at random	-	1.027 / 1.036	1.431 / 1.451
+flow, 4 levels: answered 2 up, by region	-	0.421 / 0.432	0.322 / 0.328
+flow, 4 levels: answered 3 up, at random	-	1.091 / 1.100	2.156 / 2.183
+flow, 4 levels: answered 3 up, by region	-	0.408 / 0.401	0.506 / 0.515
+flow, 4 levels: own leaves in order	2.180 / 2.188	0.770 / 0.777	0.203 / 0.205
+flow, 4 levels: six neighbours	2.297 / 2.251	0.854 / 0.835	0.265 / 0.261
+flow, 5 levels: answered 0 up, at random	-	1.017 / 1.010	0.280 / 0.280
+flow, 5 levels: answered 0 up, by region	-	0.778 / 0.755	0.171 / 0.164
+flow, 5 levels: answered 1 up, at random	-	0.989 / 1.003	0.484 / 0.490
+flow, 5 levels: answered 1 up, by region	-	0.535 / 0.546	0.184 / 0.188
+flow, 5 levels: answered 2 up, at random	-	0.995 / 1.005	0.822 / 0.835
+flow, 5 levels: answered 2 up, by region	-	0.432 / 0.427	0.239 / 0.238
+flow, 5 levels: answered 3 up, at random	-	1.033 / 1.040	1.696 / 1.727
+flow, 5 levels: answered 3 up, by region	-	0.344 / 0.344	0.319 / 0.322
+flow, 5 levels: answered 4 up, at random	-	1.066 / 1.067	2.519 / 2.551
+flow, 5 levels: answered 4 up, by region	-	0.330 / 0.327	0.512 / 0.517
+flow, 5 levels: own leaves in order	2.154 / 2.154	0.769 / 0.783	0.168 / 0.167
+flow, 5 levels: six neighbours	2.301 / 2.294	0.847 / 0.840	0.216 / 0.216
+rod, 2 levels: answered 0 up, at random	-	1.083 / 1.047	0.572 / 0.565
+rod, 2 levels: answered 0 up, by region	-	0.763 / 0.770	0.404 / 0.406
+rod, 2 levels: answered 1 up, at random	-	0.989 / 0.965	1.064 / 1.054
+rod, 2 levels: answered 1 up, by region	-	0.704 / 0.707	0.507 / 0.498
+rod, 2 levels: own leaves in order	2.186 / 2.184	0.770 / 0.782	0.404 / 0.404
+rod, 2 levels: six neighbours	2.436 / 2.442	0.917 / 0.913	0.511 / 0.513
+rod, 3 levels: answered 0 up, at random	-	1.021 / 1.004	0.415 / 0.417
+rod, 3 levels: answered 0 up, by region	-	0.770 / 0.784	0.275 / 0.280
+rod, 3 levels: answered 1 up, at random	-	1.018 / 1.008	0.636 / 0.636
+rod, 3 levels: answered 1 up, by region	-	0.541 / 0.538	0.333 / 0.328
+rod, 3 levels: answered 2 up, at random	-	1.003 / 0.991	1.341 / 1.334
+rod, 3 levels: answered 2 up, by region	-	0.518 / 0.520	0.510 / 0.509
+rod, 3 levels: own leaves in order	2.208 / 2.191	0.771 / 0.780	0.276 / 0.273
+rod, 3 levels: six neighbours	2.298 / 2.290	0.857 / 0.838	0.343 / 0.341
+rod, 4 levels: answered 0 up, at random	-	1.008 / 1.001	0.339 / 0.336
+rod, 4 levels: answered 0 up, by region	-	0.772 / 0.769	0.210 / 0.206
+rod, 4 levels: answered 1 up, at random	-	0.980 / 0.974	0.509 / 0.511
+rod, 4 levels: answered 1 up, by region	-	0.545 / 0.540	0.238 / 0.235
+rod, 4 levels: answered 2 up, at random	-	1.009 / 1.001	0.856 / 0.856
+rod, 4 levels: answered 2 up, by region	-	0.427 / 0.427	0.335 / 0.332
+rod, 4 levels: answered 3 up, at random	-	1.010 / 0.998	1.588 / 1.590
+rod, 4 levels: answered 3 up, by region	-	0.405 / 0.405	0.503 / 0.506
+rod, 4 levels: own leaves in order	2.197 / 2.208	0.788 / 0.786	0.208 / 0.206
+rod, 4 levels: six neighbours	2.330 / 2.318	0.851 / 0.848	0.267 / 0.266
+rod, 5 levels: answered 0 up, at random	-	1.001 / 0.977	0.278 / 0.275
+rod, 5 levels: answered 0 up, by region	-	0.770 / 0.761	0.169 / 0.165
+rod, 5 levels: answered 1 up, at random	-	0.986 / 0.980	0.445 / 0.447
+rod, 5 levels: answered 1 up, by region	-	0.543 / 0.542	0.185 / 0.184
+rod, 5 levels: answered 2 up, at random	-	0.969 / 0.981	0.665 / 0.674
+rod, 5 levels: answered 2 up, by region	-	0.429 / 0.425	0.238 / 0.238
+rod, 5 levels: answered 3 up, at random	-	1.011 / 0.998	1.050 / 1.040
+rod, 5 levels: answered 3 up, by region	-	0.347 / 0.339	0.335 / 0.333
+rod, 5 levels: answered 4 up, at random	-	1.024 / 1.021	1.850 / 1.826
+rod, 5 levels: answered 4 up, by region	-	0.334 / 0.336	0.513 / 0.512
+rod, 5 levels: own leaves in order	2.213 / 2.219	0.776 / 0.773	0.167 / 0.167
+rod, 5 levels: six neighbours	2.256 / 2.267	0.857 / 0.841	0.219 / 0.219
+torus, 2 levels: answered 0 up, at random	-	1.054 / 1.056	0.560 / 0.565
+torus, 2 levels: answered 0 up, by region	-	0.768 / 0.768	0.406 / 0.405
+torus, 2 levels: answered 1 up, at random	-	1.001 / 1.000	1.118 / 1.110
+torus, 2 levels: answered 1 up, by region	-	0.705 / 0.693	0.513 / 0.509
+torus, 2 levels: own leaves in order	2.140 / 2.194	0.764 / 0.783	0.398 / 0.402
+torus, 2 levels: six neighbours	2.396 / 2.382	0.930 / 0.923	0.524 / 0.521
+torus, 3 levels: answered 0 up, at random	-	1.017 / 1.004	0.409 / 0.408
+torus, 3 levels: answered 0 up, by region	-	0.765 / 0.766	0.277 / 0.274
+torus, 3 levels: answered 1 up, at random	-	1.014 / 1.012	0.680 / 0.675
+torus, 3 levels: answered 1 up, by region	-	0.542 / 0.538	0.330 / 0.331
+torus, 3 levels: answered 2 up, at random	-	0.996 / 0.994	1.354 / 1.346
+torus, 3 levels: answered 2 up, by region	-	0.521 / 0.517	0.518 / 0.520
+torus, 3 levels: own leaves in order	2.183 / 2.136	0.775 / 0.761	0.274 / 0.268
+torus, 3 levels: six neighbours	2.311 / 2.320	0.855 / 0.865	0.355 / 0.356
+torus, 4 levels: answered 0 up, at random	-	1.019 / 1.023	0.335 / 0.333
+torus, 4 levels: answered 0 up, by region	-	0.762 / 0.768	0.207 / 0.209
+torus, 4 levels: answered 1 up, at random	-	0.987 / 0.987	0.510 / 0.505
+torus, 4 levels: answered 1 up, by region	-	0.540 / 0.539	0.237 / 0.236
+torus, 4 levels: answered 2 up, at random	-	1.000 / 0.988	0.916 / 0.901
+torus, 4 levels: answered 2 up, by region	-	0.422 / 0.432	0.335 / 0.335
+torus, 4 levels: answered 3 up, at random	-	1.000 / 1.008	1.597 / 1.584
+torus, 4 levels: answered 3 up, by region	-	0.405 / 0.414	0.509 / 0.515
+torus, 4 levels: own leaves in order	2.157 / 2.182	0.757 / 0.778	0.204 / 0.208
+torus, 4 levels: six neighbours	2.313 / 2.287	0.846 / 0.848	0.278 / 0.276
+torus, 5 levels: answered 0 up, at random	-	1.015 / 1.014	0.279 / 0.279
+torus, 5 levels: answered 0 up, by region	-	0.769 / 0.755	0.168 / 0.167
+torus, 5 levels: answered 1 up, at random	-	0.976 / 0.985	0.447 / 0.451
+torus, 5 levels: answered 1 up, by region	-	0.542 / 0.542	0.184 / 0.185
+torus, 5 levels: answered 2 up, at random	-	0.975 / 0.974	0.657 / 0.655
+torus, 5 levels: answered 2 up, by region	-	0.430 / 0.436	0.240 / 0.240
+torus, 5 levels: answered 3 up, at random	-	0.990 / 0.996	1.083 / 1.081
+torus, 5 levels: answered 3 up, by region	-	0.340 / 0.348	0.333 / 0.333
+torus, 5 levels: answered 4 up, at random	-	1.007 / 1.013	1.822 / 1.813
+torus, 5 levels: answered 4 up, by region	-	0.327 / 0.336	0.508 / 0.522
+torus, 5 levels: own leaves in order	2.157 / 2.191	0.760 / 0.764	0.163 / 0.166
+torus, 5 levels: six neighbours	2.319 / 2.313	0.847 / 0.847	0.226 / 0.225
+# light, the most: over one accessor on its own leaves 2.235 (at most 1.1); over the hand's (at most 1): own leaves 0.788, six neighbours 0.930, by region 0.784, at random 1.222; answered from above, over the levels visited 0.808 (at most 1)

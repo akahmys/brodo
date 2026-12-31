@@ -23,7 +23,10 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   third, what levels are worth, met its criterion for a flow, and for shapes from h/4 on. The
   fourth, signs read from a coarser level, holds for sound meshes and Booleans, and not for an
   offset of what a level is too coarse to see, nor with faces turned over. The fifth, a region
-  converted alone, gives the whole's bits, in under half its time at h/2 and h/4.
+  converted alone, gives the whole's bits, in under half its time at h/2 and h/4. The
+  sixth, a voxel read across two to five levels (2026-12-31), gives the right answers; a reader
+  that keeps its last leaf takes about a third of what a user writes takes over a leaf's voxels
+  in order, and is slower than it for voxels at random.
   From them the owner chose levels of ordinary grids (ADR-0068, 2026-12-30), and `brodo`'s
   part is built: the relation, the faces between levels, a change of the refined region and
   the set's file format (ARCHITECTURE.md §4.10, docs/formats.md §11), with a fuzz target. So
@@ -34,7 +37,7 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   `54e411d` and `91da865`; the tests passed there on later commits holding their changes.
   And pentola's benchmark `erode` lies in one of two states about 15 % apart, what puts it
   there not found (ADR-0019's amendment of 2026-12-24).
-- **Next**: B-035 (§3), how a voxel is read across levels, once the owner asks for it. Issue 36
+- **Next**: B-035 (§3), how a voxel is read across levels: measured, the owner's to decide. Issue 36
   waits for a later MAJOR (§4).
 
 ## 2. Milestones
