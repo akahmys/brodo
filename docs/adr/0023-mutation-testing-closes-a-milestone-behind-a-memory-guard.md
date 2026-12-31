@@ -243,4 +243,6 @@ its verdict reads it in each report. The guard's CPU limit stays, further above 
 
 P18's refactoring of brodo cut `cache/read.rs`, near CODING.md's 500 lines, in two, and the
 two exclusions of `decode_meta` name the file it lies in now, `cache/parse.rs`.
-The mutants and the reasons are unchanged. The owner approved it, on 2026-12-31.
+It also parted the VDB reader's `values`, and the three exclusions of its match arms
+0, 2 and 4 name the function that holds them now, `Inactive::at`.
+The mutants and the reasons are unchanged. The owner approved both, on 2026-12-31.

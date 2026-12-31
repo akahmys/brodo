@@ -141,19 +141,8 @@ pub(super) fn values<T: Value>(
     background: T,
     mut put: impl FnMut(usize, T) -> Result<(), VdbError>,
 ) -> Result<(), VdbError> {
-    let indicator = c.u8("indicator")?;
-    let inactive = match indicator {
-        0 | 1 | 3 | 6 => 0,
-        2 | 4 => 1,
-        5 => 2,
-        _ => return Err(VdbError::Malformed("indicator")),
-    };
-    let stored_inactive = (0..inactive)
-        .map(|_| c.value::<T>("inactive value"))
-        .collect::<Result<Vec<T>, VdbError>>()?;
-    let select =
-        if (3..=5).contains(&indicator) { c.mask(places, "selection mask")? } else { Vec::new() };
-    let all = indicator == 6 || flags & ACTIVE_MASK == 0;
+    let inactive = Inactive::read(c, places, background)?;
+    let all = inactive.indicator == 6 || flags & ACTIVE_MASK == 0;
     let active: u32 = mask.iter().map(|w| w.count_ones()).sum();
     let count = if all {
         places
@@ -163,26 +152,64 @@ pub(super) fn values<T: Value>(
     let raw = count.checked_mul(T::SIZE).ok_or(VdbError::Malformed("values"))?;
     let data = stored(c, raw, flags)?;
     let mut stored = (0..count).map(|k| data.get(k * T::SIZE..(k + 1) * T::SIZE).and_then(T::get));
-    let first = stored_inactive.first().copied().unwrap_or(background);
-    let second = stored_inactive.get(1).copied().unwrap_or(background);
     for p in 0..places {
         let v = if all || bit(mask, p) {
             stored.next().flatten().ok_or(VdbError::Malformed("values"))?
         } else {
-            let s = bit(&select, p);
-            match indicator {
-                0 => background,
-                1 => background.neg(),
-                2 => first,
-                3 if s => background,
-                3 => background.neg(),
-                4 if s => background,
-                4 => first,
-                5 if s => second,
-                _ => first,
-            }
+            inactive.at(p)
         };
         put(p, v)?;
     }
     Ok(())
+}
+
+/// What a node states of its inactive places where only the active ones' values are stored
+/// (docs/formats.md §9.8).
+struct Inactive<T> {
+    indicator: u8,
+    background: T,
+    /// The inactive values stored, the background for one that is not.
+    first: T,
+    second: T,
+    /// The places that take the other of two values, for the indicators that state them.
+    select: Vec<u64>,
+}
+
+impl<T: Value> Inactive<T> {
+    fn read(c: &mut Cursor<'_>, places: usize, background: T) -> Result<Self, VdbError> {
+        let indicator = c.u8("indicator")?;
+        let count = match indicator {
+            0 | 1 | 3 | 6 => 0,
+            2 | 4 => 1,
+            5 => 2,
+            _ => return Err(VdbError::Malformed("indicator")),
+        };
+        let stored = (0..count)
+            .map(|_| c.value::<T>("inactive value"))
+            .collect::<Result<Vec<T>, VdbError>>()?;
+        let select = if (3..=5).contains(&indicator) {
+            c.mask(places, "selection mask")?
+        } else {
+            Vec::new()
+        };
+        let first = stored.first().copied().unwrap_or(background);
+        let second = stored.get(1).copied().unwrap_or(background);
+        Ok(Self { indicator, background, first, second, select })
+    }
+
+    /// The value of inactive place `p`.
+    fn at(&self, p: usize) -> T {
+        let s = bit(&self.select, p);
+        match self.indicator {
+            0 => self.background,
+            1 => self.background.neg(),
+            2 => self.first,
+            3 if s => self.background,
+            3 => self.background.neg(),
+            4 if s => self.background,
+            4 => self.first,
+            5 if s => self.second,
+            _ => self.first,
+        }
+    }
 }
