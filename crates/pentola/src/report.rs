@@ -258,6 +258,22 @@ fn reference(mesh: &Mesh) -> Result<Reference, ReportError> {
     })
 }
 
+/// The named points `regions`, each with where it lies, the complement labelled by
+/// `complement`; the first that is not finite refused.
+fn located(
+    c: &Converted,
+    complement: &Labels,
+    regions: &[(String, Point)],
+) -> Result<Vec<Region>, ReportError> {
+    let one = |(i, (name, point)): (usize, &(String, Point))| {
+        if !point.iter().all(|x| x.is_finite()) {
+            return Err(ReportError::Region(i));
+        }
+        Ok(Region { name: name.clone(), point: *point, place: place(c, complement, *point)? })
+    };
+    regions.iter().enumerate().map(one).collect()
+}
+
 /// Pairs of regions in the complement: those in one component, and those apart.
 fn pairs(regions: &[Region]) -> [Vec<Pair>; 2] {
     let (mut together, mut apart) = (Vec::new(), Vec::new());
@@ -313,20 +329,7 @@ pub fn report(
         Reference::Closed { solid_euler, .. } => Some(chi - solid_euler),
         Reference::None { .. } => None,
     };
-    let regions = regions
-        .iter()
-        .enumerate()
-        .map(|(i, (name, point))| {
-            if !point.iter().all(|x| x.is_finite()) {
-                return Err(ReportError::Region(i));
-            }
-            Ok(Region {
-                name: name.clone(),
-                point: *point,
-                place: place(converted, &complement, *point)?,
-            })
-        })
-        .collect::<Result<Vec<_>, ReportError>>()?;
+    let regions = located(converted, &complement, regions)?;
     let [together, apart] = pairs(&regions);
     let thin = third_layer(mesh, converted)?;
     Ok(Report {

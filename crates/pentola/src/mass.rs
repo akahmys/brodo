@@ -19,6 +19,7 @@ use colino::mesh::Mesh;
 use crate::contour::{Options, dual_contour, dual_contour_with, surface_nets};
 use crate::error::SdfError;
 use crate::sdf::Sdf;
+use crate::surface::vertex;
 
 /// A solid's mass properties at unit density: its volume and inertia times a density are
 /// its mass and its inertia.
@@ -85,10 +86,7 @@ pub fn mass_properties(sdf: &Sdf, hermite: Option<&Hermite>) -> Result<MassPrope
 fn integrated(mesh: &Mesh) -> Result<MassProperties, SdfError> {
     let origin = mesh.vertices.first().copied().unwrap_or([0.0; 3]);
     let mut sums = Sums { origin, weight: 0.0, first: [0.0; 3], second: [[0.0; 3]; 3] };
-    let corner = |i: u32| {
-        let p = usize::try_from(i).ok().and_then(|i| mesh.vertices.get(i)).copied();
-        sub(p.unwrap_or(origin), origin)
-    };
+    let corner = |i: u32| sub(vertex(mesh, i).unwrap_or(origin), origin);
     for t in &mesh.triangles {
         let [a, b, c] = t.map(corner);
         let volume = dot(a, cross(b, c)) / 6.0;
@@ -179,9 +177,7 @@ pub fn surface_area_with(
         Some(set) => dual_contour_with(set, sdf.meta(), options)?,
         None => surface_nets(sdf)?,
     };
-    let corner = |i: u32| {
-        usize::try_from(i).ok().and_then(|i| mesh.vertices.get(i)).copied().unwrap_or([0.0; 3])
-    };
+    let corner = |i: u32| vertex(&mesh, i).unwrap_or([0.0; 3]);
     Ok(mesh
         .triangles
         .iter()

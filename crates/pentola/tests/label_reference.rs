@@ -331,4 +331,51 @@ proptest! {
             }
         }
     }
+
+    /// Tiles crowded among the places of one lower node, or of one upper node, so that the
+    /// background between them forms pockets within the node, some touching only along an
+    /// edge or at a corner: the node's empty places split as a search over them does
+    /// (ADR-0013's amendment of 2026-12-16).
+    #[test]
+    fn a_nodes_empty_places_split_as_a_search_over_them_does(
+        seed in any::<u64>(),
+        crowd in 30..95_u32,
+        lower in any::<bool>(),
+        six in any::<bool>(),
+    ) {
+        let level = if lower { TileLevel::Lower } else { TileLevel::Upper };
+        let edge = level.edge();
+        // From RLO = -1 to RHI = 7, four places in: all within the node at the origin.
+        let origin = |r: Coord| r.map(|c| (c + 4) * edge);
+        let mut g = lcg::Lcg(seed);
+        let mut meets = vec![true; RSIDE * RSIDE * RSIDE];
+        let empty = Topology::new();
+        let mut e = empty.edit();
+        for (i, m) in meets.iter_mut().enumerate() {
+            let r = region(i);
+            if r.iter().all(|c| (0..RHI - 1).contains(c)) && g.next() % 100 < crowd {
+                e.add_tile(level, origin(r)).unwrap();
+                *m = false;
+            }
+        }
+        let (t, _) = e.commit().unwrap();
+        let mut f = Field::new(&t, 1.0_f32);
+        for n in t.tile_numbers().collect::<Vec<_>>() {
+            f.set_tile(&t, n, -1.0).unwrap();
+        }
+        let conn = if six { Connectivity::Six } else { Connectivity::TwentySix };
+        let labels = label(&t, &f, |v: f32| v > 0.0, conn).unwrap();
+        let (comp, outside) = regions(&meets, conn, true);
+        prop_assert_eq!(labels.count() as usize, comp.iter().flatten().max().unwrap() + 1);
+        let mut to_sparse = std::collections::BTreeMap::new();
+        for (i, dense_comp) in comp.iter().enumerate() {
+            let got = labels.label_at(&t, origin(region(i))).unwrap();
+            let Some(c) = *dense_comp else {
+                prop_assert_eq!(got, Label::Excluded, "at {:?}", region(i));
+                continue;
+            };
+            prop_assert_eq!(*to_sparse.entry(c).or_insert(got), got, "at {:?}", region(i));
+            prop_assert_eq!(labels.reaches_outside(got), outside[c], "at {:?}", region(i));
+        }
+    }
 }

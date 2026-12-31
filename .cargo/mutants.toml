@@ -64,18 +64,14 @@ exclude_re = [
     'analysis/walk\.rs:.*: replace \+ with \* in Walk<._>::kinds$',
     # As above.
     'analysis/walk\.rs:\d+:72: replace \+ with \- in Walk<._>::kinds$',
-    # As above.
-    'analysis\.rs:.*: replace > with < in forward$',
-    # As above.
-    'analysis\.rs:.*: replace > with >= in forward$',
     # A pair of held children is looked at from one side, to look at it once; units are
     # joined alike from either side or both, and the component compared is never zero.
     # [same]
-    'analysis/walk\.rs:.*: replace is_forward -> bool with true$',
+    'analysis\.rs:.*: replace is_forward -> bool with true$',
     # As above.
-    'analysis/walk\.rs:.*: replace > with < in is_forward$',
+    'analysis\.rs:.*: replace > with < in is_forward$',
     # As above.
-    'analysis/walk\.rs:.*: replace > with >= in is_forward$',
+    'analysis\.rs:.*: replace > with >= in is_forward$',
     # As above.
     'analysis/walk\.rs:.*: delete ! in Walk<._>::inside$',
     # Both sides are looked at: the patient run found its tests passing, only slower.
@@ -93,12 +89,25 @@ exclude_re = [
     # the rim through it: only slower.
     # [same]
     'analysis/root\.rs:\d+:66: replace \|\| with && in RootRegions::join$',
+    # The keys' box not grown on a side: every run at the box's bound there, an empty one past
+    # it among them, is joined to the outside, which it touches, and a region beyond the box
+    # is the outside's.
+    # [same]
+    'analysis/root\.rs:.*: replace - with / in bounds$',
+    # As above.
+    'analysis/root\.rs:.*: replace \+ with \* in bounds$',
+    # Each row is looked at against one before it along y, or along z, rather than after it:
+    # the pairs one or two axes apart are the same, each seen from its other row.
+    # [same]
+    'analysis/walk\.rs:\d+:35: replace \+ with - in Runs::join$',
+    # As above.
+    'analysis/walk\.rs:\d+:43: replace \+ with - in Runs::join$',
     # 3 − d and 3 + d have the same parity.
     # [same]
     'euler\.rs:.*: replace \- with \+ in table$',
     # The bits combined do not overlap, so `|` and `^` agree.
     # [same]
-    'euler\.rs:.*: replace \| with \^ in leaf_vertices$',
+    'euler\.rs:.*: replace \| with \^ in pattern_at$',
     # The eight corners are listed in the opposite order, and their sum takes no order.
     # [same]
     'euler\.rs:.*: replace == with != in edge_vertices$',

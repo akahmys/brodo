@@ -111,9 +111,20 @@ pub(crate) fn root(parent: &mut [usize], mut x: usize) -> usize {
     x
 }
 
-/// The vertices whose triangles fall into more than one fan: triangles around a vertex are
-/// one fan when they are joined, one to the next, by edges through the vertex. Each
-/// vertex's triangles are joined apart from every other vertex's.
+/// Joins the sets of `a` and `b` in a union-find forest, the smaller root winning.
+pub(crate) fn join(parent: &mut [usize], a: usize, b: usize) {
+    let (a, b) = (root(parent, a), root(parent, b));
+    if let Some(slot) = parent.get_mut(a.max(b)) {
+        *slot = a.min(b);
+    }
+}
+
+/// Where vertex `i` of `mesh` lies, if it has one.
+pub(crate) fn vertex(mesh: &Mesh, i: u32) -> Option<[f64; 3]> {
+    usize::try_from(i).ok().and_then(|i| mesh.vertices.get(i)).copied()
+}
+
+/// The vertices whose triangles fall into more than one fan.
 fn fanless(faces: &[[u32; 3]]) -> u64 {
     // Each vertex's triangles, with the other two corners of each.
     let mut around: BTreeMap<u32, Vec<[u32; 2]>> = BTreeMap::new();
@@ -122,29 +133,21 @@ fn fanless(faces: &[[u32; 3]]) -> u64 {
             around.entry(v).or_default().push([x, y]);
         }
     }
-    let mut count = 0;
-    for triangles in around.values() {
-        let mut parent: Vec<usize> = (0..triangles.len()).collect();
-        let mut first: BTreeMap<u32, usize> = BTreeMap::new();
-        for (f, others) in triangles.iter().enumerate() {
-            for other in others {
-                match first.get(other) {
-                    Some(&g) => {
-                        let (ra, rb) = (root(&mut parent, f), root(&mut parent, g));
-                        if let Some(slot) = parent.get_mut(ra.max(rb)) {
-                            *slot = ra.min(rb);
-                        }
-                    }
-                    None => {
-                        first.insert(*other, f);
-                    }
-                }
-            }
+    around.values().map(|triangles| u64::from(fans(triangles) > 1)).sum()
+}
+
+/// The fans the triangles around one vertex fall into, each given by its other two corners:
+/// they are one fan when they are joined, one to the next, by edges through the vertex.
+fn fans(triangles: &[[u32; 2]]) -> usize {
+    let mut parent: Vec<usize> = (0..triangles.len()).collect();
+    let mut first: BTreeMap<u32, usize> = BTreeMap::new();
+    for (f, others) in triangles.iter().enumerate() {
+        for other in others {
+            let g = *first.entry(*other).or_insert(f);
+            join(&mut parent, f, g);
         }
-        let fans: BTreeSet<usize> = (0..triangles.len()).map(|f| root(&mut parent, f)).collect();
-        count += u64::from(fans.len() > 1);
     }
-    count
+    (0..triangles.len()).map(|f| root(&mut parent, f)).collect::<BTreeSet<usize>>().len()
 }
 
 #[cfg(test)]

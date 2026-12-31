@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use super::leaves::Leaves;
 use super::root::{RootRegion, RootRegions};
 use super::units::Units;
-use super::{LOG, Region, forward};
+use super::{LOG, Region, forward, is_forward};
 use brodo::field::leaf_place;
 use brodo::topology::{Location, Topology};
 use brodo::tree::{Coord, Place, align};
@@ -56,11 +56,6 @@ fn children(level: usize) -> impl Iterator<Item = [i32; 3]> {
     (0..n).flat_map(move |z| (0..n).flat_map(move |y| (0..n).map(move |x| [x, y, z])))
 }
 
-/// Whether an offset's first non-zero component is positive: each touching pair once.
-fn is_forward(e: &[i32; 3]) -> bool {
-    e.iter().find(|x| **x != 0).is_some_and(|x| *x > 0)
-}
-
 /// Whether a child at `c` lies on the side of its region facing offset `e`.
 fn on_side(c: [i32; 3], e: [i32; 3], n: i32) -> bool {
     (0..3).all(|k| match e[k] {
@@ -88,44 +83,65 @@ impl Runs {
     fn new(empty: &[bool], n: i32, units: &mut Units, background: bool, reach: i32) -> Self {
         let mut out = Self { n, starts: Vec::new(), runs: Vec::new() };
         for row in 0..n * n {
-            out.starts.push(u32::try_from(out.runs.len()).unwrap_or(u32::MAX));
-            let mut x = 0;
-            while x < n {
-                let free = |x: i32| empty.get(usize::try_from(row * n + x).unwrap_or(usize::MAX));
-                if free(x) != Some(&true) {
-                    x += 1;
-                    continue;
+            out.starts.push(out.next());
+            out.add_row(
+                |x| empty.get(usize::try_from(row * n + x).unwrap_or(usize::MAX)),
+                || units.add(background),
+            );
+        }
+        out.starts.push(out.next());
+        out.join(units, reach);
+        out
+    }
+
+    /// The index the next run is given.
+    fn next(&self) -> u32 {
+        u32::try_from(self.runs.len()).unwrap_or(u32::MAX)
+    }
+
+    /// Adds the runs of one row, whose place x is empty as `empty` says, each of a unit `unit`
+    /// makes.
+    fn add_row<'a>(
+        &mut self,
+        empty: impl Fn(i32) -> Option<&'a bool>,
+        mut unit: impl FnMut() -> u32,
+    ) {
+        let mut first = None;
+        // One place past the row's end, which is not empty, ends its last run.
+        for x in 0..=self.n {
+            let free = x < self.n && empty(x) == Some(&true);
+            match first {
+                None if free => first = Some(x),
+                Some(x0) if !free => {
+                    self.runs.push((x0, x - 1, unit()));
+                    first = None;
                 }
-                let first = x;
-                while x + 1 < n && free(x + 1) == Some(&true) {
-                    x += 1;
-                }
-                out.runs.push((first, x, units.add(background)));
-                x += 1;
+                _ => {}
             }
         }
-        out.starts.push(u32::try_from(out.runs.len()).unwrap_or(u32::MAX));
-        // Each row against the rows after it it touches: along y, along z, and diagonally.
-        for z in 0..n {
-            for y in 0..n {
-                for (dy, dz) in [(1_i32, 0_i32), (0, 1), (1, 1), (-1, 1)] {
-                    let apart = dy.abs() + dz;
-                    let (by, bz) = (y + dy, z + dz);
-                    if apart > reach || !(0..n).contains(&by) || !(0..n).contains(&bz) {
-                        continue;
-                    }
-                    let tol = (reach - apart).min(1);
-                    for &(x0, x1, u) in out.row(y, z) {
-                        for &(q0, q1, v) in out.row(by, bz) {
-                            if q0 <= x1 + tol && x0 <= q1 + tol {
-                                units.join(u, v);
-                            }
+    }
+
+    /// Joins the runs that touch under `reach`: each row's against those of the rows after it
+    /// that it touches, along y, along z, and diagonally.
+    fn join(&self, units: &mut Units, reach: i32) {
+        let n = self.n;
+        for (z, y) in (0..n).flat_map(|z| (0..n).map(move |y| (z, y))) {
+            for (dy, dz) in [(1_i32, 0_i32), (0, 1), (1, 1), (-1, 1)] {
+                let apart = dy.abs() + dz;
+                let (by, bz) = (y + dy, z + dz);
+                if apart > reach || !(0..n).contains(&by) || !(0..n).contains(&bz) {
+                    continue;
+                }
+                let tol = (reach - apart).min(1);
+                for &(x0, x1, u) in self.row(y, z) {
+                    for &(q0, q1, v) in self.row(by, bz) {
+                        if q0 <= x1 + tol && x0 <= q1 + tol {
+                            units.join(u, v);
                         }
                     }
                 }
             }
         }
-        out
     }
 
     fn row(&self, y: i32, z: i32) -> &[(i32, i32, u32)] {

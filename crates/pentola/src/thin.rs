@@ -27,7 +27,7 @@ use rayon::prelude::*;
 use crate::analysis::euler;
 use crate::analysis::{Connectivity, label};
 use crate::error::AnalysisError;
-use crate::surface::root;
+use crate::surface::{join, root};
 use brodo::error::FieldError;
 use brodo::field::Field;
 use brodo::parallel::par_update;
@@ -141,7 +141,6 @@ fn measure(bvh: &Bvh, inside: &Inside<'_>, own: u32, h: f64, reach: f64) -> Vec<
     out
 }
 
-/// The root of `x`, halving the path.
 /// The places of thin points of one kind: points within `reach` joined, the smaller root
 /// winning, each place in the order of its first point.
 fn places(points: &[Found], kind: ThinKind, reach: f64) -> Vec<Thin> {
@@ -157,11 +156,7 @@ fn places(points: &[Found], kind: ThinKind, reach: f64) -> Vec<Thin> {
             for &k in cells.get(&near).map_or(&[][..], Vec::as_slice) {
                 let q = mine.get(k).map_or(p.at, |q| q.at);
                 if length(sub(p.at, q)) <= reach {
-                    let (a, b) = (root(&mut parent, j), root(&mut parent, k));
-                    let (lo, hi) = (a.min(b), a.max(b));
-                    if let Some(slot) = parent.get_mut(hi) {
-                        *slot = lo;
-                    }
+                    join(&mut parent, j, k);
                 }
             }
         }

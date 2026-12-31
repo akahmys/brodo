@@ -63,48 +63,31 @@ impl RootRegions {
         for &[x, y, z] in keys.keys() {
             by_z.entry(z).or_default().entry(y).or_default().push(x);
         }
-        let bound = |k: usize, f: fn(i64, i64) -> i64| keys.keys().map(|c| c[k]).reduce(f);
-        let (Some(x0), Some(y0), Some(z0)) =
-            (bound(0, i64::min), bound(1, i64::min), bound(2, i64::min))
-        else {
+        let Some((lo, hi)) = bounds(&keys) else {
             return Self { lo: [0; 3], hi: [0; 3], keys, slabs: vec![] };
         };
-        let (x1, y1, z1) = (bound(0, i64::max), bound(1, i64::max), bound(2, i64::max));
-        let lo = [x0 - 1, y0 - 1, z0 - 1];
-        let hi = [x1.unwrap_or(x0) + 1, y1.unwrap_or(y0) + 1, z1.unwrap_or(z0) + 1];
-        let whole = |units: &mut Units, y| Row {
-            y,
-            runs: vec![Run { x: (lo[0], hi[0]), unit: units.add(background) }],
-        };
+        let mut unit = || units.add(background);
+        let whole = |unit: u32, y| Row { y, runs: vec![Run { x: (lo[0], hi[0]), unit }] };
         let mut slabs = vec![];
         let mut z = lo[2];
         for (&kz, rows) in &by_z {
             if z < kz {
-                slabs.push(Slab { z: (z, kz - 1), rows: vec![whole(units, (lo[1], hi[1]))] });
+                slabs.push(Slab { z: (z, kz - 1), rows: vec![whole(unit(), (lo[1], hi[1]))] });
             }
             let mut out = vec![];
             let mut y = lo[1];
             for (&ky, xs) in rows {
                 if y < ky {
-                    out.push(whole(units, (y, ky - 1)));
+                    out.push(whole(unit(), (y, ky - 1)));
                 }
-                let mut runs = vec![];
-                let mut x = lo[0];
-                for &kx in xs {
-                    if x < kx {
-                        runs.push(Run { x: (x, kx - 1), unit: units.add(background) });
-                    }
-                    x = kx + 1;
-                }
-                runs.push(Run { x: (x, hi[0]), unit: units.add(background) });
-                out.push(Row { y: (ky, ky), runs });
+                out.push(Row { y: (ky, ky), runs: between(xs, (lo[0], hi[0]), &mut unit) });
                 y = ky + 1;
             }
-            out.push(whole(units, (y, hi[1])));
+            out.push(whole(unit(), (y, hi[1])));
             slabs.push(Slab { z: (kz, kz), rows: out });
             z = kz + 1;
         }
-        slabs.push(Slab { z: (z, hi[2]), rows: vec![whole(units, (lo[1], hi[1]))] });
+        slabs.push(Slab { z: (z, hi[2]), rows: vec![whole(unit(), (lo[1], hi[1]))] });
         let root = Self { lo, hi, keys, slabs };
         root.join(units, outside, reach);
         root
@@ -161,6 +144,31 @@ impl RootRegions {
             _ => self.keys.get(&r).map_or(RootRegion::Outside, |k| RootRegion::Key(*k)),
         }
     }
+}
+
+/// The keys' bounding box, grown by one region along each axis; nothing for no key.
+fn bounds(keys: &BTreeMap<Region, Coord>) -> Option<(Region, Region)> {
+    let mut all = keys.keys();
+    let first = *all.next()?;
+    let (lo, hi) = all.fold((first, first), |(lo, hi), c| {
+        ([0, 1, 2].map(|k| lo[k].min(c[k])), [0, 1, 2].map(|k| hi[k].max(c[k])))
+    });
+    Some((lo.map(|c| c - 1), hi.map(|c| c + 1)))
+}
+
+/// The runs along x from `lo` to `hi` between the keys at `xs`, ascending, each of a unit
+/// `unit` makes; the last reaches `hi`, which no key does.
+fn between(xs: &[i64], (lo, hi): (i64, i64), unit: &mut impl FnMut() -> u32) -> Vec<Run> {
+    let mut runs = vec![];
+    let mut x = lo;
+    for &kx in xs {
+        if x < kx {
+            runs.push(Run { x: (x, kx - 1), unit: unit() });
+        }
+        x = kx + 1;
+    }
+    runs.push(Run { x: (x, hi), unit: unit() });
+    runs
 }
 
 /// Joins the runs of two rows whose regions differ in `apart` coordinates besides x, where

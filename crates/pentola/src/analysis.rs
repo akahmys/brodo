@@ -83,9 +83,14 @@ fn region_of(v: Coord) -> Region {
     v.map(|c| i64::from(c >> LOG[0]))
 }
 
-/// The offsets whose first non-zero component is positive: each touching pair once.
+/// Whether an offset's first non-zero component is positive: each touching pair once.
+fn is_forward(e: &[i32; 3]) -> bool {
+    e.iter().find(|x| **x != 0).is_some_and(|x| *x > 0)
+}
+
+/// The offsets that are forward (`is_forward`).
 fn forward(offsets: &[[i32; 3]]) -> impl Iterator<Item = &[i32; 3]> {
-    offsets.iter().filter(|e| e.iter().find(|x| **x != 0).is_some_and(|x| *x > 0))
+    offsets.iter().filter(|e| is_forward(e))
 }
 
 /// The components of a topology and field under a condition.
@@ -104,6 +109,7 @@ pub struct Labels {
     outside: u32,
     count: u32,
 }
+
 /// Refuses a topology whose units, the outside, each leaf voxel and each tile, a `u32` does
 /// not number, before any is made. The units made are fewer: a leaf's components, no two
 /// of them touching, are at most half its voxels, and one unit stands for every voxel not

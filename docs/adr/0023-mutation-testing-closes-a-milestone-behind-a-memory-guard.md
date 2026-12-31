@@ -260,5 +260,16 @@ of `inside` in the second name those files. The cuts' costs were parted from
 In pentola, the regions an offset makes leaves went from `offset.rs` to `offset/regions.rs`,
 and the three exclusions of `prune` and `extent` name that file. The one of `grown` names
 `neighbours`, parted from it, and so no longer covers the sum that says how far the regions
-reach, which a test holds. The owner approved the changes to pentola's exclusions, on
+reach, which a test holds. `is_forward` serves `forward` too: its three exclusions name
+`analysis.rs`, and `forward`'s two, the same mutants, went. The one of `leaf_vertices` names
+`pattern_at`, parted from it. The owner approved the changes to pentola's exclusions, on
 2026-12-31.
+
+cargo-mutants makes no mutant of a function named `new`, so that `Runs::new` and
+`RootRegions::new` had none. Parted, they showed 18 that no test caught, 16 of them in the
+joining of a node's empty runs, a gap since those runs were written. A test of a node's
+places against a search over them, as the root's regions had, catches 14; the other four give
+the same result for every input, and are excluded: `bounds`, its box not grown, and
+`Runs::join`, each pair of rows seen from its other row. Each passed the two searches on
+20 000 random cases apiece. The owner approved the four, on 2026-12-31. The body of a
+function named `new` is thus held by review alone.

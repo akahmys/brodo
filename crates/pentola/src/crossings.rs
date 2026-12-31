@@ -17,6 +17,7 @@ use crate::contour::{Options, dual_contour_with};
 use crate::error::SdfError;
 use crate::nearest::Nearest;
 use crate::sdf::{voxel_size, world};
+use crate::surface::vertex;
 
 /// How far, in voxels, a voxel's centre lies at most from a point of the edges its lowest
 /// corner owns, √3/2 at their ends, rounded up: between the two a distance changes by no
@@ -317,9 +318,7 @@ impl Surface {
 
     /// The unit normal of triangle `face`, out of the solid; zero for one with no area.
     fn normal(&self, face: usize) -> [f64; 3] {
-        let corner =
-            |i: u32| usize::try_from(i).ok().and_then(|i| self.mesh.vertices.get(i)).copied();
-        let corners = self.mesh.triangles.get(face).map(|t| t.map(corner));
+        let corners = self.mesh.triangles.get(face).map(|t| t.map(|i| vertex(&self.mesh, i)));
         let Some([Some(a), Some(b), Some(c)]) = corners else { return [0.0; 3] };
         unit(cross(sub(b, a), sub(c, a))).unwrap_or([0.0; 3])
     }

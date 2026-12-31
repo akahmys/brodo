@@ -16,8 +16,8 @@ use brodo::field::{Field, Value};
 use brodo::gather::{GATHER_EDGE, GATHER_VOXELS, gather};
 use brodo::topology::Offset;
 use brodo::topology::{LeafNumber, Location, Path, TileNumber, Topology};
-use brodo::tree::Coord;
 
+use crate::coords::coord;
 use crate::error::AnalysisError;
 
 /// The cells a vertex owns: their dimension, and the voxels around each among its 8, as
@@ -110,6 +110,32 @@ const AROUND: [usize; 8] = {
     out
 };
 
+/// Which of the 27 blocks around leaf `n`, itself among them, are leaves.
+fn leaf_blocks(t: &Topology, n: LeafNumber) -> Result<[bool; 27], AnalysisError> {
+    let mut is_leaf = [false; 27];
+    is_leaf[block_of([0; 3])] = true;
+    for (d, loc) in Offset::all().zip(t.neighbours(n)?) {
+        is_leaf[block_of(d.delta().map(|x| x * 8))] = matches!(loc, Location::Leaf(_));
+    }
+    Ok(is_leaf)
+}
+
+/// The block holding the first of a vertex's 8 voxels in a leaf, x fastest, the vertex at
+/// gathered coordinates `v`.
+fn first_block(is_leaf: &[bool; 27], [a, b, c]: [i32; 3]) -> Option<usize> {
+    (0..8)
+        .map(|bit| block_of([a - 1 + (bit & 1), b - 1 + (bit >> 1 & 1), c - 1 + (bit >> 2)]))
+        .find(|k| is_leaf[*k])
+}
+
+/// The pattern of the 8 voxels around the vertex at gathered coordinates `v`, those of its
+/// first.
+fn pattern_at(met: &[bool; GATHER_VOXELS], v: [i32; 3]) -> usize {
+    let [x, y, z] = v.map(|q| usize::try_from(q).unwrap_or(0));
+    let at = x + GATHER_EDGE * (y + GATHER_EDGE * z);
+    AROUND.iter().enumerate().fold(0, |p, (bit, d)| p | usize::from(met[at + d]) << bit)
+}
+
 /// The sum over the vertices leaf `n` counts: those at gathered coordinates 0 to 8 whose
 /// first voxel in a leaf, x fastest, is in this one. A vertex at 1 to 8 along every axis has
 /// its first voxel, its 8th's least along each axis, in this leaf, and is counted without
@@ -124,48 +150,21 @@ fn leaf_vertices<T: Value>(
     let mut g = [f.background(); GATHER_VOXELS];
     gather(t, f, n, &mut g)?;
     let met = g.map(meets);
-    let mut is_leaf = [false; 27];
-    is_leaf[block_of([0; 3])] = true;
-    for (d, loc) in Offset::all().zip(t.neighbours(n)?) {
-        let [x, y, z] = d.delta();
-        is_leaf[block_of([x * 8, y * 8, z * 8])] = matches!(loc, Location::Leaf(_));
-    }
-    let centre = block_of([0; 3]);
+    let is_leaf = leaf_blocks(t, n)?;
+    let own = Some(block_of([0; 3]));
     let mut sum = 0_i64;
     for c in 0..=8_i32 {
         for b in 0..=8_i32 {
             for a in 0..=8_i32 {
-                if a == 0 || b == 0 || c == 0 {
-                    let first = (0..8)
-                        .map(|bit| {
-                            block_of([
-                                a - 1 + (bit & 1),
-                                b - 1 + (bit >> 1 & 1),
-                                c - 1 + (bit >> 2),
-                            ])
-                        })
-                        .find(|k| is_leaf[*k]);
-                    if first != Some(centre) {
-                        continue;
-                    }
+                let v = [a, b, c];
+                if v.contains(&0) && first_block(&is_leaf, v) != own {
+                    continue;
                 }
-                // The vertex's first voxel, at gathered coordinates a, b, c.
-                let [x, y, z] = [a, b, c].map(|q| usize::try_from(q).unwrap_or(0));
-                let at = x + GATHER_EDGE * (y + GATHER_EDGE * z);
-                let pattern = AROUND
-                    .iter()
-                    .enumerate()
-                    .fold(0_usize, |p, (bit, d)| p | usize::from(met[at + d]) << bit);
-                sum += i64::from(table[pattern]);
+                sum += i64::from(table[pattern_at(&met, v)]);
             }
         }
     }
     Ok(sum)
-}
-
-/// A voxel's coordinates, or nothing beyond the `i32` range, which lies outside the tree.
-fn voxel(v: [i64; 3]) -> Option<Coord> {
-    Some([i32::try_from(v[0]).ok()?, i32::try_from(v[1]).ok()?, i32::try_from(v[2]).ok()?])
 }
 
 /// The sum over the vertices on the edges of the tiles that meet the condition, each once,
@@ -239,7 +238,7 @@ fn tile_vertices<T: Value>(
         for bit in 0..8_usize {
             let step = |k: usize| i64::from(bit >> k & 1 == 1);
             let v = [p[0] - 1 + step(0), p[1] - 1 + step(1), p[2] - 1 + step(2)];
-            let value = match voxel(v).map(|c| t.locate_on(&mut path, c)) {
+            let value = match coord(v).map(|c| t.locate_on(&mut path, c)) {
                 Some(Location::Leaf(_)) => continue 'vertex,
                 Some(Location::Tile(m, _)) => {
                     let value = f.tile(t, m)?;
