@@ -398,16 +398,16 @@ exclude_re = [
     'offset\.rs:.*: replace > with >= in shifted$',
     # A leaf reaching this holds no value within the band, so none of zero.
     # [same]
-    'offset\.rs:.*: replace > with >= in prune$',
+    'offset/regions\.rs:.*: replace > with >= in prune$',
     # As above.
-    'offset\.rs:\d+:37: replace < with <= in prune$',
+    'offset/regions\.rs:\d+:37: replace < with <= in prune$',
     # Each axis runs from -k to k, so the regions visited are the same.
     # [same]
-    'offset\.rs:.*: replace \+ with - in grown$',
+    'offset/regions\.rs:.*: replace \+ with - in neighbours$',
     # A greater bound on the reach inwards only visits more regions, none past the tiles'
     # extent a tile.
     # [same]
-    'offset\.rs:.*: replace / with \* in extent$',
+    'offset/regions\.rs:.*: replace / with \* in extent$',
     # A file of version 3 written to standard output whole, by `to_bytes`, rather than one
     # entry at a time by the stream writer, is the same bytes (ADR-0067).
     # [same]

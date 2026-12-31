@@ -5,6 +5,7 @@
 pub mod analysis;
 mod combine;
 pub mod contour;
+mod coords;
 mod crossings;
 pub mod csg;
 mod dual;

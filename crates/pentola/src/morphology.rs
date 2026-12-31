@@ -23,9 +23,10 @@ use brodo::topology::{Location, Path, Remap, Topology};
 use brodo::tree::Coord;
 
 use crate::analysis::Connectivity;
+use crate::coords::{LEAF_EDGE, coord};
 
 /// Voxels along a cell's edge: a leaf's.
-const CELL: i64 = 8;
+const CELL: i64 = LEAF_EDGE;
 
 /// The steps from a voxel of a cell to the nearest voxel of a cell `d` cells away.
 fn steps(d: [i64; 3], conn: Connectivity) -> i64 {
@@ -64,8 +65,8 @@ fn any_within(k: u32, conn: Connectivity, mut visit: impl FnMut([i64; 3]) -> boo
 
 /// A cell's origin from its index, or nothing beyond the `i32` range.
 fn origin(cell: [i64; 3]) -> Option<Coord> {
-    let o = |c: i64| i32::try_from(c.checked_mul(CELL)?).ok();
-    Some([o(cell[0])?, o(cell[1])?, o(cell[2])?])
+    let [x, y, z] = cell.map(|c| c.checked_mul(CELL));
+    coord([x?, y?, z?])
 }
 
 fn index(v: Coord) -> [i64; 3] {

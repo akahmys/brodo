@@ -256,3 +256,9 @@ The boxes of the search tree went from `bvh.rs` to `bvh/aabb.rs`, and the tiles 
 mesh from `convert.rs` to `convert/tiles.rs`; the seven exclusions of the first and the six
 of `inside` in the second name those files. The cuts' costs were parted from
 `surface_split`, whose exclusion names `costs` too, which holds one of its mutants.
+
+In pentola, the regions an offset makes leaves went from `offset.rs` to `offset/regions.rs`,
+and the three exclusions of `prune` and `extent` name that file. The one of `grown` names
+`neighbours`, parted from it, and so no longer covers the sum that says how far the regions
+reach, which a test holds. The owner approved the changes to pentola's exclusions, on
+2026-12-31.
