@@ -25,6 +25,8 @@ use crate::view::GridView;
 use crate::Limits;
 use crate::kind::CACHE_MAGIC as MAGIC;
 
+pub(crate) mod encode;
+pub(crate) mod parse;
 pub(crate) mod read;
 pub(crate) mod write;
 
@@ -33,7 +35,7 @@ pub use read::{from_bytes, read, read_within};
 pub use write::replace_file;
 pub use write::{StreamWriter, Version, WriteOptions, Writer, to_bytes, write};
 
-use write::{Part, encode_bytes_meta, encode_meta};
+use encode::{Part, encode_bytes_meta, encode_meta};
 
 /// The format version this build reads and writes.
 pub(crate) const VERSION: u32 = 3;

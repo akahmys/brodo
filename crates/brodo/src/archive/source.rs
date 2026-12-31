@@ -9,8 +9,7 @@ use std::path::Path;
 use rayon::prelude::*;
 
 use super::check::{header, places, span};
-use crate::cache::read::Cursor;
-use crate::cache::read::{VERSION_2_LAYOUT, last_block};
+use crate::cache::parse::{Cursor, VERSION_2_LAYOUT, last_block};
 use crate::error::CacheError;
 use crate::frozen::BLOCK;
 

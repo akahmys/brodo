@@ -236,3 +236,11 @@ copy, each panicked at opt-level 1. What a user builds, the benchmarks and the e
 by hand keep their profiles. A test is harder to follow in a debugger, and is built for one
 with `--config=profile.test.opt-level=0`. `mutants.py` still gives the setting itself, since
 its verdict reads it in each report. The guard's CPU limit stays, further above the largest.
+
+## Amendment: exclusions moved with their code in P18
+
+- **Date**: 2026-12-31
+
+P18's refactoring of brodo cut `cache/read.rs`, near CODING.md's 500 lines, in two, and the
+two exclusions of `decode_meta` name the file it lies in now, `cache/parse.rs`.
+The mutants and the reasons are unchanged. The owner approved it, on 2026-12-31.

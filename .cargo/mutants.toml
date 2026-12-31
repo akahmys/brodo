@@ -310,9 +310,9 @@ exclude_re = [
     # other damage, which of several is named being not promised, does another check speak
     # first.
     # [open: `brodo::cache::from_bytes`]
-    'cache/read\.rs:.*: replace match guard x0 <= x1 && y0 <= y1 && z0 <= z1 with true in decode_meta$',
+    'cache/parse\.rs:.*: replace match guard x0 <= x1 && y0 <= y1 && z0 <= z1 with true in decode_meta$',
     # As above.
-    'cache/read\.rs:.*: replace && with \|\| in decode_meta$',
+    'cache/parse\.rs:.*: replace && with \|\| in decode_meta$',
     # Compiled on Windows alone: on Linux, where the run is made, the mutant is the code
     # unchanged, and audit.yml's Windows job runs the tests through it.
     # [same]

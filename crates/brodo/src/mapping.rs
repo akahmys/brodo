@@ -11,7 +11,7 @@ use std::path::Path;
 
 use memmap2::Mmap;
 
-use crate::cache::read::{index, whole_blocks};
+use crate::cache::parse::{index, whole_blocks};
 use crate::cache::{CacheFile, Storage};
 use crate::error::CacheError;
 

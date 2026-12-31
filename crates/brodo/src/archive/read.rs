@@ -14,10 +14,9 @@ use super::check::{Found, find, grid, header, places, size, span, within};
 use super::source::Source;
 use super::{BYTES_CHUNK, Piece, cut};
 use crate::Limits;
-use crate::cache::read::{
-    Cursor, Layout, VERSION_2_LAYOUT, index, last_block, layout, read_within,
-};
-use crate::cache::write::{Part, head};
+use crate::cache::encode::{Part, head};
+use crate::cache::parse::{Cursor, Layout, VERSION_2_LAYOUT, index, last_block, layout};
+use crate::cache::read::read_within;
 use crate::cache::{CacheFile, KIND_BYTES, KIND_GRID, Storage};
 use crate::error::CacheError;
 use crate::frozen::{BLOCK, Block};

@@ -51,9 +51,11 @@ copyright notice (`grep -rniE 'copyright|spdx|licen[cs]e' crates/*/src` finds no
 | `crates/brodo/src/quantise.rs` | docs/formats.md §8.5, ADR-0016; IEEE 754-2019 §3.6, for binary16's format and §4.3.3, for rounding to nearest, ties to even | an archive's quantised leaf values: binary16, byte-shuffled, and 8 bits over a range |
 | `crates/brodo/src/quantise/tests.rs` | what `quantise.rs` draws on | `quantise.rs`'s unit tests (TESTING.md T1) |
 | `crates/brodo/src/cache.rs` | ARCHITECTURE.md §4.7, ADR-0016, ADR-0051, ADR-0057, ADR-0060, ADR-0062 only | the cache profile: its entries, a file read and each grid reached in it; its writing and reading are the files of `cache/` |
-| `crates/brodo/src/cache/read.rs` | ARCHITECTURE.md §4.7, ADR-0016, ADR-0051, ADR-0052 only | a cache file checked whole and indexed, its metadata decoded, from bytes or a path read within a limit |
+| `crates/brodo/src/cache/encode.rs` | ARCHITECTURE.md §4.7, ADR-0016, ADR-0051, ADR-0052 only | a cache file's metadata encoded, and its header and directory made |
+| `crates/brodo/src/cache/parse.rs` | ARCHITECTURE.md §4.7, ADR-0016, ADR-0051, ADR-0052 only | a cache file's bytes checked whole and indexed, its metadata decoded |
+| `crates/brodo/src/cache/read.rs` | ARCHITECTURE.md §4.7, ADR-0016, ADR-0051, ADR-0052 only | a cache file read from bytes or a path within a limit |
 | `crates/brodo/src/cache/read/tests.rs` | what `cache/read.rs` draws on | `cache/read.rs`'s unit tests (TESTING.md T1) |
-| `crates/brodo/src/cache/write.rs` | ARCHITECTURE.md §4.7, ADR-0016, ADR-0051, ADR-0052 only | a cache file written: metadata encoded, header and directory first, buffers aligned, to bytes or a path replaced whole |
+| `crates/brodo/src/cache/write.rs` | ARCHITECTURE.md §4.7, ADR-0016, ADR-0051, ADR-0052 only | a cache file written: header, entries with their buffers aligned, and directory, to bytes, a path replaced whole or any `Write` |
 | `crates/brodo/src/cache/write/tests.rs` | what `cache/write.rs` draws on | `cache/write.rs`'s unit tests (TESTING.md T1) |
 | `crates/brodo/src/error.rs` | ADR-0058 only | the crate's error types; those of reading its files are the file of `error/` |
 | `crates/brodo/src/error/format.rs` | ADR-0058 only | the errors of reading a frozen grid's bytes, a grid's metadata and a cache file |

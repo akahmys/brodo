@@ -9,7 +9,7 @@ use super::source::{Pieces, Source};
 use super::{Encoding, Version};
 use crate::Limits;
 use crate::cache::KIND_BYTES;
-use crate::cache::read::{decode_bytes_meta, decode_meta, value_type_of, within_blocks};
+use crate::cache::parse::{decode_bytes_meta, decode_meta, value_type_of, within_blocks};
 use crate::error::CacheError;
 use crate::field::ValueType;
 use crate::meta::{Bounds, GridMeta};

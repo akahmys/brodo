@@ -5,8 +5,8 @@ use std::ops::Range;
 
 use super::source::Source;
 use super::{CHUNK_LEAVES, CODEC, ENTRY, Encoding, MAGIC, VERSION, VERSION_2};
-use crate::cache::read::{Cursor, Layout, last_block, layout, magic_and_version, range, zero};
-use crate::cache::write::u32_of;
+use crate::cache::encode::u32_of;
+use crate::cache::parse::{Cursor, Layout, last_block, layout, magic_and_version, range, zero};
 use crate::cache::{KIND_BYTES, KIND_GRID};
 use crate::error::CacheError;
 use crate::frozen::BLOCK;

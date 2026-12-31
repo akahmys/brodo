@@ -12,7 +12,7 @@ use super::source::{Pieces, Source};
 use super::{CHUNK_LEAVES, Encoding};
 use crate::Limits;
 use crate::cache::KIND_GRID;
-use crate::cache::read::{decode_meta, value_type_of};
+use crate::cache::parse::{decode_meta, value_type_of};
 use crate::error::{CacheError, FormatError};
 use crate::field::local_index;
 use crate::field::{ForType, LEAF_VOXELS, Stored, ValueType, with_type};

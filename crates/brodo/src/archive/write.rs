@@ -9,7 +9,8 @@ use super::{
     BYTES_CHUNK, CHUNK_LEAVES, CODEC, Encoding, EntryOptions, MAGIC, Piece, VERSION, VERSION_2,
     Version, WriteOptions, cuts,
 };
-use crate::cache::write::{Hidden, Part, Sink, put_u32, u32_of, zeros};
+use crate::cache::encode::{Part, put_u32, u32_of};
+use crate::cache::write::{Hidden, Sink, zeros};
 use crate::cache::{CacheEntry, Payload};
 use crate::error::CacheError;
 use crate::field::ValueType;
