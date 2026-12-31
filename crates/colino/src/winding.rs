@@ -189,7 +189,7 @@ pub struct Winding {
 
 impl Winding {
     /// Prepares `mesh`: its tree of boxes and each node's expansion. A triangle naming a
-    /// vertex the mesh lacks is refused.
+    /// vertex the mesh lacks, or one that is not finite, is refused.
     pub fn new(mesh: &Mesh) -> Result<Winding, MeshError> {
         let bvh = Bvh::new(mesh)?;
         let expansions = bvh

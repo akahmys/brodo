@@ -1,8 +1,13 @@
-//! Format tier (TESTING.md §1) for the format document (ADR-0037): `scripts/audit/formats.py`,
-//! a reader written from `docs/formats.md` alone, reads every golden file as the crates
-//! read it, value for value, and accepts or refuses each damaged copy of them as the
-//! crates do, an archive's region (§8.6) among them. A difference means the document leaves out or misstates what a reader needs.
+//! Format tier (TESTING.md §1) for the format document (ADR-0037):
+//! `scripts/audit/formats.py`, a reader written from `docs/formats.md` alone, reads every
+//! golden file as the crates read it, value for value, and accepts or refuses each damaged
+//! copy of them as the crates do, an archive's region (§8.6) among them. A difference means
+//! the document leaves out or misstates what a reader needs.
 
+#[path = "support/aligned.rs"]
+mod aligned;
+#[path = "support/printed.rs"]
+mod printed;
 #[path = "support/scratch.rs"]
 mod scratch;
 
@@ -10,6 +15,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use aligned::aligned;
 use brodo::Limits;
 #[cfg(feature = "archive")]
 use brodo::archive::region_from_bytes;
@@ -20,9 +26,9 @@ use brodo::hermite::{HermiteLevelsView, HermiteView};
 use brodo::levels::LevelsView;
 use brodo::meta::Bounds;
 use brodo::topology::LeafNumber;
-use brodo::tree::TileLevel;
 use brodo::view::{GridView, ViewLocation};
-use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout};
+use printed::{coord, hex, level};
+use zerocopy::IntoBytes;
 
 /// The golden files, the archive's where the crate reads it.
 const GOLDEN: &[&str] = &[
@@ -59,17 +65,6 @@ fn cache_file(bytes: &[u8]) -> Result<CacheFile, brodo::error::CacheError> {
     brodo::cache::from_bytes(bytes)
 }
 
-/// A 32-byte aligned copy of some bytes, as a file read into memory would be.
-#[derive(FromBytes, IntoBytes, Immutable, KnownLayout, Clone, Copy)]
-#[repr(C, align(32))]
-struct Block([u8; 32]);
-
-fn aligned(bytes: &[u8]) -> Vec<Block> {
-    let mut out = vec![Block([0; 32]); bytes.len().div_ceil(32)];
-    out.as_mut_bytes()[..bytes.len()].copy_from_slice(bytes);
-    out
-}
-
 fn data(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data").join(name)
 }
@@ -103,23 +98,6 @@ fn reports(out: &str) -> Vec<(String, Vec<String>)> {
         }
     }
     all
-}
-
-fn hex(bytes: &[u8]) -> String {
-    let h: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
-    if h.is_empty() { "-".to_owned() } else { h }
-}
-
-fn level(name: &str) -> TileLevel {
-    match name {
-        "root" => TileLevel::Root,
-        "upper" => TileLevel::Upper,
-        _ => TileLevel::Lower,
-    }
-}
-
-fn coord(words: &[&str]) -> [i32; 3] {
-    [0, 1, 2].map(|k| words[k].parse().unwrap())
 }
 
 /// Checks one grid's background, leaves and tiles, as the reader printed them, against a

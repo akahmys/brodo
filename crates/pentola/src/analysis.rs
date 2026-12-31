@@ -2,13 +2,14 @@
 //! whose value meets a condition, tiles and the background included, flood fill, and the
 //! Euler characteristic (`euler`, ADR-0024).
 //!
-//! The units joined are the components of each leaf's voxels, tiles, the empty places of lower nodes (8³) and upper
-//! nodes (128³), the empty regions at the root, as runs between the root's keys within
-//! their bounding box, and the unbounded outside. Two units are joined when both meet
-//! the condition and they touch: across a face (6-connectivity), or across a face, an edge
-//! or a corner (26-connectivity). Touching regions are found by descending the levels with
-//! an explicit stack: a pair of regions of one size, or a region against a uniform unit.
-//! A leaf's components are found first, every leaf in parallel on a mask of its voxels.
+//! The units joined are the components of each leaf's voxels, tiles, the empty places of
+//! lower nodes (8³) and upper nodes (128³), the empty regions at the root, as runs between
+//! the root's keys within their bounding box, and the unbounded outside. Two units are
+//! joined when both meet the condition and they touch: across a face (6-connectivity), or
+//! across a face, an edge or a corner (26-connectivity). Touching regions are found by
+//! descending the levels with an explicit stack: a pair of regions of one size, or a region
+//! against a uniform unit. A leaf's components are found first, every leaf in parallel on a
+//! mask of its voxels.
 
 use std::collections::BTreeMap;
 

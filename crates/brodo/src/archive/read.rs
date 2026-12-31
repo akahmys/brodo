@@ -20,12 +20,12 @@ use crate::cache::read::read_within;
 use crate::cache::{CacheFile, KIND_BYTES, KIND_GRID, Storage};
 use crate::error::CacheError;
 use crate::frozen::{BLOCK, Block};
-use crate::quantise::{self};
+use crate::quantise;
 
 /// Checks an archive's bytes whole, as docs/formats.md §8.4 states, and decompresses it
-/// into the cache file of the same grids, of at most `limits.bytes` bytes: a larger one is refused
-/// by the lengths the archive states, before any of it is made. Of several broken rules,
-/// which is named is not promised.
+/// into the cache file of the same grids, of at most `limits.bytes` bytes: a larger one is
+/// refused by the lengths the archive states, before any of it is made. Of several broken
+/// rules, which is named is not promised.
 pub fn from_bytes(bytes: &[u8], limits: &Limits) -> Result<CacheFile, CacheError> {
     let limit = limits.bytes;
     let found = find(&bytes)?;
@@ -65,10 +65,10 @@ fn cache_head(parts: &[Part]) -> Result<(Vec<u8>, Vec<u8>, usize), CacheError> {
 /// The header and the directory with its last block of a cache file being made.
 type Ends<'a> = (&'a [u8], &'a [u8]);
 
-/// A chunk to decompress: its grid's place and its own, its bytes, the room it fills, and
+/// A chunk to decompress: its entry's place and its own, its bytes, the room it fills, and
 /// whether it holds leaf values.
 pub(super) struct Work<'a, 'b> {
-    pub(super) grid: usize,
+    pub(super) entry: usize,
     pub(super) chunk: usize,
     pub(super) bytes: &'a [u8],
     pub(super) room: &'b mut [u8],
@@ -110,7 +110,7 @@ fn unpack_into(
     // many there are.
     let mut rest = &mut work[..];
     for ((i, g), n) in found.iter().enumerate().zip(numbers) {
-        let k = rest.iter().take_while(|w| w.grid == i).count();
+        let k = rest.iter().take_while(|w| w.entry == i).count();
         let (own, after) = std::mem::take(&mut rest).split_at_mut(k);
         rest = after;
         let head = own.first().map_or(&[][..], |w| &*w.room);
@@ -143,7 +143,7 @@ pub(super) fn pieces(index: usize, g: &Found<'_>, head: &[u8]) -> Result<Vec<Pie
     Ok(pieces)
 }
 
-/// `out` split into the header, copied in, then each grid's metadata, copied in, and the
+/// `out` split into the header, copied in, then each entry's metadata, copied in, and the
 /// room each of its chunks fills, in order, then the directory with its last block, copied
 /// in; `ends` holds the header and the directory, either of which may be empty.
 fn rooms<'a, 'b>(
@@ -154,7 +154,7 @@ fn rooms<'a, 'b>(
     let (lead, mut rest) = out.split_at_mut_checked(top.len()).ok_or(CacheError::TooLarge)?;
     lead.copy_from_slice(top);
     let mut work = Vec::new();
-    for (grid, g) in found.iter().enumerate() {
+    for (entry, g) in found.iter().enumerate() {
         let (meta, after) = rest.split_at_mut_checked(g.meta.len()).ok_or(CacheError::TooLarge)?;
         meta.copy_from_slice(g.meta);
         let pad = g.meta.len().next_multiple_of(BLOCK) - g.meta.len();
@@ -162,7 +162,7 @@ fn rooms<'a, 'b>(
         for (chunk, (bytes, raw)) in g.chunks.iter().enumerate() {
             let (room, next) =
                 after.split_at_mut_checked(raw * BLOCK).ok_or(CacheError::TooLarge)?;
-            work.push(Work { grid, chunk, bytes, room, leaf: false });
+            work.push(Work { entry, chunk, bytes, room, leaf: false });
             after = next;
         }
         rest = after;
@@ -184,7 +184,7 @@ pub(super) fn run(
     let failed: Vec<_> = work
         .par_iter_mut()
         .map_init(Vec::new, |scratch, w| {
-            let values = found.get(w.grid).and_then(|g| g.values.as_ref()).filter(|_| w.leaf);
+            let values = found.get(w.entry).and_then(|g| g.values.as_ref()).filter(|_| w.leaf);
             let done = match values {
                 Some((kind, q)) => q.encoded_len(*kind, w.room.len()).is_some_and(|n| {
                     scratch.resize(n, 0);
@@ -195,7 +195,7 @@ pub(super) fn run(
                     lz4_flex::block::decompress_into(w.bytes, w.room).ok() == Some(w.room.len())
                 }
             };
-            (!done).then_some((w.grid, w.chunk))
+            (!done).then_some((w.entry, w.chunk))
         })
         .collect();
     match failed.into_iter().flatten().next() {
@@ -211,13 +211,14 @@ pub(super) fn run(
     }
 }
 
-/// Reads and checks an archive of at most `limits.bytes` bytes, decompressed into a cache file of
-/// at most `limits.bytes` bytes: a longer file is refused by its length before any of it is read,
-/// or by the bytes read where its length says less than it holds, and a larger cache file
-/// by the lengths the archive states, before it is made (ADR-0036). It answers as
-/// `from_bytes` does of the file's bytes, but for which rule is named of several broken,
-/// and holds the cache file and one entry's compressed bytes, not the file's; a pipe or a
-/// device, which states no length, is held whole (ADR-0016's amendment of 2026-11-28).
+/// Reads and checks an archive of at most `limits.bytes` bytes, decompressed into a cache
+/// file of at most `limits.bytes` bytes: a longer file is refused by its length before any
+/// of it is read, or by the bytes read where its length says less than it holds, and a
+/// larger cache file by the lengths the archive states, before it is made (ADR-0036). It
+/// answers as `from_bytes` does of the file's bytes, but for which rule is named of several
+/// broken, and holds the cache file and one entry's compressed bytes, not the file's; a
+/// pipe or a device, which states no length, is held whole (ADR-0016's amendment of
+/// 2026-11-28).
 pub fn read(path: &Path, limits: &Limits) -> Result<CacheFile, CacheError> {
     let limit = limits.bytes;
     let file = File::open(path)?;

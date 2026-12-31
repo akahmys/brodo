@@ -3,19 +3,22 @@
 //! maps, and gives values by position (ADR-0014): a new leaf takes what its region held
 //! before (its leaf, its tile's value, or the background); a new tile takes the old tile
 //! that held it, the background where nothing was, or the merge rule applied to what its
-//! region held before, the commit refused if the rule refuses. A region whose leaf or tile the
-//! edit removed held the background. After every commit, three
-//! fields must hold the same bits as their models, leaves and tiles must be numbered in
-//! Morton order, and the fields not yet remapped must be refused.
+//! region held before, the commit refused if the rule refuses. A region whose leaf or tile
+//! the edit removed held the background. After every commit, three fields must hold the
+//! same bits as their models, leaves and tiles must be numbered in Morton order, and the
+//! fields not yet remapped must be refused.
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use align::align;
 use brodo::error::FieldError;
 use brodo::field::{Field, LEAF_VOXELS, Value, uniform};
 use brodo::topology::{TileSource, Topology};
 use brodo::tree::{Coord, TileLevel};
 use proptest::prelude::*;
 
+#[path = "support/align.rs"]
+mod align;
 #[path = "support/lcg.rs"]
 mod lcg;
 
@@ -51,10 +54,6 @@ impl Val for u8 {
     fn bits(self) -> [u32; 3] {
         [u32::from(self), 0, 0]
     }
-}
-
-fn align(v: Coord, log2: u32) -> Coord {
-    v.map(|c| c.div_euclid(1 << log2) * (1 << log2))
 }
 
 /// The leaf-sized regions of the lower node's region at `o`.

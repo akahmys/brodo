@@ -375,9 +375,9 @@ fn a_root_tiles_face_reaches_the_tiles_of_the_node_beside_it() {
     refused_at_a_change(&[(TileLevel::Root, [0; 3], 0), (TileLevel::Lower, [4096, 136, 8], 1)]);
 }
 
-/// Tiles at the ends of the `i32` range (the final mutation run of P5): beyond them lies
-/// the background, sign 0, in no leaf (ARCHITECTURE.md §4.9), so an outside tile there is
-/// taken and an inside one refused at a change of sign.
+/// Tiles at the ends of the `i32` range: beyond them lies the background, sign 0, in no
+/// leaf (ARCHITECTURE.md §4.9), so an outside tile there is taken and an inside one refused
+/// at a change of sign.
 #[test]
 fn a_tile_at_an_end_of_the_range_meets_the_background_beyond() {
     let (low, high) = ([i32::MIN, 0, 0], [i32::MAX - 7, 0, 0]);

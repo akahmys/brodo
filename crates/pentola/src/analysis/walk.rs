@@ -175,6 +175,7 @@ pub(super) fn local(o: Coord, level: usize) -> [i32; 3] {
     [0, 1, 2].map(|k| (o[k] - node[k]) >> LOG[level])
 }
 
+/// The labelling as it goes: the units made and joined, and the work left.
 pub(super) struct Walk<'a> {
     pub(super) t: &'a Topology,
     pub(super) units: Units,

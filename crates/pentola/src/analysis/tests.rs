@@ -40,9 +40,10 @@ fn a_box_of_a_leaf_and_a_tile_is_labelled_in_time() {
     assert_eq!(rx.recv_timeout(std::time::Duration::from_secs(60)), Ok(Ok(1)));
 }
 
-/// Labelling a leaf in each of 16 root regions ends at once: the walk takes an upper node's empty places whole,
-/// and a mutant that split each of them into its 4096 lower places, the same labels
-/// found by 10⁸ more steps, fails here, in the first test binary (TESTING.md T11).
+/// Labelling a leaf in each of 16 root regions ends at once: the walk takes an upper node's
+/// empty places whole, and a mutant that split each of them into its 4096 lower places, the
+/// same labels found by 10⁸ more steps, fails here, in the first test binary (TESTING.md
+/// T11).
 #[test]
 fn a_bare_leaf_in_each_of_16_root_regions_is_labelled_in_time() {
     let (tx, rx) = std::sync::mpsc::channel();

@@ -3,9 +3,9 @@
 //! An offset by r gives each voxel s·d − r, d the Euclidean distance from its centre to a
 //! mesh of the operand's surface and s the operand's sign there: Dual Contouring's mesh of
 //! Hermite data, unrepaired, when it is given (`dual_contour_with`), the SDF's surface nets
-//! mesh otherwise (`surface_nets`). The regions within |r| and the band of the operand's leaves are made
-//! leaves, background regions outwards and tiles inwards, and a leaf holding no voxel within
-//! the band is made a tile inside or left to the background.
+//! mesh otherwise (`surface_nets`). The regions within |r| and the band of the operand's
+//! leaves are made leaves, background regions outwards and tiles inwards, and a leaf
+//! holding no voxel within the band is made a tile inside or left to the background.
 //!
 //! An opening is an offset by −r and one by +r, a closing the two the other way round.
 //! Between them the first's surface is meshed again: by Hermite data made from its distance
@@ -73,10 +73,10 @@ impl Options {
 ///
 /// The surface is `hermite`'s Dual Contouring mesh without its repair, which would move it
 /// off the planes `hermite` gives, when it is given, so that a sharp edge or corner it
-/// describes is kept, and `sdf`'s surface nets mesh otherwise. That `hermite`
-/// is `sdf`'s surface on its lattice is taken on the caller's word. An offset by zero gives
-/// each voxel its distance to that mesh, an inside voxel's at least `f32::MIN_POSITIVE`, so
-/// that it changes no voxel's side.
+/// describes is kept, and `sdf`'s surface nets mesh otherwise. That `hermite` is `sdf`'s
+/// surface on its lattice is taken on the caller's word. An offset by zero gives each voxel
+/// its distance to that mesh, an inside voxel's at least `f32::MIN_POSITIVE`, so that it
+/// changes no voxel's side.
 ///
 /// Refused as `BadOption` when `distance` is not finite, as `OverBudget` when more regions
 /// would be made leaves than `options` allows, and as

@@ -1,11 +1,11 @@
 //! Paths through code that rests on unsafe code in pentola's dependencies, small enough for
-//! Miri (TESTING.md T7, ADR-0008), each on four threads: labelling by each leaf's components
-//! (`rayon`'s parallel chunks zipped with a slice), the thin places of a converted mesh
-//! (`rayon`'s parallel range collected), and an opening whose Hermite data is rebuilt
-//! between its offsets (`rayon`'s parallel iterator collected into a `Result`). They run in the gate as any
-//! test; before a milestone closes, Miri runs them under Tree Borrows (TESTING.md §3). Each
-//! result is checked against what the input gives, so a path that computes the wrong thing
-//! fails here as well as under Miri.
+//! Miri (TESTING.md T7, ADR-0008), each on four threads: labelling by each leaf's
+//! components (`rayon`'s parallel chunks zipped with a slice), the thin places of a
+//! converted mesh (`rayon`'s parallel range collected), and an opening whose Hermite data
+//! is rebuilt between its offsets (`rayon`'s parallel iterator collected into a `Result`).
+//! They run in the gate as any test; before a milestone closes, Miri runs them under Tree
+//! Borrows (TESTING.md §3). Each result is checked against what the input gives, so a path
+//! that computes the wrong thing fails here as well as under Miri.
 
 mod cuboid;
 mod meshes;

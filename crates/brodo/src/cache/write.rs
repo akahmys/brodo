@@ -286,16 +286,16 @@ impl Writer {
 /// The longest a file's name may be, in bytes, on the file systems brodo writes to.
 const NAME_MAX: usize = 255;
 
-/// The cache files this process has begun to write, numbering their hidden files.
+/// The files this process has begun to write, of any kind, numbering their hidden files.
 static WRITES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
-/// Writes a cache file holding `entries`, by `options`. The bytes go to a hidden file beside `path`,
-/// `.<name>.<process id>.<n>.tmp`, n counting the process's writes so that two at once do
-/// not share it, or `.<process id>.<n>.tmp` where that would be longer than a file's name
-/// may be, 255 bytes, made new, flushed to the disk and then renamed over `path`: a reader,
-/// a process mapping the old file among them, sees the old file or the new one whole, and a
-/// write that fails leaves the old one. The directory must be writable; a process killed
-/// while writing may leave the hidden file behind.
+/// Writes a cache file holding `entries`, by `options`. The bytes go to a hidden file
+/// beside `path`, `.<name>.<process id>.<n>.tmp`, n counting the process's writes so that
+/// two at once do not share it, or `.<process id>.<n>.tmp` where that would be longer than
+/// a file's name may be, 255 bytes, made new, flushed to the disk and then renamed over
+/// `path`: a reader, a process mapping the old file among them, sees the old file or the
+/// new one whole, and a write that fails leaves the old one. The directory must be
+/// writable; a process killed while writing may leave the hidden file behind.
 pub fn write(
     path: &Path,
     entries: &[CacheEntry],

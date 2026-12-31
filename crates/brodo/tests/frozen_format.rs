@@ -3,17 +3,23 @@
 //! of a committed file and version 1 is refused (TESTING.md V6), and damaged bytes are
 //! refused, never read wrongly or with a panic.
 
+use aligned::{Block, aligned};
 use brodo::error::FormatError;
 use brodo::field::{Field, Stored, Value, ValueType};
 use brodo::frozen::{FrozenGrid, freeze};
 use brodo::topology::{Location, Topology};
 use brodo::tree::{Coord, TileLevel};
 use brodo::view::{GridView, TilePlace, ViewLocation};
+use level::level;
 use proptest::prelude::*;
-use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout};
+use zerocopy::IntoBytes;
 
+#[path = "support/aligned.rs"]
+mod aligned;
 #[path = "support/anchored.rs"]
 mod anchored;
+#[path = "support/level.rs"]
+mod level;
 
 #[derive(Debug, Clone, Copy)]
 enum Op {
@@ -21,11 +27,6 @@ enum Op {
     AddTile(TileLevel, Coord),
     Split(Coord),
     Merge(Coord),
-}
-
-/// Root tiles are rarer: splitting one makes 36 862 tiles.
-fn level() -> impl Strategy<Value = TileLevel> {
-    prop_oneof![1 => Just(TileLevel::Root), 3 => Just(TileLevel::Upper), 3 => Just(TileLevel::Lower)]
 }
 
 fn ops() -> impl Strategy<Value = Vec<Op>> {
@@ -288,17 +289,6 @@ fn a_value_type_of_another_size_or_no_code_is_refused() {
     assert_eq!(view(&with(12, 8)), Err(FormatError::Inconsistent("header")));
     assert_eq!(view(&with(8, 7)), Err(FormatError::UnknownValueType(7)));
     assert_eq!(view(&with(8, 0)), Err(FormatError::UnknownValueType(0)));
-}
-
-/// A 32-byte aligned copy of some bytes, as a file read into memory would be.
-#[derive(FromBytes, IntoBytes, Immutable, KnownLayout, Clone, Copy)]
-#[repr(C, align(32))]
-struct Block([u8; 32]);
-
-fn aligned(bytes: &[u8]) -> Vec<Block> {
-    let mut out = vec![Block([0; 32]); bytes.len().div_ceil(32)];
-    out.as_mut_bytes()[..bytes.len()].copy_from_slice(bytes);
-    out
 }
 
 /// The grid of the committed file: leaves across a root boundary, a tile at each level.

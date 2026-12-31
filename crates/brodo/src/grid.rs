@@ -57,9 +57,9 @@ impl<T: Value> Grid<T> {
     }
 
     /// Takes `topology` in place of its own, its field remapped by `remap`, the remap from
-    /// its topology to `topology` that a commit gives. If
-    /// the remap is not from its topology to `topology`, or the merge rule refuses a merged
-    /// tile, the grid is unchanged.
+    /// its topology to `topology` that a commit gives. If the remap is not from its
+    /// topology to `topology`, or the merge rule refuses a merged tile, the grid is
+    /// unchanged.
     pub fn replace(&mut self, topology: Topology, remap: &Remap) -> Result<(), FieldError> {
         let field = self.field.remap(remap, &*self.rule)?;
         field.check(&topology)?;

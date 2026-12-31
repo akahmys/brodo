@@ -13,12 +13,12 @@ pub(super) fn topology<T: Value>(
     c: &mut Cursor<'_>,
     flags: u32,
     budget: &mut Budget,
-) -> Result<(T, Tree<T>, Vec<LeafMask>), VdbError> {
+) -> Result<(T, Tiles<T>, Vec<LeafMask>), VdbError> {
     if c.i32("buffer count")? != 1 {
         return Err(VdbError::Malformed("buffer count"));
     }
     let background = c.value::<T>("background")?;
-    let mut tree = Tree { tiles: BTreeMap::new() };
+    let mut kept = Tiles::new();
     let mut leaves = Vec::new();
     let (tiles, uppers) = (c.u32("root's tile count")?, c.u32("root's node count")?);
     let mut origins = BTreeSet::new();
@@ -32,16 +32,16 @@ pub(super) fn topology<T: Value>(
         };
         if active || !value.same(background) {
             budget.take(TILE)?;
-            tree.tiles.insert((TileLevel::Root, o), value);
+            kept.insert((TileLevel::Root, o), value);
         }
     }
     let node = Node { flags, background };
     for _ in 0..uppers {
         let o = root_origin(c, &mut origins)?;
         budget.take(UPPER_NODE)?;
-        node.upper(c, o, &mut tree, &mut leaves, budget)?;
+        node.upper(c, o, &mut kept, &mut leaves, budget)?;
     }
-    Ok((background, tree, leaves))
+    Ok((background, kept, leaves))
 }
 
 /// An origin at the root, a multiple of its edge, refused if seen before.
@@ -73,21 +73,21 @@ impl<T: Value> Node<T> {
         &self,
         c: &mut Cursor<'_>,
         origin: Coord,
-        tree: &mut Tree<T>,
+        kept: &mut Tiles<T>,
         leaves: &mut Vec<LeafMask>,
         budget: &mut Budget,
     ) -> Result<(), VdbError> {
         let upper = Level { log: UPPER_LOG, child: UPPER_CHILD, level: TileLevel::Upper };
         let lower = Level { log: LOWER_LOG, child: LOWER_CHILD, level: TileLevel::Lower };
-        for o in self.places(c, origin, &upper, LOWER_NODE, tree, budget)? {
-            for lo in self.places(c, o, &lower, T::LEAF, tree, budget)? {
+        for o in self.places(c, origin, &upper, LOWER_NODE, kept, budget)? {
+            for lo in self.places(c, o, &lower, T::LEAF, kept, budget)? {
                 leaves.push((lo, c.mask(512, "leaf mask")?));
             }
         }
         Ok(())
     }
 
-    /// A node's masks and values (docs/formats.md §9.5): its tiles kept into `tree`, and its
+    /// A node's masks and values (docs/formats.md §9.5): its tiles kept into `kept`, and its
     /// children's origins returned in place order, each child counted at `charge`.
     fn places(
         &self,
@@ -95,7 +95,7 @@ impl<T: Value> Node<T> {
         origin: Coord,
         at: &Level,
         charge: u64,
-        tree: &mut Tree<T>,
+        kept: &mut Tiles<T>,
         budget: &mut Budget,
     ) -> Result<Vec<Coord>, VdbError> {
         let Level { log, child, level } = *at;
@@ -111,7 +111,7 @@ impl<T: Value> Node<T> {
                 out.push(o);
             } else if bit(&active, p) || !v.same(self.background) {
                 budget.take(TILE)?;
-                tree.tiles.insert((level, o), v);
+                kept.insert((level, o), v);
             }
             Ok(())
         })?;

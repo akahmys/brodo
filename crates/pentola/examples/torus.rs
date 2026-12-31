@@ -1,6 +1,6 @@
-//! A torus converted and checked: its mesh written as OBJ text from the
-//! textbook parametrisation, read back through `colino::obj`, converted, and its topology
-//! reported; a slice and the report are written to `out/examples/pentola/`.
+//! A torus converted and checked: its mesh written as OBJ text from the textbook
+//! parametrisation, read back through `colino::obj`, converted, and its topology reported;
+//! a slice and the report are written to `out/examples/pentola/`.
 //!
 //! Textbook material only (AGENTS.md S1): the torus of ring radius R and tube radius r is
 //! ((R + r cos v) cos u, (R + r cos v) sin u, r sin v), and the signed distance to it is
@@ -9,7 +9,7 @@
 //! faceting's error of the exact distance.
 //!
 //! Given a mesh file (`.stl`, `.obj` or `.3mf`) and a voxel size, it converts that instead
-//! and writes its report: `cargo run -p colino --example torus -- part.stl 0.5`.
+//! and writes its report: `cargo run -p pentola --example torus -- part.stl 0.5`.
 
 use std::error::Error;
 use std::path::{Path, PathBuf};

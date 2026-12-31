@@ -28,8 +28,8 @@ pub fn uniform<T: Value>(values: &[(T, u32)]) -> Option<T> {
     values.iter().all(|(v, _)| v.same_bits(&first)).then_some(first)
 }
 
-/// Voxels in a leaf, as a count.
-const LEAF_COUNT: u32 = 512;
+/// Voxels in a leaf, as a merge rule counts them.
+const VOXELS_PER_LEAF: u32 = 512;
 
 /// A voxel's place within its leaf, x fastest: below 512.
 #[doc(hidden)]
@@ -166,7 +166,7 @@ impl<T: Value> Field<T> {
         self.tile_values.get(n as usize).copied().ok_or(FieldError::UnknownTile(n))
     }
 
-    /// Whether the field belongs to `t`.
+    /// Refuses the field unless it belongs to `t`.
     #[doc(hidden)]
     pub fn belongs_to(&self, t: &Topology) -> Result<(), FieldError> {
         self.check(t)
@@ -178,8 +178,10 @@ impl<T: Value> Field<T> {
         for p in parts {
             match *p {
                 Part::Leaf(n) => out.extend(self.leaf_slice(n)?.iter().map(|v| (*v, 1))),
-                Part::Tile(t) => out.push((self.tile_value(t)?, LEAF_COUNT)),
-                Part::Background(k) => out.push((self.background, LEAF_COUNT.saturating_mul(k))),
+                Part::Tile(t) => out.push((self.tile_value(t)?, VOXELS_PER_LEAF)),
+                Part::Background(k) => {
+                    out.push((self.background, VOXELS_PER_LEAF.saturating_mul(k)))
+                }
             }
         }
         Ok(out)

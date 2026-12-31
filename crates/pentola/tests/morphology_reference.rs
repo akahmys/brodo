@@ -243,9 +243,8 @@ fn an_upper_tile_is_split_where_it_must_go() {
     }
 }
 
-/// The largest k ends: eroding by more than the box's widest side
-/// removes no more, and a dilation whose new leaves a `u32` could not number is refused
-/// before any is made.
+/// The largest k ends: eroding by more than the box's widest side removes no more, and a
+/// dilation whose new leaves a `u32` could not number is refused before any is made.
 #[test]
 fn the_largest_k_ends_in_time() {
     let one = || {

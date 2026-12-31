@@ -130,7 +130,7 @@ fn tri_normal(v: &[[f64; 3]], t: [u32; 3]) -> [f64; 3] {
     cross(sub(b, a), sub(c, a))
 }
 
-/// Triangle AABB and its integer spatial-grid bounds.
+/// A triangle's padded box, and the least of the cubes it meets.
 struct BoxEntry {
     lo: [f64; 3],
     hi: [f64; 3],

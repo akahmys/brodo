@@ -37,7 +37,7 @@ pub use write::{StreamWriter, Version, WriteOptions, Writer, to_bytes, write};
 
 use encode::{Part, encode_bytes_meta, encode_meta};
 
-/// The format version this build reads and writes.
+/// The newest format version, written unless another is asked for.
 pub(crate) const VERSION: u32 = 3;
 /// The version before, still read and written on request (docs/formats.md §3.5).
 pub(crate) const VERSION_2: u32 = 2;
@@ -46,7 +46,7 @@ pub(crate) const KIND_GRID: u32 = 0;
 pub(crate) const KIND_BYTES: u32 = 1;
 
 /// An entry ready to be written: a grid, with its metadata, bounds, value type and frozen
-/// buffer; or, from version 2, an entry of bytes, with its name and free pairs.
+/// buffer; or an entry of bytes, with its name and free pairs.
 #[derive(Debug, Clone)]
 pub struct CacheEntry {
     pub(crate) payload: Payload,

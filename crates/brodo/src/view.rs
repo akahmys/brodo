@@ -12,7 +12,6 @@ use crate::frozen::{
     BLOCK, Header, LOWER_PLACES, LowerNode, MAGIC, ROOT_NODE, ROOT_TILE, RootEntry, UPPER_PLACES,
     UpperNode, VERSION, local, place,
 };
-
 use crate::topology::{LeafNumber, Location, Topology, morton};
 use crate::tree::{Coord, TileLevel};
 use crate::tree::{LEAF_LOG2, LOWER_DIM_LOG2, LOWER_SPAN_LOG2, UPPER_DIM_LOG2, UPPER_SPAN_LOG2};
@@ -21,8 +20,8 @@ mod check;
 
 /// A tile's place among a view's tile values: root tiles, then each upper node's, then each
 /// lower node's (docs/formats.md §2), the index of its entry in [`ViewRegions::tiles`]. It
-/// is not the thawed topology's [`TileNumber`](crate::topology::TileNumber), which follows the Morton order of the
-/// tiles' origins (ADR-0042's amendment of 2026-12-16).
+/// is not the thawed topology's [`TileNumber`](crate::topology::TileNumber), which follows
+/// the Morton order of the tiles' origins (ADR-0042's amendment of 2026-12-16).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct TilePlace(pub(crate) u32);
 

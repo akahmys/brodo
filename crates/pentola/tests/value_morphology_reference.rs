@@ -161,8 +161,8 @@ fn an_integer_peak_spreads_and_shrinks() {
     );
 }
 
-/// The largest k ends once the values settle, as many passes as it
-/// takes giving what more would.
+/// The largest k ends once the values settle, as many passes as it takes giving what more
+/// would.
 #[test]
 fn the_largest_k_ends_once_the_values_settle() {
     let empty = Topology::new();

@@ -128,8 +128,8 @@ impl Crossings {
         }
     }
 
-    /// The crossing on the edge along `axis`, 0 to 2 for x to z, of leaf `leaf`'s point at
-    /// `place`, if the edge holds one.
+    /// The crossing on the edge along `axis` of leaf `leaf`'s point at `place`, if the edge
+    /// holds one.
     pub fn get(&self, leaf: LeafNumber, axis: Axis, place: usize) -> Option<Crossing> {
         let n = usize::try_from(leaf.get()).ok()?;
         let (before, set) = rank(self.masks.get(n)?, axis.index(), place)?;
@@ -153,7 +153,8 @@ impl Crossings {
 
     /// The bytes of a set's entry of crossings (docs/formats.md §4.1).
     fn to_bytes(&self) -> Vec<u8> {
-        let mut out = Vec::with_capacity(self.masks.len() * MASK_BYTES + self.items.len() * 20);
+        let mut out =
+            Vec::with_capacity(self.masks.len() * MASK_BYTES + self.items.len() * CROSSING_BYTES);
         for w in self.masks.iter().flatten().flatten() {
             out.extend_from_slice(&w.to_le_bytes());
         }
@@ -284,7 +285,7 @@ impl Source for Owned<'_> {
     }
 
     fn sign_leaf(&self, n: u32) -> Result<&[u8; LEAF_VOXELS], HermiteError> {
-        Ok(self.signs.leaf(self.topology, crate::topology::LeafNumber(n))?)
+        Ok(self.signs.leaf(self.topology, LeafNumber(n))?)
     }
 
     fn crossing(
@@ -370,8 +371,8 @@ impl Hermite {
 
     /// The cache entries of the set named `set`: its sign grid, with `meta`, and its entry
     /// of bytes holding the crossings, named as `meta` is (docs/formats.md §4), for a cache
-    /// file of version 2 or 3. `meta` may hold no key beginning `brodo.`, and so does not state
-    /// the SDF convention (`SDF_KEY`).
+    /// file of version 2 or 3. `meta` may hold no key beginning `brodo.`, and so does not
+    /// state the SDF convention (`SDF_KEY`).
     pub fn entries(&self, set: &str, meta: &GridMeta) -> Result<Vec<CacheEntry>, HermiteError> {
         let sign = self.sign_entry(set, meta)?;
         let mut extra = BTreeMap::new();

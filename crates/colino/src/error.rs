@@ -224,9 +224,9 @@ pub enum ConvertError {
     NotSdf,
 }
 
-/// Why Hermite data could not be made by `hermite` (ADR-0030). Named after the function that
-/// gives it, as `ConvertError` is; brodo's own `brodo::error::HermiteError`,
-/// why a set breaks brodo's format, it holds as `Format`.
+/// Why Hermite data could not be made by `hermite` (ADR-0030). Named after the function
+/// that gives it, as `ConvertError` is; brodo's own `brodo::error::HermiteError`, why a set
+/// breaks brodo's format, it holds as `Format`.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum HermiteError {

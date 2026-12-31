@@ -12,10 +12,14 @@
 mod built;
 #[path = "support/golden.rs"]
 mod golden;
+#[path = "support/level.rs"]
+mod level;
 #[path = "support/numbered.rs"]
 mod numbered;
 #[path = "support/scratch.rs"]
 mod scratch;
+#[path = "support/two_grids.rs"]
+mod two_grids;
 
 use std::collections::BTreeMap;
 
@@ -30,23 +34,13 @@ use brodo::topology::Topology;
 use brodo::tree::{Coord, TileLevel};
 use built::build;
 use golden::{keeps, with_word, word};
+use level::level;
 use numbered::numbered;
 use proptest::prelude::*;
+use two_grids::{golden_entries, meta};
 
 #[path = "support/anchored.rs"]
 mod anchored;
-
-fn meta(name: &str, extra: &[(&str, &str)]) -> GridMeta {
-    let mut m = GridMeta::new(name, [0.5, 0.5, 0.25], "mm").unwrap();
-    m.transform[0][3] = -12.5;
-    m.extra =
-        extra.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned())).collect::<BTreeMap<_, _>>();
-    m
-}
-
-fn level() -> impl Strategy<Value = TileLevel> {
-    prop_oneof![1 => Just(TileLevel::Root), 3 => Just(TileLevel::Upper), 3 => Just(TileLevel::Lower)]
-}
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(64))]
@@ -143,11 +137,11 @@ fn a_refused_grid_is_named_by_its_place_among_the_grids() {
     ));
 }
 
-/// Keys beginning `brodo.` are brodo's formats' (U1 of P5's review, ADR-0053): refused by
-/// `new` and `bytes`, so that a grid is not taken for a Hermite set's by mistake, and taken
-/// by their `with_reserved_keys` forms, which a set's own entries and files made to break a
-/// format use; the SDF convention's key is one `new` takes, and a key only beginning
-/// `brodo`, or beginning `hermite.`, an earlier version's, is free.
+/// Keys beginning `brodo.` are brodo's formats' (ADR-0053): refused by `new` and `bytes`,
+/// so that a grid is not taken for a Hermite set's by mistake, and taken by their
+/// `with_reserved_keys` forms, which a set's own entries and files made to break a format
+/// use; the SDF convention's key is one `new` takes, and a key only beginning `brodo`, or
+/// beginning `hermite.`, an earlier version's, is free.
 #[test]
 fn a_brodo_key_is_written_on_purpose_only() {
     let t = Topology::new();
@@ -185,21 +179,6 @@ fn metadata_needs_a_unit_and_finite_sizes() {
     let t = Topology::new();
     let f = Field::new(&t, 0.0_f32);
     assert!(matches!(CacheEntry::new(&m, &t, &f), Err(CacheError::Meta(MetaError::BadTransform))));
-}
-
-/// The grids of the committed file.
-/// The committed file's grids: two, `f32` and `[f32; 3]`, on leaves and a tile.
-fn golden_entries() -> Vec<CacheEntry> {
-    let t = build(
-        &[[-1, 0, 0], [4096, 7, 9]],
-        &[(TileLevel::Lower, [8, 8, 8]), (TileLevel::Root, [0, 8192, 0])],
-    );
-    let f = numbered(&t, -1.0_f32, |k| k as f32 + 0.5);
-    let g = numbered(&t, [0.0_f32; 3], |k| [k as f32, 1.0, -1.0]);
-    vec![
-        CacheEntry::new(&meta("density", &[("source", "test")]), &t, &f).unwrap(),
-        CacheEntry::new(&meta("velocity", &[]), &t, &g).unwrap(),
-    ]
 }
 
 /// The bytes of a file of the committed file's grids alone.
@@ -305,9 +284,6 @@ fn an_entry_of_bytes_padded_a_whole_block_is_refused() {
     ));
 }
 
-/// A file is replaced whole, not written in place (G1 of P5's review): a handle opened on
-/// the old file reads the old bytes after a new file is written over it, and nothing is
-/// left beside it; a write that cannot finish leaves the old file.
 /// A file whose name is as long as a name may be is written: its hidden file, whose name
 /// would be longer, is named without it.
 #[test]
@@ -325,6 +301,9 @@ fn a_file_of_a_name_near_the_longest_is_written() {
     assert_eq!(names, [name.as_str()]);
 }
 
+/// A file is replaced whole, not written in place: a handle opened on the old file reads
+/// the old bytes after a new file is written over it, and nothing is left beside it; a
+/// write that cannot finish leaves the old file.
 #[test]
 fn a_file_is_replaced_whole() {
     use std::io::Read;
@@ -442,9 +421,8 @@ fn a_file_streamed_to_a_pipe_is_the_one_written_at_once() {
     assert_eq!(brodo::cache::from_bytes(&bytes).unwrap().grids().len(), 2);
 }
 
-/// Writes to one path from several threads at once each replace the file whole (the
-/// re-review of P5's fixes): every read finds one write's bytes, and nothing is left beside
-/// the file once they end.
+/// Writes to one path from several threads at once each replace the file whole: every read
+/// finds one write's bytes, and nothing is left beside the file once they end.
 #[test]
 fn writes_at_once_each_replace_the_file_whole() {
     let dir = scratch::dir().join("written_at_once");

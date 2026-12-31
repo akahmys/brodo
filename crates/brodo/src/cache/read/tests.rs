@@ -18,8 +18,8 @@ impl Read for Parts {
     }
 }
 
-/// `read`'s promise, held through the loop it reads with: a read
-/// interrupted is tried again, another error ends it.
+/// `read`'s promise, held through the loop it reads with: a read interrupted is tried
+/// again, another error ends it.
 #[test]
 fn a_read_interrupted_is_tried_again_and_another_error_ends_it() {
     use std::io::ErrorKind::{Interrupted, Other};

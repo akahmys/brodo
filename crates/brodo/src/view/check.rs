@@ -169,7 +169,7 @@ impl<'a, T: Stored> GridView<'a, T> {
         Ok(view)
     }
 
-    /// The view of the sections `found` holds, its links checked.
+    /// The view of the sections `found` holds, its links and the writer's rules checked.
     fn from_sections(h: &Header, found: [&'a [u8]; 5]) -> Result<Self, FormatError> {
         let [r, u, l, leaf, tile] = found;
         let view = Self {

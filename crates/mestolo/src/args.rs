@@ -97,8 +97,8 @@ fn command(name: &str, given: Given) -> Result<Command, MestoloError> {
 }
 
 /// The command of `help`, `-h` or `--help`: the whole usage for no argument or one naming
-/// help itself, the usage of the command one names, and any other refused, as `UnknownCommand`,
-/// or `Extra` for a second.
+/// help itself, the usage of the command one names, and any other refused, as
+/// `UnknownCommand`, or `Extra` for a second.
 fn help(args: &[OsString]) -> Result<Command, MestoloError> {
     let Some((first, rest)) = args.split_first() else {
         return Ok(Command::Help);

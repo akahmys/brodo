@@ -17,8 +17,8 @@ use proptest::prelude::*;
 /// What docs/formats.md §12.2 says of a stage, found point by point from its tables alone.
 impl Stage {
     /// Whether each edge the set speaks of holds a crossing exactly where the rules say, a
-    /// finer level's signs read as §12.1 does: §12.2 rules 5 to 8, of a
-    /// crossing's values the side its normal points to, which a sign turned over makes wrong.
+    /// finer level's signs read as §12.1 does: §12.2 rules 5 to 8, of a crossing's values
+    /// the side its normal points to, which a sign turned over makes wrong.
     pub fn finer_levels_hold(&self) -> bool {
         (1..self.levels.len()).all(|l| {
             let blocks = self.blocks(l);

@@ -101,10 +101,11 @@ pub struct ListedBytes {
 }
 
 /// Lists the archive at `path` as `list_from_bytes` does, reading its header, at version 3
-/// its last block, its directory and every entry's metadata and chunk table, and no chunk, of at most `limits.bytes` bytes in
-/// all: more is refused by the lengths the archive states, before it is read (ADR-0016,
-/// ADR-0036). The padding of a chunk is not checked (docs/formats.md §8.7). A file that
-/// cannot be read at an offset, a pipe among them, is refused by the error reading it gives.
+/// its last block, its directory and every entry's metadata and chunk table, and no chunk,
+/// of at most `limits.bytes` bytes in all: more is refused by the lengths the archive
+/// states, before it is read (ADR-0016, ADR-0036). The padding of a chunk is not checked
+/// (docs/formats.md §8.7). A file that cannot be read at an offset, a pipe among them, is
+/// refused by the error reading it gives.
 pub fn list(path: &Path, limits: &Limits) -> Result<Listing, CacheError> {
     let limit = limits.bytes;
     list_in(&Pieces::open(path, limit)?)

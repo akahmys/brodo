@@ -3,14 +3,20 @@
 //! and tiles alone, without the tree: a leaf whose origin is one leaf away, else a tile
 //! whose region holds that voxel, else the background. Also: neighbours are symmetric.
 
+#[path = "support/align.rs"]
+mod align;
+#[path = "support/level.rs"]
+mod level;
 #[path = "support/ops.rs"]
 mod ops;
 
 use std::collections::BTreeMap;
 
+use align::align;
 use brodo::topology::Offset;
 use brodo::topology::{LeafNumber, Location, TileNumber, Topology};
 use brodo::tree::{Coord, TileLevel};
+use level::level;
 use ops::{Op, build};
 use proptest::prelude::*;
 
@@ -18,10 +24,6 @@ use proptest::prelude::*;
 mod anchored;
 
 const LEVELS: [TileLevel; 3] = [TileLevel::Root, TileLevel::Upper, TileLevel::Lower];
-
-fn align(v: Coord, log2: u32) -> Coord {
-    v.map(|c| c.div_euclid(1 << log2) * (1 << log2))
-}
 
 /// The neighbours computed from coordinates.
 struct Expected {
@@ -52,11 +54,6 @@ impl Expected {
             })
             .unwrap_or(Location::Background)
     }
-}
-
-/// Root tiles are rarer: splitting one makes 36 862 tiles.
-fn level() -> impl Strategy<Value = TileLevel> {
-    prop_oneof![1 => Just(TileLevel::Root), 3 => Just(TileLevel::Upper), 3 => Just(TileLevel::Lower)]
 }
 
 /// Mostly activations around a few shared coordinates, so leaves cluster and meet.

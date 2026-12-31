@@ -13,7 +13,6 @@ use colino::convert::{Converted, Options, Sign, convert};
 use colino::mesh::Mesh;
 use common::{sphere, torus};
 
-/// A conversion's leaves, their values and its tiles, as bits.
 /// The parts of the voxels in `lo..hi` on every axis whose value meets `inside`, `v` and
 /// `w` of one part when one step apart across a face, or, with `corners`, across an edge or
 /// a corner too: a flood fill over the box, the reference the labelling `pentola` gives
@@ -61,6 +60,7 @@ fn steps(corners: bool) -> Vec<Coord> {
     out
 }
 
+/// A conversion's leaves, their values and its tiles, as bits.
 fn bytes(c: &Converted) -> Vec<u32> {
     let mut out: Vec<u32> = Vec::new();
     for n in c.topology.leaf_numbers() {

@@ -159,10 +159,9 @@ proptest! {
     }
 }
 
-/// Writes a sphere's SDF, a vector field on its grid, and a grid with NaNs and tiles of both
-/// levels to `out/vtk/brodo/`,
-/// with samples (cell centres and values) in the form `spikes/vtk/check.py` reads, for
-/// reading back in VTK:
+/// Writes a sphere's SDF, a vector field on its grid, and a grid with NaNs and tiles of
+/// both levels to `out/vtk/brodo/`, with samples (cell centres and values) in the form
+/// `spikes/vtk/check.py` reads, for reading back in VTK:
 /// `out/vtk-venv/bin/python -I spikes/vtk/check.py out/vtk/brodo`.
 #[test]
 #[ignore = "needs VTK, which the repository does not hold, to read out/vtk/brodo/ back"]

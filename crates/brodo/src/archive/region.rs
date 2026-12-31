@@ -45,14 +45,13 @@ pub struct Region {
 }
 
 /// Reads grid `index`'s region `extent` from the archive at `path` as `region_from_bytes`
-/// reads it from bytes, reading only the header, at version 3 the last block, the directory,
-/// every entry's metadata and
-/// chunk table and the chunks it decompresses, of at most `limits.bytes` bytes in all, and holding
-/// at most `limits.bytes` bytes decompressed: more of either is refused by the lengths the archive
-/// states, before it is read or made (ADR-0016, ADR-0036). The padding of a part it does
-/// not read is not checked, nor a chunk it does not decompress (docs/formats.md §8.6). A
-/// file that cannot be read at an offset, a pipe among them, is refused by the error
-/// reading it gives.
+/// reads it from bytes, reading only the header, at version 3 the last block, the
+/// directory, every entry's metadata and chunk table and the chunks it decompresses, of at
+/// most `limits.bytes` bytes in all, and holding at most `limits.bytes` bytes decompressed:
+/// more of either is refused by the lengths the archive states, before it is read or made
+/// (ADR-0016, ADR-0036). The padding of a part it does not read is not checked, nor a chunk
+/// it does not decompress (docs/formats.md §8.6). A file that cannot be read at an offset,
+/// a pipe among them, is refused by the error reading it gives.
 pub fn read_region(
     path: &Path,
     index: usize,
@@ -64,9 +63,9 @@ pub fn read_region(
 }
 
 /// Checks an archive's bytes as docs/formats.md §8.6 states and reads grid `index`'s region
-/// `extent`, holding at most `limits.bytes` bytes decompressed: more is refused by the lengths the
-/// archive states, before it is made. Of several broken rules, which is named is not
-/// promised.
+/// `extent`, holding at most `limits.bytes` bytes decompressed: more is refused by the
+/// lengths the archive states, before it is made. Of several broken rules, which is named
+/// is not promised.
 pub fn region_from_bytes(
     bytes: &[u8],
     index: usize,
@@ -90,7 +89,7 @@ fn region_in<S: Source + ?Sized>(
     let first = chunk_at(&find(src)?, index, 0)?;
     src.fetch(std::slice::from_ref(&first))?;
     let found = find(src)?;
-    let (place, g) = grid_number(&found, index)?;
+    let (place, g) = grid_at(&found, index)?;
     let (meta, bounds) = decode_meta(g.meta)?;
     let value_type = value_type_of(g.value_type, index)?;
     let encoding = g.encoding();
@@ -104,7 +103,7 @@ fn region_in<S: Source + ?Sized>(
     let tail_at = last.map(|k| chunk_at(&found, index, k)).transpose()?;
     src.fetch(tail_at.as_slice())?;
     let found = find(src)?;
-    let (_, g) = grid_number(&found, index)?;
+    let (_, g) = grid_at(&found, index)?;
     let chunk = |k: usize| g.chunks.get(k).copied().ok_or(CacheError::Chunks(index));
     let tail = match last {
         Some(k) => {
@@ -145,14 +144,14 @@ fn leaf_chunks<S: Source + ?Sized>(
 ) -> Result<Vec<(usize, Vec<Block>)>, CacheError> {
     src.fetch(ranges)?;
     let found = find(src)?;
-    let (_, g) = grid_number(&found, index)?;
+    let (_, g) = grid_at(&found, index)?;
     let mut chunks: Vec<_> =
         sizes.into_iter().map(|(k, raw)| (k, vec![Block::new_zeroed(); raw])).collect();
     let mut work = Vec::new();
     for (k, room) in &mut chunks {
         let (bytes, _) = g.chunks.get(*k + 1).copied().ok_or(CacheError::Chunks(index))?;
         work.push(Work {
-            grid: place,
+            entry: place,
             chunk: *k + 1,
             bytes,
             room: room.as_mut_bytes(),
@@ -165,7 +164,7 @@ fn leaf_chunks<S: Source + ?Sized>(
 
 /// Where chunk `k` of grid `index` lies in the file, its padding included.
 fn chunk_at(found: &[Found<'_>], index: usize, k: usize) -> Result<Range<usize>, CacheError> {
-    let (_, g) = grid_number(found, index)?;
+    let (_, g) = grid_at(found, index)?;
     g.at.get(k).cloned().ok_or(CacheError::Chunks(index))
 }
 
@@ -176,8 +175,8 @@ fn number(found: &[Found<'_>], place: usize) -> usize {
     found.iter().take(place).filter(|g| Some(g.kind) == kind).count()
 }
 
-/// Grid `index`, numbered among the grids alone, and its place in the directory.
-fn grid_number<'f, 'a>(
+/// The directory place of grid `index`, numbered among the grids alone, and the grid.
+fn grid_at<'f, 'a>(
     found: &'f [Found<'a>],
     index: usize,
 ) -> Result<(usize, &'f Found<'a>), CacheError> {
@@ -189,18 +188,19 @@ fn grid_number<'f, 'a>(
         .ok_or(CacheError::NoGrid(index))
 }
 
-/// Chunk `chunk` of grid `grid`, `raw` blocks, decompressed alone into a buffer of its own.
+/// Chunk `chunk` of the entry at directory place `place`, `raw` blocks, decompressed alone
+/// into a buffer of its own.
 fn decompress(
     found: &[Found<'_>],
-    grid: usize,
+    place: usize,
     chunk: usize,
     bytes: &[u8],
     raw: usize,
     leaf: bool,
 ) -> Result<Vec<Block>, CacheError> {
     let mut out = vec![Block::new_zeroed(); raw];
-    let mut w = Work { grid, chunk, bytes, room: out.as_mut_bytes(), leaf };
-    run(found, |place| number(found, place), vec![&mut w])?;
+    let mut w = Work { entry: place, chunk, bytes, room: out.as_mut_bytes(), leaf };
+    run(found, |entry| number(found, entry), vec![&mut w])?;
     Ok(out)
 }
 

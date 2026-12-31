@@ -314,8 +314,8 @@ fn change(ns: u128, base: u128) -> f64 {
 }
 
 /// Writes the report, its header naming the hardware, the date, the children's threads and
-/// the one-minute and five-minute load averages the run started at, and fails on every item more than
-/// `TOLERANCE` slower in both runs.
+/// the one-minute and five-minute load averages the run started at, and fails on every item
+/// more than `TOLERANCE` slower in both runs.
 fn compare(
     places: &Places,
     runs: &[BTreeMap<String, u128>; 2],

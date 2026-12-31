@@ -3,7 +3,7 @@
 
 use super::to_usize;
 
-/// A bit per child of a node.
+/// A bit per place of a node.
 #[derive(Debug, Clone)]
 pub(super) struct Mask<const W: usize>([u64; W]);
 

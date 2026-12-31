@@ -8,6 +8,7 @@ mod scratch;
 
 #[path = "support/debug.rs"]
 mod debug;
+#[path = "../../brodo/tests/timed/mod.rs"]
 mod timed;
 
 use colino::error::ReadError;

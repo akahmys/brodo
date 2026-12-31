@@ -1,7 +1,7 @@
 //! Reading OpenVDB files (ARCHITECTURE.md §4.7, ADR-0047): the float, double and vector
-//! grids of a `.vdb` file at file version 224 or 225, as brodo and OpenVDB 12 to 14 write them. This
-//! module parses untrusted bytes: it is listed in `UNTRUSTED_INPUT`, indexes nothing
-//! (CODING.md Rule 3), and is fuzzed (TESTING.md T6).
+//! grids of a `.vdb` file at file version 224 or 225, as brodo and OpenVDB 12 to 14 write
+//! them. This module parses untrusted bytes: it is listed in `UNTRUSTED_INPUT`, indexes
+//! nothing (CODING.md Rule 3), and is fuzzed (TESTING.md T6).
 //!
 //! The bytes are in `docs/formats.md` §9, which this code follows, §9.7 and §9.8 for what a
 //! reader takes beyond what brodo writes. What it makes is counted against its limit before
@@ -338,11 +338,8 @@ fn descriptor(c: &mut Cursor<'_>) -> Result<Descriptor, VdbError> {
     Ok(Descriptor { name, kind, instance, start, buffers, end })
 }
 
-/// A grid's tiles as read: each tile kept, by level and origin. Its leaves' values are read
-/// into its field.
-struct Tree<T> {
-    tiles: BTreeMap<(TileLevel, Coord), T>,
-}
+/// The tiles kept of a grid, each one's value by its level and origin.
+type Tiles<T> = BTreeMap<(TileLevel, Coord), T>;
 
 /// The grid `d` describes, its field held as an `AnyField` of `T`.
 fn vdb_grid<T: Value>(
@@ -379,11 +376,11 @@ fn grid<T: Value>(
     meta.transform = transform;
     meta.extra = extra;
     meta.check()?;
-    let (background, tree, leaves) = topology::<T>(&mut c, flags, budget)?;
+    let (background, tiles, leaves) = topology::<T>(&mut c, flags, budget)?;
     if c.at != d.buffers {
         return Err(VdbError::Malformed("topology's end"));
     }
-    let (t, mut f) = build(&leaves, &tree, background)?;
+    let (t, mut f) = build(&leaves, &tiles, background)?;
     // The leaves come in place order, so each is found from the regions of the last.
     let mut path = topology::Path::default();
     for (origin, mask) in leaves {
@@ -406,7 +403,7 @@ fn grid<T: Value>(
         return Err(VdbError::Malformed("leaf buffers' end"));
     }
     if meta.extra.get(CLASS).is_some_and(|c| c == LEVEL_SET)
-        && is_sdf(meta.voxel_size, &t, &f, &tree, background)?
+        && is_sdf(meta.voxel_size, &t, &f, &tiles, background)?
     {
         meta.extra.remove(CLASS);
         meta.extra.insert(SDF_KEY.to_owned(), SDF_VERSION.to_owned());
@@ -421,7 +418,7 @@ fn is_sdf<T: Value>(
     size: [f64; 3],
     t: &Topology,
     f: &Field<T>,
-    tree: &Tree<T>,
+    tiles: &Tiles<T>,
     background: T,
 ) -> Result<bool, VdbError> {
     let Some(b) = background.distance() else { return Ok(false) };
@@ -435,14 +432,14 @@ fn is_sdf<T: Value>(
             return Ok(false);
         }
     }
-    Ok(tree.tiles.values().all(|v| v.same(background) || v.same(background.neg())))
+    Ok(tiles.values().all(|v| v.same(background) || v.same(background.neg())))
 }
 
 /// The topology of the leaves and tiles read, and a field on it holding the tiles' values,
 /// its leaves' values the background until read.
 fn build<T: Value>(
     leaves: &[LeafMask],
-    tree: &Tree<T>,
+    tiles: &Tiles<T>,
     background: T,
 ) -> Result<(Topology, Field<T>), VdbError> {
     let empty = Topology::new();
@@ -450,13 +447,13 @@ fn build<T: Value>(
     for (origin, _) in leaves {
         e.activate(*origin)?;
     }
-    for (level, origin) in tree.tiles.keys() {
+    for (level, origin) in tiles.keys() {
         e.add_tile(*level, *origin)?;
     }
     let (t, _) = e.commit()?;
     let mut f = Field::new(&t, background);
     for n in t.tile_numbers() {
-        let value = tree.tiles.get(&t.tile(n)?).ok_or(VdbError::Malformed("tile"))?;
+        let value = tiles.get(&t.tile(n)?).ok_or(VdbError::Malformed("tile"))?;
         f.set_tile(&t, n, *value)?;
     }
     Ok((t, f))

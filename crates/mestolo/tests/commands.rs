@@ -267,7 +267,8 @@ fn help_writes_a_commands_usage_and_version_the_version() {
         mestolo::run(&parse(args(words)).unwrap(), &mut out, &mut std::io::sink()).unwrap();
         String::from_utf8(out).unwrap()
     };
-    // Which options each usage names is tested against the options' table, in `lib.rs`.
+    // Which options each usage names is tested against the options' table, in
+    // `src/tests.rs`.
     for name in ["info", "slice", "convert"] {
         let usage = text(&["help", name]);
         assert!(usage.starts_with(&format!("usage: mestolo {name} <file>")), "{usage}");

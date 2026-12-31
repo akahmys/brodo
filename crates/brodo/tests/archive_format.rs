@@ -15,6 +15,8 @@ mod golden;
 mod numbered;
 #[path = "support/scratch.rs"]
 mod scratch;
+#[path = "support/two_grids.rs"]
+mod two_grids;
 
 use std::collections::BTreeMap;
 
@@ -25,7 +27,7 @@ use brodo::archive::{
 use brodo::cache::{self, CacheEntry, CacheFile};
 use brodo::error::{CacheError, FormatError};
 use brodo::field::{Field, ValueType};
-use brodo::meta::{Bounds, GridMeta};
+use brodo::meta::Bounds;
 use brodo::topology::{LeafNumber, Topology};
 use brodo::tree::{Coord, TileLevel};
 use brodo::view::ViewLocation;
@@ -34,6 +36,7 @@ use built::build;
 use golden::{keeps, with_word, word};
 use numbered::numbered;
 use proptest::prelude::*;
+use two_grids::{golden_entries, meta};
 
 /// Every entry of `entries`, exact.
 fn exact(entries: &[CacheEntry]) -> Vec<(&CacheEntry, EntryOptions)> {
@@ -43,28 +46,6 @@ fn exact(entries: &[CacheEntry]) -> Vec<(&CacheEntry, EntryOptions)> {
 /// Each grid stored by its encoding.
 fn encoded<'a>(grids: &[(&'a CacheEntry, Encoding)]) -> Vec<(&'a CacheEntry, EntryOptions)> {
     grids.iter().map(|(e, encoding)| (*e, EntryOptions::new(*encoding))).collect()
-}
-
-fn meta(name: &str, extra: &[(&str, &str)]) -> GridMeta {
-    let mut m = GridMeta::new(name, [0.5, 0.5, 0.25], "mm").unwrap();
-    m.transform[0][3] = -12.5;
-    m.extra = extra.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned())).collect();
-    m
-}
-
-/// The grids of the committed files `archive_v3_grids.bin` and `archive_v3_quantised.bin`,
-/// and of their version 2: those of `cache_v3.bin`.
-fn golden_entries() -> Vec<CacheEntry> {
-    let t = build(
-        &[[-1, 0, 0], [4096, 7, 9]],
-        &[(TileLevel::Lower, [8, 8, 8]), (TileLevel::Root, [0, 8192, 0])],
-    );
-    let f = numbered(&t, -1.0_f32, |k| k as f32 + 0.5);
-    let g = numbered(&t, [0.0_f32; 3], |k| [k as f32, 1.0, -1.0]);
-    vec![
-        CacheEntry::new(&meta("density", &[("source", "test")]), &t, &f).unwrap(),
-        CacheEntry::new(&meta("velocity", &[]), &t, &g).unwrap(),
-    ]
 }
 
 const GOLDEN: &[u8] = include_bytes!("data/archive_v3_grids.bin");
@@ -918,8 +899,8 @@ fn a_refused_grid_is_named_by_its_place_among_the_grids() {
     let extent = Bounds::Box { min: [0; 3], max: [9; 3] };
     let whole = |b: &[u8]| from_bytes(b, &Limits::new(u64::MAX)).map(|_| ());
     let region = |b: &[u8]| region_from_bytes(b, 0, extent, &Limits::new(u64::MAX)).map(|_| ());
-    // The grid is directory entry 1: metadata at, length, table at, chunks,
-    // blocks, type, encoding, kind. Its chunks: the nodes, the leaves, the tile.
+    // The grid is directory entry 1: metadata at, length, table at, chunks, blocks, type,
+    // encoding, kind. Its chunks: the nodes, the leaves, the tile.
     assert_eq!(word(&g, dir(&g, 1) + 3), 3);
     type Read<'a> = &'a dyn Fn(&[u8]) -> Result<(), CacheError>;
     let reads: [Read<'_>; 2] = [&whole, &region];

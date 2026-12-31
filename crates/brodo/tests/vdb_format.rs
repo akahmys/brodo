@@ -5,6 +5,8 @@
 
 #[path = "support/numbered.rs"]
 mod numbered;
+#[path = "support/printed.rs"]
+mod printed;
 #[path = "support/scratch.rs"]
 mod scratch;
 
@@ -18,6 +20,7 @@ use brodo::topology::Topology;
 use brodo::tree::{Coord, TileLevel};
 use brodo::vdb::{VdbEntry, VdbValue, to_bytes, write};
 use numbered::numbered;
+use printed::{coord, hex, level};
 
 const GOLDEN: &[u8] = include_bytes!("data/vdb_v225.bin");
 const VEC_GOLDEN: &[u8] = include_bytes!("data/vdb_vec_v225.bin");
@@ -184,11 +187,6 @@ fn grids(lines: &[String]) -> Vec<(Vec<String>, Vec<String>)> {
     out
 }
 
-fn hex(bytes: &[u8]) -> String {
-    let h: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
-    if h.is_empty() { "-".to_owned() } else { h }
-}
-
 fn bytes_of<T: VdbValue>(values: &[T]) -> String {
     let mut out = Vec::new();
     for v in values {
@@ -208,18 +206,6 @@ fn matrix(a: &[[f64; 4]; 3]) -> Vec<String> {
     }
     m[3][3] = 1.0;
     m.iter().flatten().map(|x| hex(&x.to_le_bytes())).collect()
-}
-
-fn level(name: &str) -> TileLevel {
-    match name {
-        "root" => TileLevel::Root,
-        "upper" => TileLevel::Upper,
-        _ => TileLevel::Lower,
-    }
-}
-
-fn coord(words: &[String]) -> Coord {
-    [0, 1, 2].map(|k| words[k].parse().unwrap())
 }
 
 /// Checks one grid as the reader printed it against the topology, field and metadata

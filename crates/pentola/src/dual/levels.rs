@@ -171,7 +171,7 @@ fn sides(places: &Places, level: usize, edge: &Crossed) -> Result<Option<[usize;
 /// A level's topology, signs and crossings.
 type Part<'a> = (&'a Topology, &'a Field<u8>, &'a Crossings);
 
-/// brodo refusing a set it checked a level it has, which it does not.
+/// The error of a lookup by a level or leaf the set has, which brodo never refuses.
 fn unknown(_: LevelsError) -> SdfError {
     SdfError::Hermite
 }

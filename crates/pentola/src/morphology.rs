@@ -9,12 +9,12 @@
 //! within k steps of a background cell, splitting a larger tile where its cells must go.
 //! Both decide on the topology given, and return the edited one with its `Remap`.
 //!
-//! Values are dilated and eroded on a fixed topology (`values`): each leaf voxel takes the largest,
-//! or smallest, value of itself and its 6 or 26 neighbours, k times over, by a total order
-//! (ADR-0025's amendment of 2026-12-13), so that the result does not depend on the order
-//! the neighbours are read in. The 26 neighbours' cube is taken along x, then y, then z,
-//! 3 voxels each; the 6 neighbours' cross, not a product along the axes, is folded whole.
-//! Tiles and the background are read, never written.
+//! Values are dilated and eroded on a fixed topology (`values`): each leaf voxel takes the
+//! largest, or smallest, value of itself and its 6 or 26 neighbours, k times over, by a
+//! total order (ADR-0025's amendment of 2026-12-13), so that the result does not depend on
+//! the order the neighbours are read in. The 26 neighbours' cube is taken along x, then y,
+//! then z, 3 voxels each; the 6 neighbours' cross, not a product along the axes, is folded
+//! whole. Tiles and the background are read, never written.
 
 use std::collections::BTreeSet;
 
@@ -153,14 +153,14 @@ impl Morphology {
 }
 
 /// The topology with a leaf at every background cell within k = `m.steps` steps, by
-/// `m.connectivity`, of a leaf or tile, none
-/// beyond the `i32` range. It makes as many leaves as k asks, and holds them while it does,
-/// about a k³/512th of a region's shell for each region. A dilation whose new leaves a
-/// `u32` could not number is refused as `TreeError::ArenaFull(NodeKind::Leaf)` before any is
-/// made, the count bounded by the cells of every region's shell, overlaps counted twice, or
-/// by those of the box holding the regions grown by k's reach and kept to the range,
-/// whichever is fewer: one whose leaves would fit may be refused when that bound does not.
-/// One that merely needs more memory than there is is not refused.
+/// `m.connectivity`, of a leaf or tile, none beyond the `i32` range. It makes as many
+/// leaves as k asks, and holds them while it does, about (k/4)³ around a lone leaf by
+/// 26-connectivity. A dilation whose new leaves a `u32` could not number is refused as
+/// `TreeError::ArenaFull(NodeKind::Leaf)` before any is made, the count bounded by the
+/// cells of every region's shell, overlaps counted twice, or by those of the box holding
+/// the regions grown by k's reach and kept to the range, whichever is fewer: one whose
+/// leaves would fit may be refused when that bound does not. One that merely needs more
+/// memory than there is is not refused.
 pub fn dilate(t: &Topology, m: &Morphology) -> Result<(Topology, Remap), TreeError> {
     let (conn, k) = (m.connectivity, m.steps);
     within_count(&regions(t)?, k)?;
@@ -240,9 +240,8 @@ fn near_background(
 }
 
 /// The topology without every leaf within k = `m.steps` steps, by `m.connectivity`, of a
-/// background cell, the space beyond
-/// the `i32` range counted as background; a larger tile is split where its cells within
-/// reach must go.
+/// background cell, the space beyond the `i32` range counted as background; a larger tile
+/// is split where its cells within reach must go.
 pub fn erode(t: &Topology, m: &Morphology) -> Result<(Topology, Remap), TreeError> {
     let (conn, k) = (m.connectivity, m.steps);
     // Every cell of the box holding the regions lies within its widest side's steps of the

@@ -1,8 +1,8 @@
 use super::*;
 
 /// The points of a triangle whose longest edge runs along x from the origin, sampled 2
-/// apart: sections at x = 1, 3, 5, 7, their heights 2, 10/3, 2 and
-/// 2/3, split into 1, 2, 1 and 1 parts.
+/// apart: sections at x = 1, 3, 5, 7, their heights 2, 10/3, 2 and 2/3, split into 1, 2, 1
+/// and 1 parts.
 #[test]
 fn a_triangle_is_sampled_by_sections_of_its_longest_edge() {
     let t = [[0.0, 0.0, 0.0], [8.0, 0.0, 0.0], [2.0, 4.0, 0.0]];

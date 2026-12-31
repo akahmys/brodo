@@ -617,8 +617,8 @@ fn a_leaf_at_the_end_of_the_range_has_the_background_beyond() {
 }
 
 /// A box across the end of the `i32` range: the conversion moved so that voxel
-/// x = `i32::MAX` lies at world x = 0, inside a box whose face is at 0.5. The edge from it
-/// to the point beyond the range, the background, crosses that face half way, and is hit.
+/// `i32::MAX` along x lies at world x = 0, inside a box whose face is at 0.5. The edge from
+/// it to the point beyond the range, the background, crosses that face half way, and is hit.
 #[test]
 fn an_edge_to_beyond_the_range_crosses_where_the_mesh_does() {
     let m = boxes(&[([-1.5, 2.5, 2.5], [0.5, 5.5, 5.5], false)]);

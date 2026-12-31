@@ -7,11 +7,12 @@
 //! The bytes are in `docs/formats.md` §8, which this code follows: version 3, which puts
 //! its directory last so that an archive is written in one pass (ADR-0067), and version 2
 //! before it, read and written on request (§8.8); both hold entries of bytes beside grids
-//! (ADR-0051); version 1 is neither read nor written (ADR-0054). A region's read (§8.6) checks the archive's structure and only the chunks
-//! it decompresses; a listing (§8.7) checks the structure and every entry's metadata, and
-//! decompresses nothing. Both, at a path, read only what they check (`Pieces`); a whole
-//! read at a path reads one entry at a time (`Stream`); and the structure's checks run over
-//! the bytes held (`Source`), whole or read in part.
+//! (ADR-0051); version 1 is neither read nor written (ADR-0054). A region's read (§8.6)
+//! checks the archive's structure and only the chunks it decompresses; a listing (§8.7)
+//! checks the structure and every entry's metadata, and decompresses nothing. Both, at a
+//! path, read only what they check (`Pieces`); a whole read at a path reads one entry at a
+//! time (`Stream`); and the structure's checks run over the bytes held (`Source`), whole or
+//! read in part.
 
 use zerocopy::FromBytes;
 
@@ -31,7 +32,7 @@ pub use region::{Region, RegionView, read_region, region_from_bytes};
 pub use write::{StreamWriter, Writer, to_bytes, write};
 
 use crate::kind::ARCHIVE_MAGIC as MAGIC;
-/// The format version this build reads and writes.
+/// The newest format version, written unless another is asked for.
 const VERSION: u32 = 3;
 /// The version before, still read and written on request (docs/formats.md §8.8).
 const VERSION_2: u32 = 2;

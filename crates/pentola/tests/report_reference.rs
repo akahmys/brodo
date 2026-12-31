@@ -245,9 +245,9 @@ fn a_negative_zero_is_not_solid() {
     assert!(matches!(r.regions[0].place, Place::Complement { .. }), "{:?}", r.regions[0]);
 }
 
-/// A mesh farther than 2³¹ voxels from the world's origin is refused:
-/// there a ray's start off its triangle would pass the 2h it reaches, and the
-/// report would find no thin place where there may be one. The lattice moves with it.
+/// A mesh farther than 2³¹ voxels from the world's origin is refused: there a ray's start
+/// off its triangle would pass the 2h it reaches, and the report would find no thin place
+/// where there may be one. The lattice moves with it.
 #[test]
 fn a_mesh_too_far_from_the_origin_is_refused() {
     let far = 1e10;

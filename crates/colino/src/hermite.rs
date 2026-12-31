@@ -3,18 +3,18 @@
 //! the mesh crosses it, its normal and its group.
 //!
 //! A leaf point's sign is found as the conversion found its voxels' (`Converted::sign`):
-//! the winding number's, at the conversion's accuracy, or the parity count's; a point at distance
-//! zero from the mesh is inside. Tiles, inside regions, are inside, and the
+//! the winding number's, at the conversion's accuracy, or the parity count's; a point at
+//! distance zero from the mesh is inside. Tiles, inside regions, are inside, and the
 //! background outside. Signs are found first, then each edge whose stored signs differ is
 //! tested against every triangle with area near it (`intersect::crossing`): the hit nearest
-//! the edge's inside end is kept, the lowest triangle number of equals, and at an inside end
-//! on the mesh the crossing lies exactly there, whether or not the edge, grazing the mesh,
-//! hits it. Where no triangle is hit otherwise, near a hole, an overlap, or by the
+//! the edge's inside end is kept, the lowest triangle number of equals, and at an inside
+//! end on the mesh the crossing lies exactly there, whether or not the edge, grazing the
+//! mesh, hits it. Where no triangle is hit otherwise, near a hole, an overlap, or by the
 //! approximate winding number, the triangle with area nearest the edge gives the data, at
-//! the edge's point nearest it; such edges are counted. The normal is the
-//! triangle's, turned to point from the inside end out where it is not perpendicular to the
-//! edge; the group is the triangle's. Values are found in `f64` and stored in `f32`, each
-//! point and edge on its own, so the bytes do not depend on the thread count.
+//! the edge's point nearest it; such edges are counted. The normal is the triangle's,
+//! turned to point from the inside end out where it is not perpendicular to the edge; the
+//! group is the triangle's. Values are found in `f64` and stored in `f32`, each point and
+//! edge on its own, so the bytes do not depend on the thread count.
 //!
 //! A badly oriented mesh can move the winding number's inside away from the mesh: within
 //! the band its false surface shows as unhit edges; beyond it, signs would differ across

@@ -66,26 +66,26 @@ pub(super) fn find<S: Source + ?Sized>(all: &S) -> Result<Vec<Found<'_>>, CacheE
     let l = places(all)?;
     let listed = all.get(l.directory.clone()).ok_or(CacheError::Truncated("directory"))?;
     let mut c = Cursor { rest: listed, what: "directory" };
-    let mut grids = Vec::new();
+    let mut entries = Vec::new();
     let mut after = l.first;
     for _ in 0..l.count {
         let (g, end) = grid(all, &mut c, after, l.end)?;
-        grids.push(g);
+        entries.push(g);
         after = end;
     }
     if after != l.end {
         return Err(CacheError::Inconsistent("end"));
     }
-    Ok(grids)
+    Ok(entries)
 }
 
 pub(super) fn size(n: u32) -> Result<usize, CacheError> {
     usize::try_from(n).map_err(|_| CacheError::TooLarge)
 }
 
-/// Checks one grid's directory entry, read from `c`, and its parts, the first at byte
-/// `after` and the last ending by byte `stop`: the grid and the byte after its last part's
-/// padding.
+/// Checks one entry of the directory, a grid's or bytes', read from `c`, and its parts, the
+/// first at byte `after` and the last ending by byte `stop`: the entry and the byte after
+/// its last part's padding.
 pub(super) fn grid<'a, S: Source + ?Sized>(
     all: &'a S,
     c: &mut Cursor<'_>,
@@ -164,13 +164,13 @@ fn encoding_of(value_type: u32, code: u32) -> Result<(Option<Kind>, usize), Cach
     }
 }
 
-/// The chunks a grid's table entries `listed` list, each with its length in blocks, none
+/// The chunks an entry's chunk table `listed` lists, each with its length in blocks, none
 /// zero, each at the block after the part before it and ending by byte `stop`; their
 /// places are added to `parts`.
 fn chunks<'a, S: Source + ?Sized>(
     all: &'a S,
     listed: &[u8],
-    parts: &mut Vec<std::ops::Range<usize>>,
+    parts: &mut Vec<Range<usize>>,
     stop: usize,
 ) -> Result<Vec<(&'a [u8], usize)>, CacheError> {
     let what = "chunk table";

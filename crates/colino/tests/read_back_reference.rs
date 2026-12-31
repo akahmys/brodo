@@ -1,7 +1,7 @@
-//! Reference tier (TESTING.md §1): a conversion written to a cache file and read back, rebuilt
-//! by `Converted::from_parts` with the sign and accuracy it was made with, gives the same
-//! Hermite bytes as the conversion itself (issue 9), its report held so in `pentola`; parts that are not
-//! a conversion's are refused.
+//! Reference tier (TESTING.md §1): a conversion written to a cache file and read back,
+//! rebuilt by `Converted::from_parts` with the sign and accuracy it was made with, gives
+//! the same Hermite bytes as the conversion itself (issue 9), its report held so in
+//! `pentola`; parts that are not a conversion's are refused.
 
 use brodo::Limits;
 use brodo::cache::{CacheEntry, WriteOptions, from_bytes, to_bytes};

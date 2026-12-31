@@ -11,7 +11,8 @@ fn exact(entries: &[CacheEntry]) -> Vec<(&CacheEntry, Encoding)> {
     entries.iter().map(|e| (e, Encoding::Exact)).collect()
 }
 
-/// Entries of 1100 leaves, three chunks of them, and a tile, of `f32` and `[f64; 3]`, and of none.
+/// Entries of 1100 leaves, three chunks of them, and a tile, of `f32` and `[f64; 3]`, and
+/// of none.
 fn entries() -> Vec<CacheEntry> {
     let empty = Topology::new();
     let mut e = empty.edit();

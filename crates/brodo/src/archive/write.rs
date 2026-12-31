@@ -53,9 +53,8 @@ fn plan(
     Ok(Some((kind, q)))
 }
 
-/// Entry `index`'s chunks: a grid's frozen buffer cut by `cut` and
-/// its leaf values encoded by `encoding`; an entry of bytes cut every `BYTES_CHUNK` blocks,
-/// exact.
+/// Entry `index`'s chunks: a grid's frozen buffer cut by `cut` and its leaf values encoded
+/// by `encoding`; an entry of bytes cut every `BYTES_CHUNK` blocks, exact.
 fn pack(index: usize, e: &CacheEntry, encoding: Encoding, cut: Cut) -> Result<Packed, CacheError> {
     let (meta, part) = e.part()?;
     let (bytes, value_type) = match &e.payload {

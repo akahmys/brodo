@@ -253,8 +253,7 @@ pub(crate) fn decode_bytes_meta(
 
 /// Checks a cache file's bytes whole: header, directory, every entry's metadata and
 /// payload, each where the writer puts it, with no gap, padding of zeros, and nothing after
-/// the last (ADR-0016, docs/formats.md §3.4). The bytes start on a 32-byte
-/// boundary.
+/// the last (ADR-0016, docs/formats.md §3.4). The bytes start on a 32-byte boundary.
 pub(crate) fn index(all: &[u8]) -> Result<Index, CacheError> {
     if all.as_ptr().align_offset(BLOCK) != 0 {
         return Err(CacheError::Inconsistent("alignment"));

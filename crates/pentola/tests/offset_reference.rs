@@ -43,9 +43,9 @@ fn rounded(s: f64, r: f64) -> f64 {
 
 /// A sphere of radius 4 at h = 0.25 offset by ±1 keeps only leaves holding a value within
 /// the band, holds, at every leaf voxel within the band of its new surface, its distance to
-/// that surface within 0.03 (the mesh's facets
-/// lie up to 0.012 inside the sphere, 2026-12-09), and encloses a sphere's volume of radius
-/// 5 and 3 within 2.5 % (2.2 % under at most, 2026-12-09).
+/// that surface within 0.03 (the mesh's facets lie up to 0.012 inside the sphere,
+/// 2026-12-09), and encloses a sphere's volume of radius 5 and 3 within 2.5 % (2.2 % under
+/// at most, 2026-12-09).
 #[test]
 fn a_sphere_offset_holds_its_distance() -> Result {
     let centre = [0.1, 0.2, 0.3];

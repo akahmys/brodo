@@ -1,9 +1,9 @@
 //! Reference tier (TESTING.md §1): random activation and writes give the same values as a
 //! dense grid. The dense grid is a plain array over a box of 24³ voxels around the origin.
-//! A write to a leaf voxel sets one element; a write to a tile sets every element its region
-//! covers; a topology edit changes no value, but removing a leaf returns its region to the
-//! background. After every commit and every round of
-//! writes, every voxel of the box must read the same bits from the grid.
+//! A write to a leaf voxel sets one element; a write to a tile sets every element its
+//! region covers; a topology edit changes no value, but removing a leaf returns its region
+//! to the background. After every commit and every round of writes, every voxel of the box
+//! must read the same bits from the grid.
 
 use brodo::grid::Grid;
 use brodo::topology::Location;

@@ -247,9 +247,9 @@ fn large_tiles_count_by_their_edges() {
     }
 }
 
-/// A small tile against a large one's face: the small tile's corners
-/// lie inside the large tile's face, on no edge of it, so the small tile sums them though
-/// the large one holds the first of their voxels. The two make one box: χ = 1.
+/// A small tile against a large one's face: the small tile's corners lie inside the large
+/// tile's face, on no edge of it, so the small tile sums them though the large one holds
+/// the first of their voxels. The two make one box: χ = 1.
 #[test]
 fn a_small_tile_on_a_large_ones_face_sums_its_own_corners() {
     let empty = Topology::new();
@@ -266,10 +266,10 @@ fn a_small_tile_on_a_large_ones_face_sums_its_own_corners() {
     }
 }
 
-/// A small tile touching a large one's far edge mid-way, across it:
-/// the small tile's corners there lie on the large tile's edge, and the large tile, holding
-/// the first of their voxels, sums them; along the rest of the edge the voxels do not
-/// change, and its vertices add nothing. One part under 26-connectivity, two under 6.
+/// A small tile touching a large one's far edge mid-way, across it: the small tile's
+/// corners there lie on the large tile's edge, and the large tile, holding the first of
+/// their voxels, sums them; along the rest of the edge the voxels do not change, and its
+/// vertices add nothing. One part under 26-connectivity, two under 6.
 #[test]
 fn a_small_tile_across_a_large_ones_edge_is_summed_by_the_large_one() {
     let empty = Topology::new();
@@ -293,9 +293,9 @@ fn a_small_tile_across_a_large_ones_edge_is_summed_by_the_large_one() {
     }
 }
 
-/// The same at the large tile's far edge, from the origin:
-/// the small tile's corner mid-way along the edge is summed there, and the two make one
-/// part under 26-connectivity, two under 6.
+/// The same at the large tile's far edge, from the origin: the small tile's corner mid-way
+/// along the edge is summed there, and the two make one part under 26-connectivity, two
+/// under 6.
 #[test]
 fn a_small_tile_across_a_large_ones_far_edge_from_the_origin_is_summed() {
     let empty = Topology::new();
@@ -311,10 +311,10 @@ fn a_small_tile_across_a_large_ones_far_edge_from_the_origin_is_summed() {
     assert_eq!(chi, [Ok(1), Ok(2)]);
 }
 
-/// Lower tiles placed where the vertices on their edges count:
-/// two meeting the condition across an edge only, off the origin, whose shared edge's
-/// vertices are summed once, and one meeting it beside one that does not, on whose edges
-/// the vertices of their shared face also lie. χ as the dense cells count it.
+/// Lower tiles placed where the vertices on their edges count: two meeting the condition
+/// across an edge only, off the origin, whose shared edge's vertices are summed once, and
+/// one meeting it beside one that does not, on whose edges the vertices of their shared
+/// face also lie. χ as the dense cells count it.
 #[test]
 fn tiles_across_an_edge_and_beside_one_not_meeting_count_as_the_dense_cells_do() {
     let cases: [&[(Coord, f32)]; 3] = [

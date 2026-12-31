@@ -6,11 +6,11 @@
 //! whose volume is det[a, b, c]/6, its first moment that times (a + b + c)/4 and its second
 //! that times (Σ p pᵀ + (Σ p)(Σ p)ᵀ)/20 over its corners p, about the point.
 //!
-//! Otherwise each leaf voxel counts the share clamp(½ − φ/h, 0, 1) of its cube, the share a plane at
-//! φ from its centre leaves inside; a tile counts whole by the same share of its value, and
-//! the background, outside, nothing. The moments are summed about the first leaf's origin,
-//! each cube with its own second moment, in voxel coordinates, then carried to the world
-//! by the transform: one voxel size along each axis and a translation.
+//! Otherwise each leaf voxel counts the share clamp(½ − φ/h, 0, 1) of its cube, the share a
+//! plane at φ from its centre leaves inside; a tile counts whole by the same share of its
+//! value, and the background, outside, nothing. The moments are summed about the first
+//! leaf's origin, each cube with its own second moment, in voxel coordinates, then carried
+//! to the world by the transform: one voxel size along each axis and a translation.
 
 use brodo::hermite::Hermite;
 use colino::distance::{cross, dot, length, sub};

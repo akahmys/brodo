@@ -660,8 +660,8 @@ fn a_solid_is_the_same_on_any_thread_count() -> Result {
 /// A solid's data do not depend on the unit it is measured in: the solids and lengths
 /// scaled together with the voxel size, to voxels of 2¹⁶ and of 2⁻¹², give each operation's
 /// signs and crossings again (ARCHITECTURE.md §8.8), a blend of two faces nearly one across
-/// the lattice's diagonal, where its value changes fastest, among them; scaled by a power of two so that the
-/// rounding is the same.
+/// the lattice's diagonal, where its value changes fastest, among them; scaled by a power
+/// of two so that the rounding is the same.
 fn the_same_scaled(scale: f64) -> Result {
     let results = |scale: f64| -> Result<Vec<(String, Solid)>> {
         let block = |b: &Block| {

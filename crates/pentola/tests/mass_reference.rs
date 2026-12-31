@@ -60,11 +60,11 @@ fn a_sphere_s_properties_are_its_formulas() -> Result {
 
 /// A box of sides 2, 3 and 4: with Hermite data, its volume and inertia V·(b² + c²)/12
 /// within 10⁻⁹ of the formulas, its centroid within 10⁻⁶ and its area within 0.5 % (within
-/// 10⁻¹⁴, the centroid 3 × 10⁻⁹ off by the crossings' `f32`, 2026-12-09); without, its volume within 1 %, its centroid within 0.01, its
-/// moments within 4 % and its area within 10 % (0.8 % over; 2.9 %, 3.3 % and 3.6 % over,
-/// a voxel on a convex edge counting half its cube inside, not a quarter, and the edges
-/// lying farthest from the centroid; 8.3 % under). Products of inertia stay below 0.1 % of
-/// the moments.
+/// 10⁻¹⁴, the centroid 3 × 10⁻⁹ off by the crossings' `f32`, 2026-12-09); without, its
+/// volume within 1 %, its centroid within 0.01, its moments within 4 % and its area within
+/// 10 % (0.8 % over; 2.9 %, 3.3 % and 3.6 % over, a voxel on a convex edge counting half
+/// its cube inside, not a quarter, and the edges lying farthest from the centroid; 8.3 %
+/// under). Products of inertia stay below 0.1 % of the moments.
 #[test]
 fn a_box_s_properties_are_its_formulas() -> Result {
     let (lo, sides) = ([-1.05, -1.45, -2.1], [2.0, 3.0, 4.0]);
@@ -240,12 +240,12 @@ fn a_tile_far_from_the_origin_keeps_its_inertia() -> Result {
 }
 
 /// A void reaching past its leaves, worked out by hand (ARCHITECTURE.md §8.7): three
-/// leaf-sized regions closed in by leaves of inside voxels, a leaf whose
-/// voxels from x = 4 are outside, a region beside it in y holding no node, the background,
-/// and a region beside that in x holding a leaf of outside voxels. The void counts
-/// 256 + 512 + 512 voxels and fills the box from (0, 8, 8) to (16, 24, 16), the
-/// background's region from x = 0 within it, where the box was its leaves' alone; so too
-/// moved 64 voxels below the origin along each axis.
+/// leaf-sized regions closed in by leaves of inside voxels, a leaf whose voxels from x = 4
+/// are outside, a region beside it in y holding no node, the background, and a region
+/// beside that in x holding a leaf of outside voxels. The void counts 256 + 512 + 512
+/// voxels and fills the box from (0, 8, 8) to (16, 24, 16), the background's region from
+/// x = 0 within it, where the box was its leaves' alone; so too moved 64 voxels below the
+/// origin along each axis.
 #[test]
 fn a_void_counts_its_background_and_its_leaves() -> Result {
     use brodo::topology::Location;

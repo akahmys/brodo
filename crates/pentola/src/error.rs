@@ -43,7 +43,8 @@ pub enum ReportError {
     Transform,
     /// The mesh lies farther than 2³¹ voxels from the world's origin, where the third
     /// layer's rays could not tell a thin place from rounding. Measured from the world's
-    /// origin, not the grid's, so a conversion that succeeded may be reported on with it.
+    /// origin, not the grid's, so a conversion that succeeded may still be refused a
+    /// report.
     #[error("the mesh lies too far from the origin, in voxels, for its thin places to be found")]
     TooFar,
     /// The region at this place in the regions given has a point that is not finite.

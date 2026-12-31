@@ -24,11 +24,11 @@ pub(crate) use crate::kind::GRID_MAGIC as MAGIC;
 pub(crate) const VERSION: u32 = 2;
 /// Bytes in a block, the unit of offsets and alignment.
 pub(crate) const BLOCK: usize = 32;
-/// Places in an upper node, and its mask words.
+/// Places in an upper node, a bit of each of its masks for each.
 pub(crate) const UPPER_PLACES: usize = 32 * 32 * 32;
-/// Places in a lower node, and its mask words.
+/// Places in a lower node, a bit of each of its masks for each.
 pub(crate) const LOWER_PLACES: usize = 16 * 16 * 16;
-/// The kinds of root entry.
+/// A root entry naming a tile.
 pub(crate) const ROOT_TILE: u32 = 0;
 /// A root entry naming an upper node.
 pub(crate) const ROOT_NODE: u32 = 1;
@@ -142,7 +142,8 @@ pub(crate) fn place(local: [u32; 3], bits: u32) -> usize {
     p
 }
 
-/// The local coordinates of `v` in a node whose children span `2^child_log2` voxels.
+/// The local coordinates of `v` in a node whose children span `2^child_log2` voxels
+/// and which holds `2^dim_log2` of them along each axis.
 pub(crate) fn local(v: Coord, child_log2: u32, dim_log2: u32) -> [u32; 3] {
     v.map(|c| (c.cast_unsigned() >> child_log2) & ((1 << dim_log2) - 1))
 }

@@ -164,8 +164,8 @@ fn split(faces: &Faces<'_>, mine: &mut [u32]) -> (Aabb, Option<usize>) {
     (bounds, Some(half))
 }
 
-/// Nodes still to be made: `children` pairs of places are taken as their parent is met, a
-/// left child's nodes all before its right's.
+/// The nodes as they are made, each in its place: a node's two children take the next two
+/// places as it is made, and are made after it, the left with all below it before the right.
 struct Nodes(Vec<Node>);
 
 impl Nodes {
@@ -177,7 +177,7 @@ impl Nodes {
     const EMPTY: Node = Node { bounds: Aabb::EMPTY, first: 0, count: 0, children: 0 };
 
     /// Puts at `id` the node of `count` triangles from `first`, and, unless it is a leaf,
-    /// keeps places for its children: the first one's.
+    /// keeps two places for its children, the first of which it gives.
     fn put(
         &mut self,
         id: usize,
@@ -300,7 +300,7 @@ fn nodes(faces: &Faces<'_>, order: &mut [u32]) -> Result<Vec<Node>, MeshError> {
 
 impl Bvh {
     /// The tree over `mesh`'s triangles, the same whatever the number of threads; a triangle
-    /// naming a vertex the mesh lacks is refused.
+    /// naming a vertex the mesh lacks, or one that is not finite, is refused.
     pub fn new(mesh: &Mesh) -> Result<Bvh, MeshError> {
         let faces = Faces::of(mesh)?;
         let mut order: Vec<u32> = (0..number(mesh.triangles.len())?).collect();

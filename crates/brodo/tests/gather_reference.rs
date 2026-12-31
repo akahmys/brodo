@@ -4,23 +4,20 @@
 //! `Field::value_at` at that voxel, which finds it through the tree rather than the leaf
 //! manifest; one layer wide, `gather_wide` gives `gather`'s values.
 
+#[path = "support/level.rs"]
+mod level;
 #[path = "support/ops.rs"]
 mod ops;
 
 use brodo::field::Field;
 use brodo::gather::{GATHER_VOXELS, GhostWidth, gather, gather_wide};
 use brodo::topology::Topology;
-use brodo::tree::TileLevel;
+use level::level;
 use ops::{Op, build};
 use proptest::prelude::*;
 
 #[path = "support/anchored.rs"]
 mod anchored;
-
-/// Root tiles are rarer: splitting one makes 36 862 tiles.
-fn level() -> impl Strategy<Value = TileLevel> {
-    prop_oneof![1 => Just(TileLevel::Root), 3 => Just(TileLevel::Upper), 3 => Just(TileLevel::Lower)]
-}
 
 /// Mostly activations around a few shared coordinates, so leaves meet leaves and tiles.
 fn ops() -> impl Strategy<Value = Vec<Op>> {

@@ -1,4 +1,4 @@
-//! P4's acceptance (ADR-0035), brodo's half: code written as a user outside the crate
+//! The types that may grow (ADR-0035), brodo's: code written as a user outside the crate
 //! writes it, against every type that may grow. Each `match` names every variant there is
 //! and ends in a wildcard arm: a `#[non_exhaustive]` enum requires that arm, and an enum
 //! without the attribute makes it unreachable, which the gate's lints deny, so a type

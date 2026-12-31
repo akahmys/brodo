@@ -1,7 +1,8 @@
 //! OpenVDB files (ARCHITECTURE.md §4.7, ADR-0045, ADR-0046, ADR-0047): grids of `f32`,
-//! `f64`, `[f32; 3]` or `[f64; 3]` written as one `.vdb` file at file version 225, as OpenVDB 14 reads it, and read
-//! from the files brodo and OpenVDB 12 to 14 write by `from_bytes` and `read`, which this
-//! module re-exports from the private module `vdb_read`, where reading lives.
+//! `f64`, `[f32; 3]` or `[f64; 3]` written as one `.vdb` file at file version 225, as
+//! OpenVDB 14 reads it, and read from the files brodo and OpenVDB 12 to 14 write by
+//! `from_bytes` and `read`, which this module re-exports from the private module
+//! `vdb_read`, where reading lives.
 //!
 //! The bytes are in `docs/formats.md` §9, which this module's writing follows. brodo's tree
 //! has OpenVDB's shape, so each of brodo's nodes is one of OpenVDB's; what differs is
