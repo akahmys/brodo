@@ -85,6 +85,11 @@ fn number(word: &str, line: usize) -> Result<f64, ReadError> {
         .ok_or_else(|| ReadError::BadNumberOnLine { line, found: word.to_owned() })
 }
 
+/// How many a list of `n` holds once one is added.
+fn with_one_more(n: usize) -> u64 {
+    u64::try_from(n).unwrap_or(u64::MAX).saturating_add(1)
+}
+
 /// Reads a `v` statement's numbers into a vertex.
 fn vertex<'a>(
     mesh: &mut Mesh,
@@ -100,9 +105,7 @@ fn vertex<'a>(
     let (Some(x), Some(y), Some(z)) = (numbers.first(), numbers.get(1), numbers.get(2)) else {
         return Err(bad);
     };
-    if u64::try_from(mesh.vertices.len()).unwrap_or(u64::MAX) >= limits.vertices {
-        return Err(ReadError::TooLarge { what: "vertices", limit: limits.vertices });
-    }
+    limits.check_vertices(with_one_more(mesh.vertices.len()))?;
     mesh.vertices.push([*x, *y, *z]);
     Ok(())
 }
@@ -141,9 +144,7 @@ fn face<'a>(
     }
     for pair in rest.windows(2) {
         if let [b, c] = pair {
-            if u64::try_from(mesh.triangles.len()).unwrap_or(u64::MAX) >= limits.triangles {
-                return Err(ReadError::TooLarge { what: "triangles", limit: limits.triangles });
-            }
+            limits.check_triangles(with_one_more(mesh.triangles.len()))?;
             mesh.triangles.push([*first, *b, *c]);
         }
     }
@@ -159,7 +160,7 @@ pub fn read(path: &Path, limits: &Limits) -> Result<Mesh, ReadError> {
 
 /// Reads an OBJ file's bytes.
 pub fn from_bytes(bytes: &[u8], limits: &Limits) -> Result<Mesh, ReadError> {
-    limits.check_bytes(u64::try_from(bytes.len()).unwrap_or(u64::MAX))?;
+    limits.check_file(bytes)?;
     let text = std::str::from_utf8(bytes).map_err(|_| ReadError::NotText)?;
     let mut mesh = Mesh::default();
     let mut furthest: Option<(usize, i64)> = None;

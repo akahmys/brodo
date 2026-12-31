@@ -32,6 +32,7 @@
 
 use std::path::Path;
 
+use crate::any::binary_count;
 use crate::distance::{cross, length, sub};
 use crate::error::{MeshError, ReadError, WriteError};
 use crate::mesh::{Grouping, Limits, Mesh};
@@ -52,38 +53,25 @@ pub fn read(path: &Path, limits: &Limits) -> Result<Mesh, ReadError> {
 
 /// Reads a binary or ASCII STL file's bytes.
 pub fn from_bytes(bytes: &[u8], limits: &Limits) -> Result<Mesh, ReadError> {
-    limits.check_bytes(u64::try_from(bytes.len()).unwrap_or(u64::MAX))?;
+    limits.check_file(bytes)?;
     match binary_count(bytes) {
         Some(n) => read_binary(bytes, n, limits),
         None => read_ascii(bytes, limits),
     }
 }
 
-/// The triangle count, when the bytes are as long as a binary file of it is.
-fn binary_count(bytes: &[u8]) -> Option<u64> {
-    let count = bytes.get(HEADER..HEADER + 4)?;
-    let n = u64::from(u32::from_le_bytes(count.try_into().ok()?));
-    let len = u64::try_from(bytes.len()).ok()?;
-    (n.checked_mul(50)?.checked_add(84)? == len).then_some(n)
-}
-
+/// Refuses `triangles`, each of three vertices of its own, beyond the limits.
 fn check(limits: &Limits, triangles: u64) -> Result<(), ReadError> {
-    if triangles > limits.triangles {
-        return Err(ReadError::TooLarge { what: "triangles", limit: limits.triangles });
-    }
-    if triangles.saturating_mul(3) > limits.vertices {
-        return Err(ReadError::TooLarge { what: "vertices", limit: limits.vertices });
-    }
-    Ok(())
+    limits.check_triangles(triangles)?;
+    limits.check_vertices(triangles.saturating_mul(3))
 }
 
 /// Each triangle's three corners as three new vertices.
 fn push(mesh: &mut Mesh, corners: [[f64; 3]; 3]) -> Result<(), ReadError> {
-    let first = u32::try_from(mesh.vertices.len())
-        .map_err(|_| ReadError::TooLarge { what: "vertices", limit: u64::from(u32::MAX) })?;
-    let ids = [0, 1, 2].map(|k| first.checked_add(k));
-    let [Some(a), Some(b), Some(c)] = ids else {
-        return Err(ReadError::TooLarge { what: "vertices", limit: u64::from(u32::MAX) });
+    let too_many = || ReadError::TooLarge { what: "vertices", limit: u64::from(u32::MAX) };
+    let first = u32::try_from(mesh.vertices.len()).map_err(|_| too_many())?;
+    let [Some(a), Some(b), Some(c)] = [0, 1, 2].map(|k| first.checked_add(k)) else {
+        return Err(too_many());
     };
     mesh.vertices.extend(corners);
     mesh.triangles.push([a, b, c]);

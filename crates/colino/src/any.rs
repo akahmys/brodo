@@ -40,19 +40,19 @@ const ZIP: &[u8] = b"PK\x03\x04";
 pub fn format_of(bytes: &[u8]) -> Format {
     if bytes.starts_with(ZIP) {
         Format::ThreeMf
-    } else if binary_stl(bytes) || ascii_stl(bytes) {
+    } else if binary_count(bytes).is_some() || ascii_stl(bytes) {
         Format::Stl
     } else {
         Format::Obj
     }
 }
 
-/// Whether the bytes are as long as a binary STL file of the count they hold.
-fn binary_stl(bytes: &[u8]) -> bool {
-    let Some(Ok(count)) = bytes.get(80..84).map(<[u8; 4]>::try_from) else { return false };
-    let n = u64::from(u32::from_le_bytes(count));
-    let len = u64::try_from(bytes.len()).unwrap_or(u64::MAX);
-    n.checked_mul(50).and_then(|b| b.checked_add(84)) == Some(len)
+/// The triangle count a binary STL file's bytes hold, when they are as long as a file of it.
+pub(crate) fn binary_count(bytes: &[u8]) -> Option<u64> {
+    let count = bytes.get(80..84)?;
+    let n = u64::from(u32::from_le_bytes(count.try_into().ok()?));
+    let len = u64::try_from(bytes.len()).ok()?;
+    (n.checked_mul(50)?.checked_add(84)? == len).then_some(n)
 }
 
 /// Whether the first word is `solid`, in any case.
@@ -75,7 +75,7 @@ pub fn read(path: &Path, limits: &Limits) -> Result<Mesh, ReadError> {
 /// `ReadError::NotBuilt`. Left out of a build with none of the readers.
 #[cfg(any(feature = "stl", feature = "obj", feature = "threemf"))]
 pub fn from_bytes(bytes: &[u8], limits: &Limits) -> Result<Mesh, ReadError> {
-    limits.check_bytes(u64::try_from(bytes.len()).unwrap_or(u64::MAX))?;
+    limits.check_file(bytes)?;
     match format_of(bytes) {
         #[cfg(feature = "stl")]
         Format::Stl => crate::stl::from_bytes(bytes, limits),

@@ -5,6 +5,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::error::MeshError;
+#[cfg(any(feature = "stl", feature = "obj", feature = "threemf"))]
+use crate::error::ReadError;
 
 /// A triangle mesh.
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -60,13 +62,28 @@ impl Limits {
         Limits { bytes, ..self }
     }
 
-    /// Refuses `len` bytes beyond the limit.
+    /// Refuses `bytes`, a file's, when they are more than the limit.
     #[cfg(any(feature = "stl", feature = "obj", feature = "threemf"))]
-    pub(crate) fn check_bytes(&self, len: u64) -> Result<(), crate::error::ReadError> {
-        if len > self.bytes {
-            return Err(crate::error::ReadError::TooLarge { what: "bytes", limit: self.bytes });
-        }
-        Ok(())
+    pub(crate) fn check_file(&self, bytes: &[u8]) -> Result<(), ReadError> {
+        self.check_bytes(u64::try_from(bytes.len()).unwrap_or(u64::MAX))
+    }
+
+    /// Refuses `n` bytes beyond the limit.
+    #[cfg(any(feature = "stl", feature = "obj", feature = "threemf"))]
+    pub(crate) fn check_bytes(&self, n: u64) -> Result<(), ReadError> {
+        within(n, self.bytes, "bytes")
+    }
+
+    /// Refuses `n` vertices beyond the limit.
+    #[cfg(any(feature = "stl", feature = "obj", feature = "threemf"))]
+    pub(crate) fn check_vertices(&self, n: u64) -> Result<(), ReadError> {
+        within(n, self.vertices, "vertices")
+    }
+
+    /// Refuses `n` triangles beyond the limit.
+    #[cfg(any(feature = "stl", feature = "obj", feature = "threemf"))]
+    pub(crate) fn check_triangles(&self, n: u64) -> Result<(), ReadError> {
+        within(n, self.triangles, "triangles")
     }
 
     /// A file's bytes, of no more than the limit: a longer file is refused by its length
@@ -74,15 +91,18 @@ impl Limits {
     /// holds, as a device's, a pipe's or a growing file's can; no more than the limit and
     /// one byte are read.
     #[cfg(any(feature = "stl", feature = "obj", feature = "threemf"))]
-    pub(crate) fn read_file(
-        &self,
-        path: &std::path::Path,
-    ) -> Result<Vec<u8>, crate::error::ReadError> {
-        brodo::cache::read_within(path, self.bytes, |_, limit| crate::error::ReadError::TooLarge {
+    pub(crate) fn read_file(&self, path: &std::path::Path) -> Result<Vec<u8>, ReadError> {
+        brodo::cache::read_within(path, self.bytes, |_, limit| ReadError::TooLarge {
             what: "bytes",
             limit,
         })
     }
+}
+
+/// Refuses `n` of `what` beyond `limit`.
+#[cfg(any(feature = "stl", feature = "obj", feature = "threemf"))]
+fn within(n: u64, limit: u64, what: &'static str) -> Result<(), ReadError> {
+    if n > limit { Err(ReadError::TooLarge { what, limit }) } else { Ok(()) }
 }
 
 /// Groups as a reader meets them: each name numbered in the order a triangle first takes

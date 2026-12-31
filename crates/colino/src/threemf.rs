@@ -57,7 +57,7 @@ pub fn read(path: &Path, limits: &Limits) -> Result<Mesh, ReadError> {
 /// Reads a 3MF document's bytes, of no more than `limits.bytes`, each part it reads no more
 /// once expanded.
 pub fn from_bytes(bytes: &[u8], limits: &Limits) -> Result<Mesh, ReadError> {
-    limits.check_bytes(u64::try_from(bytes.len()).unwrap_or(u64::MAX))?;
+    limits.check_file(bytes)?;
     let archive =
         ZipArchive::from_slice(bytes).map_err(|_| ReadError::Package("not a ZIP archive"))?;
     let parts = index(&archive)?;

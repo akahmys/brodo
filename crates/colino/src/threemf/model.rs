@@ -263,9 +263,7 @@ impl Reading {
     fn vertex(&mut self, attrs: &[(String, String)], at: u64) -> Result<(), ReadError> {
         let p = [number(attrs, "x", at)?, number(attrs, "y", at)?, number(attrs, "z", at)?];
         self.stored[0] += 1;
-        if self.stored[0] > self.limits.vertices {
-            return Err(ReadError::TooLarge { what: "vertices", limit: self.limits.vertices });
-        }
+        self.limits.check_vertices(self.stored[0])?;
         if let Some(Object { body: Body::Mesh(v, _), .. }) = self.objects.last_mut() {
             v.push(p);
         }
@@ -280,9 +278,7 @@ impl Reading {
         };
         let t = [index("v1")?, index("v2")?, index("v3")?];
         self.stored[1] += 1;
-        if self.stored[1] > self.limits.triangles {
-            return Err(ReadError::TooLarge { what: "triangles", limit: self.limits.triangles });
-        }
+        self.limits.check_triangles(self.stored[1])?;
         if let Some(Object { body: Body::Mesh(v, triangles), .. }) = self.objects.last_mut() {
             let n = u32::try_from(v.len()).unwrap_or(u32::MAX);
             if t.iter().any(|i| *i >= n) {
@@ -328,15 +324,10 @@ impl Reading {
             .items
             .iter()
             .fold([0_u64; 3], |s, (i, _)| add(s, sizes.get(*i).copied().unwrap_or([0; 3])));
-        let limits = self.limits;
-        if total[0] > limits.vertices {
-            return Err(ReadError::TooLarge { what: "vertices", limit: limits.vertices });
-        }
+        self.limits.check_vertices(total[0])?;
         // A placement counts against the triangles too, so that components that add no
         // triangle cannot make the expansion endless in all but name.
-        if total[1] > limits.triangles || total[2] > limits.triangles {
-            return Err(ReadError::TooLarge { what: "triangles", limit: limits.triangles });
-        }
+        self.limits.check_triangles(total[1].max(total[2]))?;
         let mut mesh = Mesh { unit: Some(self.unit.clone()), ..Mesh::default() };
         let mut grouping = Grouping::default();
         // Each object's group id, once looked up: an object placed many times looks up its
@@ -375,8 +366,8 @@ impl Reading {
 /// An object's mesh, moved by `m`, added to `mesh`; turned over where `m` turns space
 /// inside out.
 fn place(mesh: &mut Mesh, v: &[[f64; 3]], t: &[[u32; 3]], m: &Transform) -> Result<(), ReadError> {
-    let base = u32::try_from(mesh.vertices.len())
-        .map_err(|_| ReadError::TooLarge { what: "vertices", limit: u64::from(u32::MAX) })?;
+    let too_many = || ReadError::TooLarge { what: "vertices", limit: u64::from(u32::MAX) };
+    let base = u32::try_from(mesh.vertices.len()).map_err(|_| too_many())?;
     for p in v {
         let q = apply(m, *p);
         if !q.iter().all(|c| c.is_finite()) {
@@ -388,7 +379,6 @@ fn place(mesh: &mut Mesh, v: &[[f64; 3]], t: &[[u32; 3]], m: &Transform) -> Resu
         mesh.vertices.push(q);
     }
     let flip = turns_inside_out(m);
-    let too_many = || ReadError::TooLarge { what: "vertices", limit: u64::from(u32::MAX) };
     for [a, b, c] in t {
         let at = |i: &u32| base.checked_add(*i).ok_or_else(too_many);
         let [a, b, c] = [at(a)?, at(b)?, at(c)?];
