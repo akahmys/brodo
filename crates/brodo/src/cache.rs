@@ -298,6 +298,20 @@ impl CacheFile {
         self.grids().into_iter().filter(|g| g.meta.name == name).collect()
     }
 
+    /// What the file's entries state under the free key `key`, each text once, in the order
+    /// of the first entry stating it, the grids before the entries of bytes.
+    pub(crate) fn stated(&self, key: &str) -> Vec<String> {
+        let grids = self.grids().into_iter().map(|g| &g.meta.extra);
+        let bytes = self.bytes_entries().into_iter().map(|b| b.extra);
+        let mut texts: Vec<String> = Vec::new();
+        for text in grids.chain(bytes).filter_map(|extra| extra.get(key)) {
+            if !texts.contains(text) {
+                texts.push(text.clone());
+            }
+        }
+        texts
+    }
+
     /// The entries of bytes, in the file's order.
     pub fn bytes_entries(&self) -> Vec<BytesEntry<'_>> {
         let all = self.storage.bytes();

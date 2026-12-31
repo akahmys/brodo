@@ -1,5 +1,5 @@
 //! Diffusion of two fields over one topology, double-buffered, with the leaf-parallel update
-//! and the gather (ROADMAP.md, P1 slice).
+//! and the gather.
 //!
 //! Textbook material only (AGENTS.md S1): the heat equation u_t = D ∇²u, its explicit
 //! forward-time centred-space scheme with the 7-point Laplacian on a unit grid,

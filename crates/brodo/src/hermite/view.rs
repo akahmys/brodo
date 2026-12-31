@@ -285,15 +285,7 @@ impl<'a> HermiteView<'a> {
     /// `find`. A set written by an earlier version, of keys beginning `hermite.`, is not
     /// among them.
     pub fn names(file: &CacheFile) -> Vec<String> {
-        let grids = file.grids().into_iter().map(|g| g.meta().extra.get(KEY_SET).cloned());
-        let bytes = file.bytes_entries().into_iter().map(|b| b.extra.get(KEY_SET).cloned());
-        let mut names: Vec<String> = Vec::new();
-        for name in grids.chain(bytes).flatten() {
-            if !names.contains(&name) {
-                names.push(name);
-            }
-        }
-        names
+        file.stated(KEY_SET)
     }
 
     /// The number of crossings the set holds.

@@ -49,7 +49,7 @@ proptest.workspace = true
 [lints]
 workspace = true
 
-# The slice's examples run as tests (ROADMAP.md, P1).
+# The examples run as tests.
 [[example]]
 name = "diffusion"
 test = true

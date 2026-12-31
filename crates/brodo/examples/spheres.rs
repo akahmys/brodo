@@ -1,5 +1,4 @@
-//! A narrow-band signed distance field of a sphere, and the union of two, on one grid
-//! (ROADMAP.md, P1 slice).
+//! A narrow-band signed distance field of a sphere, and the union of two, on one grid.
 //!
 //! Textbook material only (AGENTS.md S1): the signed distance to a sphere is |x − c| − r;
 //! the union of two solids has the smaller of their signed distances. The field is clamped

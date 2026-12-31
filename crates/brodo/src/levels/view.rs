@@ -158,15 +158,7 @@ impl<'a> LevelsView<'a> {
     /// The names of the sets `file` holds, each once, in the order of the first entry stating
     /// it, its grids before its entries of bytes; each is found, or refused, by `find`.
     pub fn names(file: &CacheFile) -> Vec<String> {
-        let grids = file.grids().into_iter().map(|g| &g.meta().extra);
-        let bytes = file.bytes_entries().into_iter().map(|b| b.extra);
-        let mut names: Vec<String> = Vec::new();
-        for name in grids.chain(bytes).filter_map(|extra| extra.get(KEY_SET)) {
-            if !names.contains(name) {
-                names.push(name.clone());
-            }
-        }
-        names
+        file.stated(KEY_SET)
     }
 
     /// The masks of each level but the finest.
