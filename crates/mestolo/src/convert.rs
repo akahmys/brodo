@@ -1,24 +1,23 @@
 //! `convert`: a file's grids written as `.vdb`, by brodo's writer, which takes grids of
-//! `f32`, `f64`, `[f32; 3]` and `[f64; 3]`; as a cache file or an archive, a cache file's or an archive's entries
-//! copied as they were, an archive's grids of a floating value type stored in the encoding
-//! chosen, of the format version chosen; or one grid as an ASCII `.vtu` (ARCHITECTURE.md
-//! §4.7, §6.1, §6.3). The file goes to a path, or to standard output for `-o -`.
+//! `f32`, `f64`, `[f32; 3]` and `[f64; 3]`; as a cache file or an archive, a cache file's or
+//! an archive's entries copied as they were, an archive's grids of a floating value type
+//! stored in the encoding chosen, of the format version chosen; or one grid as an ASCII
+//! `.vtu` (ARCHITECTURE.md §4.7, §6.1, §6.3). The file goes to a path, or to standard output
+//! for `-o -`.
 
 use std::ffi::OsStr;
+use std::io::Write;
 
 use brodo::archive::{Encoding, EntryOptions};
 use brodo::cache::{CacheEntry, CacheFile, GridEntry, WriteOptions};
-use brodo::field::Field;
-use brodo::field::{AnyField, ValueType};
+use brodo::field::{AnyField, Field, ValueType};
 use brodo::topology::Topology;
 use brodo::vdb::{VdbEntry, VdbFile};
 use brodo::vtk::{VtkValue, to_bytes, write};
 
-use std::io::Write;
-
 use crate::args::{Convert, Format, FormatVersion};
 use crate::error::MestoloError;
-use crate::load::{Grid, Loaded, Opened, load, open};
+use crate::load::{Grid, Loaded, Opened, load, named, open};
 use crate::output::Target;
 
 /// Writes `c.input`'s grids at `c.output`, or to `out` for `-o -`, in `c.format`, or with
@@ -36,15 +35,14 @@ pub fn convert(
     out: &mut impl Write,
     err: &mut impl Write,
 ) -> Result<(), MestoloError> {
-    let (input, grid, format) = (&c.input, c.grid.as_deref(), c.format);
-    let (skip, encoding) = (c.skip_unsupported, c.encoding);
+    let (input, grid, skip) = (&c.input, c.grid.as_deref(), c.skip_unsupported);
     let output = c.output.path.as_path();
     let by_name = || match output.extension().and_then(OsStr::to_str) {
         Some("vdb") => Ok(Format::Vdb),
         Some("vtu") => Ok(Format::Vtu),
         _ => Err(MestoloError::OutputKind(output.to_path_buf())),
     };
-    let format = format.map_or_else(by_name, Ok)?;
+    let format = c.format.map_or_else(by_name, Ok)?;
     if skip && format == Format::Vtu {
         return Err(MestoloError::SkipNotVdb);
     }
@@ -54,34 +52,50 @@ pub fn convert(
     match format {
         Format::Vdb => vdb(&load(input)?, grid, to, skip.then_some(names)),
         Format::Vtu => vtu(load(input)?.grid(grid)?, to),
-        Format::Cache | Format::Archive => {
-            let opened = open(input)?;
-            let unread = match (&opened, grid) {
-                (Opened::Vdb(file), None) => file.skipped.clone(),
-                _ => Vec::new(),
-            };
-            if !unread.is_empty() && !skip {
-                return Err(MestoloError::NotRead(unread));
-            }
-            let entries = entries(&opened, grid)?;
-            if skip && entries.is_empty() {
-                return Err(MestoloError::NoneLeft);
-            }
-            if format == Format::Cache {
-                let entries: Vec<_> = entries.into_iter().map(|(e, _)| e).collect();
-                cache(&entries, c.format_version, to)?;
-            } else {
-                let chosen = |floating| if floating { encoding } else { Encoding::Exact };
-                let pairs: Vec<_> =
-                    entries.iter().map(|(e, f)| (e, EntryOptions::new(chosen(*f)))).collect();
-                archive(&pairs, c.format_version, to)?;
-            }
-            for name in &unread {
-                writeln!(names, "skipped {name:?}: brodo does not read it")?;
-            }
-            Ok(())
-        }
+        Format::Cache => profile(c, to, names, |entries, to| {
+            let entries: Vec<_> = entries.into_iter().map(|(e, _)| e).collect();
+            cache(&entries, c.format_version, to)
+        }),
+        Format::Archive => profile(c, to, names, |entries, to| {
+            let chosen = |floating| if floating { c.encoding } else { Encoding::Exact };
+            let pairs: Vec<_> =
+                entries.iter().map(|(e, f)| (e, EntryOptions::new(chosen(*f)))).collect();
+            archive(&pairs, c.format_version, to)
+        }),
     }
+}
+
+/// `c`'s input written at `to` as a cache file or an archive, by `put`, which takes its
+/// entries as `entries` gives them; the grids left out are named to `names` once the file
+/// is written.
+fn profile<'a>(
+    c: &Convert,
+    to: Target<'a>,
+    names: &mut dyn Write,
+    put: impl FnOnce(Vec<(CacheEntry, bool)>, Target<'a>) -> Result<(), MestoloError>,
+) -> Result<(), MestoloError> {
+    let (opened, grid) = (open(&c.input)?, c.grid.as_deref());
+    let unread = match (&opened, grid) {
+        (Opened::Vdb(file), None) => file.skipped.as_slice(),
+        _ => &[],
+    };
+    if !unread.is_empty() && !c.skip_unsupported {
+        return Err(MestoloError::NotRead(unread.to_vec()));
+    }
+    let entries = entries(&opened, grid)?;
+    if c.skip_unsupported && entries.is_empty() {
+        return Err(MestoloError::NoneLeft);
+    }
+    put(entries, to)?;
+    name_unread(unread, names)
+}
+
+/// Names each of `unread`, the grids left out because brodo does not read them.
+fn name_unread(unread: &[String], out: &mut dyn Write) -> Result<(), MestoloError> {
+    for name in unread {
+        writeln!(out, "skipped {name:?}: brodo does not read it")?;
+    }
+    Ok(())
 }
 
 /// `entries` as a cache file of `version`: at a path whole, or to a stream, one entry at a
@@ -176,9 +190,7 @@ fn vdb(
         for (name, value_type) in &not_written {
             writeln!(out, "skipped {name:?}: .vdb does not hold {value_type}")?;
         }
-        for name in &unread {
-            writeln!(out, "skipped {name:?}: brodo does not read it")?;
-        }
+        name_unread(&unread, out)?;
     }
     Ok(())
 }
@@ -217,8 +229,7 @@ fn copied(file: &CacheFile, grid: Option<&str>) -> Result<Vec<(CacheEntry, bool)
         let bytes = file.bytes_entries().into_iter().map(|b| (CacheEntry::copy_bytes(b), false));
         return Ok(grids.into_iter().map(copy).chain(bytes).collect());
     };
-    let g = grids.into_iter().find(|g| g.meta().name == name);
-    Ok(vec![copy(g.ok_or_else(|| MestoloError::NoGrid(name.to_owned()))?)])
+    Ok(vec![copy(named(grids, name, |g| &g.meta().name)?)])
 }
 
 /// Whether values of type `t` are floating: those `.vdb` holds and an archive may store
@@ -230,12 +241,7 @@ fn floating(t: ValueType) -> bool {
 fn from_vdb(file: &VdbFile, grid: Option<&str>) -> Result<Vec<(CacheEntry, bool)>, MestoloError> {
     let chosen: Vec<_> = match grid {
         None => file.grids.iter().collect(),
-        Some(name) => vec![
-            file.grids
-                .iter()
-                .find(|g| g.meta.name == name)
-                .ok_or_else(|| MestoloError::NoGrid(name.to_owned()))?,
-        ],
+        Some(name) => vec![named(&file.grids, name, |g| &g.meta.name)?],
     };
     chosen
         .into_iter()

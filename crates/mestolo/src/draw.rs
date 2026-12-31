@@ -9,7 +9,6 @@ use brodo::slice::{Axis, ColorMap, Image, Slice, render};
 use brodo::topology::Topology;
 
 use crate::args::{self, Component};
-
 use crate::error::MestoloError;
 use crate::info::{Parts, extremes_of};
 use crate::load::Grid;
@@ -19,9 +18,9 @@ use crate::output::Target;
 pub const MOST_PIXELS: i64 = 1 << 26;
 
 /// Writes grid `g`'s plane perpendicular to `request.axis` at `request.at` as PNG at
-/// `to`, `request.output` or standard output, as `request`'s options say, refusing a plane beyond the grid's leaves
-/// and tiles along the axis, a vector grid with no component named and a scalar grid with
-/// one.
+/// `to`, `request.output` or standard output, as `request`'s options say, refusing a plane
+/// beyond the grid's leaves and tiles along the axis, a vector grid with no component named
+/// and a scalar grid with one.
 pub fn slice(g: &Grid, request: &args::Slice, to: Target<'_>) -> Result<(), MestoloError> {
     let (axis, at) = (request.axis, request.at);
     let level_set = level_set(g);

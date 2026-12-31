@@ -12,7 +12,7 @@ use brodo::meta::Bounds;
 use brodo::topology::Topology;
 
 use crate::error::MestoloError;
-use crate::load::{Grid, Loaded, SetRead};
+use crate::load::{Grid, Loaded, Set, SetRead};
 
 /// A value's components, each compared and written alone.
 pub trait Parts: Value {
@@ -105,15 +105,8 @@ pub fn write(loaded: &Loaded, out: &mut impl Write) -> Result<(), MestoloError> 
     for (name, len) in &loaded.bytes {
         writeln!(out, "bytes: {name:?}, {len} bytes")?;
     }
-    for set in &loaded.sets {
-        match &set.read {
-            SetRead::Read { crossings, groups } => {
-                let names: Vec<String> = groups.iter().map(|g| format!("{g:?}")).collect();
-                let groups = if names.is_empty() { "none".to_owned() } else { names.join(" ") };
-                writeln!(out, "hermite: {:?}, {crossings} crossings, groups {groups}", set.name)?;
-            }
-            SetRead::Refused(why) => writeln!(out, "hermite: {:?}, refused: {why}", set.name)?,
-        }
+    for s in &loaded.sets {
+        set(s, out)?;
     }
     for (i, g) in loaded.grids.iter().enumerate() {
         writeln!(out)?;
@@ -131,6 +124,20 @@ pub fn write(loaded: &Loaded, out: &mut impl Write) -> Result<(), MestoloError> 
     Ok(())
 }
 
+/// A set of Hermite data's line.
+fn set(s: &Set, out: &mut impl Write) -> Result<(), MestoloError> {
+    match &s.read {
+        SetRead::Read { crossings, groups } => {
+            let names: Vec<String> = groups.iter().map(|g| format!("{g:?}")).collect();
+            let groups = if names.is_empty() { "none".to_owned() } else { names.join(" ") };
+            writeln!(out, "hermite: {:?}, {crossings} crossings, groups {groups}", s.name)?;
+        }
+        SetRead::Refused(why) => writeln!(out, "hermite: {:?}, refused: {why}", s.name)?,
+    }
+    Ok(())
+}
+
+/// A grid's facts, indented under its name.
 fn grid<T: Parts>(g: &Grid, f: &Field<T>, out: &mut impl Write) -> Result<(), MestoloError> {
     let (m, t) = (&g.meta, &g.topology);
     writeln!(out, "  type: {}", g.field.value_type())?;
