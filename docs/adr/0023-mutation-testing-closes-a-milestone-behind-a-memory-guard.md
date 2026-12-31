@@ -246,3 +246,8 @@ two exclusions of `decode_meta` name the file it lies in now, `cache/parse.rs`.
 It also parted the VDB reader's `values`, and the three exclusions of its match arms
 0, 2 and 4 name the function that holds them now, `Inactive::at`.
 The mutants and the reasons are unchanged. The owner approved both, on 2026-12-31.
+
+In colino, three of the search tree's walks each took the nearer of a node's children first,
+and now share `Stack::nearer_first`. The exclusion of `<=` turned to `>` in `nearest_where`,
+only slower there, went: in the shared code two tests catch it, which count the triangles
+tested. The owner approved the change to colino's exclusions, on 2026-12-31.

@@ -136,8 +136,6 @@ exclude_re = [
     # 1800 s; a search or partition is only made less selective.
     # [same]
     'topology/edit\.rs:.*: replace match guard !old\.tree\.has_lower_node\(origin\) with false in tile_source$',
-    # As above.
-    'bvh\.rs:.*: replace <= with > in Bvh::nearest_where$',
     # Only slower, beyond the patient run's 1800 s (ADR-0023): a margin as wide as the tree,
     # or a node passed only at a bound equal to the best distance, prunes no node, so the walk
     # is a scan of every triangle, whose answer the tree promises to be.

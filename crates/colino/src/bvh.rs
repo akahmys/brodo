@@ -56,6 +56,18 @@ impl Stack {
         }
     }
 
+    /// Adds a node's two children, the nearer by `gap` last, so that it is walked first; of
+    /// two as near, the first. Inlined always: left to the compiler, conversion measured
+    /// 6 to 20 % slower (`cargo bench -p colino`, 2026-12-31).
+    #[inline(always)]
+    fn nearer_first(&mut self, [a, b]: [usize; 2], gap: impl Fn(usize) -> f64) {
+        if gap(a) <= gap(b) {
+            self.extend([b, a]);
+        } else {
+            self.extend([a, b]);
+        }
+    }
+
     fn pop(&mut self) -> Option<usize> {
         if let Some(id) = self.spilled.pop() {
             return Some(id);
@@ -221,10 +233,8 @@ impl Bvh {
                 continue;
             }
             let Some([a, b]) = node.children() else {
-                for h in self.held(node) {
-                    let Some([t0, t1, t2]) = self.whole(h) else { continue };
+                for (i, [t0, t1, t2]) in self.triangles_of(node) {
                     let t = [*t0, *t1, *t2];
-                    let i = h.triangle;
                     if !keep(t) {
                         continue;
                     }
@@ -237,14 +247,9 @@ impl Bvh {
                 }
                 continue;
             };
-            // The nearer child last, so that it is walked first.
-            let near =
-                |c: usize| self.nodes.get(c).map_or(f64::INFINITY, |n| n.bounds.squared_to(p));
-            if near(a) <= near(b) {
-                stack.extend([b, a]);
-            } else {
-                stack.extend([a, b]);
-            }
+            stack.nearer_first([a, b], |c| {
+                self.nodes.get(c).map_or(f64::INFINITY, |n| n.bounds.squared_to(p))
+            });
         }
         best.map(|(d, q, i)| (d.sqrt(), q, i)).filter(|(d, ..)| *d <= most)
     }
@@ -272,10 +277,8 @@ impl Bvh {
                 continue;
             }
             let Some([a, b]) = node.children() else {
-                for h in self.held(node) {
-                    let Some([t0, t1, t2]) = self.whole(h) else { continue };
+                for (i, [t0, t1, t2]) in self.triangles_of(node) {
                     let t = [*t0, *t1, *t2];
-                    let i = h.triangle;
                     if !keep(t) {
                         continue;
                     }
@@ -323,10 +326,8 @@ impl Bvh {
                 stack.extend(children);
                 continue;
             }
-            for h in self.held(node) {
-                let Some([t0, t1, t2]) = self.whole(h) else { continue };
+            for (i, [t0, t1, t2]) in self.triangles_of(node) {
                 let t = [*t0, *t1, *t2];
-                let i = h.triangle;
                 if meets(&t.iter().fold(Aabb::EMPTY, |x, p| x.grow(*p))) {
                     out.push(i);
                 }
@@ -365,10 +366,8 @@ impl Bvh {
                 continue;
             }
             let Some([l, r]) = node.children() else {
-                for h in self.held(node) {
-                    let Some([t0, t1, t2]) = self.whole(h) else { continue };
+                for (i, [t0, t1, t2]) in self.triangles_of(node) {
                     let t = [*t0, *t1, *t2];
-                    let i = h.triangle;
                     if !keep(t) {
                         continue;
                     }
@@ -380,13 +379,9 @@ impl Bvh {
                 }
                 continue;
             };
-            // The nearer child last, so that it is walked first.
-            let near = |c: usize| self.nodes.get(c).map_or(f64::INFINITY, |n| gap(&n.bounds));
-            if near(l) <= near(r) {
-                stack.extend([r, l]);
-            } else {
-                stack.extend([l, r]);
-            }
+            stack.nearer_first([l, r], |c| {
+                self.nodes.get(c).map_or(f64::INFINITY, |n| gap(&n.bounds))
+            });
         }
         best
     }
@@ -407,8 +402,7 @@ impl Bvh {
                 continue;
             }
             let Some([l, r]) = node.children() else {
-                for h in self.held(node) {
-                    let Some([t0, t1, t2]) = self.whole(h) else { continue };
+                for (_, [t0, t1, t2]) in self.triangles_of(node) {
                     let t = [*t0, *t1, *t2];
                     tested();
                     if let Some(s) = crossing(a, b, t) {
@@ -417,15 +411,9 @@ impl Bvh {
                 }
                 continue;
             };
-            // The nearer child last, so that it is walked first.
-            let near = |c: usize| {
+            stack.nearer_first([l, r], |c| {
                 self.nodes.get(c).and_then(|n| enters(&n.bounds)).unwrap_or(f64::INFINITY)
-            };
-            if near(l) <= near(r) {
-                stack.extend([r, l]);
-            } else {
-                stack.extend([l, r]);
-            }
+            });
         }
         best
     }
@@ -436,9 +424,15 @@ impl Bvh {
         self.held.get(first..first.saturating_add(at(node.count))).unwrap_or(&[])
     }
 
-    /// The corners of a triangle held, by reference: a query copying them itself is a tenth
-    /// faster than one given them within an `Option` (2026-12-26, Apple M5).
-    pub(crate) fn whole(&self, h: &Held) -> Option<[&Point; 3]> {
+    /// The triangles `node` holds, each one's number and its corners by reference, for a walk
+    /// to copy each by its name: given them copied, or copying them by `map`, conversion
+    /// measured 3 to 43 % slower (`cargo bench -p colino`, 2026-12-31).
+    pub(crate) fn triangles_of(&self, node: &Node) -> impl Iterator<Item = (u32, [&Point; 3])> {
+        self.held(node).iter().filter_map(|h| Some((h.triangle, self.whole(h)?)))
+    }
+
+    /// The corners of a triangle held, by reference.
+    fn whole(&self, h: &Held) -> Option<[&Point; 3]> {
         let [a, b, c] = h.vertices;
         let v = |i: u32| self.vertices.get(at(i));
         Some([v(a)?, v(b)?, v(c)?])

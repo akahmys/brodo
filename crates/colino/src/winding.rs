@@ -202,7 +202,7 @@ impl Winding {
             .iter()
             .map(|n| {
                 let mine: Vec<[Point; 3]> =
-                    bvh.held(n).iter().filter_map(|h| Some(bvh.whole(h)?.map(|p| *p))).collect();
+                    bvh.triangles_of(n).map(|(_, t)| t.map(|p| *p)).collect();
                 Expansion::of(&mine)
             })
             .collect();
@@ -251,8 +251,7 @@ impl Winding {
                 debug_assert!(a > id && b > id, "a child lies after its parent");
                 stack.extend([b, a]);
             } else {
-                for h in self.bvh.held(node) {
-                    let Some([t0, t1, t2]) = self.bvh.whole(h) else { continue };
+                for (_, [t0, t1, t2]) in self.bvh.triangles_of(node) {
                     let t = [*t0, *t1, *t2];
                     w += solid_angle(q, t) / (4.0 * PI);
                 }
