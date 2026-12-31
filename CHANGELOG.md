@@ -12,6 +12,8 @@ are recorded here when they change (V6).
   above, the finer laid where a coarse one is not enough, with a leaf's children and parent,
   the faces between levels, and a change of the refined region giving a remap for each level
   (ADR-0068).
+- `brodo::levels::LevelsAccessor`: a field on levels read by voxel, from the nearest level
+  above where its own holds no leaf, with the level that answered (ADR-0068).
 - Levels of grids in a cache file or an archive, format version 1 (docs/formats.md §11),
   under keys beginning `brodo.levels.`; the cache and archive profiles do not change.
 - Hermite data on levels of grids, `brodo::hermite::HermiteLevels`, a finer level given only

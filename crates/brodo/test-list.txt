@@ -2,6 +2,7 @@ doc brodo crates/brodo/src/field/value.rs - field::value::Stored #1
 doc brodo crates/brodo/src/grid.rs - grid::Grid<T>::edit #1
 doc brodo crates/brodo/src/hermite/levels.rs - hermite::levels #1
 doc brodo crates/brodo/src/levels.rs - levels #1
+doc brodo crates/brodo/src/levels/accessor.rs - levels::accessor::LevelsAccessor #1
 doc brodo crates/brodo/src/lib.rs - #1
 example diffusion tests::the_gaussian_is_followed_to_second_order_and_its_sum_kept
 example spheres tests::exact_distances_before_and_after_pruning
@@ -236,6 +237,12 @@ test hermite_levels_reference an_edge_along_a_blocks_brim_is_judged_by_the_level
 test hermite_levels_reference beyond_the_range_a_finer_level_is_outside
 test hermite_levels_reference parts_that_do_not_fit_the_levels_are_refused
 test hermite_levels_reference the_start_of_the_range_asks_nothing_of_the_edges_before_it
+test levels_accessor_reference a_leafs_origin_read_does_not_answer_for_another_leaf
+test levels_accessor_reference a_level_the_set_has_not_is_refused_and_changes_nothing
+test levels_accessor_reference a_voxel_is_read_from_the_nearest_level_above_that_holds_it
+test levels_accessor_reference every_voxel_of_a_region_and_of_those_beside_it_is_read_by_the_rule
+test levels_accessor_reference fields_that_do_not_fit_the_levels_are_refused
+test levels_accessor_reference the_ends_of_the_range_are_read_from_the_level_that_holds_them
 test levels_format a_levels_grid_has_half_the_voxel_of_the_one_above_its_corners_aligned
 test levels_format a_set_breaking_one_rule_is_refused_for_it_by_the_crate_and_by_the_document
 test levels_format a_set_is_found_among_others_and_one_not_there_is_missing

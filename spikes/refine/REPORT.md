@@ -1,5 +1,8 @@
 # Spike: local refinement by levels of grids
 
+Run at `d8a52848d860`: `git worktree add <dir> d8a52848d860` gives back its code as it ran
+(PLANNING.md §3).
+
 Measured on 2026-12-30 with rustc 1.98.1 on an Apple M5 of 32 GB, against the crates at
 `3b8c6ea`. Reproduce from the repository's root, at rest, in about half an hour:
 

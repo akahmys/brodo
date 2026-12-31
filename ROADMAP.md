@@ -31,14 +31,14 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   part is built: the relation, the faces between levels, a change of the refined region and
   the set's file format (ARCHITECTURE.md §4.10, docs/formats.md §11), with a fuzz target. So
   is Hermite data's rule for levels, with its format (§4.9; docs/formats.md §12) and a fuzz
-  target, `pentola`'s contouring across levels (§8.5), and `colino`'s conversion of a region
-  alone (§5.1), the decision's last part.
+  target, `pentola`'s contouring across levels (§8.5), `colino`'s conversion of a region
+  alone (§5.1), and a voxel read across levels (§4.10), which closes B-035.
 - **Unresolved**: GitHub gave no macOS runner to four of P17's pushes, `4f4cace`, `ae9af2d`,
   `54e411d` and `91da865`; the tests passed there on later commits holding their changes.
   And pentola's benchmark `erode` lies in one of two states about 15 % apart, what puts it
   there not found (ADR-0019's amendment of 2026-12-24).
-- **Next**: B-035 (§3), how a voxel is read across levels: measured, the owner's to decide. Issue 36
-  waits for a later MAJOR (§4).
+- **Next**: what the next milestone is, the owner's to choose. Issue 36 waits for a later MAJOR
+  (§4).
 
 ## 2. Milestones
 
@@ -79,9 +79,7 @@ in this file as of `53f69d5` (P0 to P9), `711cf5b` (P10), `e27fd49` (P11), `6f11
 Each question is answered by a spike's measurement and an ADR, never in passing by an
 implementation (PLANNING.md §2).
 
-| # | Question |
-| :--- | :--- |
-| B-035 | How is a voxel read across levels of grids, by what API, and at what cost over three levels or more? The rest of the question, how a finer grid is laid, is answered by `spikes/refine/` and ADR-0068 |
+None is open.
 
 Questions decided "not now", each revisited only when what it names happens:
 
@@ -137,10 +135,11 @@ Questions answered, each by its spike and ADR:
 - `spikes/vdbmemory/`: the memory `vdb::read` makes (ADR-0047's amendment of 2026-11-02)
 - `spikes/vdbclass/`: a `.vdb` level set read as an SDF (ADR-0047's amendment of
   2026-11-06)
+- `spikes/refine/`: a finer grid laid as levels, and a voxel read across them (ADR-0068)
 - No spike: B-003 and B-004, both no, questions of scope (ADR-0012's amendment of
   2026-11-02)
 
-`spikes/refine/` keeps its code for what is left of B-035; no other spike is running.
+No spike is running.
 
 ## 4. Administrative items still open
 
@@ -171,8 +170,8 @@ Questions answered, each by its spike and ADR:
   (the review of the promises, 2026-10-28). From a user keeping time-stepped fields on
   brodo's tree (2026-10-20), beside its requests met, answered or declined:
   - Asked, not requested: grids of several resolutions with a defined relation between
-    coarse and fine voxels. Answered by levels of grids (ADR-0068, 2026-12-30); how a voxel
-    is read across them is open (B-035).
+    coarse and fine voxels. Answered by levels of grids (ADR-0068, 2026-12-30), and
+    a voxel read across them (its amendment of 2026-12-31).
   From a user building cut cells on brodo's grid (2026-10-20), its request R11 accepted
   (ADR-0030):
   - Held until asked: a per-triangle table in the cache file, for exact `f64` crossings;

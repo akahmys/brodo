@@ -164,6 +164,8 @@ fn levels_error(e: &LevelsError) -> &'static str {
         LevelsError::Tree(..) => "Tree",
         LevelsError::Cache(..) => "Cache",
         LevelsError::Format(..) => "Format",
+        LevelsError::Field(..) => "Field",
+        LevelsError::FieldCount { .. } => "FieldCount",
         LevelsError::NoLevels => "NoLevels",
         LevelsError::UnknownLevel(..) => "UnknownLevel",
         LevelsError::UnknownOctant(..) => "UnknownOctant",

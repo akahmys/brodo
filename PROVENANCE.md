@@ -74,6 +74,7 @@ copyright notice (`grep -rniE 'copyright|spdx|licen[cs]e' crates/*/src` finds no
 | `crates/brodo/src/hermite/levels/view.rs` | ARCHITECTURE.md §4.9, ADR-0068; docs/formats.md §12 | Hermite data on levels read in place from a cache file |
 | `crates/brodo/src/hermite/view.rs` | ARCHITECTURE.md §4.9, ADR-0032, ADR-0051 only | a Hermite set read in place from a cache file: its entries found, its crossings read from their bytes, the whole checked when found |
 | `crates/brodo/src/levels.rs` | ARCHITECTURE.md §4.10, ADR-0068, `spikes/refine/` only | levels of grids: topologies each of half the voxel size of the one above, the masks of refined octants, a leaf's children and parent, and whether a set is full and steps by one |
+| `crates/brodo/src/levels/accessor.rs` | ARCHITECTURE.md §4.10, ADR-0068, `spikes/refine/`; docs/formats.md §12.1, for the rule | a field on levels read by voxel, from the nearest level above that holds it |
 | `crates/brodo/src/levels/check.rs` | ARCHITECTURE.md §4.10, ADR-0068, `spikes/refine/`; docs/formats.md §11.2 | a set of levels checked against its rules, in memory or read in place |
 | `crates/brodo/src/levels/edit.rs` | ARCHITECTURE.md §4.10, ADR-0068, `spikes/refine/`, ADR-0014 | a change of the refined region, every level committed at once with a remap for each |
 | `crates/brodo/src/levels/faces.rs` | ARCHITECTURE.md §4.10, ADR-0068, `spikes/refine/` only | the faces between levels |

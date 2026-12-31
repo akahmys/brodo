@@ -137,3 +137,54 @@ of at most 1/8 of the leaves, distances and Hermite data, over the whole by `con
 | sliver rod, 4096 | h/2 | 0.0420 | 0.053 | 0.052 |
 
 One tree for the whole's two calls took 0.637 to 1.006 of the time of two.
+
+## Amendment: a voxel read across levels
+
+- **Date**: 2026-12-31
+
+The decision left open how a voxel is read across levels, its API and its cost over three
+levels or more (B-035). `spikes/refine/REPORT.md` measured it over two to five levels, of a
+flow and of two shapes. The owner was shown the design below, with the criterion it missed,
+and accepted it the same day:
+
+- **A voxel is read by going up.** One in no leaf of its level is read from the level above,
+  at half its coordinates, each rounded down, up to level 0, whose tile or background answers
+  last. It is the rule of Hermite data's signs (docs/formats.md §12.1), for any field. A finer
+  level's background is never the answer. A leaf past the marked octants answers as any other.
+  The finest value at a place is had by asking at the finest level.
+- **Going down the marks from level 0 is not used.** It gives the same answers in a full set
+  only: in the shapes, 283354 to 711642 voxels a scene came from another level.
+- **`brodo::levels::LevelsAccessor` reads one field a level.** Its `get` takes a level and a
+  voxel of it, and gives the level that answered and the value, since a voxel's size and an
+  SDF's band differ by level. A level the set has not is refused; so are, when an accessor is
+  made, fields not one a level or not of the levels' topologies. It only reads, and is held
+  one per thread, as `ValueAccessor` is.
+- **It keeps the leaf that answered last.** A leaf-sized region of a level lies in one leaf, or
+  in none, of every level above, so one answer serves its 512 voxels.
+- **Interpolating, averaging and a ghost layer across levels stay the user's.**
+
+The spike's reader missed one of the criteria set before the run, and so does what was built,
+measured the same way by a program not kept (2026-12-31, Apple M5). In the slower of two
+processes, over what a user writes with a `ValueAccessor` a level and `coarser`:
+
+| Voxels read | the spike's | as built | criterion |
+| :--- | ---: | ---: | ---: |
+| a leaf's, in order | 0.356 | 0.271 | 1 |
+| each one's six neighbours | 0.604 | 0.582 | 1 |
+| by region, the answer up to four levels up | 0.353 | 0.266 | 1 |
+| single ones at random | **1.312** | **1.308** | 1 |
+
+The criterion set was to add nothing if the reader was slower. It is taken all the same: it is
+slower only at random, where what it keeps is of no use, and as built by at most 1.155 in the
+shapes; and it does not let a finer level's background be taken for a value. Its documentation
+says that voxels at random are read quicker by an accessor a level. Over a leaf's voxels in
+order it takes 0.694 of one accessor's time, the limit being 1.1.
+
+A reader keeping only the level that answered was set aside: it missed the same criterion, at
+1.222, and took 2.235 of one accessor's time in order. The spike's two processes differed by
+up to 14.2 %, over the 10 % allowed, on 11 of its reader's items; every criterion was met or
+missed alike in both. Those of the accessor as built agreed within 10 % on every item.
+
+This closes B-035. Left open as before are offsets of a set, Booleans of sets whose regions
+differ, what converting a region promises when the mesh is faulty outside it, and a limit on
+the number of levels.

@@ -23,6 +23,7 @@ use brodo::cache::{self, CacheEntry, CacheFile};
 use brodo::field::Field;
 use brodo::frozen::freeze;
 use brodo::gather::{GATHER_VOXELS, GhostWidth, gather, gather_wide};
+use brodo::levels::{Levels, LevelsAccessor, coarser};
 #[cfg(feature = "archive")]
 use brodo::meta::Bounds;
 use brodo::meta::GridMeta;
@@ -109,6 +110,16 @@ fn sphere_field(t: &Topology) -> Result<Field<f32>, Failure> {
     Ok(f)
 }
 
+/// The sphere's leaves as the finer of two levels, over the coarser leaves they refine, each
+/// voxel's distance on both.
+fn sphere_levels(leaves: &[Coord]) -> Result<(Levels, Vec<Field<f32>>), Failure> {
+    let above: Vec<Coord> = leaves.iter().map(|v| coarser(*v, 1)).collect();
+    let levels = Levels::of(vec![sphere_topology(&above, &[])?, sphere_topology(leaves, &[])?])?;
+    let fields = (0..levels.count()).map(|l| sphere_field(levels.topology(l)?));
+    let fields = fields.collect::<Result<Vec<_>, Failure>>()?;
+    Ok((levels, fields))
+}
+
 /// Voxels spread over the sphere's box by a fixed linear congruential sequence.
 fn random_voxels() -> Vec<Coord> {
     let side = 2 * (RADIUS + 16);
@@ -127,6 +138,8 @@ struct Data {
     t: Topology,
     f: Field<f32>,
     voxels: Vec<Coord>,
+    levels: Levels,
+    on_levels: Vec<Field<f32>>,
     entry: CacheEntry,
     file: PathBuf,
     /// The archive, exact and in 8 bits.
@@ -142,6 +155,7 @@ impl Data {
         let (leaves, tiles) = sphere_regions();
         let t = sphere_topology(&leaves, &tiles)?;
         let f = sphere_field(&t)?;
+        let (levels, on_levels) = sphere_levels(&leaves)?;
         let entry = CacheEntry::new(&GridMeta::new("sdf", [1.0; 3], "voxel")?, &t, &f)?;
         let file = out_dir().join("sphere.cache");
         cache::write(&file, std::slice::from_ref(&entry), &cache::WriteOptions::new())?;
@@ -157,6 +171,8 @@ impl Data {
             t,
             f,
             voxels: random_voxels(),
+            levels,
+            on_levels,
             entry,
             file,
             #[cfg(feature = "archive")]
@@ -222,12 +238,46 @@ impl Data {
                 }),
             ),
         ];
-        let items = items.into_iter().chain(self.gather_items()).chain(self.file_items());
+        let items = items.into_iter().chain(self.levels_items());
+        let items = items.chain(self.gather_items()).chain(self.file_items());
         #[cfg(feature = "archive")]
         let items = items.chain(self.archive_items());
         #[cfg(feature = "vdb")]
         let items = items.chain(self.vdb_items());
         items.collect()
+    }
+
+    /// A field read across two levels: each voxel of the finer one's leaves in order, and
+    /// single voxels at random, most of them answered from level 0 (ADR-0068).
+    fn levels_items(&self) -> Vec<Item<'_>> {
+        let sum = |acc: &mut LevelsAccessor<'_, f32>, v: Coord| -> Result<f64, Failure> {
+            Ok(f64::from(acc.get(1, v)?.1))
+        };
+        vec![
+            repeated(
+                "levels_accessor_leaves",
+                1,
+                Box::new(move || {
+                    let mut acc = LevelsAccessor::new(&self.levels, &self.on_levels)?;
+                    let fine = self.levels.topology(1)?;
+                    let mut out = 0.0;
+                    for n in fine.leaf_numbers() {
+                        for v in fine.leaf_voxels(n)? {
+                            out += sum(&mut acc, v)?;
+                        }
+                    }
+                    Ok(out)
+                }),
+            ),
+            repeated(
+                "levels_accessor_random",
+                1,
+                Box::new(move || {
+                    let mut acc = LevelsAccessor::new(&self.levels, &self.on_levels)?;
+                    self.voxels.iter().map(|v| sum(&mut acc, *v)).sum()
+                }),
+            ),
+        ]
     }
 
     /// The gathers: one ghost layer into an array, and three into a `Vec` (ADR-0015).

@@ -1,6 +1,6 @@
 //! Why a set of levels was refused (ARCHITECTURE.md §4.10, ADR-0068).
 
-use super::{CacheError, FormatError, TreeError};
+use super::{CacheError, FieldError, FormatError, TreeError};
 use crate::tree::Coord;
 
 /// Why a set of levels, an edit of one or a question about one was refused.
@@ -16,6 +16,17 @@ pub enum LevelsError {
     /// A frozen grid refused a read.
     #[error(transparent)]
     Format(#[from] FormatError),
+    /// A field given for a level does not belong to its topology.
+    #[error(transparent)]
+    Field(#[from] FieldError),
+    /// The fields given are not one a level.
+    #[error("{found} fields for a set of {expected} levels")]
+    FieldCount {
+        /// The set's levels.
+        expected: usize,
+        /// The fields given.
+        found: usize,
+    },
     /// A set of no level was asked for.
     #[error("a set of levels holds at least one")]
     NoLevels,

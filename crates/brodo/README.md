@@ -38,6 +38,7 @@ Where to start:
 | make and edit the set of active voxels | `topology::Topology` and its `edit` |
 | hold values on it | `field::Field` |
 | lay a finer grid over part of one | `levels::Levels` |
+| read a field on levels of grids by voxel | `levels::LevelsAccessor` |
 | save and load | `cache`, `archive`, `vdb` |
 | read a saved grid in place | `frozen::freeze`, `view::GridView` |
 | look at a field | `slice`, `vtk` |

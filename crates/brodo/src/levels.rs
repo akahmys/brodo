@@ -9,7 +9,8 @@
 //! of its octants are refined.
 //!
 //! A field on a set of levels is one `Field` a level, on that level's topology; a level's
-//! voxels are read, updated and gathered as any grid's. What lies between levels is found
+//! voxels are updated and gathered as any grid's, and read so too or, by `LevelsAccessor`,
+//! from the level above where its own holds no leaf. What lies between levels is found
 //! here: a leaf's children and parent, the faces where a level ends, and the remaps of a
 //! change of the refined region. What a value becomes across a level's edge, interpolated,
 //! averaged or as a flux, is the user's.
@@ -66,12 +67,14 @@ use crate::error::LevelsError;
 use crate::topology::{LeafNumber, Location, Topology};
 use crate::tree::Coord;
 
+mod accessor;
 mod check;
 mod edit;
 mod faces;
 mod file;
 mod view;
 
+pub use accessor::LevelsAccessor;
 use check::{Shape, check};
 pub use edit::LevelsEditor;
 pub use faces::LevelFace;
@@ -88,6 +91,7 @@ const IN_LEAF: i32 = 7;
 
 /// The voxel holding voxel `v` `steps` levels up: each coordinate halved `steps` times,
 /// rounding down.
+#[inline]
 pub fn coarser(v: Coord, steps: usize) -> Coord {
     // A coordinate halved 31 times is 0 or −1, and stays so.
     let by = u32::try_from(steps).unwrap_or(31).min(31);
@@ -101,6 +105,7 @@ pub fn octant(v: Coord) -> usize {
 }
 
 /// The origin of the leaf holding voxel `v`.
+#[inline]
 fn leaf_at(v: Coord) -> Coord {
     v.map(|c| c & !IN_LEAF)
 }

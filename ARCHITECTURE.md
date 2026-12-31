@@ -467,7 +467,12 @@ for a grid alone.
   A new leaf's values are the background until its user fills them. The number of levels
   stays. The cost follows the whole set, not what changed.
 - What a value becomes across a level's edge, interpolated, averaged or as a flux, is its
-  user's. How a voxel is read across levels is open (B-035).
+  user's.
+- `LevelsAccessor` reads a field on levels, one `Field` a level, by voxel: one in no leaf of
+  its level is read from the level above, at half its coordinates, each rounded down, and so
+  on up to level 0, whose tile or background answers last. A finer level's background is
+  never read, and the level that answered is given with the value. It only reads, keeps the
+  leaf that answered last, and is held one per thread.
 - In a cache file, of version 3 or 2, or an archive, a set is one grid or more a level and
   an entry of bytes holding the masks, told apart by keys beginning `brodo.levels.`
   ([docs/formats.md](docs/formats.md) §11). `LevelsView` finds a set and checks it whole, in
