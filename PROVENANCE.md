@@ -160,12 +160,14 @@ copyright notice (`grep -rniE 'copyright|spdx|licen[cs]e' crates/*/src` finds no
 | `crates/colino/src/any/tests.rs` | what `any.rs` draws on | `any.rs`'s unit tests (TESTING.md T1) |
 | `crates/colino/src/bvh.rs` | ARCHITECTURE.md §5.1, ADR-0027; the slab test, as textbook material | a tree of axis-aligned boxes over a mesh's triangles, the nearest triangle to a point and to a segment, and a segment's first crossing, by the slab test; its building is the file of `bvh/` |
 | `crates/colino/src/bvh/tests.rs` | what `bvh.rs` draws on | `bvh.rs`'s unit tests (TESTING.md T1) |
+| `crates/colino/src/bvh/aabb.rs` | ARCHITECTURE.md §5.1, ADR-0027; the slab test, as textbook material; moved out of `bvh.rs` | axis-aligned boxes, a point's distance to one and where a segment enters one, by the slab test |
 | `crates/colino/src/bvh/build.rs` | ARCHITECTURE.md §5.1, ADR-0027; a bounding volume hierarchy split by the surface area heuristic, binned, or at the median, as textbook material | the tree built over a mesh's triangles, each node split by the surface area heuristic, binned, or at the median |
 | `crates/colino/src/bvh/build/tests.rs` | what `bvh/build.rs` draws on | `bvh/build.rs`'s unit tests (TESTING.md T1) |
 | `crates/colino/src/convert.rs` | ARCHITECTURE.md §5.1, ADR-0027 only | a mesh converted into a narrow-band signed distance field, with inside tiles, and a conversion rebuilt from a grid read back; the cells near a triangle, a region's alone if one is given |
 | `crates/colino/src/convert/band.rs` | ARCHITECTURE.md §5.1, ADR-0027 only; moved out of `convert.rs` | the leaves of a conversion's band and their signed distances |
 | `crates/colino/src/convert/cells.rs` | ARCHITECTURE.md §5.1, ADR-0068, `spikes/refine/` only | the cells of a region converted alone, those past its upper sides among them |
 | `crates/colino/src/convert/tests.rs` | what `convert.rs` draws on | `convert.rs`'s unit tests (TESTING.md T1) |
+| `crates/colino/src/convert/tiles.rs` | ARCHITECTURE.md §5.1, ADR-0027 only; moved out of `convert.rs` | the inside regions of a conversion that hold no leaf, as tiles |
 | `crates/colino/src/inside.rs` | ARCHITECTURE.md §5.1, ADR-0027 only; moved out of `convert.rs` (ADR-0064) | whether points and voxels are inside a mesh by a sign, and a conversion's lattice |
 | `crates/colino/src/distance.rs` | ARCHITECTURE.md §5.1, ADR-0027; the nearest point of a triangle by its Voronoi regions, as textbook material | the nearest point of a segment and of a triangle |
 | `crates/colino/src/distance/tests.rs` | what `distance.rs` draws on | `distance.rs`'s unit tests (TESTING.md T1) |

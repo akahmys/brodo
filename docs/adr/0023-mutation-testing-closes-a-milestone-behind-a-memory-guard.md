@@ -251,3 +251,8 @@ In colino, three of the search tree's walks each took the nearer of a node's chi
 and now share `Stack::nearer_first`. The exclusion of `<=` turned to `>` in `nearest_where`,
 only slower there, went: in the shared code two tests catch it, which count the triangles
 tested. The owner approved the change to colino's exclusions, on 2026-12-31.
+
+The boxes of the search tree went from `bvh.rs` to `bvh/aabb.rs`, and the tiles inside a
+mesh from `convert.rs` to `convert/tiles.rs`; the seven exclusions of the first and the six
+of `inside` in the second name those files. The cuts' costs were parted from
+`surface_split`, whose exclusion names `costs` too, which holds one of its mutants.

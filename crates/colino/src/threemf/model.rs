@@ -311,6 +311,19 @@ impl Reading {
         sizes
     }
 
+    /// Refuses a build whose items, placed, are beyond the limits, before any is.
+    fn check_placed(&self) -> Result<(), ReadError> {
+        let sizes = self.sizes();
+        let [vertices, triangles, placements] = self
+            .items
+            .iter()
+            .fold([0_u64; 3], |s, (i, _)| add(s, sizes.get(*i).copied().unwrap_or([0; 3])));
+        self.limits.check_vertices(vertices)?;
+        // A placement counts against the triangles too, so that components that add no
+        // triangle cannot make the expansion endless in all but name.
+        self.limits.check_triangles(triangles.max(placements))
+    }
+
     /// The mesh of every item of the build, placed.
     pub(super) fn build(self) -> Result<Mesh, ReadError> {
         if self.met != [true; 2] {
@@ -319,15 +332,7 @@ impl Reading {
                 reason: "a model without its resources or build",
             });
         }
-        let sizes = self.sizes();
-        let total = self
-            .items
-            .iter()
-            .fold([0_u64; 3], |s, (i, _)| add(s, sizes.get(*i).copied().unwrap_or([0; 3])));
-        self.limits.check_vertices(total[0])?;
-        // A placement counts against the triangles too, so that components that add no
-        // triangle cannot make the expansion endless in all but name.
-        self.limits.check_triangles(total[1].max(total[2]))?;
+        self.check_placed()?;
         let mut mesh = Mesh { unit: Some(self.unit.clone()), ..Mesh::default() };
         let mut grouping = Grouping::default();
         // Each object's group id, once looked up: an object placed many times looks up its

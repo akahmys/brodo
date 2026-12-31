@@ -95,30 +95,39 @@ fn surface_split(ids: &[u32], faces: &Faces<'_>) -> Option<(usize, usize, f64)> 
         if hi.is_nan() || lo.is_nan() || hi <= lo {
             continue;
         }
-        let (boxes, counts) = (&boxes[axis], &counts[axis]);
-        // The half area and count right of each cut, cut c lying before bin c.
-        let mut right = [(0.0, 0_usize, 0.0); BINS];
-        let (mut acc, mut n, mut m) = (Aabb::EMPTY, 0, 0.0);
-        for c in (1..BINS).rev() {
-            acc = acc.join(boxes[c]);
-            (n, m) = (n + counts[c].0, m + counts[c].1);
-            right[c] = (acc.half_area(), n, m);
-        }
-        let (mut acc, mut n, mut m) = (Aabb::EMPTY, 0, 0.0);
-        for c in 1..BINS {
-            acc = acc.join(boxes[c - 1]);
-            (n, m) = (n + counts[c - 1].0, m + counts[c - 1].1);
-            let (area, rn, rm) = right[c];
-            if n == 0 || rn == 0 {
-                continue;
-            }
-            let cost = acc.half_area() * m + area * rm;
+        for (n, cost) in costs(&boxes[axis], &counts[axis]).into_iter().flatten() {
             if best.is_none_or(|(_, _, b)| cost < b) {
                 best = Some((axis, n, cost));
             }
         }
     }
     best
+}
+
+/// Along one axis, how many triangles lie left of each cut between bins, and its cost; cut
+/// c lies before bin c, and one leaving no triangle on a side has none. A bin's count is
+/// given as a number and as a float.
+fn costs(boxes: &[Aabb; BINS], counts: &[(usize, f64); BINS]) -> [Option<(usize, f64)>; BINS] {
+    // The half area and count right of each cut.
+    let mut right = [(0.0, 0_usize, 0.0); BINS];
+    let (mut acc, mut n, mut m) = (Aabb::EMPTY, 0, 0.0);
+    for c in (1..BINS).rev() {
+        acc = acc.join(boxes[c]);
+        (n, m) = (n + counts[c].0, m + counts[c].1);
+        right[c] = (acc.half_area(), n, m);
+    }
+    let mut out = [None; BINS];
+    let (mut acc, mut n, mut m) = (Aabb::EMPTY, 0, 0.0);
+    for c in 1..BINS {
+        acc = acc.join(boxes[c - 1]);
+        (n, m) = (n + counts[c - 1].0, m + counts[c - 1].1);
+        let (area, rn, rm) = right[c];
+        if n == 0 || rn == 0 {
+            continue;
+        }
+        out[c] = Some((n, acc.half_area() * m + area * rm));
+    }
+    out
 }
 
 /// The bounds between `BINS` equal bins over [`lo`, `hi`]: a centre c lies in the bin

@@ -272,32 +272,10 @@ fn crossings(
     signs: &Field<u8>,
     axis: usize,
 ) -> Result<(Vec<Placed>, u64), HermiteError> {
-    let (t, bvh) = (m.t, m.bvh);
     // Each leaf's crossed edges, by voxel index, in leaf order: crossings are few beside the
     // leaves' voxels, so none is kept for an edge with none.
-    let leaf = |n: LeafNumber, lower: &[u8; LEAF_VOXELS]| -> Result<Vec<_>, FieldError> {
-        let mut out = Vec::new();
-        let mut past = m.inside.voxels();
-        for (i, (v, inside)) in voxels(t, n)?.zip(lower).enumerate() {
-            let (far, b) = m.after(signs, &mut past, axis, v)?;
-            if far == *inside {
-                continue;
-            }
-            let a = m.lattice.world(v);
-            let lower_inside = *inside == 1;
-            let Some(mut f) = find(bvh, a, b, lower_inside) else { continue };
-            // An inside end on the mesh holds the crossing exactly, though the edge may only
-            // graze the mesh there and hit nothing; it is not counted as unhit, and takes the
-            // normal and group of the triangle holding it, not of one farther along.
-            let (end, fraction) = if lower_inside { (a, 0.0) } else { (b, 1.0) };
-            if let Some(triangle) = on_mesh(bvh, end, axis) {
-                f = Found { fraction, triangle, hit: true };
-            }
-            out.push((n, i, f));
-        }
-        Ok(out)
-    };
-    let mut found = par_reduce(t, signs, Ok(Vec::new()), leaf, |all, mine| {
+    let leaf = |n, lower: &[u8; LEAF_VOXELS]| leaf_crossed(m, signs, axis, n, lower);
+    let mut found = par_reduce(m.t, signs, Ok(Vec::new()), leaf, |all, mine| {
         let (mut all, mine) = (all?, mine?);
         all.extend(mine);
         Ok::<_, FieldError>(all)
@@ -306,18 +284,56 @@ fn crossings(
     let mut c = Vec::with_capacity(found.len());
     let mut unhit = 0_u64;
     for (n, i, f) in found {
-        let inside = signs.leaf(t, n)?.get(i).copied().unwrap_or(0);
-        let mut out = bvh.corners(f.triangle).map_or([0.0; 3], normal);
-        // Out of the inside end: along +axis when the lower end is inside.
-        let inward = if inside == 1 { out[axis] < 0.0 } else { out[axis] > 0.0 };
-        if inward {
-            out = out.map(|x| -x);
-        }
+        let inside = signs.leaf(m.t, n)?.get(i).copied().unwrap_or(0);
         unhit += u64::from(!f.hit);
-        #[expect(clippy::cast_possible_truncation, reason = "stored as f32 (ADR-0030)")]
-        let (fraction, normal) = (f.fraction as f32, out.map(|x| x as f32));
-        let group = m.mesh.group(usize::try_from(f.triangle).unwrap_or(usize::MAX));
-        c.push((n, i, Crossing::new(fraction, normal, group)));
+        c.push((n, i, stored(m, axis, inside == 1, &f)));
     }
     Ok((c, unhit))
+}
+
+/// What the search finds on leaf `n`'s edges along `axis` whose ends differ in sign, each
+/// with its point's index in the leaf; `lower` are the signs of the leaf's points.
+fn leaf_crossed(
+    m: &Making<'_>,
+    signs: &Field<u8>,
+    axis: usize,
+    n: LeafNumber,
+    lower: &[u8; LEAF_VOXELS],
+) -> Result<Vec<(LeafNumber, usize, Found)>, FieldError> {
+    let mut out = Vec::new();
+    let mut past = m.inside.voxels();
+    for (i, (v, inside)) in voxels(m.t, n)?.zip(lower).enumerate() {
+        let (far, b) = m.after(signs, &mut past, axis, v)?;
+        if far == *inside {
+            continue;
+        }
+        let a = m.lattice.world(v);
+        let lower_inside = *inside == 1;
+        let Some(mut f) = find(m.bvh, a, b, lower_inside) else { continue };
+        // An inside end on the mesh holds the crossing exactly, though the edge may only
+        // graze the mesh there and hit nothing; it is not counted as unhit, and takes the
+        // normal and group of the triangle holding it, not of one farther along.
+        let (end, fraction) = if lower_inside { (a, 0.0) } else { (b, 1.0) };
+        if let Some(triangle) = on_mesh(m.bvh, end, axis) {
+            f = Found { fraction, triangle, hit: true };
+        }
+        out.push((n, i, f));
+    }
+    Ok(out)
+}
+
+/// The crossing the set holds for what the search found on an edge along `axis`, its lower
+/// end inside when `lower_inside`: the triangle's group, and its normal turned out of the
+/// inside end.
+fn stored(m: &Making<'_>, axis: usize, lower_inside: bool, f: &Found) -> Crossing {
+    let mut out = m.bvh.corners(f.triangle).map_or([0.0; 3], normal);
+    // Out of the inside end: along +axis when the lower end is inside.
+    let inward = if lower_inside { out[axis] < 0.0 } else { out[axis] > 0.0 };
+    if inward {
+        out = out.map(|x| -x);
+    }
+    #[expect(clippy::cast_possible_truncation, reason = "stored as f32 (ADR-0030)")]
+    let (fraction, normal) = (f.fraction as f32, out.map(|x| x as f32));
+    let group = m.mesh.group(usize::try_from(f.triangle).unwrap_or(usize::MAX));
+    Crossing::new(fraction, normal, group)
 }

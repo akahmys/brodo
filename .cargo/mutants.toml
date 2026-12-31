@@ -27,13 +27,13 @@ exclude_re = [
     # changes what is entered only within rounding of a box's face; a crossing there is
     # found through the box of its own triangle.
     # [same]
-    'bvh\.rs:.*: replace \+ with - in entry$',
+    'bvh/aabb\.rs:.*: replace \+ with - in entry$',
     # As above.
-    'bvh\.rs:.*: replace < with <= in entry$',
+    'bvh/aabb\.rs:.*: replace < with <= in entry$',
     # As above.
-    'bvh\.rs:.*: replace > with >= in entry$',
+    'bvh/aabb\.rs:.*: replace > with >= in entry$',
     # As above.
-    'bvh\.rs:\d+:33: replace - with \+ in entry$',
+    'bvh/aabb\.rs:\d+:33: replace - with \+ in entry$',
     # A smaller margin, or a node passed at an equal bound, prunes more only where distances,
     # or the fractions at which a segment crosses, tie within rounding, where any of the
     # triangles may be found; 160 000 queries agreed with a scan (P5's review, C6).
@@ -144,11 +144,11 @@ exclude_re = [
     # As above.
     'bvh\.rs:.*: replace > with == in Bvh::nearest_where$',
     # As above.
-    'bvh\.rs:.*: replace Aabb::squared_to \-> f64 with \-1\.0$',
+    'bvh/aabb\.rs:.*: replace Aabb::squared_to \-> f64 with \-1\.0$',
     # As above.
-    'bvh\.rs:.*: replace Aabb::squared_to \-> f64 with 0\.0$',
+    'bvh/aabb\.rs:.*: replace Aabb::squared_to \-> f64 with 0\.0$',
     # As above.
-    'bvh\.rs:.*: replace \+ with \- in Aabb::squared_to$',
+    'bvh/aabb\.rs:.*: replace \+ with \- in Aabb::squared_to$',
     # As above.
     'bvh/build\.rs:.*: replace centre \-> Point with Default::default\(\)$',
     # As above.
@@ -171,21 +171,21 @@ exclude_re = [
     # As above.
     'convert\.rs:\d+:23: replace \+ with \* in near$',
     # As above.
-    'convert\.rs:.*: replace < with <= in inside$',
+    'convert/tiles\.rs:.*: replace < with <= in inside$',
     # As above.
-    'convert\.rs:.*: replace \&\& with \|\| in inside$',
+    'convert/tiles\.rs:.*: replace \&\& with \|\| in inside$',
     # As above.
-    'convert\.rs:.*: replace > with >= in inside$',
+    'convert/tiles\.rs:.*: replace > with >= in inside$',
     # An inside tile lies at least the band inside the mesh's box, so narrowing the box by the
     # band leaves every one in.
     # [same]
-    'convert\.rs:.*: replace \- with \+ in inside$',
+    'convert/tiles\.rs:.*: replace \- with \+ in inside$',
     # As above.
-    'convert\.rs:\d+:74: replace \+ with \- in inside$',
+    'convert/tiles\.rs:\d+:74: replace \+ with \- in inside$',
     # A region holding no leaf has no surface within the band of any voxel, so its corner and its
     # centre lie on one side.
     # [same]
-    'convert\.rs:\d+:48: replace / with % in inside$',
+    'convert/tiles\.rs:\d+:48: replace / with % in inside$',
     # Candidates as near as each other are the triangle's one nearest point, unique since a
     # triangle is convex, or points apart by rounding alone: which is given is not promised.
     # [open: `colino::distance::on_triangle`]
@@ -349,7 +349,7 @@ exclude_re = [
     # first bin and the greatest in the last, so no cut leaves a side empty and `n == 0 &&
     # rn == 0` passes over the same cuts. No cut is made that the code does not make.
     # [same]
-    'bvh/build\.rs:.*: replace \|\| with && in surface_split$',
+    'bvh/build\.rs:.*: replace \|\| with && in (surface_split|costs)$',
     # `corner` numbers a cell's corners for both the values read and the places the
     # crossings are put at, so a corner renumbered by a flipped bit is renumbered in both.
     # [same]
