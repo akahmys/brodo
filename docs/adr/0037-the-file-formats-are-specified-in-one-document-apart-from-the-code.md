@@ -75,3 +75,15 @@ readers finds nothing when both misread the format alike. The owner decided, on 
 that TESTING.md T13 say that `formats.py` and the crates' readers are each held to a
 verdict a test states, not only to one another. Held by review: no script can tell a stated
 verdict from a compared one.
+
+## Amendment: the document's reader cut by format
+
+- **Date**: 2027-01-01
+
+`formats.py`, at 1110 lines, held the reading of every format. It was cut by format into
+`scripts/audit/reader/`, a file for each part of the document it reads, `formats.py` keeping
+the command line and what is printed. No definition was changed, and the two versions
+printed the same, byte for byte, on every golden file whole, briefly, through a region and
+damaged, 87 runs with 469 refusals. The tests run it by `python3 -I`, which leaves a
+script's own directory out of the search for modules, so `formats.py` adds it, and has
+nothing written beside the scripts. The owner approved the cut, on 2027-01-01.
