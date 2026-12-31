@@ -122,3 +122,20 @@ alone (owner, 2026-12-12). No check is added: cargo holds the rest. With colino'
 as `1.5.0`, cargo refused to resolve pentola's dependency on it, and with none stated,
 `cargo package -p pentola` refused, "all dependencies must have a version requirement
 specified when packaging" (2026-12-12, in a worktree of `f0f42ec`).
+
+## Amendment: the version users are told to depend on is checked
+
+- **Date**: 2026-12-31
+
+README.md and ARCHITECTURE.md §7 told users to depend on `brodo = "2"` from 3.0.0's
+release until 2026-12-31, so that who copied it got 2.0.1, and nothing in the gate looked.
+The owner decided, on 2026-12-31, that TESTING.md V8 say that a dependency on the crates
+that README.md, ARCHITECTURE.md and the crates' READMEs tell users to write is of the
+workspace version's MAJOR, and that `scripts/audit/documents.py` check it, failing too where
+README.md writes none. A MINOR may be stated or left out: only the MAJOR is held.
+
+Shown to fire (TESTING.md T3, 2026-12-31): `pentola = "2"` and brodo as a table of version
+`2.1` in README.md, README.md with no dependency, `brodo = "2"` in ARCHITECTURE.md,
+`mestolo = "^2"` in its crate's README, and the workspace's version raised to 4.0.0, each
+failed it; brodo as a table of version `3.1` passed.
+`scripts/audit/selftest.py` keeps a case of it.

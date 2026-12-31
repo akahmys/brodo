@@ -175,6 +175,9 @@ CASES: list[Case] = [
      [PY, "scripts/audit/documents.py"], None, None,
      # Built in two, so that this file does not name the path, which would keep it.
      append("spikes/archive/" + "Cargo.toml", "[package]\nname = \"archive-spike\"\n"), 1),
+    ("documents.py: a dependency on another MAJOR told to users",
+     [PY, "scripts/audit/documents.py"], None, None,
+     append("README.md", '\nbrodo = "0"\n'), 1),
     ("source.py: an assert in production code",
      [PY, "scripts/audit/source.py"], None, None,
      append(LIB, "\npub fn selftest() { assert!(1 + 1 == 2); }\n"), 1),

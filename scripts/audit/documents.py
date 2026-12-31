@@ -35,6 +35,10 @@
    the one run, nothing checks.
 11. Scripts (AUDITING.md): every file git tracks under `scripts/audit/` and `scripts/hooks/`
    is named in AUDITING.md by its path. What it says of the file, nothing checks.
+13. The version users depend on (TESTING.md V8): wherever README.md, ARCHITECTURE.md or a
+   crate's README writes a dependency on a crate of `LAYERS`, `brodo = "3"` or
+   `brodo = { version = "3", … }`, it is of the workspace version's MAJOR, and README.md
+   writes one.
 """
 
 import re
@@ -265,6 +269,28 @@ def retrospectives() -> list[str]:
     return out
 
 
+VERSION = re.compile(r'^version\s*=\s*"(\d+)\.', re.MULTILINE)
+DEPENDENCY = re.compile(r"\b(" + "|".join(sorted(LAYERS)) + r")\s*=\s*"
+                        r'(?:\{[^}\n]*?\bversion\s*=\s*)?"[\^~=\s]*(\d+)[^"\n]*"')
+
+
+def user_versions() -> list[str]:
+    stated = VERSION.search((ROOT / "Cargo.toml").read_text())
+    if stated is None:
+        return ["  Cargo.toml states no workspace version"]
+    readme = ROOT / "README.md"
+    files = [readme, ROOT / "ARCHITECTURE.md", *sorted((ROOT / "crates").glob("*/README.md"))]
+    out = []
+    for f in files:
+        text = f.read_text()
+        found = list(DEPENDENCY.finditer(text))
+        if f == readme and not found:
+            out.append("  README.md writes no dependency on a crate of the workspace")
+        out += [f"  {f.relative_to(ROOT)}:{text.count(chr(10), 0, m.start()) + 1}: `{m[0]}`, the "
+                f"workspace's MAJOR being {stated[1]}" for m in found if m[2] != stated[1]]
+    return out
+
+
 def scripts() -> list[str]:
     text = (ROOT / "AUDITING.md").read_text()
     files = subprocess.run(["git", "ls-files", "scripts/audit", "scripts/hooks"], cwd=ROOT,
@@ -376,6 +402,7 @@ def main() -> int:
         ("hidden items", hidden),
         ("retrospectives", retrospectives),
         ("scripts", scripts),
+        ("the version users depend on", user_versions),
         ("spikes", spikes),
     )
     for label, check in checks:
