@@ -675,7 +675,7 @@ Rust. It uses no GPU and no window.
 ## 7. Compatibility
 
 - A promise breaks only in a release raising MAJOR (TESTING.md V2), and users
-  depend on a version from crates.io, `brodo = "2"`, within which cargo resolves one copy
+  depend on a version from crates.io, `brodo = "3"`, within which cargo resolves one copy
   for every crate of a program; brodo, colino, pentola and mestolo share one version (TESTING.md
   V1), and `rust-version` rises only with MAJOR or MINOR (V7; ADR-0011, ADR-0040).
 - The `GridView` layout and each file profile have their own format version (TESTING.md

@@ -34,9 +34,9 @@ Depend on the crates from crates.io:
 
 ```toml
 [dependencies]
-brodo = "2"
-colino = "2"
-pentola = "2"
+brodo = "3"
+colino = "3"
+pentola = "3"
 ```
 
 - A type of your own that a field holds implements `brodo::field::Value`, which asks only

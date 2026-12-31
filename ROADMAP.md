@@ -33,12 +33,14 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   is Hermite data's rule for levels, with its format (§4.9; docs/formats.md §12) and a fuzz
   target, `pentola`'s contouring across levels (§8.5), `colino`'s conversion of a region
   alone (§5.1), and a voxel read across levels (§4.10), which closes B-035.
+  README.md and ARCHITECTURE.md §7 name major version 3, P18's first item.
 - **Unresolved**: GitHub gave no macOS runner to four of P17's pushes, `4f4cace`, `ae9af2d`,
   `54e411d` and `91da865`; the tests passed there on later commits holding their changes.
   And pentola's benchmark `erode` lies in one of two states about 15 % apart, what puts it
   there not found (ADR-0019's amendment of 2026-12-24).
-- **Next**: what the next milestone is, the owner's to choose. Issue 36 waits for a later MAJOR
-  (§4).
+- **Next**: P18 (§2), opened by the owner on 2026-12-31: whether a check holds the major
+  version the documents name, the owner's to decide, then the gate's slowest tests. Issue 36
+  waits for a later MAJOR (§4).
 
 ## 2. Milestones
 
@@ -73,6 +75,45 @@ in this file as of `53f69d5` (P0 to P9), `711cf5b` (P10), `e27fd49` (P11), `6f11
 | P16, settings as structs, a smaller manifest, writers needing no count, and 3.0.0 | 3.0.0 | 2026-12-16 |
 | P17, Hermite data through pentola's operations, the nearest-point search, and 3.1.0 | 3.1.0 | 2026-12-25 |
 | A fix of 3.1.0, no milestone | 3.1.1 | 2026-12-26 |
+
+### P18 — the workspace refactored whole, and local refinement released
+
+Opened by the owner on 2026-12-31, for a MINOR (TESTING.md V2): it releases B-035's local
+refinement, built since 3.1.1, after a refactoring of every crate, the audit's scripts and
+the documents, wider than the code the milestone changed (PLANNING.md §7), so that the
+closing checks run once, on the code as released. The public API and every output stay as
+they are, and a change that makes a benchmark slower is dropped. Each item lands in commits
+of its own.
+
+- [x] README.md and ARCHITECTURE.md §7 name the major version users depend on, 3; they
+      named 2 since 3.0.0
+- [ ] A check that they name the workspace's major version, if the owner approves the rule
+      (AGENTS.md, "Changing the rules")
+- [ ] The gate's slowest tests looked at, six of them about 69 % of its tests' 2 520 CPU
+      seconds (`target/rss_guard-gate.log`, 2026-12-31), and made faster where what they
+      promise stays
+- [ ] `brodo` refactored: the names of a set's levels and of its Hermite data listed in one
+      place; `cache/write.rs` and `cache/read.rs`, near CODING.md's 500 lines, cut by role;
+      the VDB reader's `values`, which reads and restores, parted
+- [ ] `colino` refactored: the leaf's walk that `Bvh`'s nearest and touching searches share
+- [ ] `pentola` refactored: the last steps offsets and shells share; the deepest functions,
+      `leaf_vertices`, `Runs::new` and `fanless`, and `grown`, parted
+- [ ] `mestolo` refactored: `args.rs`, at 500 lines, cut by role
+- [ ] In each crate, its names, and its comments against what the code does, read through;
+      comments that point at closed milestones in this file; helpers its tests repeat; and
+      `.cargo/mutants.toml`'s patterns tied to a column, for the code that moves
+- [ ] The audit's scripts and the documents: `scripts/audit/formats.py` cut by format, if the
+      owner approves; ARCHITECTURE.md §4.7 and TESTING.md's longest rows made easier to
+      read, their meaning kept
+- [ ] The dependencies' compatible updates taken; lz4_flex 1.0, which may change the bytes
+      written, left out
+- [ ] The retrospective and refactoring (PLANNING.md §7)
+- [ ] Closing checks chosen by the owner (TESTING.md §2, ADR-0033)
+- [ ] The run on GitHub Actions of the commit that sets the version seen to have passed on
+      macOS, not only on Linux and Windows, before its tag (TESTING.md V4), run again
+      where GitHub gave no runner
+- [ ] Version 3.2.0 of every crate, CHANGELOG.md telling a user what is added
+      (TESTING.md V2–V4)
 
 ## 3. Open questions and spikes
 
