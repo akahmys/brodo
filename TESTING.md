@@ -52,6 +52,10 @@ cargo test --workspace --all-features                       # the tests alone, a
 cargo test --workspace --all-features -- --include-ignored  # also what needs a look, or VTK
 ```
 
+`Cargo.toml` builds the tests at opt-level 1, with debug assertions and overflow checks on
+(ADR-0023). To follow one in a debugger, build it with
+`--config=profile.test.opt-level=0`.
+
 The fuzzer (T6) needs a nightly toolchain and `cargo install cargo-fuzz`. Its manifest,
 `fuzz/Cargo.toml`, is written by hand rather than by `cargo fuzz init`, which at a virtual
 workspace's root points the dependency at the root and leaves out `[workspace]`:

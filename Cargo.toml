@@ -62,6 +62,11 @@ dbg_macro = "deny"                      # Rule 18
 print_stdout = "deny"                   # Rule 18
 print_stderr = "deny"                   # Rule 18
 
+# The tests built at opt-level 1, debug assertions and overflow checks kept, so that the gate
+# runs them in about a ninth of the time (TESTING.md §3, ADR-0023).
+[profile.test]
+opt-level = 1
+
 # The benchmarks built in one codegen unit, so that a change elsewhere does not move an
 # item by how code is split among units (TESTING.md T5, ADR-0019's amendment of 2026-12-06).
 [profile.bench]

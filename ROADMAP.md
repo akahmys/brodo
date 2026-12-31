@@ -34,13 +34,14 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   target, `pentola`'s contouring across levels (§8.5), `colino`'s conversion of a region
   alone (§5.1), and a voxel read across levels (§4.10), which closes B-035.
   README.md and ARCHITECTURE.md §7 name major version 3, and the gate checks
-  that they name the workspace's, P18's first two items.
+  that they name the workspace's; and the gate's tests are built at opt-level 1, P18's
+  first three items.
 - **Unresolved**: GitHub gave no macOS runner to four of P17's pushes, `4f4cace`, `ae9af2d`,
   `54e411d` and `91da865`; the tests passed there on later commits holding their changes.
   And pentola's benchmark `erode` lies in one of two states about 15 % apart, what puts it
   there not found (ADR-0019's amendment of 2026-12-24).
-- **Next**: P18 (§2), opened by the owner on 2026-12-31: the gate's slowest tests. Issue 36
-  waits for a later MAJOR (§4).
+- **Next**: P18 (§2), opened by the owner on 2026-12-31: `brodo`'s refactoring. Issue 36 waits
+  for a later MAJOR (§4).
 
 ## 2. Milestones
 
@@ -89,9 +90,9 @@ of its own.
       named 2 since 3.0.0
 - [x] A check that they name the workspace's major version (TESTING.md V8, ADR-0040),
       approved by the owner on 2026-12-31
-- [ ] The gate's slowest tests looked at, six of them about 69 % of its tests' 2 520 CPU
-      seconds (`target/rss_guard-gate.log`, 2026-12-31), and made faster where what they
-      promise stays
+- [x] The gate's slowest tests looked at, six of them about 69 % of its tests' 2 520 CPU
+      seconds (`target/rss_guard-gate.log`, 2026-12-31), and made faster: slow by being
+      built unoptimized, they are built at opt-level 1, none changed (ADR-0023)
 - [ ] `brodo` refactored: the names of a set's levels and of its Hermite data listed in one
       place; `cache/write.rs` and `cache/read.rs`, near CODING.md's 500 lines, cut by role;
       the VDB reader's `values`, which reads and restores, parted

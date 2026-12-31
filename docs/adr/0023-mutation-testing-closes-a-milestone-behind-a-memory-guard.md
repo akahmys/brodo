@@ -209,3 +209,30 @@ than by the mean of the eight voxels around them (ADR-0064's second amendment of
 and four exclusions, of `around` and of `Edge::crossing` in `rebuild.rs`, matched no mutant,
 which `mutants.py` refuses. The owner approved, on 2026-12-25, taking them away; nothing
 replaces them. They went with the code, in `0110855`, recorded until now in ADR-0064 alone.
+
+## Amendment: the gate's tests are built at opt-level 1 too
+
+- **Date**: 2026-12-31
+
+The gate's tests took most of its time, and were slow by being built unoptimized rather than
+by what they do. The owner decided, on 2026-12-31, that `Cargo.toml` build them at opt-level
+1, `[profile.test]`, as a mutation run has built them since 2026-11-10, so that every
+`cargo test`, the gate's, GitHub Actions' and one by hand, builds them alike.
+
+Measured once each on `7f70313`, by the gate's command under its guard (Apple M5,
+2026-12-31):
+
+| | Unoptimized | opt-level 1 |
+| :--- | ---: | ---: |
+| The tests run | 580 s | 65 s |
+| Their CPU time | 2 503 s | 140 s |
+| The largest binary's CPU time, `hermite_reference` | 590 s | 29 s |
+| Built from nothing | 16 s | 34 s |
+| Built after a change to brodo's `lib.rs` | 4 s | 3 s |
+
+The 742 tests, 3 of them ignored, had the same outcomes. Debug assertions and overflow
+checks stay on: a test overflowing an `i32` and one failing a `debug_assert!`, tried in a
+copy, each panicked at opt-level 1. What a user builds, the benchmarks and the examples run
+by hand keep their profiles. A test is harder to follow in a debugger, and is built for one
+with `--config=profile.test.opt-level=0`. `mutants.py` still gives the setting itself, since
+its verdict reads it in each report. The guard's CPU limit stays, further above the largest.
