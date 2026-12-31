@@ -2,9 +2,9 @@
 //! for the triangle nearest a point. A node's triangles are split in two by the surface area
 //! heuristic over their centres binned along each axis, or, where their centres share one
 //! bin on every axis, at the median along the box's longest side, down to a few a leaf;
-//! building and walking use an explicit stack. Of triangles at one distance, the lowest-numbered is nearest, so
-//! that the answer does not depend on the walk; for the triangle nearest a segment,
-//! ARCHITECTURE.md §5.1 says which is taken.
+//! building and walking use an explicit stack. Of triangles at one distance, the
+//! lowest-numbered is nearest, so that the answer does not depend on the walk; for the
+//! triangle nearest a segment, ARCHITECTURE.md §5.1 says which is taken.
 
 use crate::distance::{Point, on_triangle, squared};
 use crate::intersect::{crossing, nearest};

@@ -2,7 +2,9 @@
 //! (ARCHITECTURE.md §5.1, ADR-0027): what conversion, Hermite data and `pentola`'s report
 //! share, given to `pentola` under `#[doc(hidden)]` (ADR-0064).
 
+use brodo::error::FieldError;
 use brodo::meta::GridMeta;
+use brodo::topology::{LeafNumber, Topology};
 use brodo::tree::Coord;
 
 use crate::convert::Sign;
@@ -22,17 +24,12 @@ impl<'a> Inside<'a> {
         Inside { winding, sign, accuracy }
     }
 
+    /// Whether `p` is inside. A point on the mesh, at distance exactly 0, is inside whatever
+    /// the sign asked for, as Hermite data takes it: on a face buried in another part, on any
+    /// face of a box, and on a face two parts share alike, where the winding number would turn
+    /// on a rounded zero's sign and parity on the side its lines are moved to.
     pub fn at(&self, p: Point) -> bool {
-        self.at_distance(p, self.winding.nearest(p))
-    }
-
-    /// Whether `p`, at distance `d` from the mesh, is inside. A point on the mesh, at
-    /// distance exactly 0, is inside whatever the sign asked for, as Hermite data takes it:
-    /// on a face buried in another part, on any face of a box, and on a face two parts
-    /// share alike, where the winding number would turn on a rounded zero's sign and
-    /// parity on the side its lines are moved to.
-    pub(crate) fn at_distance(&self, p: Point, d: Option<f64>) -> bool {
-        d == Some(0.0) || self.off_mesh(p)
+        self.winding.nearest(p) == Some(0.0) || self.off_mesh(p)
     }
 
     /// Whether `p`, not on the mesh, is inside by the sign asked for.
@@ -43,33 +40,37 @@ impl<'a> Inside<'a> {
         }
     }
 
-    /// Whether voxels, one leaf's or a few, are inside, each as `at_distance` finds it.
+    /// Whether voxels not on the mesh, one leaf's or a few, are inside, each as `off_mesh`
+    /// finds it.
     pub(crate) fn voxels(&self) -> Voxels<'_> {
         let lines = (self.sign == Sign::Parity).then(|| parity::Lines::new(self.winding.bvh()));
         Voxels { inside: self, lines }
     }
 }
 
-/// Whether voxels are inside: by parity, the voxels on each line share its crossings.
+/// Whether voxels not on the mesh are inside: by parity, the voxels on each line share its
+/// crossings.
 pub(crate) struct Voxels<'a> {
     inside: &'a Inside<'a>,
     lines: Option<parity::Lines<'a>>,
 }
 
 impl Voxels<'_> {
-    /// Whether voxel `v`, its point `p` on a lattice, at distance `d` from the mesh, is
-    /// inside, as [`Inside::at_distance`] finds it.
-    pub(crate) fn at_distance(&mut self, v: Coord, p: Point, d: Option<f64>) -> bool {
-        d == Some(0.0) || self.off_mesh(v, p)
-    }
-
-    /// Whether voxel `v`, its point `p` on a lattice not on the mesh, is inside.
+    /// Whether voxel `v`, its point `p` on a lattice and not on the mesh, is inside.
     pub(crate) fn off_mesh(&mut self, v: Coord, p: Point) -> bool {
         match &mut self.lines {
             Some(lines) => lines.inside(v, p),
             None => self.inside.off_mesh(p),
         }
     }
+}
+
+/// Leaf `n`'s voxels, in the order of its values, for a `par_update`'s closure to fill.
+pub(crate) fn voxels(
+    t: &Topology,
+    n: LeafNumber,
+) -> Result<impl Iterator<Item = Coord>, FieldError> {
+    t.leaf_voxels(n).map_err(|_| FieldError::UnknownLeaf(n.get()))
 }
 
 /// A conversion's lattice: voxel v's corner at `origin + h·v`, as conversion places it.

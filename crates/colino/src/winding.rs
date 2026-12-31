@@ -65,11 +65,6 @@ const TRIPLES: [[usize; 3]; 10] = [
     [0, 1, 2],
 ];
 
-/// Sums a triangle's corners, or the midpoints of its edges, less `c`, in fixed order.
-fn shifted(points: [Point; 3], c: Point) -> [Point; 3] {
-    points.map(|p| sub(p, c))
-}
-
 impl Expansion {
     fn of(triangles: &[[Point; 3]]) -> Expansion {
         let area = |t: &[Point; 3]| area(*t);
@@ -97,9 +92,9 @@ impl Expansion {
             // The area-weighted normal, half the edges' cross product.
             let an = cross(sub(t[1], t[0]), sub(t[2], t[0])).map(|x| x / 2.0);
             let d = sub(mid(t), centre);
-            let edges = [[t[0], t[1]], [t[1], t[2]], [t[2], t[0]]]
-                .map(|[u, v]| [0, 1, 2].map(|k| (u[k] + v[k]) / 2.0));
-            let m = shifted(edges, centre);
+            // The edges' midpoints, from the centre.
+            let m = [[t[0], t[1]], [t[1], t[2]], [t[2], t[0]]]
+                .map(|[u, v]| sub([0, 1, 2].map(|k| (u[k] + v[k]) / 2.0), centre));
             for i in 0..3 {
                 normal[i] += an[i];
                 for j in 0..3 {

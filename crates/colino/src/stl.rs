@@ -5,11 +5,10 @@
 //! Binary: an 80-byte header, a little-endian `u32` triangle count, and 50 bytes a
 //! triangle: twelve little-endian `f32`s, a normal and three vertices, then a 2-byte
 //! attribute. ASCII: `solid`, an optional name, then per triangle `facet`, optionally
-//! `normal` n n n, `outer`
-//! `loop` and three `vertex` x y z, `endloop` `endfacet`; then `endsolid` and an optional
-//! name; a file
-//! may hold several solids. Words are compared without case and separated by any ASCII
-//! whitespace; numbers are read as Rust reads an `f64` and must be finite.
+//! `normal` n n n, `outer` `loop` and three `vertex` x y z, `endloop` `endfacet`; then
+//! `endsolid` and an optional name; a file may hold several solids. Words are compared
+//! without case and separated by any ASCII whitespace; numbers are read as Rust reads an
+//! `f64` and must be finite.
 //!
 //! What the descriptions leave open is decided so: a file whose length its count gives,
 //! 84 + 50 × n bytes, is binary even when it begins with `solid`, as binary files may;

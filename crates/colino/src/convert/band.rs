@@ -10,7 +10,7 @@ use brodo::tree::Coord;
 use super::Options;
 use crate::distance::Point;
 use crate::error::ConvertError;
-use crate::inside::{Inside, Voxels};
+use crate::inside::{Inside, Voxels, voxels};
 use crate::winding::Winding;
 
 /// What a band's values are found by.
@@ -18,7 +18,9 @@ pub(super) struct Band<'a> {
     winding: &'a Winding,
     signs: &'a Inside<'a>,
     o: &'a Options,
-    /// The band's half-width, N·h, as the field holds it.
+    /// The band's half-width, N·h.
+    width: f64,
+    /// `width`, as the field holds it.
     pub(super) edge: f32,
 }
 
@@ -27,7 +29,7 @@ impl<'a> Band<'a> {
         let width = f64::from(o.band) * o.voxel_size;
         #[expect(clippy::cast_possible_truncation, reason = "values are stored as f32 (ADR-0027)")]
         let edge = width as f32;
-        Band { winding, signs, o, edge }
+        Band { winding, signs, o, width, edge }
     }
 
     /// The leaves among `cells`, those holding a value nearer zero than the band's edge, with
@@ -40,11 +42,9 @@ impl<'a> Band<'a> {
         }
         let (t, _) = e.commit()?;
         let mut f = Field::new(&t, self.edge);
-        let width = f64::from(self.o.band) * self.o.voxel_size;
         par_update(&t, &mut f, |n, values| {
-            let voxels = t.leaf_voxels(n).map_err(|_| FieldError::UnknownLeaf(n.get()))?;
-            for (v, x) in voxels.zip(values) {
-                *x = magnitude(self.winding, self.o, v, width);
+            for (v, x) in voxels(&t, n)?.zip(values) {
+                *x = magnitude(self.winding, self.o, v, self.width);
             }
             Ok::<(), FieldError>(())
         })?;
@@ -57,8 +57,7 @@ impl<'a> Band<'a> {
         let (t, mut f) = trimmed(t, f, self.edge)?;
         par_update(&t, &mut f, |n, values| {
             let mut inside = self.signs.voxels();
-            let voxels = t.leaf_voxels(n).map_err(|_| FieldError::UnknownLeaf(n.get()))?;
-            for (v, x) in voxels.zip(values) {
+            for (v, x) in voxels(&t, n)?.zip(values) {
                 *x = signed(self.winding, &mut inside, self.o, v, *x);
             }
             Ok::<(), FieldError>(())

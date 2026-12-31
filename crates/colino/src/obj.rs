@@ -15,9 +15,10 @@
 //! `o`; failing that, group 0.
 //!
 //! Skipped by name, having no part in a mesh's triangles: texture and normal vertices,
-//! smoothing and merging groups, display and rendering attributes, points and lines. Refused: free-form
-//! geometry, which defines shape this reader does not triangulate; `call` and `csh`, which
-//! would read another file or run a command; and any statement the format does not name.
+//! smoothing and merging groups, display and rendering attributes, points and lines.
+//! Refused: free-form geometry, which defines shape this reader does not triangulate; `call`
+//! and `csh`, which would read another file or run a command; and any statement the format
+//! does not name.
 
 use std::path::Path;
 

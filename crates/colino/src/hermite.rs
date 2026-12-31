@@ -32,7 +32,7 @@ use crate::bvh::Bvh;
 use crate::convert::Converted;
 use crate::distance::{Point, cross, has_area, sub, unit};
 use crate::error::HermiteError;
-use crate::inside::{Inside, Lattice, Voxels};
+use crate::inside::{Inside, Lattice, Voxels, voxels};
 use crate::intersect::crossing;
 use crate::mesh::Mesh;
 use crate::region::{Region, Source};
@@ -73,11 +73,10 @@ struct Making<'a> {
 impl Making<'_> {
     /// The sign of point `v`, at `p`: 1 inside.
     fn sign(&self, inside: &mut Voxels<'_>, v: Coord, p: Point) -> u8 {
-        // Only whether a triangle lies at distance 0 decides it, not the distance.
-        // A triangle with no area holds no surface: it neither signs a point on it nor
-        // gives a crossing a normal (ADR-0027's amendment of 2026-12-16).
-        let on = self.bvh.touches(p, has_area).then_some(0.0);
-        u8::from(inside.at_distance(v, p, on))
+        // A point on the mesh is inside whatever the sign asked for, as `Inside::at` takes it.
+        // A triangle with no area holds no surface: it neither signs a point on it nor gives a
+        // crossing a normal (ADR-0027's amendment of 2026-12-16).
+        u8::from(self.bvh.touches(p, has_area) || inside.off_mesh(v, p))
     }
 
     /// The sign and place of the point after `v` along `axis`. Beyond the `i32` range lies
@@ -321,8 +320,4 @@ fn crossings(
         c.push((n, i, Crossing::new(fraction, normal, group)));
     }
     Ok((c, unhit))
-}
-
-fn voxels(t: &Topology, n: LeafNumber) -> Result<impl Iterator<Item = Coord>, FieldError> {
-    t.leaf_voxels(n).map_err(|_| FieldError::UnknownLeaf(n.get()))
 }
