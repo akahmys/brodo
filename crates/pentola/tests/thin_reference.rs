@@ -103,7 +103,7 @@ fn a_plate_thinner_than_two_voxels_is_one_wall_its_thickness_measured() {
     }
 }
 
-/// At h = 4 (the final mutation run of P5): a plate 7 thick, within 2h but beyond 2 + h
+/// At h = 4: a plate 7 thick, within 2h but beyond 2 + h
 /// and h/2, is one wall, measured as promised.
 #[test]
 fn a_plate_within_two_large_voxels_is_one_wall() {
@@ -256,7 +256,7 @@ fn the_places_do_not_depend_on_the_thread_count() {
     assert_eq!(run(1), run(8));
 }
 
-/// The ray's start off its own triangle follows the coordinates' size (N3 of P5's review):
+/// The ray's start off its own triangle follows the coordinates' size:
 /// a cube far from the origin has no thin place, where a start of reach·10⁻⁹, lost to
 /// rounding there, crossed the ray's own face and measured walls as thin as rounding.
 #[test]
@@ -264,7 +264,7 @@ fn a_cube_far_from_the_origin_has_no_thin_place() {
     let far = 1e9;
     let m = boxes(&[([far, 0.0, 0.0], [far + 10.0, 10.0, 10.0])]);
     assert_eq!(thin(&m, &options()), Vec::new());
-    // A voxel small beside the coordinates (the final mutation run of P5): at h = 10⁻⁵ a
+    // A voxel small beside the coordinates: at h = 10⁻⁵ a
     // cube 10 voxels wide near 1 has none either, the start taken from the coordinates,
     // not from their product with the reach, which there falls within their rounding.
     let h = 1e-5;
@@ -272,7 +272,7 @@ fn a_cube_far_from_the_origin_has_no_thin_place() {
     assert_eq!(thin(&m, &Options::new(h).with_origin([1.0; 3])), Vec::new());
 }
 
-/// At h = 0.5 on a lattice moved off the origin (W3, W4 of P5's review): two plates 0.6
+/// At h = 0.5 on a lattice moved off the origin: two plates 0.6
 /// thick and 1.5 apart are two walls, their thin points farther apart than 2h, each
 /// measured, sampled h/2 apart over both faces, and checked where it lies.
 #[test]

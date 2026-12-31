@@ -1,5 +1,5 @@
-//! A vented box: whether its cavity reaches the outside, at two voxel sizes (ROADMAP.md,
-//! P2). What the topology report's second layer is for: a gap narrower than a voxel may
+//! A vented box: whether its cavity reaches the outside, at two voxel sizes.
+//! What the topology report's second layer is for: a gap narrower than a voxel may
 //! close when converted, and named points then fall apart.
 //!
 //! The box is 40 mm on a side, built of cubes of 2 mm, its walls 6 mm thick around a

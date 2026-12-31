@@ -39,7 +39,7 @@ fn a_sphere_and_a_torus_keep_their_betti_numbers() {
 }
 
 /// A sphere of radius 20 with a hole in its cap, the triangles whose middle lies above
-/// z = 18 taken out (ROADMAP.md, P2's acceptance). The winding number spans the hole, so
+/// z = 18 taken out. The winding number spans the hole, so
 /// the sign does not leak through it: the solid is still one ball, and every voxel more
 /// than three voxels from the hole has the sign the closed sphere gives it.
 #[test]

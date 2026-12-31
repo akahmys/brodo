@@ -9,12 +9,15 @@ use brodo::error::FieldError;
 use brodo::field::Field;
 use brodo::topology::{LeafNumber, TileNumber, Topology};
 use brodo::tree::{Coord, TileLevel};
+use offsets::offsets;
 use pentola::analysis::{Connectivity, Label, label};
 use pentola::error::AnalysisError;
 use proptest::prelude::*;
 
 #[path = "../../brodo/tests/support/lcg.rs"]
 mod lcg;
+#[path = "support/offsets.rs"]
+mod offsets;
 
 /// The dense box: voxels from LO to HI - 1 on each axis; leaves and tiles lie within MARGIN
 /// of the border's inside.
@@ -29,17 +32,6 @@ fn index(v: Coord) -> usize {
 
 fn voxel(i: usize) -> Coord {
     [i % SIDE, i / SIDE % SIDE, i / (SIDE * SIDE)].map(|c| i32::try_from(c).unwrap() + LO)
-}
-
-/// The neighbours' offsets under a connectivity.
-fn offsets(conn: Connectivity) -> Vec<[i32; 3]> {
-    (-1..=1_i32)
-        .flat_map(|z| (-1..=1).flat_map(move |y| (-1..=1).map(move |x| [x, y, z])))
-        .filter(|d: &[i32; 3]| {
-            let n: i32 = d.iter().map(|c| c.abs()).sum();
-            n > 0 && (conn == Connectivity::TwentySix || n == 1)
-        })
-        .collect()
 }
 
 /// Components of the dense grid by breadth-first search, with whether each touches the
@@ -331,7 +323,6 @@ proptest! {
             }
         }
     }
-
     /// Tiles crowded among the places of one lower node, or of one upper node, so that the
     /// background between them forms pockets within the node, some touching only along an
     /// edge or at a corner: the node's empty places split as a search over them does

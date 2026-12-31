@@ -243,7 +243,7 @@ fn an_upper_tile_is_split_where_it_must_go() {
     }
 }
 
-/// The largest k ends (C4 of P5's review): eroding by more than the box's widest side
+/// The largest k ends: eroding by more than the box's widest side
 /// removes no more, and a dilation whose new leaves a `u32` could not number is refused
 /// before any is made.
 #[test]
@@ -261,7 +261,7 @@ fn the_largest_k_ends_in_time() {
     });
     assert_eq!(eroded, Ok(0));
     // Two leaves 8 000 000 voxels apart, their box's side no bound on the reach: each is
-    // found by the background beside it (the re-review of P5's fixes).
+    // found by the background beside it.
     let apart = || {
         let empty = Topology::new();
         let mut e = empty.edit();

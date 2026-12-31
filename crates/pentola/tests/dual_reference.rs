@@ -2,6 +2,8 @@
 //! colino's Hermite data was made from, the repair against a test of every pair of
 //! triangles, each triangle's group against its crossing's, and each refusal.
 
+#[path = "support/closed.rs"]
+mod closed;
 #[path = "../../colino/tests/common/mod.rs"]
 mod common;
 mod meshes;
@@ -10,6 +12,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use brodo::hermite::Hermite;
 use brodo::tree::{Axis, Coord};
+use closed::closed;
 use colino::convert::{Options, convert};
 use colino::hermite::hermite;
 use colino::mesh::Mesh;
@@ -51,19 +54,6 @@ fn contoured(mesh: &Mesh, h: f64) -> Result<Mesh> {
     let converted = convert(mesh, &Options::new(h).with_unit(Some("mm".to_owned())))?;
     let produced = hermite(mesh, &converted)?;
     Ok(dual_contour(&produced.set, &produced.meta)?)
-}
-
-/// Whether each edge of the triangles is met as often from one end as from the other, as a
-/// closed mesh's are.
-fn closed(m: &Mesh) -> bool {
-    let mut met = std::collections::BTreeMap::new();
-    for t in &m.triangles {
-        for k in 0..3 {
-            let (a, b) = (t[k], t[(k + 1) % 3]);
-            *met.entry((a.min(b), a.max(b))).or_insert(0_i64) += if a < b { 1 } else { -1 };
-        }
-    }
-    met.values().all(|&n| n == 0)
 }
 
 /// V − E + F of a mesh, each edge counted once.

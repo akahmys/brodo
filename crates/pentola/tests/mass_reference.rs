@@ -4,14 +4,15 @@
 
 #[path = "../../colino/tests/common/mod.rs"]
 mod common;
+#[path = "support/converted.rs"]
+mod converted;
 mod cuboid;
 mod sdfs;
 
 use brodo::tree::TileLevel;
-use colino::convert::{Options as Convert, convert};
-use colino::hermite::hermite;
 use colino::mesh::Mesh;
 use common::{sphere, torus};
+use converted::converted;
 use cuboid::cuboid;
 use pentola::contour::{Options as Contour, dual_contour_with, surface_nets};
 use pentola::csg::{Options as Join, difference};
@@ -23,13 +24,6 @@ use pentola::voids::voids;
 use sdfs::{Result, grid, meta};
 
 const PI: f64 = std::f64::consts::PI;
-
-/// `mesh` converted at voxel size `h`, and its Hermite data.
-fn converted(mesh: &Mesh, h: f64) -> Result<(Sdf, brodo::hermite::Hermite)> {
-    let c = convert(mesh, &Convert::new(h))?;
-    let set = hermite(mesh, &c)?.set;
-    Ok((Sdf::from_converted(c)?, set))
-}
 
 /// Whether `got` lies within `part` of `want`.
 fn near(got: f64, want: f64, part: f64) -> bool {

@@ -5,14 +5,14 @@
 
 #[path = "../../colino/tests/common/mod.rs"]
 mod common;
+#[path = "support/converted.rs"]
+mod converted;
 mod cuboid;
 mod meshes;
 mod sdfs;
 
-use colino::convert::{Options as Convert, convert};
-use colino::hermite::hermite;
-use colino::mesh::Mesh;
 use common::{sphere, torus};
+use converted::converted;
 use meshes::volume;
 use pentola::contour::surface_nets;
 use pentola::error::SdfError;
@@ -24,13 +24,6 @@ use cuboid::cuboid;
 use sdfs::{Result, grid, meta};
 
 const PI: f64 = std::f64::consts::PI;
-
-/// `mesh` converted at voxel size `h`, and its Hermite data.
-fn converted(mesh: &Mesh, h: f64) -> Result<(Sdf, brodo::hermite::Hermite)> {
-    let c = convert(mesh, &Convert::new(h))?;
-    let set = hermite(mesh, &c)?.set;
-    Ok((Sdf::from_converted(c)?, set))
-}
 
 /// The volume `sdf`'s surface nets mesh encloses, once that mesh is checked closed, of one
 /// piece and with no hole.

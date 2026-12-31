@@ -257,7 +257,7 @@ fn tiles_join_what_touches_them() {
     assert!(!fill.contains(&t, [200, 0, 0]).unwrap(), "the far tile is apart");
     assert!(!fill.reaches_outside());
     // A seed that does not meet the condition holds nothing, not even itself or the other
-    // voxels that do not meet it (W5 of P5's review).
+    // voxels that do not meet it.
     let none = flood_fill(&t, &f, positive, Connectivity::Six, [129, 3, 5]).unwrap();
     assert_eq!(none.label(), Label::Excluded);
     for v in [[129, 3, 5], [130, 0, 0], [5000, 0, 0]] {

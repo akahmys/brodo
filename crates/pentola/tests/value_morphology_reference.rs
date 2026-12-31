@@ -5,6 +5,8 @@
 //! 2026-12-13: a NaN winning either way, of two NaNs the one of larger bits, −0 below +0.
 //! Tiles and the background keep their values.
 
+#[path = "support/offsets.rs"]
+mod offsets;
 #[path = "../../brodo/tests/timed/mod.rs"]
 mod timed;
 
@@ -12,6 +14,7 @@ use brodo::error::FieldError;
 use brodo::field::Field;
 use brodo::topology::{Location, Topology};
 use brodo::tree::{Coord, TileLevel};
+use offsets::offsets;
 use pentola::analysis::Connectivity;
 use pentola::morphology::{Morphology, dilate_values, erode_values};
 use proptest::prelude::*;
@@ -27,16 +30,6 @@ fn index(v: Coord) -> Option<usize> {
 
 fn voxel(i: usize) -> Coord {
     [i % SIDE, i / SIDE % SIDE, i / (SIDE * SIDE)].map(|c| i32::try_from(c).unwrap() + LO)
-}
-
-fn neighbours(conn: Connectivity) -> Vec<[i32; 3]> {
-    (-1..=1)
-        .flat_map(|z| (-1..=1).flat_map(move |y| (-1..=1).map(move |x| [x, y, z])))
-        .filter(|o: &[i32; 3]| {
-            let n: i32 = o.iter().map(|c| c.abs()).sum();
-            n > 0 && (conn == Connectivity::TwentySix || n == 1)
-        })
-        .collect()
 }
 
 /// Whether `w` is kept over `best`, by ADR-0025's order, written out case by case: a NaN
@@ -58,7 +51,7 @@ fn dense(t: &Topology, f: &Field<f32>, conn: Connectivity, k: u32, larger: bool)
     let mut values: Vec<f32> = (0..SIDE.pow(3)).map(|i| f.value_at(t, voxel(i)).unwrap()).collect();
     let leaf: Vec<bool> =
         (0..SIDE.pow(3)).map(|i| matches!(t.locate(voxel(i)), Location::Leaf(_))).collect();
-    let near = neighbours(conn);
+    let near = offsets(conn);
     for _ in 0..k {
         let old = values.clone();
         for i in (0..old.len()).filter(|i| leaf[*i]) {
@@ -168,7 +161,7 @@ fn an_integer_peak_spreads_and_shrinks() {
     );
 }
 
-/// The largest k ends once the values settle (C4 of P5's review), as many passes as it
+/// The largest k ends once the values settle, as many passes as it
 /// takes giving what more would.
 #[test]
 fn the_largest_k_ends_once_the_values_settle() {

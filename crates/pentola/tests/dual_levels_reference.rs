@@ -2,6 +2,8 @@
 //! against those found by looking, for each crossed edge, at every cell that touches its
 //! middle; its vertices against each level's contoured whole; and each refusal.
 
+#[path = "support/closed.rs"]
+mod closed;
 #[path = "../../colino/tests/common/mod.rs"]
 mod common;
 mod cuboid;
@@ -16,6 +18,7 @@ use brodo::levels::{Levels, octant};
 use brodo::meta::GridMeta;
 use brodo::topology::{Location, Topology};
 use brodo::tree::{Axis, Coord};
+use closed::closed;
 use colino::convert::{Options, convert};
 use colino::mesh::Mesh;
 use cuboid::cuboid;
@@ -216,18 +219,6 @@ fn polygons(set: &HermiteLevels) -> Vec<(BTreeSet<Cell>, u32)> {
         }
     }
     out
-}
-
-/// Whether each edge of the triangles is met as often from one end as from the other.
-fn closed(m: &Mesh) -> bool {
-    let mut met = BTreeMap::new();
-    for t in &m.triangles {
-        for k in 0..3 {
-            let (a, b) = (t[k], t[(k + 1) % 3]);
-            *met.entry((a.min(b), a.max(b))).or_insert(0_i64) += if a < b { 1 } else { -1 };
-        }
-    }
-    met.values().all(|&n| n == 0)
 }
 
 /// How the cells of a mesh's polygons lay, for a test to show what it reached.

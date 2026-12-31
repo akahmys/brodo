@@ -1,4 +1,4 @@
-//! A torus converted and checked (ROADMAP.md, P2): its mesh written as OBJ text from the
+//! A torus converted and checked: its mesh written as OBJ text from the
 //! textbook parametrisation, read back through `colino::obj`, converted, and its topology
 //! reported; a slice and the report are written to `out/examples/pentola/`.
 //!
