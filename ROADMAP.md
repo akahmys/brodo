@@ -36,14 +36,16 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   README.md and ARCHITECTURE.md §7 name major version 3, and the gate checks
   that they name the workspace's; and the gate's tests are built at opt-level 1, P18's
   first three items; the four crates are refactored, its next four; no
-  gap was found in the tests of the longer functions named `new`, its eighth; and each
-  crate's private names and comments are held to what the code does, its ninth.
+  gap was found in the tests of the longer functions named `new`, its eighth; each
+  crate's private names and comments are held to what the code does, its ninth; and the
+  formats' reader is cut by format, and the longest rows and lists of TESTING.md and
+  ARCHITECTURE.md §4.7 are parted, its tenth.
 - **Unresolved**: GitHub gave no macOS runner to four of P17's pushes, `4f4cace`, `ae9af2d`,
   `54e411d` and `91da865`; the tests passed there on later commits holding their changes.
   And pentola's benchmark `erode` lies in one of two states about 15 % apart, what puts it
   there not found (ADR-0019's amendment of 2026-12-24).
-- **Next**: P18 (§2), opened by the owner on 2026-12-31: the audit's
-  scripts and the documents. Issue 36 waits for a later MAJOR (§4).
+- **Next**: P18 (§2), opened by the owner on 2026-12-31: the dependencies' compatible
+  updates. Issue 36 waits for a later MAJOR (§4).
 
 ## 2. Milestones
 
@@ -118,8 +120,8 @@ of its own.
       comments that pointed at closed milestones in this file; helpers its tests repeated,
       kept in `tests/support/`; and `.cargo/mutants.toml`'s patterns tied to a column, none
       of which the code moved
-- [ ] The audit's scripts and the documents: `scripts/audit/formats.py` cut by format, if the
-      owner approves; ARCHITECTURE.md §4.7 and TESTING.md's longest rows made easier to
+- [x] The audit's scripts and the documents: `scripts/audit/formats.py` cut by format, as the
+      owner approved; ARCHITECTURE.md §4.7 and TESTING.md's longest rows made easier to
       read, their meaning kept
 - [ ] The dependencies' compatible updates taken; lz4_flex 1.0, which may change the bytes
       written, left out

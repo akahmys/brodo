@@ -167,3 +167,12 @@ shape.
 The owner decided, on 2026-12-25, as proposed: a defect's range is stated only once
 measured on both sides of where the defect ends, on every shape tried (PLANNING.md §3).
 Held by review alone.
+
+## Amendment: a rule's steps apart from its row
+
+- **Date**: 2027-01-01
+
+Three rows of TESTING.md's tables, T11's, V9's and the gate's, had grown to over 1200
+characters each, the rule and the steps that carry it out in one cell. The rule stayed in
+its row, and its steps went to a list under the table or in §3, in the words they had. No
+rule was tightened or loosened. The owner approved it, on 2027-01-01.

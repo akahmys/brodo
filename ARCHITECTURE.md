@@ -250,39 +250,8 @@ They are in the `pentola` crate (§8, ADR-0063).
 | **cache** | passing between processes, replaying frame caches | the `GridView` buffer, uncompressed | memory mapping, no copy |
 | **archive** | storing, shipping | metadata, topology and value blocks in chunks of 512 leaves, each compressed by `lz4_flex`'s block format (ADR-0016) | decompressing chunks, in parallel, into a `GridView` (one copy) |
 
-- A cache file holds a header (magic number, format version) and, per grid, its
-  name, value type, voxel size and unit, affine transform, bounding box and free
-  key-value metadata, the topology and the values; and entries of bytes, each a name,
-  free pairs and bytes the profile does not read, for a format built on it,
-  Hermite data's crossings among them (`CacheEntry::bytes`). A file read gives its grids
-  and its entries of bytes each as a list in the file's order, `CacheFile::grids` and
-  `CacheFile::bytes_entries`, a grid's facts, view and thawing reached from its
-  `GridEntry` (ADR-0057). Names need not be unique among a file's entries, which their
-  place tells apart; a `.vdb`, whose grids OpenVDB tells apart by name, refuses two of one
-  (`VdbError::DuplicateName`). An entry read is written again as it was by
-  `CacheEntry::copy` and `CacheEntry::copy_bytes`, its keys beginning `brodo.` kept and a
-  grid's frozen buffer copied, not thawed, so that a Hermite set or an SDF passes between
-  cache files and archives whole (ADR-0060). A
-  bare frozen buffer, a file of its own, holds one grid's header, topology and values
-  (docs/formats.md §2).
-- A grid's metadata is a `GridMeta`, apart from `Grid<T>`, so that any topology and field
-  can be written: a name, a voxel size per axis, a unit, a 3×4 affine transform from voxel
-  to world coordinates, and free string pairs. The unit is a non-empty UTF-8 string brodo
-  does not interpret; the voxel size and unit are always present. The bounding box is
-  worked out from the topology when a file is written; a grid with no leaf or tile has an
-  empty one, a variant of its own.
-- The cache profile, format version 3: a header, each entry's metadata and payload, a
-  grid's frozen buffer (§4.6), on block boundaries, then the directory and a last block
-  holding the count of entries, so that a file is written front to back in one pass
-  (ADR-0067); its bytes are in [docs/formats.md](docs/formats.md) §3. A reader checks the
-  whole file, every grid's buffer and bounds included, before it answers, as
-  docs/formats.md §3.4 states (ADR-0016, ADR-0052). Version 2, its directory after the
-  header, is read too, and written by `to_bytes` and `write` when `WriteOptions` asks for
-  it (`cache::Version`); version 1 is not read (ADR-0054). The version read is
-  given as the type a writer is told it by, so that a file is written back at it:
-  `CacheFile::version` a cache file's, `CacheFile::archive_version` an archive's for the
-  cache file it is read into, and `archive::Listing::version` a listed archive's (ADR-0067's
-  amendments of 2026-12-14).
+#### In every file
+
 - Each format's module reads and writes in one shape (ADR-0055): `from_bytes(bytes, …)`
   reads bytes and `read(path, …)` a file, the limit last wherever reading makes more than
   its input; `to_bytes(…)` makes the bytes and `write(path, …)` a file. colino's mesh
@@ -290,97 +259,149 @@ They are in the `pentola` crate (§8, ADR-0063).
 - A file's kind, a frozen grid, a cache file, an archive or a `.vdb`, is told by its first
   eight bytes, its magic number (`kind::FileKind::of`), whatever features are built; that
   the rest is of the kind is its reader's to check (ADR-0056).
-- A cache file's or an archive's grid thaws whole into its topology and an `AnyField` of
-  the type the file states (`GridEntry::thaw`), refused if what thawing it is counted to
-  make passes the limit given: each leaf its values' bytes and 1024 more, each tile 256
+- A file brodo writes at a path, a cache file, an archive, a `.vdb`, a `.vtu` or a PNG, is
+  written whole: to a hidden file beside it, flushed and renamed over it, so that a reader,
+  a mapping process among them, sees the old file or the new one; the directory must be
+  writable, and a process killed while writing may leave the hidden file behind.
+- Grids are found by name in every file brodo reads, every grid of the name in the file's
+  order, since names may repeat: in a file read (`CacheFile::grids_named`), in an archive's
+  listing (`Listing::grids_named`), and in a `.vdb` read for one name
+  (`vdb::Options::with_name`), which skips each grid of another name unread (ADR-0016).
+
+#### What a cache file or an archive holds
+
+- A cache file holds a header (magic number, format version) and, per grid, its name, value
+  type, voxel size and unit, affine transform, bounding box and free key-value metadata, the
+  topology and the values; and entries of bytes, each a name, free pairs and bytes the
+  profile does not read, for a format built on it, Hermite data's crossings among them
+  (`CacheEntry::bytes`).
+- A grid's metadata is a `GridMeta`, apart from `Grid<T>`, so that any topology and field
+  can be written: a name, a voxel size per axis, a unit, a 3×4 affine transform from voxel
+  to world coordinates, and free string pairs. The unit is a non-empty UTF-8 string brodo
+  does not interpret; the voxel size and unit are always present. The bounding box is worked
+  out from the topology when a file is written; a grid with no leaf or tile has an empty
+  one, a variant of its own.
+- A file read gives its grids and its entries of bytes each as a list in the file's order,
+  `CacheFile::grids` and `CacheFile::bytes_entries`, a grid's facts, view and thawing
+  reached from its `GridEntry` (ADR-0057).
+- Names need not be unique among a file's entries, which their place tells apart; a `.vdb`,
+  whose grids OpenVDB tells apart by name, refuses two of one (`VdbError::DuplicateName`).
+- An entry read is written again as it was by `CacheEntry::copy` and
+  `CacheEntry::copy_bytes`, its keys beginning `brodo.` kept and a grid's frozen buffer
+  copied, not thawed, so that a Hermite set or an SDF passes between cache files and
+  archives whole (ADR-0060).
+- A bare frozen buffer, a file of its own, holds one grid's header, topology and values
+  (docs/formats.md §2).
+- A cache file's or an archive's grid thaws whole into its topology and an `AnyField` of the
+  type the file states (`GridEntry::thaw`), refused if what thawing it is counted to make
+  passes the limit given: each leaf its values' bytes and 1024 more, each tile 256
   (`GridEntry::thaw_size`). Its nodes are not counted, and make about twice the bytes they
   take in the file (`spikes/thawmemory/`, 2026-11-03; ADR-0050, ADR-0056).
-- A file brodo writes at a path, a cache file, an archive, a `.vdb`, a `.vtu` or a PNG, is
-  written whole: to a hidden file beside it, flushed and renamed over it, so that a
-  reader, a mapping process among them, sees the old file or the new one; the directory
-  must be writable, and a process killed while writing may leave the hidden file behind.
 - A cache file or an archive is also written one entry at a time, holding one entry's
   memory, each part once and in order: to any `Write`, a pipe among them
   (`cache::StreamWriter`, `archive::StreamWriter`), or at a path (`cache::Writer`,
-  `archive::Writer`), replacing the file whole when finished, one dropped unfinished
-  leaving the old file. Neither is told a count of entries, and neither writes version 2,
-  whose directory comes first. Its bytes are those `to_bytes` gives for the same entries
+  `archive::Writer`), replacing the file whole when finished, one dropped unfinished leaving
+  the old file. Neither is told a count of entries, and neither writes version 2, whose
+  directory comes first. Its bytes are those `to_bytes` gives for the same entries
   (ADR-0055, ADR-0067).
-- A cache file is read by copying it into an aligned buffer (`cache::read`) or by
-  mapping it into memory without a copy (`CacheFile::map`, under the default feature
-  `mmap`); both go through one parser. Mapping is brodo's only unsafe code, in one module
-  (ADR-0008); `CacheFile::map` is an `unsafe fn`, its caller promising that the file stays
-  unchanged while it is mapped.
-- The archive profile, format version 3, under the feature `archive`, opted into: a
-  header, each entry's metadata, its chunk table and its chunks on block boundaries, an
-  entry of bytes cut every 256 KiB, then the directory and a last block holding the count
-  of entries, as a cache file's (ADR-0067); its bytes are in
-  [docs/formats.md](docs/formats.md) §8. Version 2, its directory after the header, is
-  read too, and written on request as a cache file's is (`archive::Version`); version 1 is
-  not read (ADR-0054). A reader
-  decompresses the chunks in parallel into the cache file of the same entries and checks it
-  as a cache file, so that an archive is read as a `CacheFile` (`archive::read`); at a
-  path it reads one entry at a time, holding the cache file and one entry's compressed
-  bytes, the last block and the directory first, a pipe or a device read whole
-  (ADR-0016's amendment of 2026-11-28); it also
-  checks the rest docs/formats.md §8.4 states, how each grid is cut into chunks among it,
-  but not that a chunk's compressed bytes are brodo's compressor's. It carries no checksum
-  (ADR-0016). It is written whole, as a cache file is.
-- An archive's grid of a floating value type may store its leaf values quantised, the
-  writer choosing per grid (`archive::EntryOptions`' `archive::Encoding`): as IEEE 754 binary16, byte-shuffled, or
-  as 8 bits over each component's range across its leaf values, each read back within the
-  bound docs/formats.md §8.5 states; the background and the tiles stay exact. A value the
-  encoding cannot hold is refused at write (ADR-0016). A grid read from an archive, whole
-  or as a region, gives the encoding it was written with, and a cache file's grid `Exact`
-  (ADR-0062).
-- One grid's region, a box of voxels, is read from an archive without its other leaf
-  chunks (`archive::read_region`): the grid's first and tile chunks and the leaf chunks
-  holding a leaf that meets the box are decompressed, each into a buffer of its own, and
-  checked as docs/formats.md §8.6 states; a chunk not decompressed is not checked. Its
-  `RegionView` answers every voxel within the box and refuses one outside it, whatever
-  the chunks held cover, so that what it answers does not follow from how the grid is cut
-  (ADR-0016). Read at a path, it reads only the header, the last block, the directory,
-  every entry's metadata and chunk table, and the chunks it decompresses, one call each in parallel,
+
+#### The cache profile
+
+- The cache profile, format version 3: a header, each entry's metadata and payload, a grid's
+  frozen buffer (§4.6), on block boundaries, then the directory and a last block holding the
+  count of entries, so that a file is written front to back in one pass (ADR-0067); its
+  bytes are in [docs/formats.md](docs/formats.md) §3.
+- A reader checks the whole file, every grid's buffer and bounds included, before it
+  answers, as docs/formats.md §3.4 states (ADR-0016, ADR-0052).
+- Version 2, its directory after the header, is read too, and written by `to_bytes` and
+  `write` when `WriteOptions` asks for it (`cache::Version`); version 1 is not read
+  (ADR-0054).
+- The version read is given as the type a writer is told it by, so that a file is written
+  back at it: `CacheFile::version` a cache file's, `CacheFile::archive_version` an archive's
+  for the cache file it is read into, and `archive::Listing::version` a listed archive's
+  (ADR-0067's amendments of 2026-12-14).
+- A cache file is read by copying it into an aligned buffer (`cache::read`) or by mapping it
+  into memory without a copy (`CacheFile::map`, under the default feature `mmap`); both go
+  through one parser. Mapping is brodo's only unsafe code, in one module (ADR-0008);
+  `CacheFile::map` is an `unsafe fn`, its caller promising that the file stays unchanged
+  while it is mapped.
+
+#### The archive profile
+
+- The archive profile, format version 3, under the feature `archive`, opted into: a header,
+  each entry's metadata, its chunk table and its chunks on block boundaries, an entry of
+  bytes cut every 256 KiB, then the directory and a last block holding the count of entries,
+  as a cache file's (ADR-0067); its bytes are in [docs/formats.md](docs/formats.md) §8.
+- Version 2, its directory after the header, is read too, and written on request as a cache
+  file's is (`archive::Version`); version 1 is not read (ADR-0054).
+- A reader decompresses the chunks in parallel into the cache file of the same entries and
+  checks it as a cache file, so that an archive is read as a `CacheFile` (`archive::read`);
+  at a path it reads one entry at a time, holding the cache file and one entry's compressed
+  bytes, the last block and the directory first, a pipe or a device read whole (ADR-0016's
+  amendment of 2026-11-28); it also checks the rest docs/formats.md §8.4 states, how each
+  grid is cut into chunks among it, but not that a chunk's compressed bytes are brodo's
+  compressor's.
+- An archive carries no checksum (ADR-0016). It is written whole, as a cache file is.
+- An archive's grid of a floating value type may store its leaf values quantised, the writer
+  choosing per grid (`archive::EntryOptions`' `archive::Encoding`): as IEEE 754 binary16,
+  byte-shuffled, or as 8 bits over each component's range across its leaf values, each read
+  back within the bound docs/formats.md §8.5 states; the background and the tiles stay
+  exact.
+- A value the encoding cannot hold is refused at write (ADR-0016).
+- A grid read from an archive, whole or as a region, gives the encoding it was written with,
+  and a cache file's grid `Exact` (ADR-0062).
+- One grid's region, a box of voxels, is read from an archive without its other leaf chunks
+  (`archive::read_region`): the grid's first and tile chunks and the leaf chunks holding a
+  leaf that meets the box are decompressed, each into a buffer of its own, and checked as
+  docs/formats.md §8.6 states; a chunk not decompressed is not checked.
+- A region's `RegionView` answers every voxel within the box and refuses one outside it,
+  whatever the chunks held cover, so that what it answers does not follow from how the grid
+  is cut (ADR-0016).
+- A region read at a path reads only the header, the last block, the directory, every entry's
+  metadata and chunk table, and the chunks it decompresses, one call each in parallel,
   within the length the file reports, its limit bounding the bytes read; the padding of a
   part it does not read is not checked.
-- An archive is listed without decompressing a chunk (`archive::list`): each grid's
-  number, metadata, bounds, value type and encoding, and each entry of bytes' name, pairs
-  and length, from its directory and metadata, checked as docs/formats.md §8.7 states; a
-  grid found there is read alone as the region of its bounds (ADR-0016). Listed at a path,
-  it reads only the header, the last block, the directory and every entry's metadata and
-  chunk table.
-- Grids are found by name in every file brodo reads, every grid of the name in the file's
-  order, since names may repeat: in a file read (`CacheFile::grids_named`), in an
-  archive's listing (`Listing::grids_named`), and in a `.vdb` read for one name
-  (`vdb::Options::with_name`), which skips each grid of another name unread (ADR-0016).
+- An archive is listed without decompressing a chunk (`archive::list`): each grid's number,
+  metadata, bounds, value type and encoding, and each entry of bytes' name, pairs and
+  length, from its directory and metadata, checked as docs/formats.md §8.7 states; a grid
+  found there is read alone as the region of its bounds (ADR-0016). Listed at a path, it
+  reads only the header, the last block, the directory and every entry's metadata and chunk
+  table.
+
+#### OpenVDB files
+
 - OpenVDB files (`.vdb`), under the feature `vdb`, are written by brodo itself, grids of
   `f32`, `f64`, `[f32; 3]` and `[f64; 3]` on its tree, as one file OpenVDB 14 reads with
   brodo's values where brodo samples them (docs/formats.md §9, ADR-0045, ADR-0046); every
   leaf voxel and tile is written active, the unit, voxel size and free pairs but
   `brodo.sdf.version` are not, a vector grid states no vector type and is of `class`
   `unknown` whatever its pairs, and two grids of one name are refused. Grids of `u8` and
-  `u32` are not written, OpenVDB having no grid of either. They are read back, with those
-  OpenVDB 12 to 14 writes by default, as docs/formats.md §9.7 states (ADR-0047): each
-  float, double and vector grid with its name, transform, voxel size, string metadata and
-  a unit the caller gives; every leaf voxel's value, active or not, and each tile that is
-  active or whose value's bits differ from the background's. A float grid whose `class` is `level set` is read as stating the
-  SDF convention (docs/formats.md §5), `class` replaced by `brodo.sdf.version` = `2`, when
-  its three voxel sizes lie within 16 ε (`f64::EPSILON`) of each other, relative to the
-  least, its background is positive and finite, every leaf value lies within ±background,
-  none NaN, and every tile kept is ±background; any other grid keeps `class`, a double
-  level set among them, so that an SDF brodo writes reads back stating the convention.
-  That the values are signed distances, negative inside, is not checked, and is taken
-  from OpenVDB's convention for level sets. Other grids, half-float and instanced ones
-  among them, are skipped and their names returned; a file §9.7 does not take is refused. The limits
-  `vdb::from_bytes` and `vdb::read` take in their `vdb::Options` bound what reading makes, besides the file's bytes,
-  counted before it is made: a leaf twice its values' bytes and 1024 more, a tile kept 256,
-  a lower node 2560 and an upper node 18 432; a grid skipped nothing. A node's values are
-  taken one by one as they are read, but for the bytes they decompress into, at most a
-  node's 32 768 values', 768 KiB for `[f64; 3]`, held while it is read and not counted
-  (ADR-0047's amendment of 2026-12-16). `vdb::read`'s limits
-  bound the file's length too. What a file makes stays within its count, its least margin
-  on upper nodes, where 617 MB was made against 696 MB counted (`spikes/vdbmemory/`'s
-  cases, measured 2026-11-03; ADR-0047).
+  `u32` are not written, OpenVDB having no grid of either.
+- `.vdb` files are read back, with those OpenVDB 12 to 14 writes by default, as
+  docs/formats.md §9.7 states (ADR-0047): each float, double and vector grid with its name,
+  transform, voxel size, string metadata and a unit the caller gives; every leaf voxel's
+  value, active or not, and each tile that is active or whose value's bits differ from the
+  background's.
+- A float grid whose `class` is `level set` is read as stating the SDF convention
+  (docs/formats.md §5), `class` replaced by `brodo.sdf.version` = `2`, when its three voxel
+  sizes lie within 16 ε (`f64::EPSILON`) of each other, relative to the least, its
+  background is positive and finite, every leaf value lies within ±background, none NaN, and
+  every tile kept is ±background; any other grid keeps `class`, a double level set among
+  them, so that an SDF brodo writes reads back stating the convention. That the values are
+  signed distances, negative inside, is not checked, and is taken from OpenVDB's convention
+  for level sets.
+- Other grids, half-float and instanced ones among them, are skipped and their names
+  returned; a file §9.7 does not take is refused.
+- The limits `vdb::from_bytes` and `vdb::read` take in their `vdb::Options` bound what
+  reading makes, besides the file's bytes, counted before it is made: a leaf twice its
+  values' bytes and 1024 more, a tile kept 256, a lower node 2560 and an upper node 18 432;
+  a grid skipped nothing. A node's values are taken one by one as they are read, but for the
+  bytes they decompress into, at most a node's 32 768 values', 768 KiB for `[f64; 3]`, held
+  while it is read and not counted (ADR-0047's amendment of 2026-12-16). `vdb::read`'s
+  limits bound the file's length too.
+- What a file makes stays within its count, its least margin on upper nodes, where it makes
+  617 MB against 696 MB counted (`spikes/vdbmemory/`'s cases, measured 2026-11-03;
+  ADR-0047).
 
 ### 4.8 Value types
 

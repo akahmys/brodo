@@ -35,7 +35,7 @@ region, and states the counts in its message (ADR-0020's amendment of 2026-12-14
 | **T8** | A change to values or topology is also checked by eye: the change writes a slice of an affected field as PNG (ARCHITECTURE.md §6.1), and whoever made it, agent or human, looks at the image before the change lands, for what numbers miss: a sign flipped, a hole where a tile should be, a seam between leaves (ADR-0018). From when the checking output exists | nothing |
 | **T9** | A test over generated cases (a property test) is shown to reach the cases it is meant for: the commit that adds or changes it counts, by instrumentation removed before the commit, how many cases reached each kind of input the test names, and states the counts in its message. A kind reached by under 1 % of the cases is built by the generator, not left to chance (ADR-0020) | nothing |
 | **T10** | A change to a crate's `src/` on a path one of its benchmarks times is benchmarked before it lands, on a machine at rest (`cargo bench -p <crate> --bench <crate> --all-features`, every item behind a feature included), and does not land while an item fails its baseline; the commit states the result in a line beginning `Benchmarks`, or says `Benchmarks: not on a timed path`. An item judged slower against a baseline of another session is measured again in one session against the commit before, the two run in the order A, B, B, A, before the verdict is taken, since an item drifts between sessions at a load the harness reads as rest (ADR-0019) | `commit_msg_check.py`, in the hook and the audit: a commit changing the `src/` of a crate with a benchmark has such a line; in the hook, unless it says the path is not timed, the crate's `out/bench/<crate>/report.tsv` newer than each staged file of its `src/`, every item `ok`; whether the path is timed and the machine at rest, and the measuring again, **nothing** |
-| **T11** | Before a milestone closes, every mutant cargo-mutants makes of the workspace is run, through `scripts/audit/mutants.py --run` (§3) and never without it, with every feature as the gate's tests are and the tests built at opt-level 1, debug assertions and overflow checks kept: it puts `rss_guard.py` in front of each test binary, which kills it and every process descended from it once together they pass 1 GiB, since macOS enforces no memory limit and an endless mutant took the machine down. The run passes when its unmutated baseline passes, its tests built so, the guard logged each run, every mutant listed is reported, a list of none failing and a sharded run's reports held to the whole list by `--report … --`, no mutant is missed and every timeout follows a failed test, or, run again by `mutants.py --run --patient` under a timeout of 1800 s, is caught; one whose tests then all pass is only slower, and is excluded as equivalent with that reason. A missed mutant whose difference breaks a promise (T12) is killed by a new test (T3); one equivalent under the contract is excluded in `.cargo/mutants.toml` with the human's approval, under a comment saying why and ending in its kind: `[same]`, the same result for every input; `[open: WHERE]`, a difference only where a promise leaves the result open, a bound, rounding, an order or a tie; `[unreached: WHERE]`, a difference only on input a documented limit refuses; WHERE a promise's home (AGENTS.md), `ARCHITECTURE.md §N`, `docs/formats.md §N` or a public item's path in backticks, whose text says so in words, "not promised" or "refused"; silence leaves nothing open. The file holds those exclusions only, and the run's settings are in `mutants.py` (ADR-0023, ADR-0043) | `scripts/audit/mutants.py`: the run's verdict, of its baseline and the opt level its tests were built at, the guard's log, every mutant listed and each one's outcome; in the audit, the file holds no setting, and every exclusion has its reason, its kind and where, a section that exists or a public item, whose text has the kind's words, and matches a mutant; whether the kind is true, **nothing**; that the run is made, **nothing**; the milestone's checklist in ROADMAP.md lists the run |
+| **T11** | Before a milestone closes, every mutant cargo-mutants makes of the workspace is run, through `scripts/audit/mutants.py --run` and never without it. No mutant is missed: one whose difference breaks a promise (T12) is killed by a new test (T3), and one equivalent under the contract is excluded in `.cargo/mutants.toml` with the human's approval. §3, "Mutation testing", says how it runs, when it passes and how an exclusion is written (ADR-0023, ADR-0043) | `scripts/audit/mutants.py`: the run's verdict, of its baseline and the opt level its tests were built at, the guard's log, every mutant listed and each one's outcome; in the audit, the file holds no setting, and every exclusion has its reason, its kind and where, a section that exists or a public item, whose text has the kind's words, and matches a mutant; whether the kind is true, **nothing**; that the run is made, **nothing**; the milestone's checklist in ROADMAP.md lists the run |
 | **T12** | A test asserts what a promise states (its homes, AGENTS.md), or what a reference computation in the test gives. A unit test of a private item holds it to its documentation only where a public promise rests on it, the test's documentation naming that promise. A behaviour worth holding that no document states is written into one first, in the same commit. A tolerance is no tighter than the promise it checks, unless the test says why; where several broken rules could be named, the test breaks one, unless the order is a promise. A range a promise states, of sizes or magnitudes over which a result holds, is held by a test at each of its ends (ADR-0043) | nothing; review every new assertion against the promise it names |
 | **T13** | A check docs/formats.md gains for a reader is added to `scripts/audit/formats.py` in the same commit, so that the gate holds every golden file already there to it before any code reads it, and a rule misstated is found when it is written. `formats.py` and the crates' readers are each held to a verdict a test states, not only to one another: two readers that agree may both be wrong (ADR-0037) | the gate's `format_document.rs`, once the check is in `formats.py`; that it is added in the same commit, and that a test states each verdict, **nothing** |
 | **T14** | Before a version that promises its API stays, 1.0 and each MAJOR after it, each crate, and `mestolo`'s command line, is surveyed for what it lacks against its promises' homes (AGENTS.md), by running it: a promise not kept, an operation without its counterpart, a use its users would need that only internals give. Each gap is taken before the version, or recorded in ROADMAP.md as one a later MINOR adds without breaking a user (ADR-0033) | nothing; the milestone's checklist in ROADMAP.md lists the survey |
@@ -111,7 +111,31 @@ cargo +nightly miri test -p colino --test miri_paths -- miri_
 MIRIFLAGS="-Zmiri-tree-borrows -Zmiri-ignore-leaks" cargo +nightly miri test -p pentola --test miri_paths -- miri_
 ```
 
-Mutation testing (T11) needs `cargo-mutants`, which the audit also needs, at the version
+**Mutation testing (T11).**
+
+- **How it runs.** With every feature, as the gate's tests are, and the tests built at
+  opt-level 1, debug assertions and overflow checks kept. `mutants.py` puts `rss_guard.py`
+  in front of each test binary, which kills it and every process descended from it once
+  together they pass 1 GiB, since macOS enforces no memory limit and an endless mutant took
+  the machine down.
+- **When it passes.** Its unmutated baseline passes, its tests built so; the guard logged
+  each run; every mutant listed is reported, a list of none failing and a sharded run's
+  reports held to the whole list by `--report … --`; no mutant is missed; and every timeout
+  follows a failed test, or, run again by `mutants.py --run --patient` under a timeout of
+  1800 s, is caught. A timeout whose tests then all pass is only slower, and is excluded as
+  equivalent with that reason.
+- **How an exclusion is written.** Under a comment saying why and ending in its kind:
+  - `[same]`: the same result for every input;
+  - `[open: WHERE]`: a difference only where a promise leaves the result open, a bound,
+    rounding, an order or a tie;
+  - `[unreached: WHERE]`: a difference only on input a documented limit refuses.
+
+  WHERE is a promise's home (AGENTS.md): `ARCHITECTURE.md §N`, `docs/formats.md §N` or a
+  public item's path in backticks, whose text says so in words, "not promised" or
+  "refused"; silence leaves nothing open. `.cargo/mutants.toml` holds those exclusions only,
+  and the run's settings are in `mutants.py`.
+
+It needs `cargo-mutants`, which the audit also needs, at the version
 `.github/workflows/audit.yml` installs, the one home of each tool's version, which the
 gate holds the running one to (ADR-0034); so is `cargo-nextest`, which a run on GitHub
 Actions may be given to run each mutant's tests (ADR-0034). The run's settings (jobs,
@@ -156,9 +180,27 @@ mutant listed (ADR-0034).
 
 | Check | Requirement |
 | :--- | :--- |
-| `./scripts/audit/verify_compliance.sh` | ends `=== AUDIT PASSED ===`. It holds the test list (T2) and then runs the tests as its last steps, a list not kept ending it before the tests (ADR-0022), each test binary behind `scripts/audit/rss_guard.py`, killed with its descendants past the memory and CPU time `scripts/audit/project.py` sets, its doctests unguarded (ADR-0023). Run it once a change is committed, with no edit in flight: only a run on a clean tree records the pass at HEAD that `scripts/hooks/pre-push` asks of every commit pushed, and a failure is mended by a further commit, gated again, before the push. On the owner's machine it leaves the tests out, every other check run, where nothing they read has changed since an earlier commit they passed at: only `.md` files at the root and under `docs/`, but docs/formats.md, and the version of the workspace's own crates. `scripts/audit/unchanged.py` decides, and where it cannot tell, they run; a pass without them is none to compare with. So too, each by itself, the audit's own cases (T3), the excluded mutants' check (T11) and the last release's API (V9), since an earlier commit the gate passed at with it: only those documents changed, no version, nor ARCHITECTURE.md for T11 or CHANGELOG.md for V9, and no release tagged since (ADR-0003) |
+| `./scripts/audit/verify_compliance.sh` | ends `=== AUDIT PASSED ===`, run once the change is committed, with no edit in flight. A failure is mended by a further commit, gated again, before the push |
 | ROADMAP.md §1 | updated (PLANNING.md §1) |
 | The last push's run on GitHub Actions | read before the next commit lands, every job; one failed is fixed first, the failure recorded where its cause's rule lives (ADR-0034). Held by **nothing**: the gate needs no GitHub access |
+
+What a run of the gate does:
+
+- It holds the test list (T2) and then runs the tests as its last steps, a list not kept
+  ending it before the tests (ADR-0022). Each test binary is behind
+  `scripts/audit/rss_guard.py`, killed with its descendants past the memory and CPU time
+  `scripts/audit/project.py` sets; its doctests are unguarded (ADR-0023).
+- Only a run on a clean tree records the pass at HEAD that `scripts/hooks/pre-push` asks of
+  every commit pushed.
+- On the owner's machine it leaves the tests out, every other check run, where nothing they
+  read has changed since an earlier commit they passed at: only `.md` files at the root and
+  under `docs/`, but docs/formats.md, and the version of the workspace's own crates.
+  `scripts/audit/unchanged.py` decides, and where it cannot tell, they run; a pass without
+  them is none to compare with.
+- So too, each by itself, the audit's own cases (T3), the excluded mutants' check (T11) and
+  the last release's API (V9), since an earlier commit the gate passed at with it: only
+  those documents changed, no version, nor ARCHITECTURE.md for T11 or CHANGELOG.md for V9,
+  and no release tagged since (ADR-0003).
 
 The gate also runs on GitHub Actions after each push to `main` (ADR-0034), its tests
 always, and on macOS (arm64) and Windows (x86-64) as well; the run on the owner's machine before the
@@ -175,4 +217,21 @@ push is the one a change lands on.
 | **V6** | The `GridView` byte layout and each file profile carry a format version of their own, independent of the crate version, raised by any change to the bytes and recorded in CHANGELOG.md with which older versions still read. A release that raises one still reads the version before it, and can write it on request; older ones are refused, the error naming them (ADR-0038). | the Format-tier tests comparing written bytes with the committed files of docs/formats.md §7 |
 | **V7** | The workspace's `rust-version` is raised only by a release raising MAJOR or MINOR, never PATCH, and its CHANGELOG.md section says so (ADR-0011) | `scripts/audit/workspace.py`: a version whose PATCH is above 0 states the `rust-version` of tag `vMAJOR.MINOR.0`; the CHANGELOG.md entry, **nothing** |
 | **V8** | Each crate is published to crates.io alone, `publish = ["crates-io"]` set once in the workspace `Cargo.toml` and taken by `publish.workspace = true`; the workspace's dependency on each of its crates states the workspace version as well as its path, so that a crate depends on the others released with it, by a range resolving to one copy; and each package holds its `Cargo.toml`, README.md, `LICENSE-APACHE` and `LICENSE-MIT`, the root's bytes, `src/` and `examples/`, and nothing else, its tests, benchmarks and their data left out; and the dependency on them that README.md, ARCHITECTURE.md and the crates' READMEs tell users to write is of the workspace version's MAJOR (ADR-0040) | `scripts/audit/workspace.py`, reading `cargo package --list`, for the dependency on brodo; `scripts/audit/documents.py`, for the one told to users; cargo, refusing to package a dependency of no version or to resolve one of another, for the rest; the keywords, categories and docs.rs's features, **nothing** |
-| **V9** | From 1.0, the code breaks no promise of the last release beyond what the workspace version allows (V2). The baseline is the newest release tag merged into HEAD; while it and the workspace version are 1.0 or above and of one MAJOR, each crate's library keeps the baseline's API, by cargo-semver-checks, with no feature, each feature alone and every feature, and the baseline's `crates/mestolo/tests/` pass on the current code, but those `scripts/audit/semver.py` sets aside by the baseline's tag and test name with why, for an addition a test held absent; an entry of another tag or of no test fails; and the baseline's `colino`, `pentola` and `mestolo` each compile against the current crates they depend on, whose items under `#[doc(hidden)]` they may use and a user's build may pair with them. A break made for the next MAJOR is declared by `### Breaking` under CHANGELOG.md's `## Unreleased`, which suspends the check until that version, and a version whose section has `### Breaking` raises MAJOR. What the tool does not see, a type changed, a bound or a lifetime narrowed, a constant's value, a behaviour no test holds, is held by review (ADR-0011) | `scripts/audit/semver.py`, and the gate's `[Tools]` step the tool's version; what the tool misses, **nothing** |
+| **V9** | From 1.0, the code breaks no promise of the last release beyond what the workspace version allows (V2). The baseline is the newest release tag merged into HEAD; what is held to it, and how a break is declared, is below (ADR-0011) | `scripts/audit/semver.py`, and the gate's `[Tools]` step the tool's version; what the tool misses, **nothing** |
+
+What V9 checks, while the baseline and the workspace version are 1.0 or above and of one
+MAJOR:
+
+- Each crate's library keeps the baseline's API, by cargo-semver-checks, with no feature,
+  each feature alone and every feature.
+- The baseline's `crates/mestolo/tests/` pass on the current code, but those
+  `scripts/audit/semver.py` sets aside by the baseline's tag and test name with why, for an
+  addition a test held absent; an entry of another tag or of no test fails.
+- The baseline's `colino`, `pentola` and `mestolo` each compile against the current crates
+  they depend on, whose items under `#[doc(hidden)]` they may use and a user's build may
+  pair with them.
+
+A break made for the next MAJOR is declared by `### Breaking` under CHANGELOG.md's
+`## Unreleased`, which suspends the check until that version, and a version whose section
+has `### Breaking` raises MAJOR. What the tool does not see, a type changed, a bound or a
+lifetime narrowed, a constant's value, a behaviour no test holds, is held by review.
