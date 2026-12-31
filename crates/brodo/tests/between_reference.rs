@@ -7,12 +7,16 @@
 //! each leaf-sized region of it held, its empty regions counted together; a new root tile
 //! over anything but one old root tile or nothing is refused.
 
+#[path = "support/built.rs"]
+mod built;
+
 use std::collections::BTreeSet;
 
 use brodo::error::{FieldError, TreeError};
 use brodo::field::{Field, uniform};
 use brodo::topology::{Remap, Topology};
 use brodo::tree::{Coord, TileLevel};
+use built::build;
 use proptest::prelude::*;
 
 const LEVELS: [TileLevel; 3] = [TileLevel::Root, TileLevel::Upper, TileLevel::Lower];
@@ -20,19 +24,6 @@ const BACKGROUND: u32 = 7;
 
 fn align(v: Coord, log2: u32) -> Coord {
     v.map(|c| c.div_euclid(1 << log2) * (1 << log2))
-}
-
-/// A topology of these leaves and tiles, a tile where something already is skipped.
-fn build(leaves: &[Coord], tiles: &[(TileLevel, Coord)]) -> Topology {
-    let empty = Topology::new();
-    let mut e = empty.edit();
-    for v in leaves {
-        e.activate(*v).unwrap();
-    }
-    for (l, v) in tiles {
-        let _occupied = e.add_tile(*l, *v);
-    }
-    e.commit().unwrap().0
 }
 
 /// What a topology holds, read from its listings alone.

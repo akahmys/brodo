@@ -7,6 +7,12 @@
 
 #![cfg(feature = "archive")]
 
+#[path = "support/built.rs"]
+mod built;
+#[path = "support/golden.rs"]
+mod golden;
+#[path = "support/numbered.rs"]
+mod numbered;
 #[path = "support/scratch.rs"]
 mod scratch;
 
@@ -18,12 +24,15 @@ use brodo::archive::{
 };
 use brodo::cache::{self, CacheEntry, CacheFile};
 use brodo::error::{CacheError, FormatError};
-use brodo::field::{Field, Value, ValueType};
+use brodo::field::{Field, ValueType};
 use brodo::meta::{Bounds, GridMeta};
 use brodo::topology::{LeafNumber, Topology};
 use brodo::tree::{Coord, TileLevel};
 use brodo::view::ViewLocation;
 use brodo::{Limits, archive};
+use built::build;
+use golden::{keeps, with_word, word};
+use numbered::numbered;
 use proptest::prelude::*;
 
 /// Every entry of `entries`, exact.
@@ -34,35 +43,6 @@ fn exact(entries: &[CacheEntry]) -> Vec<(&CacheEntry, EntryOptions)> {
 /// Each grid stored by its encoding.
 fn encoded<'a>(grids: &[(&'a CacheEntry, Encoding)]) -> Vec<(&'a CacheEntry, EntryOptions)> {
     grids.iter().map(|(e, encoding)| (*e, EntryOptions::new(*encoding))).collect()
-}
-
-fn build(leaves: &[Coord], tiles: &[(TileLevel, Coord)]) -> Topology {
-    let empty = Topology::new();
-    let mut e = empty.edit();
-    for v in leaves {
-        e.activate(*v).unwrap();
-    }
-    for (l, v) in tiles {
-        // A tile where something already is, is skipped.
-        let _occupied = e.add_tile(*l, *v);
-    }
-    e.commit().unwrap().0
-}
-
-fn numbered<T: Value>(t: &Topology, background: T, of: impl Fn(u32) -> T) -> Field<T> {
-    let mut f = Field::new(t, background);
-    let mut k = 0;
-    for n in t.leaf_numbers() {
-        for v in f.leaf_mut(t, n).unwrap() {
-            *v = of(k);
-            k += 1;
-        }
-    }
-    for n in t.tile_numbers() {
-        f.set_tile(t, n, of(k)).unwrap();
-        k += 1;
-    }
-    f
 }
 
 fn meta(name: &str, extra: &[(&str, &str)]) -> GridMeta {
@@ -89,18 +69,6 @@ fn golden_entries() -> Vec<CacheEntry> {
 
 const GOLDEN: &[u8] = include_bytes!("data/archive_v3_grids.bin");
 
-/// Fails unless `bytes` are the committed file `name`'s, writing them beside the target
-/// for a look when they are not.
-fn keeps(bytes: &[u8], golden: &[u8], name: &str) {
-    if bytes != golden {
-        let path = scratch::dir().join(name);
-        std::fs::write(&path, bytes).unwrap();
-        panic!(
-            "the bytes of {name} changed; raise the version (TESTING.md V6): {}",
-            path.display()
-        );
-    }
-}
 const GOLDEN_2: &[u8] = include_bytes!("data/archive_v3.bin");
 const V2_ALL: &[u8] = include_bytes!("data/archive_v2.bin");
 const V2_GRIDS: &[u8] = include_bytes!("data/archive_v2_grids.bin");
@@ -372,16 +340,6 @@ fn a_read_at_a_path_gives_what_its_bytes_give() {
     ] {
         read_both(&bytes, u64::MAX, true).unwrap();
     }
-}
-
-fn with_word(bytes: &[u8], word: usize, value: u32) -> Vec<u8> {
-    let mut out = bytes.to_vec();
-    out[word * 4..word * 4 + 4].copy_from_slice(&value.to_le_bytes());
-    out
-}
-
-fn word(bytes: &[u8], w: usize) -> u32 {
-    u32::from_le_bytes(bytes[w * 4..w * 4 + 4].try_into().unwrap())
 }
 
 /// The count of entries of an archive, in its last block (docs/formats.md §8.1).

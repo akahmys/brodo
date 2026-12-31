@@ -3,6 +3,8 @@
 //! alone, reads from it every grid's metadata, transform, leaves and tiles as brodo holds
 //! them. OpenVDB's own reading of the files is checked by hand (`spikes/vdb/`), not here.
 
+#[path = "support/numbered.rs"]
+mod numbered;
 #[path = "support/scratch.rs"]
 mod scratch;
 
@@ -10,11 +12,12 @@ use std::path::Path;
 use std::process::Command;
 
 use brodo::error::VdbError;
-use brodo::field::{Field, Value};
+use brodo::field::Field;
 use brodo::meta::{Bounds, GridMeta, SDF_KEY, SDF_VERSION};
 use brodo::topology::Topology;
 use brodo::tree::{Coord, TileLevel};
 use brodo::vdb::{VdbEntry, VdbValue, to_bytes, write};
+use numbered::numbered;
 
 const GOLDEN: &[u8] = include_bytes!("data/vdb_v225.bin");
 const VEC_GOLDEN: &[u8] = include_bytes!("data/vdb_vec_v225.bin");
@@ -41,24 +44,6 @@ fn topology() -> Topology {
             (TileLevel::Root, [0, 8192, 0]),
         ],
     )
-}
-
-/// A field whose every value differs from the others, so that a value written in another
-/// voxel's place shows.
-fn numbered<T: Value>(t: &Topology, background: T, of: impl Fn(u32) -> T) -> Field<T> {
-    let mut f = Field::new(t, background);
-    let mut k = 0;
-    for n in t.leaf_numbers() {
-        for v in f.leaf_mut(t, n).unwrap() {
-            *v = of(k);
-            k += 1;
-        }
-    }
-    for n in t.tile_numbers() {
-        f.set_tile(t, n, of(k)).unwrap();
-        k += 1;
-    }
-    f
 }
 
 /// Metadata whose transform has every entry distinct, so that a transposed matrix shows.

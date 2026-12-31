@@ -6,30 +6,21 @@
 //! the voxels either covers. Either input's field is moved onto it by `Remap::between`
 //! without a merge, its values kept.
 
+#[path = "support/built.rs"]
+mod built;
+
 use std::collections::BTreeSet;
 
 use brodo::field::{Field, uniform};
 use brodo::topology::{Remap, TileSource, Topology};
 use brodo::tree::{Coord, TileLevel};
+use built::build;
 use proptest::prelude::*;
 
 const LEVELS: [TileLevel; 3] = [TileLevel::Root, TileLevel::Upper, TileLevel::Lower];
 
 fn align(v: Coord, log2: u32) -> Coord {
     v.map(|c| c.div_euclid(1 << log2) * (1 << log2))
-}
-
-/// A topology of these leaves and tiles, a tile where something already is skipped.
-fn build(leaves: &[Coord], tiles: &[(TileLevel, Coord)]) -> Topology {
-    let empty = Topology::new();
-    let mut e = empty.edit();
-    for v in leaves {
-        e.activate(*v).unwrap();
-    }
-    for (l, v) in tiles {
-        let _occupied = e.add_tile(*l, *v);
-    }
-    e.commit().unwrap().0
 }
 
 /// A topology's leaves and tiles, each a box: its origin and edge.

@@ -4,21 +4,18 @@
 //! `Field::value_at` at that voxel, which finds it through the tree rather than the leaf
 //! manifest; one layer wide, `gather_wide` gives `gather`'s values.
 
+#[path = "support/ops.rs"]
+mod ops;
+
 use brodo::field::Field;
 use brodo::gather::{GATHER_VOXELS, GhostWidth, gather, gather_wide};
 use brodo::topology::Topology;
-use brodo::tree::{Coord, TileLevel};
+use brodo::tree::TileLevel;
+use ops::{Op, build};
 use proptest::prelude::*;
 
 #[path = "support/anchored.rs"]
 mod anchored;
-
-#[derive(Debug, Clone)]
-enum Op {
-    Activate(Coord),
-    AddTile(TileLevel, Coord),
-    Split(Coord),
-}
 
 /// Root tiles are rarer: splitting one makes 36 862 tiles.
 fn level() -> impl Strategy<Value = TileLevel> {
@@ -44,20 +41,6 @@ fn ops() -> impl Strategy<Value = Vec<Op>> {
                 .collect()
         },
     )
-}
-
-fn build(ops: &[Op]) -> Topology {
-    let empty = Topology::new();
-    let mut e = empty.edit();
-    for op in ops {
-        // Refused edits are skipped: the tree's own tests check refusals.
-        let _refused = match *op {
-            Op::Activate(v) => e.activate(v).map(|_| ()),
-            Op::AddTile(l, v) => e.add_tile(l, v),
-            Op::Split(v) => e.split_tile(v),
-        };
-    }
-    e.commit().unwrap().0
 }
 
 /// Distinct values everywhere: each leaf voxel and each tile its own number.
