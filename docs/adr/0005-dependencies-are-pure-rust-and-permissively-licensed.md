@@ -34,3 +34,12 @@ earlier, fails on such a manifest, so the gate as a whole did not pass it. The o
 decided, on 2026-11-02, that the step fails where `cargo tree` fails, naming the member and
 target. Shown to fire: the same manifest failed the step on `cargo tree`, and one naming
 `cc` alone still failed on `cc`.
+
+## Amendment: the licence rule is the workspace's
+
+- **Date**: 2027-01-01
+
+`cargo deny`, run on `fuzz/` by hand, refused libfuzzer-sys, whose libFuzzer is under the
+NCSA licence, not on the allow-list, and CODING.md's Rule 13 made no exception. The licence
+is permissive, and `fuzz/` is outside the workspace and never distributed (ADR-0006). The
+owner decided, on 2027-01-01, that the rule is the workspace's, as the gate's check is.

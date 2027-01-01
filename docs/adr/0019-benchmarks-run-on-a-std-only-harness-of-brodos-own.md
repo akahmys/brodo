@@ -165,3 +165,14 @@ two states a run, about 15 % apart. What chooses the state was not found.
 The owner decided, on 2026-12-24, that `erode` alone is recorded again, at 12.26 ms. A
 slowdown from the faster state is so unseen below about 25 %, and a pair in both states is
 refused, and run again.
+
+## Amendment: a refused pair is not `ok` in its report
+
+- **Date**: 2027-01-01
+
+The harness refused a pair whose two runs disagreed on an item by more than 10 %, but its
+report gave the item `ok` or `slower` all the same, and the `commit-msg` hook reads the
+report alone. Two refused pairs of 2027-01-01, apart by 10.4 and 19.2 %, were let through by
+the hook's check when it was given their reports. The owner decided, on 2027-01-01, that
+such an item's verdict is `apart`, which the hook refuses as it does any but `ok`.
+`selftest.py` tries the hook on a report that holds one.

@@ -40,13 +40,15 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   crate's private names and comments are held to what the code does, its ninth; the
   formats' reader is cut by format, and the longest rows and lists of TESTING.md and
   ARCHITECTURE.md §4.7 are parted, its tenth; and the dependencies' compatible updates are
-  taken, every output unchanged, its eleventh.
+  taken, every output unchanged, its eleventh. Its retrospective gave five rules (ADR-0003,
+  ADR-0005, ADR-0019, ADR-0020, ADR-0023), and its refactoring found four repeats.
 - **Unresolved**: GitHub gave no macOS runner to four of P17's pushes, `4f4cace`, `ae9af2d`,
   `54e411d` and `91da865`; the tests passed there on later commits holding their changes.
   And pentola's benchmark `erode` lies in one of two states about 15 % apart, what puts it
-  there not found (ADR-0019's amendment of 2026-12-24).
-- **Next**: P18 (§2), opened by the owner on 2026-12-31: the retrospective and
-  refactoring. Issue 36 waits for a later MAJOR (§4).
+  there not found (ADR-0019's amendment of 2026-12-24); so do brodo's `archive_write_8bit`
+  and `archive_write_binary16`, seen on 2027-01-01, before and after the dependencies' update.
+- **Next**: P18 (§2), opened by the owner on 2026-12-31: its closing
+  checks, chosen by the owner. Issue 36 waits for a later MAJOR (§4).
 
 ## 2. Milestones
 
@@ -126,7 +128,7 @@ of its own.
       read, their meaning kept
 - [x] The dependencies' compatible updates taken; lz4_flex 1.0, which may change the bytes
       written, left out
-- [ ] The retrospective and refactoring (PLANNING.md §7)
+- [x] The retrospective and refactoring (PLANNING.md §7)
 - [ ] Closing checks chosen by the owner (TESTING.md §2, ADR-0033)
 - [ ] The run on GitHub Actions of the commit that sets the version seen to have passed on
       macOS, not only on Linux and Windows, before its tag (TESTING.md V4), run again

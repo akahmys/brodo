@@ -11,7 +11,8 @@
 //! `out/bench/<crate>/report.tsv`, and fails when an item is more than `TOLERANCE` slower
 //! than its baseline in both. It refuses, comparing or recording, a pair whose children
 //! disagree on an item by more than `SPREAD`, a run disturbed by other work that the load
-//! averages cannot show. With `--record` it instead replaces this model's rows of the
+//! averages cannot show, and the report gives that item `apart` for its verdict. With
+//! `--record` it instead replaces this model's rows of the
 //! member's `benches/baseline.tsv` with the faster of the two times, dated; with `--record
 //! NAME`, only that item's row, the others kept with their dates, so that an item added
 //! later gains a baseline without the rest losing theirs.
@@ -338,7 +339,13 @@ fn compare(
             Some((base, date)) => {
                 let (ca, cb) = (change(*a, *base), change(b, *base));
                 let limit = TOLERANCE * 100.0;
-                let verdict = if ca > limit && cb > limit { "slower" } else { "ok" };
+                let verdict = if spread > SPREAD * 100.0 {
+                    "apart"
+                } else if ca > limit && cb > limit {
+                    "slower"
+                } else {
+                    "ok"
+                };
                 if verdict == "slower" {
                     slower.push(format!("{name}: {ca:+.1} % and {cb:+.1} % against {date}"));
                 }

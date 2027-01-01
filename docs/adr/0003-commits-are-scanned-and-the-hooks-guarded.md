@@ -228,3 +228,13 @@ cases on. The owner's Python writes its caches outside the tree, and so showed n
 gate now runs Python with `PYTHONDONTWRITEBYTECODE` set. With the caches written beside the
 scripts, as on Linux, the same 13 cases failed on the owner's machine without it, and all 37
 passed with it.
+
+## Amendment: the quick checks run before a long one
+
+- **Date**: 2027-01-01
+
+In P18 a breach of CODING.md's Rule 3 was found after hours of measuring, which were run again
+on the mended code, and an exclusion gone stale failed the gate after its 720 tests. The
+owner decided, on 2027-01-01, that formatting, clippy by feature and the audit's quick
+scripts pass before a benchmark, a mutation run or the gate (TESTING.md §4). Held by review
+alone.

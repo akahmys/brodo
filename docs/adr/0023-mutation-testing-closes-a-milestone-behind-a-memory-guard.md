@@ -276,3 +276,11 @@ body of a function named `new`: cargo-mutants passes over it as one whose mutant
 false positives (its changelog, 0.2.5). The eight such functions of the workspace's
 libraries over 12 lines were given another name in a copy on 2027-01-01, and none of their
 mutants was missed, nor any of 21 breaks made by hand where the tool makes no mutant.
+
+## Amendment: a long function named `new` is run under another name
+
+- **Date**: 2027-01-01
+
+The eight functions named `new` of over 12 lines had been tried under another name once, and
+nothing said that a later one is. The owner decided, on 2027-01-01, that a change which adds
+or changes one runs it so, in a copy of the tree (TESTING.md §3). Held by review alone.

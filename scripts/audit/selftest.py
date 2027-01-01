@@ -109,6 +109,18 @@ def ran_against(baseline: str) -> Callable[[], None]:
     return edit
 
 
+def reported(verdict: str) -> Callable[[], None]:
+    """A staged change to a crate with a benchmark, its message stating a result and its last
+    report newer, giving one item `verdict`."""
+    def edit() -> None:
+        stage(LIB, "// selftest\n")()
+        (COPY / MESSAGE).write_text("Change a source\n\nBenchmarks: selftest\n")
+        report = COPY / "out" / "bench" / "brodo" / "report.tsv"
+        report.parent.mkdir(parents=True, exist_ok=True)
+        report.write_text(f"name\tverdict\nselftest\t{verdict}\n")
+    return edit
+
+
 def append(path: str, text: str) -> Callable[[], None]:
     def edit() -> None:
         (COPY / path).parent.mkdir(parents=True, exist_ok=True)
@@ -199,6 +211,9 @@ CASES: list[Case] = [
     ("commit_msg_check.py: a rule changed with no ADR",
      [PY, "scripts/hooks/commit_msg_check.py", MESSAGE], None, None,
      stage("CODING.md", "\nselftest\n"), 1),
+    ("commit_msg_check.py: a benchmark's two runs apart",
+     [PY, "scripts/hooks/commit_msg_check.py", MESSAGE], None, None,
+     reported("apart"), 1),
     ("git_guard.py: a forced push",
      [PY, "scripts/hooks/git_guard.py"], hook_call("git status"),
      hook_call("git push --force origin main"), lambda: None, 2),

@@ -127,3 +127,14 @@ fail. Breaking the code did not show it; another failure did.
 The owner decided, on 2026-12-25, as proposed: a check that two things differ is also
 shown to fail on two that are the same, made as the test makes them (TESTING.md T3). Held
 by review alone.
+
+## Amendment: a reference is shown to hold each of its rules
+
+- **Date**: 2027-01-01
+
+The reference that judges Hermite data on levels left out the crossings' values, and so took
+a set the reader refused, rightly. None of 2000 generated cases turned on that rule, and the
+gate met one by chance on 2026-12-31. Counting the kinds of input a test names had not shown
+it, since the rule was not named. The owner decided, on 2027-01-01, that a reference which
+takes or refuses a case by rules is shown to hold each, a test failing with any one left out
+(TESTING.md T9). Held by review alone.
