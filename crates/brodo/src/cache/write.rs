@@ -2,7 +2,7 @@
 //! by `encode.rs`, and its payload on 32-byte boundaries, the header first and, for version
 //! 3, the directory and the count last, to bytes, a path replaced whole, or any `Write`.
 
-use super::encode::{put_u32, top, u32_of};
+use super::encode::{put_u32, row, top, u32_of};
 use super::*;
 
 /// A cache file's format version (docs/formats.md §3, ADR-0067).
@@ -187,16 +187,7 @@ fn push_to<W: std::io::Write>(sink: &mut Sink<W>, e: &CacheEntry) -> Result<(), 
     let grid_at = meta_at + p.meta_len.div_ceil(BLOCK);
     let end = grid_at.checked_add(p.grid_blocks).ok_or(CacheError::TooLarge)?;
     u32_of(end)?;
-    let row = [
-        u32_of(meta_at)?,
-        u32_of(p.meta_len)?,
-        u32_of(grid_at)?,
-        u32_of(p.grid_blocks)?,
-        p.value_type,
-        p.kind,
-        0,
-        0,
-    ];
+    let row = row(&p, meta_at, grid_at)?;
     let pad = (grid_at - meta_at) * BLOCK - meta.len();
     sink.put(row, end, |out| {
         out.write_all(&meta)?;

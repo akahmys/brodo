@@ -13,12 +13,9 @@
 //! wall's voids.
 
 use brodo::field::Field;
-use brodo::parallel::par_update;
 use brodo::topology::Topology;
-use brodo::tree::{Coord, TileLevel};
 use colino::convert::{Converted, Options, convert};
 use colino::hermite::{Produced, hermite};
-use colino::mesh::Mesh;
 use pentola::analysis::{Connectivity, euler, label};
 use pentola::contour::{dual_contour, surface_nets};
 use pentola::csg::{Options as Join, union};
@@ -29,122 +26,21 @@ use pentola::sdf::Sdf;
 use pentola::solid::Solid;
 use pentola::voids::voids;
 
+#[path = "../../colino/benches/ball/mod.rs"]
+mod ball;
 #[path = "../../brodo/benches/harness/mod.rs"]
 mod harness;
+#[path = "../../brodo/benches/sphere/mod.rs"]
+mod level_set;
+use ball::sphere;
 use harness::{Failure, Item, repeated};
+use level_set::{sphere_field, sphere_regions, sphere_topology};
 
-/// The sphere's radius, and the band its SDF is clamped to.
-const RADIUS: i32 = 80;
-const BAND: f32 = 3.0;
 /// The steps the morphology items dilate and erode by: two leaves' reach.
 const STEPS: u32 = 9;
 
-/// The octahedron split `levels` times onto a sphere of radius `r`, its centre off the
-/// lattice so that no vertex lies on a voxel's boundary.
-fn sphere(levels: u32, r: f64) -> Mesh {
-    let mut m = Mesh::new(
-        vec![
-            [1.0, 0.0, 0.0],
-            [-1.0, 0.0, 0.0],
-            [0.0, 1.0, 0.0],
-            [0.0, -1.0, 0.0],
-            [0.0, 0.0, 1.0],
-            [0.0, 0.0, -1.0],
-        ],
-        vec![
-            [0, 2, 4],
-            [2, 1, 4],
-            [1, 3, 4],
-            [3, 0, 4],
-            [2, 0, 5],
-            [1, 2, 5],
-            [3, 1, 5],
-            [0, 3, 5],
-        ],
-    )
-    .with_unit(Some("millimeter".into()));
-    for _ in 0..levels {
-        let mut midpoints = std::collections::BTreeMap::new();
-        let mut triangles = Vec::with_capacity(m.triangles.len() * 4);
-        for [a, b, c] in m.triangles.clone() {
-            let mut mid = |u: u32, v: u32| {
-                *midpoints.entry((u.min(v), u.max(v))).or_insert_with(|| {
-                    let (p, q) = (m.vertices[u as usize], m.vertices[v as usize]);
-                    let s = [(p[0] + q[0]) / 2.0, (p[1] + q[1]) / 2.0, (p[2] + q[2]) / 2.0];
-                    let n = (s[0] * s[0] + s[1] * s[1] + s[2] * s[2]).sqrt();
-                    m.vertices.push(s.map(|x| x / n));
-                    u32::try_from(m.vertices.len() - 1).unwrap_or(u32::MAX)
-                })
-            };
-            let (ab, bc, ca) = (mid(a, b), mid(b, c), mid(c, a));
-            triangles.extend([[a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca]]);
-        }
-        m.triangles = triangles;
-    }
-    for v in &mut m.vertices {
-        *v = v.map(|x| x * r + 0.3);
-    }
-    m
-}
-
 fn main() -> Result<(), Failure> {
     harness::run(env!("CARGO_MANIFEST_DIR"), "pentola", Data::new, Data::items)
-}
-
-/// The sphere's leaf and tile origins.
-fn sphere_regions() -> (Vec<Coord>, Vec<Coord>) {
-    let lim = RADIUS + 16;
-    let (mut leaves, mut tiles) = (Vec::new(), Vec::new());
-    for z in (-lim..lim).step_by(8) {
-        for y in (-lim..lim).step_by(8) {
-            for x in (-lim..lim).step_by(8) {
-                let ds = (0..512).map(|i| distance([x + i % 8, y + i / 8 % 8, z + i / 64]));
-                let (lo, hi) = ds.fold((f32::MAX, f32::MIN), |(lo, hi), d| (lo.min(d), hi.max(d)));
-                if hi <= -BAND {
-                    tiles.push([x, y, z]);
-                } else if lo < BAND {
-                    leaves.push([x, y, z]);
-                }
-            }
-        }
-    }
-    (leaves, tiles)
-}
-
-fn distance(v: Coord) -> f32 {
-    let [x, y, z] = v.map(f64::from);
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "a distance within the box, far below f32::MAX"
-    )]
-    let d = ((x * x + y * y + z * z).sqrt() - f64::from(RADIUS)) as f32;
-    d
-}
-
-fn sphere_topology(leaves: &[Coord], tiles: &[Coord]) -> Result<Topology, Failure> {
-    let empty = Topology::new();
-    let mut e = empty.edit();
-    for v in leaves {
-        e.activate(*v)?;
-    }
-    for v in tiles {
-        e.add_tile(TileLevel::Lower, *v)?;
-    }
-    Ok(e.commit()?.0)
-}
-
-fn sphere_field(t: &Topology) -> Result<Field<f32>, Failure> {
-    let mut f = Field::new(t, BAND);
-    par_update(t, &mut f, |n, values| -> Result<(), Failure> {
-        for (voxel, v) in t.leaf_voxels(n)?.zip(values.iter_mut()) {
-            *v = distance(voxel).clamp(-BAND, BAND);
-        }
-        Ok(())
-    })?;
-    for n in t.tile_numbers().collect::<Vec<_>>() {
-        f.set_tile(t, n, -BAND)?;
-    }
-    Ok(f)
 }
 
 /// The data every item reads, built once per child.

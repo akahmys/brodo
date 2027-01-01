@@ -69,6 +69,14 @@ pub(crate) struct Part {
     pub(crate) kind: u32,
 }
 
+/// The directory's row for the entry `p`, its metadata at block `meta_at` and its payload at
+/// block `grid_at`.
+pub(super) fn row(p: &Part, meta_at: usize, grid_at: usize) -> Result<[u32; 8], CacheError> {
+    let (meta_at, grid_at) = (u32_of(meta_at)?, u32_of(grid_at)?);
+    let (meta_len, blocks) = (u32_of(p.meta_len)?, u32_of(p.grid_blocks)?);
+    Ok([meta_at, meta_len, grid_at, blocks, p.value_type, p.kind, 0, 0])
+}
+
 /// A cache file's header, its directory with its last block, and where each payload starts.
 #[cfg(feature = "archive")]
 pub(crate) type Head = (Vec<u8>, Vec<u8>, Vec<usize>);
@@ -88,16 +96,7 @@ pub(crate) fn head(parts: &[Part]) -> Result<Head, CacheError> {
     for p in parts {
         let (meta_at, grid_at) = (at, at + p.meta_len.div_ceil(BLOCK));
         at = grid_at + p.grid_blocks;
-        for x in [
-            u32_of(meta_at)?,
-            u32_of(p.meta_len)?,
-            u32_of(grid_at)?,
-            u32_of(p.grid_blocks)?,
-            p.value_type,
-            p.kind,
-            0,
-            0,
-        ] {
+        for x in row(p, meta_at, grid_at)? {
             put_u32(&mut tail, x);
         }
         places.push(grid_at);

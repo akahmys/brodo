@@ -10,6 +10,9 @@
 
 #[path = "support/built.rs"]
 mod built;
+#[cfg(unix)]
+#[path = "support/fifo.rs"]
+mod fifo;
 #[path = "support/golden.rs"]
 mod golden;
 #[path = "support/level.rs"]
@@ -917,23 +920,9 @@ fn a_file_beyond_the_read_limit_is_refused_unread() {
 #[cfg(unix)]
 #[test]
 fn a_file_longer_than_the_limit_is_refused_whatever_length_it_reports() {
-    use std::io::Write;
-    let path = tmp("longer_than_its_length.fifo");
-    std::fs::remove_file(&path).unwrap_or(());
-    let made = std::process::Command::new("mkfifo").arg(&path).status().unwrap();
-    assert!(made.success());
-    assert_eq!(std::fs::metadata(&path).unwrap().len(), 0);
-    let writer = {
-        let path = path.clone();
-        std::thread::spawn(move || {
-            let mut pipe = std::fs::OpenOptions::new().write(true).open(&path).unwrap();
-            // The reader stops at its limit and closes the pipe: the rest is refused.
-            pipe.write_all(&vec![0_u8; 1 << 20]).unwrap_or(());
-        })
-    };
-    let read = brodo::cache::read(&path, &Limits::new(1024));
-    writer.join().unwrap();
-    std::fs::remove_file(&path).unwrap_or(());
+    let limits = Limits::new(1024);
+    let name = "longer_than_its_length.fifo";
+    let read = fifo::read_of_a_fifo(name, |p| brodo::cache::read(p, &limits));
     assert!(matches!(read, Err(CacheError::FileTooLarge { limit: 1024, .. })), "{read:?}");
     let zero = brodo::cache::read(std::path::Path::new("/dev/zero"), &Limits::new(1024));
     assert!(

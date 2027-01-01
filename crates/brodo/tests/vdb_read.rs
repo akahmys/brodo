@@ -3,6 +3,9 @@
 //! `spikes/vdbread/oracle/`'s `oracle expect` listed it into `vdb_read_expect.txt`; a grid
 //! brodo writes reads back the same; what §9.7 refuses is refused.
 
+#[cfg(unix)]
+#[path = "support/fifo.rs"]
+mod fifo;
 #[path = "support/scratch.rs"]
 mod scratch;
 
@@ -500,23 +503,9 @@ fn what_reading_makes_is_bounded_by_the_limit() {
 #[cfg(unix)]
 #[test]
 fn a_file_longer_than_the_limit_is_refused_whatever_length_it_reports() {
-    use std::io::Write;
-    let path = scratch::dir().join("vdb_longer_than_its_length.fifo");
-    std::fs::remove_file(&path).unwrap_or(());
-    let made = std::process::Command::new("mkfifo").arg(&path).status().unwrap();
-    assert!(made.success());
-    assert_eq!(std::fs::metadata(&path).unwrap().len(), 0);
-    let writer = {
-        let path = path.clone();
-        std::thread::spawn(move || {
-            let mut pipe = std::fs::OpenOptions::new().write(true).open(&path).unwrap();
-            // The reader stops at its limit and closes the pipe: the rest is refused.
-            pipe.write_all(&vec![0_u8; 1 << 20]).unwrap_or(());
-        })
-    };
-    let fifo = read(&path, &Options::new("m", Limits::new(1024))).map(|_| ());
-    writer.join().unwrap();
-    std::fs::remove_file(&path).unwrap_or(());
+    let options = Options::new("m", Limits::new(1024));
+    let name = "vdb_longer_than_its_length.fifo";
+    let fifo = fifo::read_of_a_fifo(name, |p| read(p, &options).map(|_| ()));
     assert!(matches!(fifo, Err(VdbError::FileTooLarge { limit: 1024, .. })), "{fifo:?}");
     let zero = read(Path::new("/dev/zero"), &Options::new("m", Limits::new(1024))).map(|_| ());
     assert!(matches!(zero, Err(VdbError::FileTooLarge { length: 1025, limit: 1024 })), "{zero:?}");

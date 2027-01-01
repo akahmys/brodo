@@ -9,6 +9,9 @@
 
 #[path = "support/built.rs"]
 mod built;
+#[cfg(unix)]
+#[path = "support/fifo.rs"]
+mod fifo;
 #[path = "support/golden.rs"]
 mod golden;
 #[path = "support/numbered.rs"]
@@ -391,29 +394,6 @@ fn the_limit_bounds_the_file_and_what_it_decompresses_into() {
     ));
 }
 
-/// What `read_from` gives of a named pipe, which reports no length, written 1 MiB of zeros:
-/// the reader stops at its limit and closes the pipe, and the rest is refused.
-#[cfg(unix)]
-fn read_of_a_fifo<T>(name: &str, read_from: impl FnOnce(&std::path::Path) -> T) -> T {
-    use std::io::Write;
-    let path = scratch::dir().join(name);
-    std::fs::remove_file(&path).unwrap_or(());
-    let made = std::process::Command::new("mkfifo").arg(&path).status().unwrap();
-    assert!(made.success());
-    assert_eq!(std::fs::metadata(&path).unwrap().len(), 0);
-    let writer = {
-        let path = path.clone();
-        std::thread::spawn(move || {
-            let mut pipe = std::fs::OpenOptions::new().write(true).open(&path).unwrap();
-            pipe.write_all(&vec![0_u8; 1 << 20]).unwrap_or(());
-        })
-    };
-    let read = read_from(&path);
-    writer.join().unwrap();
-    std::fs::remove_file(&path).unwrap_or(());
-    read
-}
-
 /// An archive longer than the limit is refused by `read` by the bytes read, whatever
 /// length it reports: a named pipe reports none, as `/dev/zero` does, and a file can grow
 /// after its length is read (ADR-0036). A region's read and a listing at a path read
@@ -422,9 +402,10 @@ fn read_of_a_fifo<T>(name: &str, read_from: impl FnOnce(&std::path::Path) -> T) 
 #[test]
 fn an_archive_longer_than_the_limit_is_refused_whatever_length_it_reports() {
     let extent = Bounds::Box { min: [0; 3], max: [7; 3] };
-    let whole = read_of_a_fifo("archive_longer.fifo", |p| read(p, &Limits::new(1024)).map(|_| ()));
+    let whole =
+        fifo::read_of_a_fifo("archive_longer.fifo", |p| read(p, &Limits::new(1024)).map(|_| ()));
     assert!(matches!(whole, Err(CacheError::FileTooLarge { limit: 1024, .. })), "{whole:?}");
-    let region = read_of_a_fifo("archive_region_longer.fifo", |p| {
+    let region = fifo::read_of_a_fifo("archive_region_longer.fifo", |p| {
         read_region(p, 0, extent, &Limits::new(1024)).map(|_| ())
     });
     assert!(matches!(region, Err(CacheError::Truncated("header"))), "{region:?}");

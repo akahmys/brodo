@@ -5,9 +5,10 @@
 
 #[path = "support/scratch.rs"]
 mod scratch;
+#[path = "support/verdicts.rs"]
+mod verdicts;
 
 use std::collections::BTreeMap;
-use std::path::Path;
 
 use brodo::cache::{CacheEntry, CacheFile, Version, WriteOptions, from_bytes, to_bytes};
 use brodo::error::LevelsError;
@@ -16,6 +17,7 @@ use brodo::levels::{Levels, LevelsView};
 use brodo::meta::{GridMeta, SDF_KEY, SDF_VERSION};
 use brodo::topology::{LeafNumber, Topology};
 use brodo::tree::{Coord, TileLevel};
+use verdicts::document_says;
 
 const GOLDEN: &[u8] = include_bytes!("data/levels_v1.bin");
 
@@ -349,21 +351,6 @@ const BREAKS: &[Break] = &[
     ),
 ];
 
-/// Runs the document's reader over the files and gives the first verdict line of each.
-fn document_says(paths: &[String]) -> Vec<String> {
-    let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/audit/formats.py");
-    let run = std::process::Command::new("python3")
-        .arg("-I")
-        .arg(script)
-        .arg("--brief")
-        .args(paths)
-        .output()
-        .expect("python3 runs the document's reader");
-    assert!(run.status.success(), "{}", String::from_utf8_lossy(&run.stderr));
-    let out = String::from_utf8(run.stdout).unwrap();
-    out.lines().filter(|l| l.starts_with("levels ")).map(str::to_owned).collect()
-}
-
 #[test]
 fn a_set_breaking_one_rule_is_refused_for_it_by_the_crate_and_by_the_document() {
     let dir = scratch::dir();
@@ -385,7 +372,7 @@ fn a_set_breaking_one_rule_is_refused_for_it_by_the_crate_and_by_the_document() 
         assert!(names_it(&e), "{what}: {e:?}");
         put(&bytes);
     }
-    let said = document_says(&paths);
+    let said = document_says(&paths, "levels");
     assert_eq!(said.len(), BREAKS.len() + 1);
     assert_eq!(said[0], "levels 676f6c64656e ok 3");
     for ((what, ..), line) in BREAKS.iter().zip(&said[1..]) {
