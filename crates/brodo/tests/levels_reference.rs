@@ -296,6 +296,11 @@ fn a_marked_octant_may_lack_its_leaf_and_a_leaf_may_lie_past_an_upper_side() {
         assert!(!levels.is_full(), "{fine:?}");
         assert!(matches!(levels.faces(1), Err(LevelsError::NotFull { level: 1, .. })), "{fine:?}");
     }
+    // Whichever octant lacks its leaf.
+    for k in 0..OCTANTS {
+        assert!(pair(&[over([0; 3], k)], 1 << k).unwrap().is_full(), "{k}");
+        assert!(!pair(&[], 1 << k).unwrap().is_full(), "{k}");
+    }
     // A leaf past the marks lies over a leaf of the level above, and yet has no parent.
     let levels = pair(&[[0; 3], [8, 0, 0]], 1).unwrap();
     let past = levels.topology(1).unwrap().locate([8, 0, 0]);
@@ -307,6 +312,18 @@ fn a_marked_octant_may_lack_its_leaf_and_a_leaf_may_lie_past_an_upper_side() {
         let e = pair(&[[0; 3], leaf], 1).unwrap_err();
         assert!(matches!(e, LevelsError::Unmarked { level: 1, leaf: l } if l == leaf), "{e}");
     }
+}
+
+/// An octant not refined stays as it is, a leaf past the marks that lies over it too.
+#[test]
+fn coarsening_an_octant_not_refined_keeps_the_leaf_over_it() {
+    let past = [8, 0, 0];
+    let levels = pair(&[[0; 3], past], 1).unwrap();
+    let mut e = levels.edit();
+    e.coarsen(0, coarser(past, 1)).unwrap();
+    let (new, _) = e.commit().unwrap();
+    assert_eq!(leaves(new.topology(1).unwrap()), leaves(levels.topology(1).unwrap()));
+    assert_eq!(new.refined(0, LeafNumber::new(0)).unwrap(), 1);
 }
 
 #[test]

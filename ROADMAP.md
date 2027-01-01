@@ -49,8 +49,8 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   And pentola's benchmark `erode` lies in one of two states about 15 % apart, what puts it
   there not found (ADR-0019's amendment of 2026-12-24); so do brodo's `archive_write_8bit`
   and `archive_write_binary16`, seen on 2027-01-01, before and after the dependencies' update.
-- **Next**: P18 (§2), opened by the owner on 2026-12-31: its closing
-  checks, chosen by the owner. Issue 36 waits for a later MAJOR (§4).
+- **Next**: P18 (§2), opened by the owner on 2026-12-31, its
+  closing checks passed on 2027-01-01: version 3.2.0. Issue 36 waits for a later MAJOR (§4).
 
 ## 2. Milestones
 
@@ -133,7 +133,10 @@ of its own.
 - [x] The retrospective and refactoring (PLANNING.md §7)
 - [x] The rules taken stock of: rows parted from their steps, what was stale or said twice
       mended, and a check each for V7, T6's targets and a broken table
-- [ ] Closing checks chosen by the owner (TESTING.md §2, ADR-0033)
+- [x] Closing checks chosen by the owner (TESTING.md §2, ADR-0033), 2027-01-01, on `966c893`:
+      T6, each of the 11 targets run 900 s with no finding; T7, the seven tests passing; T11,
+      every mutant reported, those missed killed by new tests or excluded (ADR-0023). T14
+      was not chosen, no MAJOR being raised
 - [ ] The run on GitHub Actions of the commit that sets the version seen to have passed on
       macOS, not only on Linux and Windows, before its tag (TESTING.md V4), run again
       where GitHub gave no runner

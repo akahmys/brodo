@@ -17,6 +17,7 @@ lib pentola analysis::tests::six_and_twenty_six_neighbours_are_one_step_away
 lib pentola analysis::tests::tiles_join_what_touches_them
 lib pentola combine::tests::a_name_both_hold_is_one_group
 lib pentola crossings::tests::a_normal_across_its_edge_is_not_turned_by_rounding
+lib pentola crossings::tests::a_normal_is_turned_only_past_the_rounding
 lib pentola crossings::tests::a_point_on_the_surface_has_its_faces_normal
 lib pentola crossings::tests::a_rippled_values_crossing_is_found
 lib pentola crossings::tests::a_stored_normal_points_out_of_the_inside_end

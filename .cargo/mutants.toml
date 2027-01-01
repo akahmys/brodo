@@ -485,4 +485,43 @@ exclude_re = [
     # crossing, within the same rounding.
     # [open: ARCHITECTURE.md §8.8]
     'rebuild\.rs:.*: replace \* with (\+|/) in <impl Rule for Moved<._>>::crossing$',
+    # A capacity alone. Its line is named, since another `==` lies at its column.
+    # [same]
+    'dual\.rs:189:44: replace == with != in cells$',
+    # As above.
+    'dual/levels\.rs:203:44: replace == with != in cells$',
+    # The test before takes the triangles of the size itself.
+    # [same]
+    'repair\.rs:.*: replace > with >= in mark_crossing$',
+    # Only slower: a pair tested outside its one cell crosses or not as it does there.
+    # [same]
+    'repair\.rs:\d+:52: replace \|\| with && in scan_bucket$',
+    # Only slower: the size says in which cubes a pair is looked for, not which pairs cross.
+    # [same]
+    'dual/levels\.rs:.*: replace Used::coarsest -> Result<u32, SdfError> with Ok\((0|1)\)$',
+    # Only slower: the four cells are never found in one octant, as none of these can find
+    # them, one of the four being the edge's own, and each is looked up by itself.
+    # [same]
+    'dual/levels\.rs:\d+:(21|53): replace & with (\||\^) in sides$',
+    # As above.
+    'dual/levels\.rs:\d+:(23|55): delete ! in sides$',
+    # As above.
+    'dual/levels\.rs:\d+:(33|79): replace == with != in sides$',
+    # As above.
+    'dual/levels\.rs:.*: replace match guard one with false in sides$',
+    # Only slower: `far` reads the leaf's own sign there too.
+    # [same]
+    'hermite/check\.rs:.*: replace match guard within\(w\) with false in check_leaf$',
+    # Every caller has looked the level's marks up before.
+    # [same]
+    'levels/edit\.rs:.*: replace \+ with \* in LevelsEditor<.a>::mark$',
+    # Each octant's bit is set once.
+    # [same]
+    'levels/faces\.rs:.*: replace \| with \^ in sides$',
+    # The eight steps are taken in another order, and any of them answers.
+    # [same]
+    'hermite/levels/check\.rs:\d+:34: replace == with != in Finer<._, S>::in_block$',
+    # The ranges are split by other threads, the nodes the same.
+    # [same]
+    'bvh/build\.rs:.*: replace > with (==|>=) in pieces$',
 ]

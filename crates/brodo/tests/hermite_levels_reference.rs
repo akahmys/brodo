@@ -266,6 +266,18 @@ fn a_leaf_left_out_at_the_end_of_the_range_is_missed_there() {
     assert!(make(&s).is_ok());
 }
 
+/// The levels above cross an edge of a block that holds no leaf: the error names the finer
+/// level's edge, its place along each axis.
+#[test]
+fn a_crossing_in_a_block_of_no_leaf_is_named_by_its_edge() {
+    let mut s = plain([0; 3], 0, 0, false);
+    s.levels[0].get_mut(&[0; 3]).unwrap().signs[2 + 8 * 2 + 64 * 2] = 1;
+    s.cross_again(0);
+    assert!(s.coarsest().is_ok());
+    let found = violation(&make(&s).unwrap_err());
+    assert_eq!(found, (1, Some([4, 4, 3]), Some(Axis::Z), Rule::Owner));
+}
+
 #[test]
 fn the_start_of_the_range_asks_nothing_of_the_edges_before_it() {
     let first = [-(1 << 30), 0, 0];

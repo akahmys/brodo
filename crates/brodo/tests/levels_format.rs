@@ -139,6 +139,16 @@ fn a_set_reads_back_from_a_cache_file_of_version_2_in_any_order() {
     assert_golden(&from_bytes(&to_bytes(&e, &two).unwrap()).unwrap());
 }
 
+/// A set read is full where the one written is; the golden one is not.
+#[test]
+fn a_full_set_reads_back_full() {
+    let set = Levels::of(vec![topology(&[[0; 3]]), topology(&[[0; 3], [8, 0, 0]])]).unwrap();
+    assert!(set.is_full());
+    let file = from_bytes(&written(&entries(&set))).unwrap();
+    let view = LevelsView::find(&file, "golden").unwrap();
+    assert!(view.is_full() && view.to_levels().unwrap().is_full());
+}
+
 #[cfg(feature = "archive")]
 #[test]
 fn a_set_reads_back_from_an_archive() {

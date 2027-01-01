@@ -41,6 +41,15 @@ fn a_normal_across_its_edge_is_not_turned_by_rounding() {
     }
 }
 
+/// A part along the edge of `ALONG` exactly is still rounding.
+#[test]
+fn a_normal_is_turned_only_past_the_rounding() {
+    let found = [-ALONG, 0.0, (1.0 - ALONG * ALONG).sqrt()];
+    assert_eq!(unit(found).unwrap()[0].to_bits(), (-ALONG).to_bits());
+    let c = Raw { fraction: 0.25, normal: found, group: 3 }.stored(&edge(true));
+    assert_eq!(c.normal.map(f32::to_bits), [0.0, 0.0, 1.0].map(f32::to_bits));
+}
+
 /// At the surface itself a value's gradient is its face's normal, which a crossing there
 /// has (ARCHITECTURE.md §8.8), not none.
 #[test]

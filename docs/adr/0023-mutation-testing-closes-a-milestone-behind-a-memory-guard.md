@@ -284,3 +284,18 @@ mutants was missed, nor any of 21 breaks made by hand where the tool makes no mu
 The eight functions named `new` of over 12 lines had been tried under another name once, and
 nothing said that a later one is. The owner decided, on 2027-01-01, that a change which adds
 or changes one runs it so, in a copy of the tree (TESTING.md §3). Held by review alone.
+
+## Amendment: the whole run that closes P18
+
+- **Date**: 2027-01-01
+
+The run on GitHub Actions of `966c893` (run 53084986661, 160 shards, 142 minutes) reported
+all 7624 mutants: 27 missed, and 17 timed out before any test failed. Seven of those missed
+are killed by four new tests and one made wider: an octant that lacks its leaf, an octant
+coarsened that was not refined, a full set read back, the edge a broken rule of Hermite data
+on levels names, and a normal's part along its edge of the rounding exactly. The other 20
+change no result, and so does one of the timeouts, which the patient run found only slower.
+The owner approved, on 2027-01-01, excluding those 21 as `[same]`, by 14 patterns; they leave
+out no other mutant. Two of them, the capacities in `cells`, name their line, another `==`
+lying at the same column. The other 16 timeouts were caught on the owner's machine by the
+patient run.
