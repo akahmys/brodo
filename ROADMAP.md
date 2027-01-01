@@ -8,51 +8,15 @@ the design is in [ARCHITECTURE.md](ARCHITECTURE.md); versions are in
 
 Overwritten at the end of every unit of work (PLANNING.md §1). History is in git.
 
-- **Done**: 3.1.1 released (2026-12-26, `f13df88`), a fix of 3.1.0 closing no milestone
-  (TESTING.md V2): its run on GitHub Actions seen to pass on Linux, macOS and Windows before
-  the tag, brodo, colino, pentola and mestolo published on crates.io by the owner, tag
-  `v3.1.1` and its GitHub release made, and issues 42 and 43 closed, each labelled
-  `owner-approved` by the owner, checked 2026-12-26 (AGENTS.md S5).
-  Since then the gate on the owner's machine leaves three slow checks out where only
-  documents they do not read changed (ADR-0003).
-  The first part of B-035's spike, local refinement by levels of grids, was run on 2026-12-30
-  (`spikes/refine/REPORT.md`): reading across levels and changing the region met their
-  criteria, one tree of leaves of several sizes was set aside, and Hermite data cut to a region
-  was found to need a rule of its own. The second part, a surface across levels, closes in
-  every case, and misses its criterion only where a slit under a voxel leaves the region. The
-  third, what levels are worth, met its criterion for a flow, and for shapes from h/4 on. The
-  fourth, signs read from a coarser level, holds for sound meshes and Booleans, and not for an
-  offset of what a level is too coarse to see, nor with faces turned over. The fifth, a region
-  converted alone, gives the whole's bits, in under half its time at h/2 and h/4. The
-  sixth, a voxel read across two to five levels (2026-12-31), gives the right answers; a reader
-  that keeps its last leaf takes about a third of what a user writes takes over a leaf's voxels
-  in order, and is slower than it for voxels at random.
-  From them the owner chose levels of ordinary grids (ADR-0068, 2026-12-30), and `brodo`'s
-  part is built: the relation, the faces between levels, a change of the refined region and
-  the set's file format (ARCHITECTURE.md §4.10, docs/formats.md §11), with a fuzz target. So
-  is Hermite data's rule for levels, with its format (§4.9; docs/formats.md §12) and a fuzz
-  target, `pentola`'s contouring across levels (§8.5), `colino`'s conversion of a region
-  alone (§5.1), and a voxel read across levels (§4.10), which closes B-035.
-  README.md and ARCHITECTURE.md §7 name major version 3, and the gate checks
-  that they name the workspace's; and the gate's tests are built at opt-level 1, P18's
-  first three items; the four crates are refactored, its next four; no
-  gap was found in the tests of the longer functions named `new`, its eighth; each
-  crate's private names and comments are held to what the code does, its ninth; the
-  formats' reader is cut by format, and the longest rows and lists of TESTING.md and
-  ARCHITECTURE.md §4.7 are parted, its tenth; and the dependencies' compatible updates are
-  taken, every output unchanged, its eleventh. Its retrospective gave five rules (ADR-0003,
-  ADR-0005, ADR-0019, ADR-0020, ADR-0023), and its refactoring found four repeats.
-  The rules were taken stock of after it (ADR-0001), rewritten where a row held its steps too,
-  and two gained a check (ADR-0006, ADR-0011). An agent may publish a version once the owner
-  has approved it (ADR-0040).
-- **Unresolved**: GitHub gave no macOS runner to four of P17's pushes, `4f4cace`, `ae9af2d`,
-  `54e411d` and `91da865`; the tests passed there on later commits holding their changes.
-  And pentola's benchmark `erode` lies in one of two states about 15 % apart, what puts it
-  there not found (ADR-0019's amendment of 2026-12-24); so do brodo's `archive_write_8bit`
-  and `archive_write_binary16`, seen on 2027-01-01, before and after the dependencies' update.
-- **Version 3.2.0** (2027-01-01) is set. **Next**: its run on GitHub Actions seen to pass on
-  macOS, then, once the owner approves, its tag, GitHub release and publication on crates.io
-  (TESTING.md V4). Issue 36 waits for a later MAJOR (§4).
+- **Done**: P18 released as 3.2.0 (2027-01-01, `45bb0c7`): its run on GitHub Actions seen
+  to pass on Linux, macOS and Windows before the tag, tag `v3.2.0` and its GitHub release
+  made, and brodo, colino, pentola and mestolo published on crates.io, by an agent with the
+  owner's approval of the version (ADR-0040). It closes no issue.
+- **Unresolved**: three benchmarks lie in one of two states, what puts them there not found:
+  pentola's `erode`, about 15 % apart (ADR-0019's amendment of 2026-12-24), and brodo's
+  `archive_write_8bit` and `archive_write_binary16`, seen on 2027-01-01, before and after
+  the dependencies' update.
+- **Next**: none set; issue 36 waits for a later MAJOR (§4).
 
 ## 2. Milestones
 
@@ -60,8 +24,8 @@ Named after the project group's phases (ADR-0011); the checks a milestone closes
 TESTING.md §2's and its checklist lists them (ADR-0033). A closed milestone leaves this
 file: what it brought is in its version's CHANGELOG.md section, and its checklist in git,
 in this file as of `53f69d5` (P0 to P9), `711cf5b` (P10), `e27fd49` (P11), `6f1140a`
-(P12), `f0a9c44` (P13), `4d22b4a` (P14), `5e49eb5` (P15), `6816626` (P16) and
-`9dddf36` (P17).
+(P12), `f0a9c44` (P13), `4d22b4a` (P14), `5e49eb5` (P15), `6816626` (P16),
+`9dddf36` (P17) and `45bb0c7` (P18).
 
 | Milestone | Version | Closed |
 | :--- | :--- | :--- |
@@ -86,65 +50,8 @@ in this file as of `53f69d5` (P0 to P9), `711cf5b` (P10), `e27fd49` (P11), `6f11
 | A fix of 2.0.0, no milestone | 2.0.1 | 2026-12-12 |
 | P16, settings as structs, a smaller manifest, writers needing no count, and 3.0.0 | 3.0.0 | 2026-12-16 |
 | P17, Hermite data through pentola's operations, the nearest-point search, and 3.1.0 | 3.1.0 | 2026-12-25 |
-| P18, the workspace refactored whole, and local refinement | 3.2.0 | 2027-01-01 |
 | A fix of 3.1.0, no milestone | 3.1.1 | 2026-12-26 |
-
-### P18 — the workspace refactored whole, and local refinement released
-
-Opened by the owner on 2026-12-31, for a MINOR (TESTING.md V2): it releases B-035's local
-refinement, built since 3.1.1, after a refactoring of every crate, the audit's scripts and
-the documents, wider than the code the milestone changed (PLANNING.md §7), so that the
-closing checks run once, on the code as released. The public API and every output stay as
-they are, and a change that makes a benchmark slower is dropped. Each item lands in commits
-of its own.
-
-- [x] README.md and ARCHITECTURE.md §7 name the major version users depend on, 3; they
-      named 2 since 3.0.0
-- [x] A check that they name the workspace's major version (TESTING.md V8, ADR-0040),
-      approved by the owner on 2026-12-31
-- [x] The gate's slowest tests looked at, six of them about 69 % of its tests' 2 520 CPU
-      seconds (`target/rss_guard-gate.log`, 2026-12-31), and made faster: slow by being
-      built unoptimized, they are built at opt-level 1, none changed (ADR-0023)
-- [x] `brodo` refactored: the names of a set's levels and of its Hermite data listed in one
-      place; `cache/read.rs` and `cache/write.rs`, near CODING.md's 500 lines, cut by role,
-      `cache/parse.rs` and `cache/encode.rs` taken out; the VDB reader's `values`, which
-      read and restored, parted; comments pointing at a closed milestone; and helpers its
-      tests repeated kept in `tests/support/`
-- [x] `colino` refactored: the leaf's walk that `Bvh`'s searches and the winding number
-      share, and the readers' checks of their limits, in one place; `bvh.rs` and
-      `convert.rs`, near CODING.md's 500 lines, cut by role, `bvh/aabb.rs` and
-      `convert/tiles.rs` taken out; the longest functions parted; comments pointing at a
-      closed milestone; and helpers its tests repeated kept in `tests/support/`
-- [x] `pentola` refactored: the last steps offsets and shells share in one place, and the
-      regions they make leaves in `offset/regions.rs`; the longest and deepest functions
-      parted, a gap in the labelling's tests this showed closed; comments pointing at a
-      closed milestone; and helpers its tests repeated kept in `tests/support/`
-- [x] The longer functions named `new`, which cargo-mutants passes over, looked at for gaps
-      in their tests: none found (ADR-0023)
-- [x] `mestolo` refactored: `args.rs`, at 500 lines, cut by role, `args/request.rs`,
-      `args/options.rs` and `args/check.rs` taken out; the longest functions parted; and a
-      grid found by its name, and a file's kind told, each in one place
-- [x] In each crate, its names, and its comments against what the code does, read through;
-      comments that pointed at closed milestones in this file; helpers its tests repeated,
-      kept in `tests/support/`; and `.cargo/mutants.toml`'s patterns tied to a column, none
-      of which the code moved
-- [x] The audit's scripts and the documents: `scripts/audit/formats.py` cut by format, as the
-      owner approved; ARCHITECTURE.md §4.7 and TESTING.md's longest rows made easier to
-      read, their meaning kept
-- [x] The dependencies' compatible updates taken; lz4_flex 1.0, which may change the bytes
-      written, left out
-- [x] The retrospective and refactoring (PLANNING.md §7)
-- [x] The rules taken stock of: rows parted from their steps, what was stale or said twice
-      mended, and a check each for V7, T6's targets and a broken table
-- [x] Closing checks chosen by the owner (TESTING.md §2, ADR-0033), 2027-01-01, on `966c893`:
-      T6, each of the 11 targets run 900 s with no finding; T7, the seven tests passing; T11,
-      every mutant reported, those missed killed by new tests or excluded (ADR-0023). T14
-      was not chosen, no MAJOR being raised
-- [ ] The run on GitHub Actions of the commit that sets the version seen to have passed on
-      macOS, not only on Linux and Windows, before its tag (TESTING.md V4), run again
-      where GitHub gave no runner
-- [x] Version 3.2.0 of every crate, CHANGELOG.md telling a user what is added
-      (TESTING.md V2–V4)
+| P18, the workspace refactored whole, and local refinement | 3.2.0 | 2027-01-01 |
 
 ## 3. Open questions and spikes
 
