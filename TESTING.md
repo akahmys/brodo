@@ -217,8 +217,11 @@ push is the one a change lands on.
 - Once the tag is pushed, a GitHub release of it is made, titled with the version, its notes
   the version's CHANGELOG.md section.
 - Each crate is then published to crates.io, brodo, then colino, then pentola, then mestolo,
-  by the owner running `cargo publish` on the owner's machine; an agent runs `cargo publish
-  --dry-run` alone.
+  by `cargo publish` on the owner's machine, each seen on crates.io before the next, and a
+  failure stops the rest. An agent runs it only once the owner has approved publishing that
+  version, shown what each package holds, its `cargo publish --dry-run` and the CHANGELOG.md
+  section; one approval covers the tag, the GitHub release and the crates. The owner logs in
+  (`cargo login`), and no agent reads or is given the token.
 - The tag makes the version V9's baseline, so before the next push
   `scripts/audit/semver.py`'s `SET_ASIDE` loses its entries for the tag before, with the
   human's approval, and the gate passes again.

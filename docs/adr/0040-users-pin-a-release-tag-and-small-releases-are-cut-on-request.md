@@ -139,3 +139,16 @@ Shown to fire (TESTING.md T3, 2026-12-31): `pentola = "2"` and brodo as a table 
 `mestolo = "^2"` in its crate's README, and the workspace's version raised to 4.0.0, each
 failed it; brodo as a table of version `3.1` passed.
 `scripts/audit/selftest.py` keeps a case of it.
+
+## Amendment: an agent may publish a version the owner approved
+
+- **Date**: 2027-01-01
+
+The owner asked, on 2027-01-01, to hand over publishing on crates.io too, and decided, the
+same day, as proposed, that TESTING.md V4 say who does what. That a version cannot be taken
+back, the reason the owner had run `cargo publish` since 1.0, is met by an approval for each
+version, given on what would be published, rather than by who types the command. One approval
+covers the tag, the GitHub release and the crates. The token stays the owner's: the owner
+logs in, and an agent neither reads it nor is given it. Each crate is seen on crates.io
+before the next is published, since each depends on those before it, and a failure stops the
+rest. Nothing checks it.

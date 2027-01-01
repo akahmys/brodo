@@ -43,7 +43,8 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   taken, every output unchanged, its eleventh. Its retrospective gave five rules (ADR-0003,
   ADR-0005, ADR-0019, ADR-0020, ADR-0023), and its refactoring found four repeats.
   The rules were taken stock of after it (ADR-0001), rewritten where a row held its steps too,
-  and two gained a check (ADR-0006, ADR-0011).
+  and two gained a check (ADR-0006, ADR-0011). An agent may publish a version once the owner
+  has approved it (ADR-0040).
 - **Unresolved**: GitHub gave no macOS runner to four of P17's pushes, `4f4cace`, `ae9af2d`,
   `54e411d` and `91da865`; the tests passed there on later commits holding their changes.
   And pentola's benchmark `erode` lies in one of two states about 15 % apart, what puts it

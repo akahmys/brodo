@@ -11,7 +11,7 @@ edition = "2024"
 rust-version = "1.98"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/akahmys/brodo"
-# crates.io alone, published by the owner (TESTING.md V4, V8; ADR-0040).
+# crates.io alone, once the owner approves (TESTING.md V4, V8; ADR-0040).
 publish = ["crates-io"]
 
 # Every dependency, internal or external, is declared here once and inherited by
