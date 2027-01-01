@@ -11,13 +11,10 @@ runs with `RUSTFLAGS` empty, which overrides `rustflags` in any cargo configurat
 configuration outside the repository can switch a lint off.
 
 Not in it: the fuzzer and Miri, which build on nightly, and the mutation run, which takes
-hours, its verdict by `scripts/audit/mutants.py` holding a run's or a sharded run's
-reports to every mutant `cargo mutants --list` gives, to a baseline that passed, its tests
-built at opt-level 1, and to the log of the memory guard, `scripts/audit/rss_guard.py`;
-TESTING.md T6, T7 and T11 say when they run. Nor the benchmark harness, which runs its
-children on as many threads as the machine has performance cores and refuses a pair of
-runs that disagree on an item by more than 10 % (TESTING.md T5); it runs with the
-benchmarks, under TESTING.md T10.
+hours; TESTING.md T6, T7 and T11 say when they run, and §3 there what
+`scripts/audit/mutants.py` holds a mutation run to, its memory guard
+`scripts/audit/rss_guard.py`. Nor the benchmarks, whose harness TESTING.md T5 describes and
+which T10 runs.
 
 The project's own settings are in [`scripts/audit/project.py`](scripts/audit/project.py),
 read by the script and by the checks it runs.
@@ -36,7 +33,7 @@ grep -E '^echo "\[' scripts/audit/verify_compliance.sh
 | Toolchain: `rust-version`, `rust-toolchain.toml` and the running `rustc` agree | — |
 | Tools: `cargo-deny`, `cargo-mutants`, `cargo-nextest` and `cargo-semver-checks` run the versions `audit.yml`'s `cargo install` line names, and no workflow installs another | TESTING.md §3 |
 | `scripts/audit/selftest.py`: on a copy of the working tree under `target/`, each check it names passes as the tree is and fails on a defect it exists to find, a guard letting one call through and blocking another; those it does not try, and what holds them, are in its documentation | T3 |
-| `scripts/audit/workspace.py`: members, lint inheritance, layer order, version and licence inheritance, the version's form, CHANGELOG.md's version, `rust-version` unchanged in a PATCH, dependency inheritance, `rustflags`, the fuzzer's reach, the root's entries against ARCHITECTURE.md §3, where scripts lie, where each crate is published, its dependency on brodo by version and what its package holds | 4, 11, 19, 20, L1, L3, L4, V1, V3, V7, V8, T6 |
+| `scripts/audit/workspace.py`: members, lint inheritance, layer order, version and licence inheritance, the version's form, CHANGELOG.md's version, `rust-version` unchanged in a PATCH and a raise written in CHANGELOG.md, dependency inheritance, `rustflags`, the fuzz targets each module of `UNTRUSTED_INPUT` has, the root's entries against ARCHITECTURE.md §3, where scripts lie, where each crate is published, its dependency on brodo by version and what its package holds | 4, 11, 19, 20, L1, L3, L4, V1, V3, V7, V8, T6 |
 | `cargo clippy --workspace --all-targets -- -D warnings`, with the lints in `Cargo.toml` and the bans in `clippy.toml` | 1, 4, 6, 7, 9, 10, 16, 17, 18, 19 |
 | `cargo clippy --all-targets -D warnings` per member with no default features and with each feature alone | 10 |
 | clippy's panic lints over `--lib --bins` with every feature, filtered by `scripts/audit/lint_filter.py` | 2 |
@@ -46,14 +43,14 @@ grep -E '^echo "\[' scripts/audit/verify_compliance.sh
 | `cargo fmt --all --check` | 10 |
 | `cargo tree --all-features --edges normal,build` per member and target, searched for `cc`, failing where cargo gives no tree | 12 |
 | test files in `src/` named other than `tests.rs`, and, by `scripts/audit/source.py --ignores`, a module's tests in its `tests.rs`, declared as its last item, no `#[test]` elsewhere in `src/` and no test module written in place, and `#[ignore]` reasons, direct or under `cfg_attr`, however their lines break, found in the code and not its strings, in every target; and, by the same, `CARGO_TARGET_TMPDIR` and `temp_dir(` named in no file of any target but `TEST_SCRATCH` | T1, T15 |
-| `scripts/audit/documents.py`, and `cargo doc` with every feature and warnings denied | AGENTS.md writing rules 1, 2, 6, S3, the ADR index, no `CLAUDE.md`, each crate's README read in, no `#[doc(hidden)]` item named by another file's doc comment, a crate README, ARCHITECTURE.md or docs/formats.md, every milestone in ROADMAP.md §2 listing its retrospective, ticked before its version (PLANNING.md §7), every file git tracks under `scripts/audit/` and `scripts/hooks/` named here by its path, and each spike's committed output holding every figure its report quotes but for those of `SPIKES_WITHOUT_OUTPUT`, a spike whose report names the commit it ran at holding nothing but its report, its output and what a file outside `spikes/` names (PLANNING.md §3), and the dependency users are told to write of the workspace's MAJOR (TESTING.md V8); Rule 10 |
+| `scripts/audit/documents.py`, and `cargo doc` with every feature and warnings denied | AGENTS.md writing rules 1, 2, 6, S3, no row that breaks its table, the ADR index, no `CLAUDE.md`, each crate's README read in, no `#[doc(hidden)]` item named by another file's doc comment, a crate README, ARCHITECTURE.md or docs/formats.md, every milestone in ROADMAP.md §2 listing its retrospective, ticked before its version (PLANNING.md §7), every file git tracks under `scripts/audit/` and `scripts/hooks/` named here by its path, and each spike's committed output holding every figure its report quotes but for those of `SPIKES_WITHOUT_OUTPUT`, a spike whose report names the commit it ran at holding nothing but its report, its output and what a file outside `spikes/` names (PLANNING.md §3), and the dependency users are told to write of the workspace's MAJOR (TESTING.md V8); Rule 10 |
 | `scripts/audit/mutants.py` with no argument: `.cargo/mutants.toml` holds no setting, read by its shape, one `exclude_re = [` list and comments, and each pattern in its `exclude_re` has a comment above it ending in its kind and, for `open` and `unreached`, where, and excludes a mutant | T11 |
-| `scripts/audit/semver.py`: from 1.0, against the newest release tag merged into HEAD while of one MAJOR and no break declared, each crate's library by `cargo semver-checks` with no feature, each alone and every one, the tag's `crates/mestolo/tests/` on the current code but those set aside for that tag, an entry of another tag or of no test failing, the tag's `crates/colino`, `crates/pentola` and `crates/mestolo` each compiling against the current crates they depend on, with no feature and every one, and a version declaring a break raising MAJOR | V9 |
+| `scripts/audit/semver.py`: against the newest release tag merged into HEAD while of one MAJOR and no break declared, each crate's library by `cargo semver-checks` with no feature, each alone and every one, the tag's `crates/mestolo/tests/` on the current code but those set aside for that tag, an entry of another tag or of no test failing, the tag's `crates/colino`, `crates/pentola` and `crates/mestolo` each compiling against the current crates they depend on, with no feature and every one, and a version declaring a break raising MAJOR | V9 |
 | `cargo deny check` | 13 |
 | `scripts/hooks/provenance_guard.py --check`: the local list of forbidden sources exists and names a project; `--scan`: no name of it, matched without regard to case, in a text file git would commit, a text blob of the history or a commit message, reported by place and never by name | S1 |
 | hooks installed; betterleaks the version `audit.yml` installs, and over the tree and the history, each scan failing on a finding, an error, or no byte read, every pipeline failing when any command in it does, personal rules, `scripts/audit/paths.py` (also: each of `OUTPUT_DIRS` git-ignored and in betterleaks' allow-list) | 14, L2 |
 | `scripts/audit/unchanged.py`: whether a file a test may read has changed since the last commit the tests passed at; where none has, the next step is left out, never on GitHub Actions; and, given T3, T11 or V9, the same of `selftest.py`, `mutants.py` or `semver.py`, asked before each | TESTING.md §4 |
-| `cargo test --workspace --all-features`, each test binary behind `scripts/audit/rss_guard.py` under `TEST_GUARD_MIB` and `TEST_GUARD_CPU_SECONDS`, failing if the guard logged no binary or no test passed, a crate README's code among the doctests, and `format_document.rs` and `vdb_format.rs` running `scripts/audit/formats.py`, whose files by format are `scripts/audit/reader/common.py`, `scripts/audit/reader/grid.py`, `scripts/audit/reader/cache.py`, `scripts/audit/reader/archive.py`, `scripts/audit/reader/vdb.py`, `scripts/audit/reader/hermite.py`, `scripts/audit/reader/levels.py` and `scripts/audit/reader/hermite_levels.py` | TESTING.md §4; AGENTS.md, crate READMEs; `docs/formats.md` and TESTING.md T13 (ADR-0037) |
+| `cargo test --workspace --all-features`, each test binary behind `scripts/audit/rss_guard.py` under `TEST_GUARD_MIB` and `TEST_GUARD_CPU_SECONDS`, failing if the guard logged no binary or no test passed, a crate README's code among the doctests, and `format_document.rs`, `vdb_format.rs`, `levels_format.rs` and `hermite_levels_format.rs` running `scripts/audit/formats.py`, whose files by format are `scripts/audit/reader/common.py`, `scripts/audit/reader/grid.py`, `scripts/audit/reader/cache.py`, `scripts/audit/reader/archive.py`, `scripts/audit/reader/vdb.py`, `scripts/audit/reader/hermite.py`, `scripts/audit/reader/levels.py` and `scripts/audit/reader/hermite_levels.py` | TESTING.md §4; AGENTS.md, crate READMEs; `docs/formats.md` and TESTING.md T13 (ADR-0037) |
 | `scripts/audit/tests.py`: every test, with every feature, of each member's library, binaries, tests and examples, and every doctest by its item, is in its `test-list.txt`, and every listed test exists | T2 |
 
 **Two traps the script guards against.** A path in `clippy.toml` that resolves to nothing
@@ -155,4 +152,4 @@ registry or git source, and a wildcard version. Advisories need the network to r
 their database.
 
 An *unmatched license allowance* warning means no dependency uses that licence. It is
-expected while the dependency tree is small.
+expected: the list says what is allowed, not what is used.

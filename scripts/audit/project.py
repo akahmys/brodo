@@ -39,6 +39,22 @@ UNTRUSTED_INPUT = [
     "crates/colino/src/threemf",
 ]
 
+# The fuzz targets that read each of them (TESTING.md T6), a module's file and its directory
+# by one name: a module listed above names here a target for each way in which it reads.
+FUZZ_TARGETS = {
+    "crates/brodo/src/archive": ["archive"],
+    "crates/brodo/src/quantise": ["archive"],
+    "crates/brodo/src/cache": ["cache_file"],
+    "crates/brodo/src/hermite": ["hermite", "hermite_levels"],
+    "crates/brodo/src/levels": ["levels"],
+    "crates/brodo/src/view": ["grid_view"],
+    "crates/brodo/src/vdb_read": ["vdb"],
+    "crates/colino/src/any": ["any"],
+    "crates/colino/src/obj": ["obj"],
+    "crates/colino/src/stl": ["stl"],
+    "crates/colino/src/threemf": ["threemf"],
+}
+
 # The one file allowed to contain `unsafe` (Rule 4, ADR-0008): brodo's memory-mapping
 # module, once it exists. At most one entry.
 UNSAFE_MODULES = ["crates/brodo/src/mapping.rs"]

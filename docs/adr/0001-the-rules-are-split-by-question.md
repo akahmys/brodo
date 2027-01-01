@@ -176,3 +176,23 @@ Three rows of TESTING.md's tables, T11's, V9's and the gate's, had grown to over
 characters each, the rule and the steps that carry it out in one cell. The rule stayed in
 its row, and its steps went to a list under the table or in §3, in the words they had. No
 rule was tightened or loosened. The owner approved it, on 2027-01-01.
+
+## Amendment: the rules taken stock of
+
+- **Date**: 2027-01-01
+
+The owner asked, on 2027-01-01, that the rules be taken stock of. Of the 56 numbered ones, 20
+were held by a script whole, 23 in part and 13 by review alone; none was without a word on
+what holds it, and none was found unneeded. What was found was in how they were written. The
+owner decided, the same day, as proposed:
+
+- A row states its rule, and its steps follow the table, for S1, S5, T3, T6, T10, V4, V8 and
+  CODING.md's Rule 4, as the amendment before did for T11 and V9. A spike's rules are a list.
+- A condition met for good, a version long passed, is left out of a rule.
+- A fact AUDITING.md repeated from TESTING.md is stated in one of them, and the copy of
+  `fuzz/Cargo.toml` in TESTING.md is a link to the file.
+- T6's row had been broken over two lines since 2026-12-14, which ended its table there where
+  it is shown. `documents.py` fails on a row that does not end its line or has not its
+  table's number of cells; it found that one and no other.
+
+No rule was loosened and no number changed. Two rules gained a check (ADR-0006, ADR-0011).

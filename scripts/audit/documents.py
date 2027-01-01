@@ -39,6 +39,9 @@
    crate's README writes a dependency on a crate of `LAYERS`, `brodo = "3"` or
    `brodo = { version = "3", … }`, it is of the workspace version's MAJOR, and README.md
    writes one.
+14. Tables: every row of a table in a document ends with `|` and has as many cells as the
+   table's first, so that a row broken over two lines, which ends the table where it is
+   shown, is found (ADR-0001).
 """
 
 import re
@@ -87,6 +90,25 @@ def section(home: str, number: str) -> Optional[str]:
             ends = [j for j, l in enumerate(rest) if re.match(r"^#{1,%d} " % depth, l)]
             return "\n".join(rest[:ends[0]] if ends else rest)
     return None
+
+
+def tables(paths: list[Path]) -> list[str]:
+    """The rows that break their table: not closed by `|`, or of another number of cells."""
+    out = []
+    for path in paths:
+        if path.suffix != ".md":
+            continue
+        fenced, width = False, 0
+        for number, line in enumerate(path.read_text(errors="replace").split("\n"), 1):
+            fenced ^= line.lstrip().startswith("```")
+            if fenced or not line.startswith("|"):
+                width = 0
+                continue
+            cells = len(re.findall(r"(?<!\\)\|", line)) - 1
+            width = width or cells
+            if not line.rstrip().endswith("|") or cells != width:
+                out.append(f"  {path.relative_to(ROOT)}:{number}: a row that breaks its table")
+    return out
 
 
 def language(paths: list[Path]) -> list[str]:
@@ -392,6 +414,7 @@ def main() -> int:
     checks = (
         ("language", lambda: language(paths)),
         ("tense", tense),
+        ("tables", lambda: tables(paths)),
         ("links", lambda: links(paths)),
         ("sections", lambda: sections(paths)),
         ("ADR index", adr_index),

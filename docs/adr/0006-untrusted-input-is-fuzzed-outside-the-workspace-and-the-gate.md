@@ -67,3 +67,14 @@ the packages they are made from and reads.
 
 From P5 on, the human chooses which of the closing checks this record holds a milestone
 to, by its content, and the milestone's checklist lists them (ADR-0033).
+
+## Amendment: each module's fuzz targets are listed
+
+- **Date**: 2027-01-01
+
+The audit checked that `fuzz/` reached each crate that parses untrusted bytes, not that each
+module had a target, so that a module added to `UNTRUSTED_INPUT` could go without one. The
+owner decided, on 2027-01-01, that `FUZZ_TARGETS` in `scripts/audit/project.py` gives each
+such module its targets, and that `workspace.py` fails where a module has none, or where the
+targets listed, those `fuzz/Cargo.toml` declares and the files of `fuzz/fuzz_targets/` are not
+the same. That there is one for each way in, and that it reaches the module, stay with review.

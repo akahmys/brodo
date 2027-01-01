@@ -52,30 +52,34 @@ the session, each put to the human before it is written. Held by review alone (A
 
 A spike is a throwaway prototype that answers an open question by measurement. It is run
 only when the human asks, lives in `spikes/`, and is never imported by `crates/`. Its
-deliverables are a measurement report and the ADR built on it. A report that weighs a
-method's cost measures it at the size and on the shapes the method will meet: for a mesh,
-one of about 10⁵ triangles and one of slivers (ADR-0001). Before it times a case, a spike
-asserts that the case holds what its report says is measured, such as the chunks a region
-reads, so that a timing of nothing stops the run. A spike that decides how a format is
-read measures, from what the producers to be read write, the inputs the reader will refuse
-or skip as well as those it reads. A defect's range, in a spike's report or any other, is
-stated only once measured on both sides of where the defect ends, on every shape tried.
-Its run's output is committed as `output.txt` beside
-its report, and every figure the report quotes is found in it, so that a figure copied
-wrong, or kept from a run before the last, is caught; a figure derived from others, a
-ratio or a difference, is printed by the run too. An ADR or a commit quoting a spike
-quotes its report. Enforced by `scripts/audit/documents.py`: the output exists and holds
-every figure of the report outside code, a number with a unit or a decimal point, but for
-the spikes run before the rule, listed in `SPIKES_WITHOUT_OUTPUT` in
-`scripts/audit/project.py`, whose figures stand as recorded; that the output is the run's,
-and the rest, review alone (ADR-0001).
+deliverables are a measurement report and the ADR built on it. An ADR or a commit quoting a
+spike quotes its report.
 
-Once its ADR lands, a spike keeps only its report, its output, and what a file outside
-`spikes/` names by its path under it; its report names the commit it ran at, `Run at
-<commit>`, and the commit of the crates it ran against if another, `against <commit>`,
-from which `git worktree add` gives it back. Enforced by `scripts/audit/documents.py`: a
-report with the line beside any other file, or naming a commit that does not hold it,
-fails; that the commit is the one run, review alone (ADR-0001).
+What it measures (ADR-0001), held by review alone:
+
+- A report that weighs a method's cost measures it at the size and on the shapes the method
+  will meet: for a mesh, one of about 10⁵ triangles and one of slivers.
+- Before it times a case, a spike asserts that the case holds what its report says is
+  measured, such as the chunks a region reads, so that a timing of nothing stops the run.
+- A spike that decides how a format is read measures, from what the producers to be read
+  write, the inputs the reader will refuse or skip as well as those it reads.
+- A defect's range, in a spike's report or any other, is stated only once measured on both
+  sides of where the defect ends, on every shape tried.
+
+What it leaves, held by `scripts/audit/documents.py`:
+
+- Its run's output is committed as `output.txt` beside its report, and every figure the
+  report quotes outside code, a number with a unit or a decimal point, is found in it, so
+  that a figure copied wrong, or kept from a run before the last, is caught; a figure
+  derived from others, a ratio or a difference, is printed by the run too. The spikes run
+  before the rule, listed in `SPIKES_WITHOUT_OUTPUT` in `scripts/audit/project.py`, stand as
+  recorded. That the output is the run's, review alone.
+- Once its ADR lands, a spike keeps only its report, its output, and what a file outside
+  `spikes/` names by its path under it. Its report names the commit it ran at, `Run at
+  <commit>`, and the commit of the crates it ran against if another, `against <commit>`,
+  from which `git worktree add` gives it back. A report with the line beside any other file,
+  or naming a commit that does not hold it, fails; that the commit is the one run, review
+  alone.
 
 ## 4. Keeping it small
 

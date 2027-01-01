@@ -202,3 +202,12 @@ does. Those of 3.0.0 compiled against 3.1.0's crates. Shown to fire (TESTING.md 
 2026-12-25): brodo's hidden `replace_file` renamed throughout the tree passed every other
 part of the check and failed it for v3.1.0's colino; `Topology::leaf_count` renamed so
 failed it for v3.1.0's mestolo.
+
+## Amendment: a raised `rust-version` is checked in the changelog
+
+- **Date**: 2027-01-01
+
+V7 asked that a release raising the `rust-version` say so in CHANGELOG.md, and nothing checked
+it; none had raised it. The owner decided, on 2027-01-01, that `workspace.py` fails where the
+workspace's differs from the last release's and the changelog's newest section does not name
+it, as `Rust` and the version.

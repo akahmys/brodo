@@ -12,15 +12,19 @@ L4; TESTING.md V1, V3, V7, V8, T6).
    workspace version is `MAJOR.MINOR.PATCH` with no pre-release or build part (V1),
    and it is the newest released version in CHANGELOG.md, or 0.0.0 while there is none
    (V3). A version whose PATCH is above 0 states the `rust-version` that tag
-   `vMAJOR.MINOR.0`'s `Cargo.toml` states (V7); the tag missing fails.
+   `vMAJOR.MINOR.0`'s `Cargo.toml` states (V7); the tag missing fails. One that raises the
+   `rust-version` of the newest release tag merged into HEAD says `Rust` and the new one in
+   CHANGELOG.md's newest section (V7).
 5. Every dependency of a member is inherited from `[workspace.dependencies]` (Rule 20).
 6. No cargo configuration in the repository sets `rustflags`, which can switch any lint
    off without a trace in the code (Rule 19). The audit also runs with `RUSTFLAGS` empty,
    which overrides a user-level configuration.
 7. Every crate holding a module in `UNTRUSTED_INPUT` is fuzzed (T6): `fuzz/Cargo.toml`
    exists, is its own workspace, so cargo-fuzz never joins the main one, declares a
-   target, and depends on the crate by path. Whether each way in has a target, and whether the targets run, is
-   not checked.
+   target, and depends on the crate by path. Each such module has a target in
+   `FUZZ_TARGETS`, every target named there and every file of `fuzz/fuzz_targets/` is
+   declared, and every one declared is named there. Whether a target reaches each way in,
+   and whether the targets run, is not checked.
 8. Every entry at the root is named in ARCHITECTURE.md §3's tree (L3), and every script, a
    `.py` or `.sh` file or an executable one, lies under `SCRIPT_HOMES` (L4). The files read
    are those git tracks or would add, so a new one is checked before it is staged.
@@ -39,7 +43,7 @@ import sys
 from pathlib import Path
 
 from paths import committable
-from project import LAYERS, UNTRUSTED_INPUT, crate_of
+from project import FUZZ_TARGETS, LAYERS, UNTRUSTED_INPUT, crate_of
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 
@@ -172,6 +176,24 @@ def version_rules() -> list[str]:
     return []
 
 
+def rust_raised() -> list[str]:
+    """A `rust-version` other than the last release's that CHANGELOG.md does not say (V7)."""
+    tags = subprocess.run(
+        ["git", "tag", "--merged", "HEAD", "--list", "v[0-9]*", "--sort=-v:refname"],
+        cwd=ROOT, capture_output=True, text=True, check=True,
+    ).stdout.split()
+    if not tags:
+        return []
+    last = subprocess.run(["git", "show", f"refs/tags/{tags[0]}:Cargo.toml"], cwd=ROOT,
+                          capture_output=True, text=True, check=True).stdout
+    now, then = (RUST_VERSION.findall(t)[:1] for t in ((ROOT / "Cargo.toml").read_text(), last))
+    newest = re.split(r"^## ", (ROOT / "CHANGELOG.md").read_text(), flags=re.MULTILINE)[1:2]
+    if now == then or any(re.search(rf"\bRust {re.escape(v)}(?![.\d])", s) for v in now for s in newest):
+        return []
+    now, then = "".join(now) or "none", "".join(then) or "none"
+    return [f"  rust-version {now} is not {tags[0]}'s {then}, and CHANGELOG.md's newest section does not say so (V7)"]
+
+
 def publishing(packages: list[dict]) -> list[str]:
     """Where and what each crate publishes (V8)."""
     text = (ROOT / "Cargo.toml").read_text()
@@ -228,6 +250,25 @@ def fuzzer() -> list[str]:
         table = rf'^\[dependencies\.{name}\]\s*\n(?:[^\[\n].*\n)*?path\s*=\s*"{path}"'
         if not re.search(f"{inline}|{table}", text, re.MULTILINE):
             out.append(f"  {crate} parses untrusted input and fuzz/Cargo.toml does not depend on it (T6)")
+    return out + fuzz_targets(text)
+
+
+def fuzz_targets(manifest: str) -> list[str]:
+    """Where the modules, the targets `FUZZ_TARGETS` gives them, those fuzz/Cargo.toml
+    declares and the files of `fuzz/fuzz_targets/` do not match (T6)."""
+    modules = {module.removesuffix(".rs") for module in UNTRUSTED_INPUT}
+    out = [f"  {m} parses untrusted input and FUZZ_TARGETS gives it no target (T6)"
+           for m in sorted(modules) if not FUZZ_TARGETS.get(m)]
+    out += [f"  FUZZ_TARGETS names {m}, which UNTRUSTED_INPUT does not (T6)"
+            for m in sorted(FUZZ_TARGETS.keys() - modules)]
+    declared = set(re.findall(r'^path = "fuzz_targets/(\w+)\.rs"', manifest, re.MULTILINE))
+    given = {target for targets in FUZZ_TARGETS.values() for target in targets}
+    present = {f.stem for f in (ROOT / "fuzz" / "fuzz_targets").glob("*.rs")}
+    for what, names in (("declared and not in FUZZ_TARGETS", declared - given),
+                        ("in FUZZ_TARGETS and not declared", given - declared),
+                        ("a file and not declared", present - declared),
+                        ("declared and no file", declared - present)):
+        out += [f"  the fuzz target {name} is {what} (T6)" for name in sorted(names)]
     return out
 
 
@@ -258,7 +299,7 @@ def layout() -> list[str]:
 
 def main() -> int:
     packages = metadata()["packages"]
-    failures = release_table() + version_rules() + cargo_config() + fuzzer() + layout()
+    failures = release_table() + version_rules() + rust_raised() + cargo_config() + fuzzer() + layout()
     failures += publishing(packages)
     for pkg in packages:
         failures += check_package(pkg)
