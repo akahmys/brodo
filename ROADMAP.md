@@ -50,8 +50,9 @@ Overwritten at the end of every unit of work (PLANNING.md §1). History is in gi
   And pentola's benchmark `erode` lies in one of two states about 15 % apart, what puts it
   there not found (ADR-0019's amendment of 2026-12-24); so do brodo's `archive_write_8bit`
   and `archive_write_binary16`, seen on 2027-01-01, before and after the dependencies' update.
-- **Next**: P18 (§2), opened by the owner on 2026-12-31, its
-  closing checks passed on 2027-01-01: version 3.2.0. Issue 36 waits for a later MAJOR (§4).
+- **Version 3.2.0** (2027-01-01) is set. **Next**: its run on GitHub Actions seen to pass on
+  macOS, then, once the owner approves, its tag, GitHub release and publication on crates.io
+  (TESTING.md V4). Issue 36 waits for a later MAJOR (§4).
 
 ## 2. Milestones
 
@@ -85,6 +86,7 @@ in this file as of `53f69d5` (P0 to P9), `711cf5b` (P10), `e27fd49` (P11), `6f11
 | A fix of 2.0.0, no milestone | 2.0.1 | 2026-12-12 |
 | P16, settings as structs, a smaller manifest, writers needing no count, and 3.0.0 | 3.0.0 | 2026-12-16 |
 | P17, Hermite data through pentola's operations, the nearest-point search, and 3.1.0 | 3.1.0 | 2026-12-25 |
+| P18, the workspace refactored whole, and local refinement | 3.2.0 | 2027-01-01 |
 | A fix of 3.1.0, no milestone | 3.1.1 | 2026-12-26 |
 
 ### P18 — the workspace refactored whole, and local refinement released
@@ -141,7 +143,7 @@ of its own.
 - [ ] The run on GitHub Actions of the commit that sets the version seen to have passed on
       macOS, not only on Linux and Windows, before its tag (TESTING.md V4), run again
       where GitHub gave no runner
-- [ ] Version 3.2.0 of every crate, CHANGELOG.md telling a user what is added
+- [x] Version 3.2.0 of every crate, CHANGELOG.md telling a user what is added
       (TESTING.md V2–V4)
 
 ## 3. Open questions and spikes

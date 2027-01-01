@@ -4,7 +4,14 @@ Each version, newest first, with the milestones it closed and every change that 
 user (TESTING.md V2, V3). Format versions of the `GridView` layout and the file profiles
 are recorded here when they change (V6).
 
-## Unreleased
+## 3.2.0 (2027-01-01)
+
+Closes P18: local refinement, a region of a grid laid finer as levels of ordinary grids,
+from the relation between levels to a closed surface across them; and the workspace
+refactored whole, every output unchanged (ADR-0068; TESTING.md V2). It adds to the API and
+breaks none of it, and so raises MINOR. What existed in 3.1.1 gives the same values and
+writes the same bytes, and the commands of mestolo are as in 3.1.1. The cache, archive and
+Hermite formats keep their versions; the two formats of levels are new, each at version 1.
 
 ### Added
 
@@ -26,6 +33,8 @@ are recorded here when they change (V6).
   a finer level of grids, with the bits of the whole converted and cut to it. A
   `region::Source` builds the mesh's tree once for every level, and for the whole's
   conversion and Hermite data (ADR-0068).
+- brodo's `error::LevelsError`; `HermiteError` gains `Levels` and `OnLevel`, and `Rule`
+  gains `Shared` and `Refined`.
 
 ## 3.1.1 (2026-12-26)
 
